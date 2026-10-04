@@ -5,6 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from auto_insurer.config import get_settings
 from auto_insurer.db import Base
+from auto_insurer import models  # noqa: F401
 
 config = context.config
 settings = get_settings()
