@@ -4,7 +4,7 @@ Local-first desktop CRM for an insurance agent.
 
 ## Current foundation
 
-- Python 3.12+
+- Python 3.14+
 - PySide6 desktop UI
 - PostgreSQL
 - SQLAlchemy 2.x
@@ -28,7 +28,7 @@ The current development milestone implements the first end-to-end CRM feature:
 Create a virtual environment and install the project in editable mode:
 
 ```powershell
-py -3.12 -m venv .venv
+py -3.14 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
