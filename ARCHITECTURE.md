@@ -27,7 +27,7 @@ The first product version should support:
 - tasks;
 - communication history;
 - change/history tracking;
-- local SQLite storage;
+- local PostgreSQL storage;
 - a local HTTP API for n8n;
 - backup and restore.
 
@@ -151,7 +151,7 @@ Tasks are operational records, not the primary representation of insurance lifec
 
 A file associated with a client, request, insured object, policy, or another relevant entity.
 
-The database stores metadata and a local path/reference; binary files should not be embedded in SQLite unless there is a specific reason to do so.
+The database stores metadata and a local path/reference; binary files are not embedded in PostgreSQL unless there is a specific future reason to do so.
 
 ### Communication
 
@@ -191,7 +191,7 @@ Initial database entities:
 - communications
 - events / audit_history
 
-The exact physical schema is deliberately not frozen yet. The purpose of this document is to establish domain boundaries before implementation.
+The exact physical schema is documented separately in `DATA_MODEL.md`.
 
 ## 6. Request lifecycle
 
@@ -221,16 +221,19 @@ When renewal requires a new insurance request, the renewal stores a reference to
 
 ## 8. Local storage
 
-Initial storage target: SQLite.
+The primary relational database is PostgreSQL, running locally on the Windows PC.
 
 No Docker and no cloud-hosted database are required.
 
+The installer/application setup should treat PostgreSQL as a managed local dependency so the user does not need to operate it manually.
+
 The application should use a dedicated local application-data directory containing at least:
 
-- SQLite database;
+- PostgreSQL connection/configuration information;
 - documents/attachments;
 - backups;
-- application configuration.
+- application configuration;
+- logs.
 
 The database must never be treated as the only copy of user documents.
 
@@ -255,6 +258,8 @@ The API will support operations such as:
 
 n8n remains an automation/orchestration layer. The CRM remains the system of record for its own domain data.
 
+The CRM API is the preferred boundary for business operations. Direct PostgreSQL access from n8n may be used for carefully controlled reporting/integration cases, but n8n must not depend on internal table structure for core business workflows.
+
 ## 10. Browser automation boundary
 
 Browser automation for insurance company and aggregator websites is a separate integration layer.
@@ -271,13 +276,28 @@ A future provider integration may:
 
 Each provider integration should be isolated so that changes to one website do not destabilize the core CRM.
 
-## 11. Documents
+## 11. AI and semantic search
+
+PostgreSQL is selected partly because the future AI layer may use PostgreSQL's vector capabilities through `pgvector`.
+
+`pgvector` is not required for the first CRM MVP. The application should nevertheless keep the data and service boundaries compatible with adding embeddings and semantic search later.
+
+Potential future uses include:
+
+- semantic search across CRM notes and communication history;
+- finding similar historical insurance cases;
+- retrieving relevant historical client context;
+- RAG context for the AI assistant.
+
+AI access remains mediated by application services/API rather than direct unrestricted database access.
+
+## 12. Documents
 
 The existing Mail.ru cloud archive remains an external archive during the initial development phase. It must not be treated as the authoritative client/policy database.
 
 The local CRM will maintain explicit document metadata and associations. Import/synchronization from Mail.ru can be considered later.
 
-## 12. Non-goals for the first MVP
+## 13. Non-goals for the first MVP
 
 Do not initially implement:
 
@@ -289,11 +309,12 @@ Do not initially implement:
 - full replacement of every WireCRM feature;
 - automatic unattended insurance purchases;
 - complex analytics;
-- mobile application.
+- mobile application;
+- pgvector/RAG implementation.
 
 These may be added only after the core workflow is stable.
 
-## 13. Development principles
+## 14. Development principles
 
 - Prefer simple local components over infrastructure-heavy solutions.
 - Keep domain logic independent from UI and integrations.
@@ -301,4 +322,5 @@ These may be added only after the core workflow is stable.
 - Preserve historical information rather than destructive overwrites.
 - Make all important state changes traceable.
 - Build the application incrementally and keep every step runnable.
+- Use PostgreSQL capabilities deliberately where they simplify future n8n/AI integration.
 - Do not introduce an external dependency when a small local implementation is sufficient.
