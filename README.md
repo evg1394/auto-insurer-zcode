@@ -12,6 +12,17 @@ Local-first desktop CRM for an insurance agent.
 - FastAPI local API
 - n8n integration boundary reserved for the local API
 
+## Current vertical slice: clients
+
+The current development milestone implements the first end-to-end CRM feature:
+
+- `clients` and `client_contacts` PostgreSQL tables;
+- SQLAlchemy ORM models;
+- client create/list/read service functions;
+- FastAPI endpoints for clients;
+- a desktop client list;
+- a simple "New client" dialog.
+
 ## Local development
 
 Create a virtual environment and install the project in editable mode:
@@ -31,7 +42,7 @@ Apply migrations:
 alembic upgrade head
 ```
 
-Run the desktop shell:
+Run the desktop application:
 
 ```powershell
 auto-insurer
@@ -49,4 +60,12 @@ Health check:
 http://127.0.0.1:8765/api/health
 ```
 
-The first migration is intentionally minimal. The next database migration will introduce the actual CRM domain tables after the Python models are implemented and reviewed.
+Client API examples:
+
+```text
+GET  /api/clients
+GET  /api/clients/{id}
+POST /api/clients
+```
+
+The desktop UI currently uses the application service layer directly. The local API is the integration boundary intended for n8n and future external/local automation.
