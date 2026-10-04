@@ -2,16 +2,17 @@
 
 ## 1. Database principles
 
-The first implementation uses SQLite and a normalized relational core with JSON fields only where product-specific structure is not yet stable.
+The first implementation uses PostgreSQL with a normalized relational core and JSON/JSONB fields only where product-specific structure is not yet stable.
 
 Principles:
 
 - Every table has a stable primary key (`id`).
-- Timestamps are stored as UTC ISO-8601 text initially.
-- Foreign keys are enabled.
+- PostgreSQL `timestamptz` is preferred for timestamps.
+- Foreign keys are enabled and enforced.
 - Deletion should normally be soft or prevented when historical records depend on the entity.
 - Historical business data must remain understandable after client data changes.
-- Files are stored outside SQLite; the database stores metadata and local paths.
+- Files are stored outside PostgreSQL; the database stores metadata and local paths.
+- PostgreSQL-specific features should be used deliberately, not for complexity's sake.
 
 ## 2. Core tables
 
@@ -21,7 +22,7 @@ Represents a person or organization.
 
 Fields:
 
-- `id` — PK
+- `id` — PK, UUID
 - `client_type` — `person` / `organization`
 - `last_name`
 - `first_name`
@@ -30,9 +31,9 @@ Fields:
 - `organization_name`
 - `tax_id` — optional
 - `comment`
-- `created_at`
-- `updated_at`
-- `archived_at` — nullable
+- `created_at` — timestamptz
+- `updated_at` — timestamptz
+- `archived_at` — nullable timestamptz
 
 A client is never deleted merely because they are no longer active.
 
@@ -40,20 +41,23 @@ A client is never deleted merely because they are no longer active.
 
 Contact channels for a client.
 
-- `id` — PK
+- `id` — PK, UUID
 - `client_id` — FK → `clients.id`
 - `contact_type` — phone/email/telegram/max/whatsapp/other
 - `value`
+- `normalized_value`
 - `is_primary`
 - `comment`
 - `created_at`
 - `archived_at`
 
+Indexes should support lookup by `normalized_value`.
+
 ### `client_relationships`
 
 Relationships between separate client records.
 
-- `id` — PK
+- `id` — PK, UUID
 - `client_id`
 - `related_client_id`
 - `relationship_type`
@@ -69,7 +73,7 @@ A family is therefore a network of related clients, not a separate client entity
 
 The central operational case.
 
-- `id` — PK
+- `id` — PK, UUID
 - `client_id` — primary/requesting client
 - `insurance_type` — osago/kasko/mortgage/accident/travel/property/dms/etc.
 - `status`
@@ -86,15 +90,15 @@ A request may exist without a resulting policy.
 
 A reusable object/subject that may participate in insurance cases.
 
-- `id` — PK
+- `id` — PK, UUID
 - `object_type` — vehicle/property/travel/other
 - `name`
-- `data_json`
+- `data_json` — JSONB
 - `created_at`
 - `updated_at`
 - `archived_at`
 
-The initial implementation uses `data_json` for product-specific attributes. Stable fields can later be normalized.
+The initial implementation uses JSONB for product-specific attributes. Stable fields can later be normalized.
 
 ### `request_objects`
 
@@ -111,11 +115,11 @@ Many-to-many relationship between requests and insured objects.
 
 Links clients to a request with one or more insurance-specific roles.
 
-- `id` — PK
+- `id` — PK, UUID
 - `request_id` — FK
 - `client_id` — FK
 - `role` — owner/policyholder/driver/insured/beneficiary/borrower/co_borrower/other
-- `role_data_json` — optional role-specific information
+- `role_data_json` — JSONB, optional role-specific information
 - `is_primary`
 - `created_at`
 - `ended_at`
@@ -130,20 +134,22 @@ A future validation layer may restrict which roles are valid for each insurance 
 
 Insurance companies and aggregators.
 
-- `id` — PK
+- `id` — PK, UUID
 - `provider_type` — `insurer` / `aggregator`
 - `name`
 - `website`
 - `enabled`
-- `settings_json`
+- `settings_json` — JSONB
 - `created_at`
 - `updated_at`
+
+Provider credentials must not be stored as ordinary provider JSON. Secrets belong in the application secret/configuration layer.
 
 ### `calculation_attempts`
 
 Every attempt to calculate through a provider.
 
-- `id` — PK
+- `id` — PK, UUID
 - `request_id` — FK
 - `provider_id` — FK
 - `status` — pending/success/rejected/error/cancelled
@@ -151,7 +157,7 @@ Every attempt to calculate through a provider.
 - `finished_at`
 - `error_code`
 - `error_message`
-- `raw_result_json`
+- `raw_result_json` — JSONB
 
 This preserves failed attempts instead of losing operational history.
 
@@ -159,15 +165,15 @@ This preserves failed attempts instead of losing operational history.
 
 Successful offers.
 
-- `id` — PK
+- `id` — PK, UUID
 - `request_id` — FK
 - `calculation_attempt_id` — FK
 - `provider_id` — FK
 - `status` — available/selected/rejected/expired
-- `premium`
+- `premium` — numeric
 - `currency`
 - `valid_until`
-- `offer_data_json`
+- `offer_data_json` — JSONB
 - `created_at`
 
 A quote belongs to a successful calculation attempt.
@@ -178,7 +184,7 @@ A quote belongs to a successful calculation attempt.
 
 Issued contracts.
 
-- `id` — PK
+- `id` — PK, UUID
 - `client_id` — primary client/owner of the CRM record
 - `request_id` — FK, nullable
 - `quote_id` — FK, nullable
@@ -189,9 +195,9 @@ Issued contracts.
 - `status` — draft/issued/paid/active/expired/cancelled
 - `start_date`
 - `end_date`
-- `premium`
+- `premium` — numeric
 - `currency`
-- `commission`
+- `commission` — numeric, nullable
 - `comment`
 - `created_at`
 - `updated_at`
@@ -202,11 +208,11 @@ Issued contracts.
 
 Participants and roles frozen for the policy.
 
-- `id` — PK
+- `id` — PK, UUID
 - `policy_id` — FK
 - `client_id` — FK
 - `role`
-- `role_data_json`
+- `role_data_json` — JSONB
 - `is_primary`
 - `created_at`
 - `ended_at`
@@ -219,7 +225,7 @@ Policy participant data is intentionally separate from current client data so hi
 
 A renewal process associated with an existing policy.
 
-- `id` — PK
+- `id` — PK, UUID
 - `policy_id` — FK
 - `client_id` — FK
 - `target_date`
@@ -241,7 +247,7 @@ A renewal may create a new request when active calculation begins.
 
 Operational reminders/actions.
 
-- `id` — PK
+- `id` — PK, UUID
 - `client_id` — nullable FK
 - `request_id` — nullable FK
 - `policy_id` — nullable FK
@@ -263,7 +269,7 @@ At least one meaningful relation or standalone operational context should normal
 
 Metadata for locally stored files.
 
-- `id` — PK
+- `id` — PK, UUID
 - `client_id` — nullable FK
 - `request_id` — nullable FK
 - `insured_object_id` — nullable FK
@@ -289,7 +295,7 @@ The application should validate that a document has at least one valid business 
 
 Customer communication history.
 
-- `id` — PK
+- `id` — PK, UUID
 - `client_id` — FK
 - `request_id` — nullable FK
 - `channel` — telegram/max/whatsapp/phone/email/other
@@ -297,7 +303,7 @@ Customer communication history.
 - `external_id`
 - `message_text`
 - `created_at`
-- `metadata_json`
+- `metadata_json` — JSONB
 
 Large media files should be represented through `documents`, not embedded in communication rows.
 
@@ -307,11 +313,11 @@ Large media files should be represented through `documents`, not embedded in com
 
 Append-oriented event/audit log.
 
-- `id` — PK
+- `id` — PK, UUID
 - `entity_type`
-- `entity_id`
+- `entity_id` — UUID
 - `event_type`
-- `data_json`
+- `data_json` — JSONB
 - `created_at`
 
 Examples:
@@ -335,7 +341,7 @@ This event log is not intended to replace the normalized tables. It preserves im
 
 Current client records are not sufficient to reconstruct old insurance applications. Therefore, insurance-specific participant and policy records store their own role/context data.
 
-For mutable identity documents and similar data, the application should maintain historical records rather than overwrite the only copy. The exact implementation may use dedicated history tables for identity/document records once those fields are implemented.
+For mutable identity documents and similar data, the application should maintain historical records rather than overwrite the only copy. The exact implementation may use dedicated history tables for identity-document records once those fields are implemented.
 
 ## 13. Main relationships
 
@@ -371,7 +377,7 @@ providers 1 ─── N policies
 11. A renewal may create a new request.
 12. Client data changes must not erase historical policy context.
 13. Documents are files plus metadata, not opaque blobs inside normal business rows.
-14. n8n and AI integrations must use application services/API rather than direct SQL access.
+14. n8n and AI integrations must use application services/API rather than direct SQL access for core business operations.
 
 ## 15. Indexing priorities
 
@@ -390,16 +396,32 @@ Initial indexes should cover:
 - `communications` by client/request and creation date;
 - `events` by entity and creation date.
 
-## 16. Deliberately deferred schema decisions
+## 16. PostgreSQL-specific opportunities
+
+The initial schema should remain portable enough for normal relational work, while allowing PostgreSQL capabilities where they provide real value.
+
+Candidates include:
+
+- `jsonb` for evolving product/provider payloads;
+- GIN indexes for selected JSONB search cases;
+- full-text search for notes/communications where useful;
+- `pgvector` later for embeddings and semantic search;
+- database transactions for multi-step CRM state changes;
+- PostgreSQL constraints and indexes for business invariants.
+
+`pgvector` is deliberately deferred from the MVP.
+
+## 17. Deliberately deferred schema decisions
 
 The following are not frozen yet:
 
 - exact product-specific fields for OSAGO, KASKO, mortgage, travel, accident, property, and DMS;
-- dedicated vehicle table versus JSON-backed vehicle data;
+- dedicated vehicle table versus JSONB-backed vehicle data;
 - detailed identity-document history tables;
 - payment records;
 - insurer-specific API/browser session state;
 - AI conversation persistence;
-- full-text search implementation.
+- full-text search implementation;
+- embeddings/vector tables.
 
 These should be introduced only when the corresponding workflow is implemented.
