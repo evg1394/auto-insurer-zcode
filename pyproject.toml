@@ -34,6 +34,9 @@ packages = ["src/auto_insurer"]
 line-length = 100
 target-version = "py314"
 
+[tool.ruff.lint.isort]
+known-first-party = ["alembic", "auto_insurer"]
+
 [tool.ruff.lint.per-file-ignores]
 "src/auto_insurer/api.py" = ["B008"]
 "src/auto_insurer/ui.py" = ["BLE001"]
