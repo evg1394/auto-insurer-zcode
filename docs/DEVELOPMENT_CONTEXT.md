@@ -379,3 +379,15 @@ Backend/API endpoints now support request listing, creation, detail/update, part
 Vehicles are now standalone reusable objects rather than being owned by a single client row. Migration 0012 introduces `client_vehicle_links` and migrates existing `vehicles.client_id` associations before removing that column. A single vehicle can therefore be linked to several client cards without duplication.
 
 The client vehicle list includes direct links plus vehicles visible through one-hop client relationships. Related visibility is derived at query time; a user can explicitly link an existing vehicle to make the association direct. Removing a client-vehicle link does not delete or archive the reusable vehicle.
+
+
+### Current product/UX agreements after request and vehicle manual verification
+
+- Insurance request default end date: when a new request starts on a chosen date, default end date is one year minus one day (for example, 05.10.2026 → 04.10.2027). The user may manually override the end date; subsequent start-date changes should only recalculate it while the end date is still untouched/automatic.
+- Automatic request title should remain concise: insurance type + last name + first name, without patronymic (for example, «ОСАГО — Иванов Иван»).
+- Vehicle selection in the request dialog should read naturally left-to-right: vehicle description first, selection control on the right. Vehicle title uses «Марка Модель, год», with a comma before the year.
+- Reusable vehicles are shared objects. One vehicle can be linked to multiple client cards. A one-hop family/related-client association may make a vehicle visible in another client card without creating a duplicate; the user can make the link direct with «Связать существующий» / «Связать с моей карточкой».
+- The client card should provide a direct «Связать существующий» vehicle action with global vehicle search by make/model, registration number, VIN, body number or chassis number. Unlinking a client-vehicle association must not delete the reusable vehicle or other client associations.
+- Section headers/actions in the client card should have visible breathing room from the list/content below. Paired action buttons such as «Связать существующий» and «+ Автомобиль» should have equal dimensions.
+- Checkbox rows should follow reading order: checkbox on the left, then a dash, then the explanatory text. Primary-contact checkbox and star should stay visually aligned on one line.
+- UI color/theming is not a current isolated task. While developing, fix clear usability/alignment issues as they appear; after the main CRM domains are functional, do one consolidated visual/design-system pass across the whole interface so colors, status states, typography and component styling are consistent.
