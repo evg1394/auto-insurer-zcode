@@ -232,12 +232,15 @@ PARTICIPANT_ROLE_PATTERN = r"^(owner|policyholder|driver|insured|beneficiary|bor
 
 DRIVER_LICENSE_SERIES_PATTERN = r"\d{4}"
 DRIVER_LICENSE_NUMBER_PATTERN = r"\d{6}"
+DRIVER_LICENSE_CATEGORIES = ("A", "B", "C", "D")
 
 
 class DriverLicenseData(BaseModel):
     license_series: str | None = Field(default=None, max_length=20)
     license_number: str | None = Field(default=None, max_length=20)
     license_issue_date: date | None = None
+    experience_start_date: date | None = None
+    category_experience_start_dates: dict[str, date] | None = None
 
     @model_validator(mode="after")
     def normalize_and_validate(self) -> DriverLicenseData:
@@ -249,10 +252,32 @@ class DriverLicenseData(BaseModel):
             raise ValueError("Серия водительского удостоверения должна содержать 4 цифры.")
         if self.license_number and not fullmatch(DRIVER_LICENSE_NUMBER_PATTERN, self.license_number):
             raise ValueError("Номер водительского удостоверения должен содержать 6 цифр.")
-        if any((self.license_series, self.license_number, self.license_issue_date)) and (
-            not self.license_series or not self.license_number or self.license_issue_date is None
+        if self.category_experience_start_dates:
+            invalid_categories = set(self.category_experience_start_dates) - set(DRIVER_LICENSE_CATEGORIES)
+            if invalid_categories:
+                raise ValueError("Стаж по категории можно указать только для A, B, C или D.")
+            self.category_experience_start_dates = {
+                category: start_date
+                for category, start_date in self.category_experience_start_dates.items()
+                if start_date is not None
+            } or None
+        has_driver_data = any(
+            (
+                self.license_series,
+                self.license_number,
+                self.license_issue_date,
+                self.experience_start_date,
+                self.category_experience_start_dates,
+            )
+        )
+        if has_driver_data and (
+            not self.license_series
+            or not self.license_number
+            or self.experience_start_date is None
         ):
-            raise ValueError("Для водительского удостоверения укажите серию, номер и дату выдачи.")
+            raise ValueError(
+                "Для водительского удостоверения укажите серию, номер и обязательную дату начала стажа."
+            )
         return self
 
 
@@ -301,13 +326,13 @@ class RequestObjectRead(BaseModel):
 class OsagoProductData(BaseModel):
     driver_admission: str = Field(default="limited", pattern=r"^(limited|unlimited)$")
     usage_purpose: str = Field(default="personal", pattern=r"^(personal|taxi|special|other)$")
-    usage_territory: str | None = Field(default=None, max_length=100)
     usage_period_months: int = Field(default=12, ge=3, le=12)
 
     @model_validator(mode="after")
-    def normalize(self) -> OsagoProductData:
-        if self.usage_territory:
-            self.usage_territory = self.usage_territory.strip() or None
+    def normalize_and_validate(self) -> OsagoProductData:
+        allowed_periods = {3, 4, 5, 6, 7, 8, 9, 12}
+        if self.usage_period_months not in allowed_periods:
+            raise ValueError("Период использования должен быть от 3 до 9 месяцев или 10 и более месяцев.")
         return self
 
 
