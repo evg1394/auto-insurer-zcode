@@ -342,3 +342,8 @@ The next implemented domain slice is a reusable vehicle foundation for the main 
 ### Vehicle identification rules
 
 VIN is optional and must not be the sole assumed vehicle identifier. The reusable vehicle record supports VIN, body number and chassis number. ГРЗ and STS are optional because new vehicles can exist before registration. Passport data supports both paper PTS and electronic PTS (ЭПТС).
+
+
+### Vehicle document validation rules
+
+Vehicle documents are modeled with explicit series/number/issue-date fields. Standard PTS, ЭПТС and STS formats are validated; issue dates are mandatory when those documents are present. VIN remains optional and excludes I/O/Q. A stored special-document mode is available for ПСМ and foreign vehicles to bypass standard series/number masks while retaining document information.
