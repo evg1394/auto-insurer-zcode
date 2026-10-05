@@ -48,10 +48,15 @@ def search_clients(
     if len(digits_query) == 11 and digits_query[0] in {"7", "8"}:
         digits_query = digits_query[1:]
     normalized_query = "".join(raw_query.upper().split())
+    plate_query = normalized_query.translate(str.maketrans("ABEKMHOPCTYX", "АВЕКМНОРСТУХ"))
 
     name_expr = func.concat_ws(" ", Client.last_name, Client.first_name, Client.middle_name)
     phone_expr = func.regexp_replace(ClientContact.value, "[^0-9]", "", "g")
-    plate_expr = func.upper(func.regexp_replace(Vehicle.registration_number, "\\s+", "", "g"))
+    plate_expr = func.translate(
+        func.upper(func.regexp_replace(Vehicle.registration_number, "\\s+", "", "g")),
+        "ABEKMHOPCTYX",
+        "АВЕКМНОРСТУХ",
+    )
     vin_expr = func.upper(Vehicle.vin)
 
     conditions = [name_expr.ilike(f"%{raw_query}%")]
@@ -67,7 +72,7 @@ def search_clients(
         conditions.extend(
             [
                 vin_expr.like(f"%{normalized_query}%"),
-                plate_expr.like(f"%{normalized_query}%"),
+                plate_expr.like(f"%{plate_query}%"),
             ]
         )
 
@@ -84,7 +89,9 @@ def search_clients(
         .select_from(Client)
         .outerjoin(
             ClientContact,
-            (ClientContact.client_id == Client.id) & ClientContact.archived_at.is_(None),
+            (ClientContact.client_id == Client.id)
+            & ClientContact.archived_at.is_(None)
+            & (ClientContact.contact_type == "phone"),
         )
         .outerjoin(
             Vehicle,
@@ -124,8 +131,10 @@ def search_clients(
                 match_type, match_value = "VIN", vin
 
         if registration_number:
-            stored_plate = "".join(registration_number.upper().split())
-            if len(normalized_query) >= 3 and normalized_query in stored_plate:
+            stored_plate = "".join(registration_number.upper().split()).translate(
+                str.maketrans("ABEKMHOPCTYX", "АВЕКМНОРСТУХ")
+            )
+            if len(normalized_query) >= 3 and plate_query in stored_plate:
                 if match_type is None:
                     match_type, match_value = "ГРЗ", registration_number
 
