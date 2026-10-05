@@ -11,6 +11,7 @@ from .schemas import (
     ClientCreate,
     ClientPhoneMatch,
     ClientRead,
+    ClientSearchResult,
     ClientRelationshipCreate,
     ClientRelationshipRead,
     ClientUpdate,
@@ -29,6 +30,7 @@ from .services.clients import (
     get_client,
     list_client_relationships,
     list_clients,
+    search_clients,
     update_client,
 )
 from .services.tasks import complete_task, create_task, delete_task, get_task, list_tasks, update_task
@@ -57,6 +59,15 @@ def clients(limit: int = Query(default=100, ge=1, le=500), session: Session = De
 @app.get("/api/clients/phone-matches", response_model=list[ClientPhoneMatch])
 def phone_matches(q: str = Query(min_length=4, max_length=11), exclude_client_id: UUID | None = None, session: Session = Depends(get_session)) -> list[ClientPhoneMatch]:
     return find_phone_matches(session, q, exclude_client_id=exclude_client_id)
+
+
+@app.get("/api/clients/search", response_model=list[ClientSearchResult])
+def client_search(
+    q: str = Query(min_length=2, max_length=100),
+    limit: int = Query(default=20, ge=1, le=50),
+    session: Session = Depends(get_session),
+) -> list[ClientSearchResult]:
+    return search_clients(session, q, limit=limit)
 
 
 @app.get("/api/clients/{client_id}", response_model=ClientRead)
