@@ -4,8 +4,8 @@ Revision ID: 0004_client_relationships
 Revises: 0003_client_contact_semantics
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision = "0004_client_relationships"
