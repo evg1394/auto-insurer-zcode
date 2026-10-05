@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
@@ -102,7 +102,7 @@ def update_task(session: Session, task_id: UUID, data: TaskUpdate) -> dict | Non
     task.status = data.status
     task.schedule_manually_edited = data.schedule_manually_edited or schedule_changed or task.schedule_manually_edited
     if task.status == "completed" and task.completed_at is None:
-        task.completed_at = datetime.now(timezone.utc)
+        task.completed_at = datetime.now(UTC)
     elif task.status != "completed":
         task.completed_at = None
     session.commit()
