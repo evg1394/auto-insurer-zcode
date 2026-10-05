@@ -45,6 +45,8 @@ Fields:
 
 - `id` — PK, UUID
 - `make`, `model`, `year`
+- `vehicle_category`
+- `is_foreign_registered` — whether the vehicle is registered in a foreign state; independent from special document mode
 - `registration_number` — optional ГРЗ
 - `vin` — optional; standard validation excludes I, O and Q
 - `body_number` — optional
