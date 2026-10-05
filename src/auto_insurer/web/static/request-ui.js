@@ -1,5 +1,6 @@
 (() => {
   let currentClientId = null;
+  let requestContextClientId = null;
   let currentVehicles = [];
   let currentRequest = null;
   let allClients = null;
@@ -565,6 +566,7 @@
   function resetForm() {
     form.reset();
     currentRequest = null;
+    requestContextClientId = null;
     lastAutoEndDate = null;
     error.hidden = true;
     submitButton.disabled = false;
@@ -572,6 +574,7 @@
     participants.innerHTML = '';
     requestClientPicker.hidden = true;
     currentClientId = null;
+    requestContextClientId = null;
     currentVehicles = [];
     form.elements.insurance_type.value = 'osago';
     form.elements.source.value = 'manual';
@@ -595,6 +598,7 @@
   async function openNewRequest(clientId = null) {
     resetForm();
     await loadClients();
+    requestContextClientId = clientId || null;
     const globalMode = !clientId;
     requestClientPicker.hidden = !globalMode;
     if (globalMode) {
@@ -676,7 +680,7 @@
       const response = await fetch('/api/requests/' + requestId, {method:'DELETE'});
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new Error(apiErrorMessage(payload, 'Не удалось удалить заявку.'));
-      const clientId = currentClientId;
+      const clientId = requestContextClientId || currentRequest?.client_id || currentClientId;
       closeRequest();
       if (clientId) await loadRequests(clientId);
       else window.location.reload();
@@ -723,7 +727,9 @@
       if (validation) return showRequestError(validation);
     }
 
-    const requestClientId = currentRequest ? currentRequest.client_id : (currentClientId || policyholderId);
+    const requestClientId = currentRequest
+      ? currentRequest.client_id
+      : (requestContextClientId || policyholderId);
     if (!requestClientId) return showRequestError('Не удалось определить клиента заявки.');
 
     const payload = {
@@ -908,8 +914,8 @@
 
   policyholderSelect.addEventListener('change', async () => {
     const clientId = policyholderSelect.value;
-    if (!currentRequest && clientId) {
-      currentClientId = clientId;
+    if (clientId) {
+      if (!requestContextClientId && !currentRequest) currentClientId = clientId;
       ownerSelect.value = ownerSelect.value || clientId;
       syncInsuranceContactsFromPolicyholder(true);
       try { await loadVehicles(clientId); } catch (err) { showRequestError(err.message); }
