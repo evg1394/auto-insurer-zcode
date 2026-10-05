@@ -47,6 +47,12 @@ def _client_name(client: Client | None) -> str:
     ).strip() or "Без имени"
 
 
+def _request_title_client_name(client: Client | None) -> str:
+    if client is None:
+        return "Без имени"
+    return " ".join(part for part in (client.last_name, client.first_name) if part).strip() or "Без имени"
+
+
 def _vehicle_name(vehicle: Vehicle) -> str:
     parts = [part for part in (vehicle.make, vehicle.model) if part]
     if vehicle.registration_number:
@@ -163,7 +169,7 @@ def create_request(
 
     title = data.title.strip() if data.title else ""
     if not title:
-        title = f"{INSURANCE_TYPE_LABELS[data.insurance_type]} — {_client_name(client)}"
+        title = f"{INSURANCE_TYPE_LABELS[data.insurance_type]} — {_request_title_client_name(client)}"
 
     request = InsuranceRequest(
         id=uuid4(),
@@ -191,7 +197,7 @@ def update_request(
 
     title = data.title.strip() if data.title else ""
     if not title:
-        title = f"{INSURANCE_TYPE_LABELS[data.insurance_type]} — {_client_name(request.client)}"
+        title = f"{INSURANCE_TYPE_LABELS[data.insurance_type]} — {_request_title_client_name(request.client)}"
 
     request.insurance_type = data.insurance_type
     request.source = data.source
