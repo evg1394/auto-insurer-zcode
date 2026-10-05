@@ -3,6 +3,7 @@
   let currentVehicles = [];
   let currentRequest = null;
   let allClients = null;
+  let lastAutoEndDate = null;
 
   const roleLabels = {
     owner: 'Собственник',
@@ -53,6 +54,19 @@
     ? new Date(value + 'T00:00:00').toLocaleDateString('ru-RU')
     : '—';
 
+  const autoEndDate = startDate => {
+    if (!startDate) return '';
+    const [year, month, day] = startDate.split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    date.setFullYear(date.getFullYear() + 1);
+    date.setDate(date.getDate() - 1);
+    return [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, '0'),
+      String(date.getDate()).padStart(2, '0'),
+    ].join('-');
+  };
+
   function ensureStyles() {
     if (document.getElementById('request-ui-styles')) return;
     const style = document.createElement('style');
@@ -66,9 +80,11 @@
       '.request-status{display:inline-block;margin-left:7px;padding:3px 7px;border-radius:999px;background:#edf3f8;color:#48657b;font-size:11px;font-weight:600}' +
       '.request-modal .modal{max-width:820px}' +
       '.request-vehicle-list{display:grid;gap:7px;margin-top:12px}' +
-      '.request-vehicle-option{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid #e1e7ef;border-radius:8px;background:#fff}' +
+      '.request-vehicle-option{display:grid;grid-template-columns:minmax(0,1fr) 20px;align-items:start;gap:10px;padding:10px 12px;border:1px solid #e1e7ef;border-radius:8px;background:#fff}' +
       '.request-vehicle-option:hover{background:#f8fafc}' +
-      '.request-vehicle-option input{margin-top:3px}.request-vehicle-title{font-weight:600}.request-vehicle-meta{font-size:12px;color:#718096;margin-top:3px}' +
+      '.request-vehicle-option > span{grid-column:1;grid-row:1;min-width:0;text-align:right}' +
+      '.request-vehicle-option input{grid-column:2;grid-row:1;justify-self:end;margin-top:3px}' +
+      '.request-vehicle-title{display:block;font-weight:600}.request-vehicle-meta{display:block;font-size:12px;color:#718096;margin-top:3px}' +
       '.request-participants{display:grid;gap:8px;margin-top:12px}' +
       '.request-participant-row{display:grid;grid-template-columns:1fr 190px 34px;gap:8px;align-items:start}' +
       '.request-participant-row .remove-request-participant{font-size:20px}' +
@@ -94,12 +110,12 @@
   }
 
   function vehicleTitle(vehicle) {
-    return [vehicle.make, vehicle.model].filter(Boolean).join(' ').trim() || 'Автомобиль';
+    const name = [vehicle.make, vehicle.model].filter(Boolean).join(' ').trim() || 'Автомобиль';
+    return [name, vehicle.year ? String(vehicle.year) : ''].filter(Boolean).join(', ');
   }
 
   function vehicleMeta(vehicle) {
     return [
-      vehicle.year ? String(vehicle.year) : '',
       vehicle.registration_number ? 'госномер ' + vehicle.registration_number : '',
       vehicle.vin ? 'VIN ' + vehicle.vin : '',
     ].filter(Boolean).join(' · ');
@@ -153,12 +169,14 @@
   function resetForm() {
     form.reset();
     currentRequest = null;
+    lastAutoEndDate = null;
     error.hidden = true;
     participants.innerHTML = '';
     form.elements.insurance_type.value = 'osago';
     form.elements.source.value = 'manual';
     form.elements.start_date.value = todayIso();
-    form.elements.end_date.value = '';
+    form.elements.end_date.value = autoEndDate(form.elements.start_date.value);
+    lastAutoEndDate = form.elements.end_date.value;
     form.elements.title.value = '';
     form.elements.comment.value = '';
   }
@@ -193,6 +211,9 @@
       form.elements.source.value = request.source;
       form.elements.start_date.value = request.start_date || '';
       form.elements.end_date.value = request.end_date || '';
+      lastAutoEndDate = request.start_date && request.end_date === autoEndDate(request.start_date)
+        ? request.end_date
+        : null;
       form.elements.title.value = request.title || '';
       form.elements.comment.value = request.comment || '';
       participants.innerHTML = '';
@@ -388,6 +409,17 @@
     const button = event.target.closest('.remove-request-participant');
     if (!button) return;
     button.closest('.request-participant-row')?.remove();
+  });
+  form.elements.start_date.addEventListener('change', () => {
+    const nextEndDate = autoEndDate(form.elements.start_date.value);
+    const currentEndDate = form.elements.end_date.value;
+    if (nextEndDate && (!currentEndDate || currentEndDate === lastAutoEndDate)) {
+      form.elements.end_date.value = nextEndDate;
+      lastAutoEndDate = nextEndDate;
+    }
+  });
+  form.elements.end_date.addEventListener('input', event => {
+    if (event.target.value !== lastAutoEndDate) lastAutoEndDate = null;
   });
   form.addEventListener('submit', saveRequest);
 
