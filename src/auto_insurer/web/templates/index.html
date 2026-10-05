@@ -62,7 +62,7 @@
                         </thead>
                         <tbody>
                             {% for client in clients %}
-                            <tr class="client-row" data-search="{{ ((client.last_name or '') ~ ' ' ~ (client.first_name or '') ~ ' ' ~ (client.middle_name or '') ~ ' ' ~ (client.contacts | map(attribute='value') | join(' '))) | lower }}">
+                            <tr class="client-row" data-client-id="{{ client.id }}" data-search="{{ ((client.last_name or '') ~ ' ' ~ (client.first_name or '') ~ ' ' ~ (client.middle_name or '') ~ ' ' ~ (client.contacts | map(attribute='value') | join(' '))) | lower }}">
                                 <td>
                                     <div class="client-name">
                                         {{ client.last_name or '' }} {{ client.first_name or '' }} {{ client.middle_name or '' }}
@@ -90,9 +90,7 @@
                             </tr>
                             {% else %}
                             <tr>
-                                <td colspan="5" class="empty-state">
-                                    Пока нет клиентов. Добавим первого?
-                                </td>
+                                <td colspan="5" class="empty-state">Пока нет клиентов. Добавим первого?</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -107,7 +105,7 @@
             <div class="modal-header">
                 <div>
                     <h2 id="client-modal-title">Новый клиент</h2>
-                    <p>Основные данные и контакты для страхования</p>
+                    <p id="client-modal-subtitle">Основные данные и контакты для страхования</p>
                 </div>
                 <button class="icon-button" type="button" data-close-client-form aria-label="Закрыть">×</button>
             </div>
@@ -131,25 +129,19 @@
                 </section>
 
                 <section class="form-section">
-                    <div class="section-title-row">
-                        <div>
-                            <div class="section-title">Страховые контакты</div>
-                            <div class="section-hint">Мобильный телефон и личный email используются при оформлении.</div>
-                        </div>
-                    </div>
+                    <div class="section-title">Страховые контакты</div>
+                    <div class="section-hint">Мобильный телефон и личный email используются при оформлении. ★ отмечает основной контакт.</div>
                     <div id="insurance-contacts" class="contact-list">
                         <div class="contact-row">
-                            <select class="contact-type" aria-label="Тип контакта">
-                                <option value="phone">Мобильный телефон</option>
-                            </select>
+                            <select class="contact-type" aria-label="Тип контакта"><option value="phone">Мобильный телефон</option></select>
                             <input class="contact-value" type="tel" placeholder="+7 900 000-00-00" required>
+                            <label class="primary-contact"><input class="contact-primary" type="checkbox"> ★</label>
                             <button class="icon-button remove-contact" type="button" title="Удалить">×</button>
                         </div>
                         <div class="contact-row">
-                            <select class="contact-type" aria-label="Тип контакта">
-                                <option value="email">Личный email</option>
-                            </select>
+                            <select class="contact-type" aria-label="Тип контакта"><option value="email">Личный email</option></select>
                             <input class="contact-value" type="email" placeholder="name@example.ru" required>
+                            <label class="primary-contact"><input class="contact-primary" type="checkbox"> ★</label>
                             <button class="icon-button remove-contact" type="button" title="Удалить">×</button>
                         </div>
                     </div>
