@@ -109,3 +109,6 @@ textarea { resize: vertical; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 9px; padding-top: 20px; }
 .form-error { margin-top: 15px; padding: 10px 12px; border-radius: 8px; background: #fff0f0; color: var(--danger); }
 @media (max-width: 1050px) { body { min-width: 0; } .sidebar { width: 190px; } .main-content { padding: 24px; } .three-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+
+.client-actions{display:grid;grid-template-columns:repeat(3,minmax(78px,1fr));gap:6px;min-width:255px}.action-button{border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface);color:var(--text);font-size:12px;font-weight:600;white-space:nowrap}.action-button:hover:not(:disabled){background:var(--surface-soft);border-color:#cbd5df}.action-button:disabled{color:#a0a8b3;background:#f7f9fb;cursor:default}.task-badge{cursor:pointer}
