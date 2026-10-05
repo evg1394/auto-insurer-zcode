@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from ..models import Client, ClientContact, ClientRelationship, Vehicle
+from ..models import Client, ClientContact, ClientRelationship, ClientVehicleLink, Vehicle
 from ..schemas import (
     ClientCreate,
     ClientPhoneMatch,
@@ -93,8 +93,12 @@ def search_clients(
             & (ClientContact.contact_type == "phone"),
         )
         .outerjoin(
+            ClientVehicleLink,
+            ClientVehicleLink.client_id == Client.id,
+        )
+        .outerjoin(
             Vehicle,
-            (Vehicle.client_id == Client.id) & Vehicle.archived_at.is_(None),
+            (Vehicle.id == ClientVehicleLink.vehicle_id) & Vehicle.archived_at.is_(None),
         )
         .where(Client.archived_at.is_(None), or_(*conditions))
         .limit(limit * 10)
