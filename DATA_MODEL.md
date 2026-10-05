@@ -129,6 +129,17 @@ A reusable object/subject that may participate in insurance cases.
 
 The initial implementation uses JSONB for product-specific attributes. Stable fields can later be normalized.
 
+For OSAGO product data, the request stores at least:
+- driver admission: limited / unlimited;
+- usage purpose;
+- vehicle registration country: Russia / other countries;
+- trailer flag;
+- registration / technical inspection mode;
+- usage period according to the registration-country rules;
+- request-level insurance phone and email copied from the selected policyholder by default, but editable for the specific request.
+
+The vehicle registration country belongs to the transport/request context. It must never be inferred from clients.is_nonresident.
+
 ### `request_objects`
 
 Many-to-many relationship between requests and insured objects.
@@ -156,6 +167,8 @@ Links clients to a request with one or more insurance-specific roles.
 A client may occur multiple times in different requests and may have different roles.
 
 A future validation layer may restrict which roles are valid for each insurance type.
+
+For the driver role, role_data_json may contain the current driver's licence and an optional previous licence. Both current and previous licences preserve issue date and category-specific experience. Foreign licences have optional series, a number up to 10 characters, and a required country of issuance; Russian licences keep the standard 4-digit series / 6-digit number validation. A previous licence also stores the previous full name or an explicit "name unchanged" marker.
 
 ## 5. Providers and calculations
 
