@@ -115,3 +115,7 @@ textarea { resize: vertical; }
 
 
 .client-actions{display:grid;grid-template-columns:repeat(3,minmax(78px,1fr));gap:6px;min-width:255px}.action-button{border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface);color:var(--text);font-size:12px;font-weight:600;white-space:nowrap}.action-button:hover:not(:disabled){background:var(--surface-soft);border-color:#cbd5df}.action-button:disabled{color:#a0a8b3;background:#f7f9fb;cursor:default}.task-badge{cursor:pointer}
+
+.checkbox-row{display:flex;align-items:center;justify-content:flex-start;gap:6px;min-height:40px;white-space:nowrap;}
+.checkbox-row input{width:auto!important;margin:0;}
+.checkbox-row-text{display:inline;}
