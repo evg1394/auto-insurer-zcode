@@ -1,6 +1,6 @@
 """Add foreign registration flag to vehicles.
 
-Revision ID: 0016_vehicle_foreign_registration
+Revision ID: 0016_vehicle_foreign_reg
 Revises: 0015_client_nonresident
 """
 
@@ -8,7 +8,7 @@ import sqlalchemy as sa
 from alembic import op
 
 
-revision = "0016_vehicle_foreign_registration"
+revision = "0016_vehicle_foreign_reg"
 down_revision = "0015_client_nonresident"
 branch_labels = None
 depends_on = None
