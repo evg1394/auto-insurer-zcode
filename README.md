@@ -27,6 +27,15 @@ Local-first desktop CRM for an insurance agent.
 - client card includes the client's open tasks and allows opening their details;
 - the `Задачи (N)` action opens a dedicated task list for that client rather than unexpectedly opening the client editor.
 
+### Vehicles
+
+- reusable vehicles are linked to client cards;
+- VIN, body number and chassis number are optional alternative identifiers;
+- registration number and STS are optional for unregistered/new vehicles;
+- PTS/ЭПТС/STS fields have strict validation, with a special mode for ПСМ and foreign vehicles;
+- ГРЗ allows only the permitted Russian/Latin look-alike letters plus digits;
+- make/model autocomplete uses the Cars Base public mark/model catalog when available, while manual entry remains possible.
+
 ### Dashboard and tasks
 
 The CRM home page is now an operational dashboard rather than the client list. It shows:
