@@ -40,9 +40,14 @@
 </form></div></div>
 <script src="{{ url_for('static', path='/app.js') }}"></script><script src="{{ url_for('static', path='/phone-mask-fix.js') }}"></script>
 <script>
-document.querySelectorAll('.action-menu-button').forEach((button)=>button.addEventListener('click',(e)=>{e.stopPropagation();const pop=button.nextElementSibling;document.querySelectorAll('.action-menu-popover').forEach(p=>{if(p!==pop)p.hidden=true});pop.hidden=!pop.hidden;}));
-document.addEventListener('click',()=>document.querySelectorAll('.action-menu-popover').forEach(p=>p.hidden=true));
-document.querySelectorAll('[data-action="open"]').forEach(b=>b.addEventListener('click',()=>window.openClient?.(b.dataset.clientId)));
-document.querySelectorAll('[data-action="task"]').forEach(b=>b.addEventListener('click',()=>window.location.href=`/?newTask=1&clientId=${b.dataset.clientId}`));
+const actionMenus=[...document.querySelectorAll('.action-menu')];
+function closeActionMenus(except=null){actionMenus.forEach(menu=>{const pop=menu.querySelector('.action-menu-popover');if(pop&&menu!==except){pop.hidden=true;pop.style.left='';pop.style.top='';}})}
+function positionActionMenu(menu){const button=menu.querySelector('.action-menu-button');const pop=menu.querySelector('.action-menu-popover');if(!button||!pop)return;const rect=button.getBoundingClientRect();pop.hidden=false;const gap=6;let left=rect.right-pop.offsetWidth;let top=rect.bottom+gap;if(left<8)left=8;if(left+pop.offsetWidth>window.innerWidth-8)left=window.innerWidth-pop.offsetWidth-8;if(top+pop.offsetHeight>window.innerHeight-8){top=rect.top-pop.offsetHeight-gap;if(top<8)top=8;}pop.style.left=`${left}px`;pop.style.top=`${top}px`;}
+actionMenus.forEach(menu=>{const button=menu.querySelector('.action-menu-button');button.addEventListener('click',(e)=>{e.stopPropagation();const pop=menu.querySelector('.action-menu-popover');const wasOpen=!pop.hidden;closeActionMenus();if(!wasOpen)positionActionMenu(menu);});});
+document.addEventListener('click',()=>closeActionMenus());
+window.addEventListener('resize',()=>{const open=actionMenus.find(menu=>{const pop=menu.querySelector('.action-menu-popover');return pop&&!pop.hidden});if(open)positionActionMenu(open);});
+window.addEventListener('scroll',()=>{const open=actionMenus.find(menu=>{const pop=menu.querySelector('.action-menu-popover');return pop&&!pop.hidden});if(open)positionActionMenu(open);},true);
+document.querySelectorAll('[data-action="open"]').forEach(b=>b.addEventListener('click',()=>{closeActionMenus();window.openClient?.(b.dataset.clientId)}));
+document.querySelectorAll('[data-action="task"]').forEach(b=>b.addEventListener('click',()=>{closeActionMenus();window.location.href=`/?newTask=1&clientId=${b.dataset.clientId}`}));
 </script>
 </body></html>
