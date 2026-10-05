@@ -73,6 +73,16 @@ Separate **insurance contact data** from **communication channels**. Insurers re
 - When an insurance application is created, it should reference/select the exact phone/email to use rather than assuming the first contact is correct.
 - This model should support future n8n workflows such as incoming Telegram message -> identify client by messaging channel -> retrieve the client's selected insurance contacts.
 
+### Client contact validation — current UX rules
+
+The first client-card verification produced three concrete requirements, now implemented in the web UI and API:
+
+1. **Phone mask:** insurance phone numbers are Russian mobile numbers and must be entered as `+7 (___) ___-__-__`. The `+7` prefix is inserted automatically; the user enters only 10 digits. The API stores the canonical form `+7XXXXXXXXXX`.
+2. **Live duplicate detection:** while entering an insurance phone, after at least 4 digits the browser checks the local API with a short debounce and displays matching clients. With all 10 digits entered, the result represents matches for the full number. When editing a client, that same client's own phone is excluded from the duplicate list.
+3. **Email validation:** insurance email must use Latin characters, contain one `@`, have at least one domain character before a dot and at least two characters after the final dot, and never contain `..`. The same rule is enforced client-side and server-side.
+
+The duplicate lookup is exposed as `GET /api/clients/phone-matches`. The service normalizes stored phone formatting at query time so existing values such as `+7 900 ...` can still be found. The implementation intentionally does not make the phone globally unique: the CRM should warn about existing matches, not prevent legitimate shared numbers (for example family members).
+
 ## Architecture decisions
 
 - PostgreSQL is the primary database, not SQLite.
@@ -196,7 +206,20 @@ The first client-card implementation has been committed on `crm-foundation`. It 
 - validation for required insurance phone + email;
 - save-and-refresh workflow.
 
-The slice is implemented but has **not yet been run/verified on the user's Windows checkout**. The next action is to pull the changes and test create/edit against the real PostgreSQL database.
+The user then verified the slice on Windows: creation, editing, saving and persistence all work against the local PostgreSQL database.
+
+### Contact validation refinement implemented
+
+Following hands-on verification, the client contact UX/API was refined:
+
+- phone input now has an automatic `+7 (___) ___-__-__` mask and canonical `+7XXXXXXXXXX` storage;
+- live duplicate lookup was added to the phone field with debounce and an inline match list;
+- duplicate lookup excludes the client currently being edited;
+- email gets a stricter Latin-only structural validation and immediate field feedback;
+- Pydantic validation now enforces the same phone/email rules server-side, so browser validation is not the only protection;
+- `GET /api/clients/phone-matches` was added as a dedicated local lookup endpoint.
+
+No database migration is required for this refinement because it changes validation and lookup behavior only; existing contact rows remain compatible.
 
 ## Current working state / checkpoint
 
@@ -206,7 +229,7 @@ Before the web UI migration, the CRM launched as a PySide6 desktop application a
 
 Commit message: `chore: checkpoint working CRM with PostgreSQL`
 
-The web migration is currently implemented on top of that foundation and has been visually verified by the user. The first client-card vertical slice is now implemented. PySide6 remains in dependencies temporarily and should be removed after the web UI is fully verified.
+The web migration is currently implemented on top of that foundation and has been visually verified by the user. The first client-card vertical slice is implemented and verified. PySide6 remains in dependencies temporarily and should be removed after the web UI is fully verified.
 
 ## Development approach
 
@@ -218,15 +241,13 @@ The JSON API remains available for n8n and future external integrations.
 
 Every meaningful slice should remain runnable. Before major refactors, create a Git checkpoint. Keep migrations and code in Git; local DB data and secrets are never treated as source control artifacts.
 
-## Next planned slice: Client card
+## Next planned slice: Client card / identity data
 
-The first web screen is a shell and client list. The first implementation of the client card is now complete in code and awaiting local verification.
+The first client-card slice is now working. Before moving to vehicles/policies, continue improving the client foundation where it has direct operational value:
 
-Next after verification:
-
-- improve card navigation/UX based on actual use;
 - related clients / family links;
 - historical documents/data and reusable identity information;
+- clearer contact selection/primary-contact behavior if real use exposes issues;
 - then move to the next domain entity rather than overloading the client card with policy-specific roles.
 
 Desired behavior:
