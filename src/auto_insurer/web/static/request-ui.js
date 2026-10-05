@@ -418,7 +418,7 @@
       lastAutoEndDate = nextEndDate;
     }
   });
-  form.elements.end_date.addEventListener('input', event => {
+  form.elements.end_date.addEventListener('change', event => {
     if (event.target.value !== lastAutoEndDate) lastAutoEndDate = null;
   });
   form.addEventListener('submit', saveRequest);
