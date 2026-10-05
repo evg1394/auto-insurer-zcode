@@ -112,7 +112,16 @@ label input, label select, textarea, .contact-row input, .contact-row select {
 }
 textarea { resize: vertical; }
 .contact-list { display: grid; gap: 9px; margin-top: 14px; }
-.contact-row { display: grid; grid-template-columns: 190px 1fr 34px; gap: 8px; align-items: center; }
+.contact-row { display: grid; grid-template-columns: 190px minmax(0, 1fr) 34px; gap: 8px; align-items: start; }
+.contact-input-wrap { min-width: 0; }
+.contact-input-wrap input:invalid { border-color: #d98b8b; }
+.field-hint { margin-top: 5px; color: var(--danger); font-size: 11px; line-height: 1.35; }
+.phone-match-panel { margin-top: 5px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); font-size: 12px; }
+.phone-match-title { color: var(--accent); font-weight: 700; margin-bottom: 5px; }
+.phone-match-loading, .phone-match-empty { color: var(--muted); }
+.phone-match-panel ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.phone-match-panel li { display: flex; justify-content: space-between; gap: 12px; color: var(--text); }
+.phone-match-panel li span { color: var(--muted); white-space: nowrap; }
 .link-button { margin-top: 10px; border: 0; background: transparent; color: var(--accent); padding: 5px 0; font-weight: 600; }
 .link-button:hover { text-decoration: underline; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 9px; padding-top: 20px; }
