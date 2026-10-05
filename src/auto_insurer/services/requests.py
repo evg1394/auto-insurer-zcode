@@ -252,6 +252,20 @@ def _sync_driver_application_experience(session: Session, request_id: UUID) -> N
         driver.role_data_json = data
 
 
+def _prepare_driver_role_data(data: RequestParticipantCreate, client: Client) -> dict | None:
+    if data.role != "driver" or data.role_data_json is None:
+        return data.role_data_json
+    role_data = dict(data.role_data_json)
+    previous = role_data.get("previous_license")
+    if isinstance(previous, dict) and previous.get("previous_name_unchanged"):
+        previous = dict(previous)
+        previous["previous_last_name"] = client.last_name
+        previous["previous_first_name"] = client.first_name
+        previous["previous_middle_name"] = client.middle_name
+        role_data["previous_license"] = previous
+    return role_data
+
+
 def add_request_participant(
     session: Session,
     request_id: UUID,
@@ -276,7 +290,7 @@ def add_request_participant(
         request_id=request_id,
         client_id=data.client_id,
         role=data.role,
-        role_data_json=data.role_data_json,
+        role_data_json=_prepare_driver_role_data(data, client),
         is_primary=data.is_primary,
     )
     session.add(participant)
