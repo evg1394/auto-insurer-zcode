@@ -109,6 +109,7 @@ class VehicleBase(BaseModel):
     model: str | None = Field(default=None, max_length=100)
     year: int | None = Field(default=None, ge=1900, le=2100)
     vehicle_category: str | None = Field(default=None, max_length=1, pattern=VEHICLE_CATEGORY_PATTERN)
+    is_foreign_registered: bool = False
     registration_number: str | None = Field(default=None, max_length=20)
     vin: str | None = Field(default=None, min_length=1, max_length=32)
     body_number: str | None = Field(default=None, max_length=50)
