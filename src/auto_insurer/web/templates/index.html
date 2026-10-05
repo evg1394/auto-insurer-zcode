@@ -128,6 +128,27 @@
                     </div>
                 </section>
 
+                <section class="form-section" id="relationships-section">
+                    <div class="section-title-row">
+                        <div>
+                            <div class="section-title">Связанные клиенты</div>
+                            <div class="section-hint" id="relationships-hint">Семья и другие связанные аккаунты. Каждый человек остаётся отдельным клиентом.</div>
+                        </div>
+                    </div>
+                    <div id="relationships-list" class="relationship-list">
+                        <div class="muted">Сохраните клиента, чтобы добавлять связи.</div>
+                    </div>
+                    <div id="relationship-editor" class="relationship-editor" hidden>
+                        <input id="relationship-search" type="search" placeholder="Начните вводить фамилию или имя..." autocomplete="off">
+                        <select id="relationship-type" aria-label="Тип связи">
+                            <option value="family">Семья</option>
+                            <option value="related">Связанный клиент</option>
+                        </select>
+                        <button class="button button-secondary" id="add-relationship" type="button">Добавить</button>
+                    </div>
+                    <div id="relationship-candidates" class="relationship-candidates" hidden></div>
+                </section>
+
                 <section class="form-section">
                     <div class="section-title">Страховые контакты</div>
                     <div class="section-hint">Мобильный телефон и личный email используются при оформлении. ★ отмечает основной контакт.</div>
@@ -178,6 +199,5 @@
     </div>
 
     <script src="{{ url_for('static', path='/app.js') }}"></script>
-    <script src="{{ url_for('static', path='/phone-mask-fix.js') }}"></script>
 </body>
 </html>
