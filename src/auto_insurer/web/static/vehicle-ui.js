@@ -94,7 +94,7 @@
       .vehicle-toast{position:fixed;right:24px;bottom:24px;z-index:10000;background:#17212b;color:#fff;padding:12px 16px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.18);font-size:14px}
       .vehicle-edit-modal .modal{max-width:760px}.vehicle-edit-form{padding:0 25px 25px}
       .vehicle-edit-form .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-      .vehicle-edit-form input,.vehicle-edit-form textarea{width:100%}
+      .vehicle-edit-form input,.vehicle-edit-form textarea{width:100%}.vehicle-edit-form .form-grid>label{align-content:start}
       @media(max-width:600px){.vehicle-edit-form .form-grid{grid-template-columns:1fr}}
     `;
     document.head.appendChild(style);
