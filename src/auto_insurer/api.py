@@ -170,11 +170,13 @@ def remove_client_relationship(
 
 @app.get("/api/clients/{client_id}/vehicles", response_model=list[VehicleRead])
 def client_vehicles(
-    client_id: UUID, session: Session = Depends(get_session)
+    client_id: UUID,
+    include_related: bool = Query(default=True),
+    session: Session = Depends(get_session),
 ) -> list[VehicleRead]:
     if get_client(session, client_id) is None:
         raise HTTPException(status_code=404, detail="Client not found")
-    return list_client_vehicles(session, client_id)
+    return list_client_vehicles(session, client_id, include_related=include_related)
 
 
 @app.post("/api/clients/{client_id}/vehicles", response_model=VehicleRead, status_code=201)
