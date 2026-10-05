@@ -37,6 +37,36 @@ Fields:
 
 A client is never deleted merely because they are no longer active.
 
+### `vehicles`
+
+Reusable vehicle records for client cards and future insurance requests.
+
+Fields:
+
+- `id` — PK, UUID
+- `client_id` — nullable FK → `clients.id`
+- `make`, `model`, `year`
+- `registration_number` — optional ГРЗ
+- `vin` — optional; standard validation excludes I, O and Q
+- `body_number` — optional
+- `chassis_number` — optional
+- `pts_type` — `pts` / `epts` for standard vehicle passport
+- `special_document_mode` — bypasses standard document format masks for ПСМ / foreign vehicles
+- `special_document_type` — `psm` / `foreign`
+- `pts_series`, `pts_number`, `pts_issue_date`
+- `sts_series`, `sts_number`, `sts_issue_date`
+- `comment`
+- `created_at`
+- `updated_at`
+- `archived_at`
+
+Standard validation rules are:
+- PTS series = 2 digits + 2 Cyrillic letters; number = 6 digits; issue date required when PTS is present.
+- ЭПТС = 15-digit number; issue date required when ЭПТС is present.
+- STS series = 4 digits or rare 2 digits + 2 Cyrillic letters; number = 6 digits; issue date required when STS is present.
+- ГРЗ and STS may be absent for a new/unregistered vehicle.
+- VIN may be absent when body/chassis identification is available.
+
 ### `client_contacts`
 
 Contact channels for a client.
