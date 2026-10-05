@@ -625,11 +625,10 @@
       requestClientPicker.hidden = true;
       requestClientSelect.innerHTML = clientOptions(request.client_id);
       requestClientSelect.value = request.client_id;
-      fillClientSelectors(
-        request.participants.find(item => item.role === 'policyholder')?.client_id || request.client_id,
-        request.participants.find(item => item.role === 'owner')?.client_id || request.client_id
-      );
-      await loadVehicles(request.client_id);
+      const policyholderId = request.participants.find(item => item.role === 'policyholder')?.client_id || request.client_id;
+      const ownerId = request.participants.find(item => item.role === 'owner')?.client_id || request.client_id;
+      fillClientSelectors(policyholderId, ownerId);
+      await loadVehicles(ownerId);
       form.elements.insurance_type.value = request.insurance_type;
       form.elements.source.value = request.source;
       form.elements.start_date.value = request.start_date || '';
@@ -923,8 +922,18 @@
     }
   });
 
-  ownerSelect.addEventListener('change', () => {
+  ownerSelect.addEventListener('change', async () => {
     error.hidden = true;
+    if (!ownerSelect.value) return;
+    try {
+      if (!currentRequest) currentClientId = currentClientId || ownerSelect.value;
+      await loadVehicles(ownerSelect.value);
+      const currentVehicleId = getSelectedVehicle()?.id || '';
+      renderVehicleChoices(currentVehicleId);
+      syncVehicleDependentFields();
+    } catch (err) {
+      showRequestError(err.message || 'Не удалось загрузить автомобили собственника.');
+    }
   });
 
   registrationCountry.addEventListener('change', syncRegistrationMode);
