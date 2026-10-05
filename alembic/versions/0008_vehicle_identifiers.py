@@ -4,8 +4,8 @@ Revision ID: 0008_vehicle_identifiers
 Revises: 0007_vehicles
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision = "0008_vehicle_identifiers"
 down_revision = "0007_vehicles"
