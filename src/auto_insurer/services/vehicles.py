@@ -80,7 +80,9 @@ def _related_client_ids(session: Session, client_id: UUID) -> list[UUID]:
     return sorted(result, key=str)
 
 
-def list_client_vehicles(session: Session, client_id: UUID) -> list[VehicleRead]:
+def list_client_vehicles(
+    session: Session, client_id: UUID, *, include_related: bool = True
+) -> list[VehicleRead]:
     direct_links = session.scalars(
         select(ClientVehicleLink)
         .where(ClientVehicleLink.client_id == client_id)
@@ -102,6 +104,9 @@ def list_client_vehicles(session: Session, client_id: UUID) -> list[VehicleRead]
                 association_client_name="Этот клиент",
             )
         )
+
+    if not include_related:
+        return result
 
     related_ids = _related_client_ids(session, client_id)
     if not related_ids:
