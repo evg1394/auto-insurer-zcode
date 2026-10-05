@@ -573,7 +573,9 @@
     ownerSelect.innerHTML = '<option value="">Выберите клиента</option>';
     renderPurposeOptions('personal');
     registrationCountry.value = 'russia';
+    registrationCountry.disabled = false;
     registrationOrInspection.checked = false;
+    registrationOrInspection.disabled = false;
     setUsagePeriodOptions('10_plus');
     driverAdmission.value = 'limited';
     trailerInput.checked = false;
