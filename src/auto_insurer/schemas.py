@@ -311,9 +311,9 @@ class PreviousDriverLicenseData(BaseModel):
         if not self.category_experience_start_dates:
             raise ValueError("Для предыдущего ВУ укажите стаж хотя бы по одной категории.")
         if self.previous_name_unchanged:
-            self.previous_last_name = None
-            self.previous_first_name = None
-            self.previous_middle_name = None
+            # The UI fills the current client name when this flag is enabled; keep
+            # the snapshot so provider automation can use the exact previous name.
+            pass
         elif not any((self.previous_last_name, self.previous_first_name, self.previous_middle_name)):
             raise ValueError("Укажите ФИО из предыдущего ВУ или отметьте «ФИО не менял».")
         return self
@@ -388,6 +388,7 @@ class RequestParticipantCreate(BaseModel):
             data = DriverLicenseData.model_validate(self.role_data_json)
             self.role_data_json = data.model_dump(mode="json", exclude_none=True) or None
         return self
+
 
 class OsagoProductData(BaseModel):
     driver_admission: str = Field(default="limited", pattern=r"^(limited|unlimited)$")
