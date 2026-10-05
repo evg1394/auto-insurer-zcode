@@ -76,12 +76,14 @@ def get_vehicle_catalog() -> list[dict]:
         CATALOG_URL,
         headers={
             "Accept": "application/json",
+            "Accept-Encoding": "identity",
             "User-Agent": "AutoInsurerCRM/0.1",
         },
     )
     try:
         with urlopen(request, timeout=20) as response:
-            payload = json.load(response)
+            payload_bytes = response.read()
+            payload = json.loads(payload_bytes.decode("utf-8-sig"))
         catalog = _normalize_catalog(payload)
     except (URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError) as error:
         if _cache is not None:
