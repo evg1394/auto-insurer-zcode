@@ -408,3 +408,11 @@ The request UI now exposes the OSAGO parameters section and automatically shows 
 - Optional `category_experience_start_dates` stores separate experience start dates for A/B/C/D. The overall experience date remains the fallback/base value.
 - Manual OSAGO insurance territory was removed from the request form and payload because territory should be determined by the insurer from the owner's address rather than entered independently by the agent.
 - OSAGO usage periods are now 3, 4, 5, 6, 7, 8, 9 months, or «10 и более»; the last option is stored as 12 months for a full-year calculation.
+
+### Current vehicle category and request experience model
+
+Vehicles now contain a `vehicle_category` field with four supported values: A, B, C and D. This is stored on the reusable vehicle record because the vehicle category determines which driving-experience date is relevant for an OSAGO request.
+
+Driver history is category-specific. The previous generic/overall experience field has been removed. Drivers store optional start dates separately for A/B/C/D. When an OSAGO request selects a vehicle, the request service derives `application_experience_start_date` from the vehicle category and the driver's matching category date. The request UI shows this as a read-only «Стаж для заявки» field and does not allow manual editing.
+
+The derived request snapshot is the field intended for future insurer/aggregator form automation, while the category-specific dates remain the historical source data.
