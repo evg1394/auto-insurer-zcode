@@ -51,6 +51,28 @@ The CRM should reduce repetitive manual work in the insurance-agent workflow:
 - Historical document/data values matter. For example, previous driver's licence details can be useful after replacement.
 - One application instance = one user; no roles/multi-user permissions are required initially.
 
+### Client contacts — decided model
+
+Separate **insurance contact data** from **communication channels**. Insurers require the client's mobile phone and personal email; messengers are relevant to the agent but are not insurance contact requirements.
+
+- A client may have multiple phone numbers and multiple email addresses; do not limit the model to one of each.
+- Each contact should carry its type, value, primary/preferred status, and optionally a comment/archive state.
+- A contact should also have a semantic purpose/category so the CRM can distinguish data used for insurance from communication channels.
+- Initial semantic categories:
+  - `insurance`: contacts that can be selected/provided for insurance оформлении (especially mobile phone and personal email).
+  - `communication`: channels used by the agent for communication.
+- Contact types should include at least:
+  - phone
+  - email
+  - Telegram
+  - MAX
+  - WhatsApp
+  - extensible "other" if needed.
+- For physical-person insurance workflow, the CRM should treat a mobile phone and a personal email as required/expected insurance contacts, but this requirement should **not** be encoded as a universal property of `ClientContact`, because requirements may differ by client type and insurance product.
+- The UI should make the distinction obvious, e.g. separate blocks for **Insurance contacts**, **Additional contacts**, and **Messaging / communication channels**.
+- When an insurance application is created, it should reference/select the exact phone/email to use rather than assuming the first contact is correct.
+- This model should support future n8n workflows such as incoming Telegram message -> identify client by messaging channel -> retrieve the client's selected insurance contacts.
+
 ## Architecture decisions
 
 - PostgreSQL is the primary database, not SQLite.
@@ -158,11 +180,12 @@ Design before coding. The client card should support at minimum:
 
 - person type (individual / legal entity / sole proprietor as appropriate to the model);
 - surname, first name, patronymic;
-- phone(s);
-- email;
 - birth date;
+- gender;
 - comments;
-- related clients / family relationships;
+- multiple phones and emails with primary/preferred selection and purpose/category;
+- messaging channels (Telegram, MAX, WhatsApp, etc.) kept distinct from insurance contacts;
+- related clients / family links;
 - later: historical documents/data and reusable identity information.
 
 Desired behavior:
@@ -177,7 +200,7 @@ Likely major entities/areas, to be designed incrementally:
 
 - Clients
 - Client relationships/family links
-- Contacts
+- Contacts and communication channels
 - Documents and document metadata
 - Vehicles and vehicle history
 - Properties/real-estate objects
