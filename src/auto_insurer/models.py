@@ -85,6 +85,8 @@ class Task(Base):
     task_type: Mapped[str] = mapped_column(String(30), nullable=False, default="general")
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
     due_date: Mapped[date] = mapped_column(Date, nullable=False)
+    base_start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    base_due_date: Mapped[date] = mapped_column(Date, nullable=False)
     recurrence: Mapped[str] = mapped_column(String(30), nullable=False, default="none")
     recurrence_years: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     schedule_manually_edited: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
