@@ -48,3 +48,15 @@ Manual verification produced several durable request-card UX decisions: default 
 - Tests were expanded for the new request model and validation paths.
 
 Local pytest/Ruff verification of this slice is pending; the code is ready for the next local migration/test checkpoint.
+
+
+## 2026-10-05 — OSAGO data refinements
+
+- Made driver experience start date mandatory whenever driver-license data is entered.
+- Added optional separate experience start dates for categories A, B, C and D.
+- Kept license issue date as supporting document data rather than the experience anchor.
+- Removed manual OSAGO insurance territory from the data-entry UI and payload; insurer-side territory determination will use the owner's address.
+- Changed the OSAGO usage-period choices to 3–9 months plus «10 и более», stored canonically as 12 months.
+- Added validation coverage for the revised experience and usage-period rules.
+
+No new database migration is required because these refinements stay inside existing JSONB fields.
