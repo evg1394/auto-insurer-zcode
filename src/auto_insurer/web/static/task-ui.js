@@ -115,6 +115,7 @@
     document.addEventListener('dblclick',e=>{const row=e.target.closest('.client-row[data-client-id]');if(!row)return;e.preventDefault();e.stopImmediatePropagation();openClientWithTasks(row.dataset.clientId);},true);
     const clientParam=new URLSearchParams(location.search).get('client');if(clientParam)setTimeout(()=>openClientWithTasks(clientParam),50);
     document.querySelectorAll('[data-action="open"]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();openClientWithTasks(b.dataset.clientId);}));
+    document.querySelectorAll('[data-action="task"]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();window.location.href=`/?newTask=1&clientId=${b.dataset.clientId}`;}));
   }
 
   document.addEventListener('DOMContentLoaded',()=>{ensureTaskDetailModal();ensureClientTasksModal();bindTaskDetails();bindMetricFilters();bindCompletionFeedback();loadClientTaskBadges();bindClientOpen();});
