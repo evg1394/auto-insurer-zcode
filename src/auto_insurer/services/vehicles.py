@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
@@ -87,6 +87,6 @@ def archive_vehicle(session: Session, vehicle_id: UUID) -> bool:
     vehicle = get_vehicle(session, vehicle_id)
     if vehicle is None:
         return False
-    vehicle.archived_at = datetime.now(timezone.utc)
+    vehicle.archived_at = datetime.now(UTC)
     session.commit()
     return True
