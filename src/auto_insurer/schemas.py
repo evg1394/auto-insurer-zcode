@@ -275,9 +275,13 @@ class DriverLicenseData(BaseModel):
                 self.category_experience_start_dates,
             )
         )
-        if has_driver_data and (not self.license_series or not self.license_number):
+        if has_driver_data and (
+            not self.license_series
+            or not self.license_number
+            or not self.category_experience_start_dates
+        ):
             raise ValueError(
-                "Для водительского удостоверения укажите серию и номер."
+                "Для водительского удостоверения укажите серию, номер и дату начала стажа хотя бы по одной категории."
             )
         return self
 
