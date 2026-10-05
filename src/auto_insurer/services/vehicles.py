@@ -37,6 +37,7 @@ def _vehicle_read(
         make=vehicle.make,
         model=vehicle.model,
         year=vehicle.year,
+        vehicle_category=vehicle.vehicle_category,
         registration_number=vehicle.registration_number,
         vin=vehicle.vin,
         body_number=vehicle.body_number,
