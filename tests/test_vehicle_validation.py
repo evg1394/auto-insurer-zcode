@@ -47,7 +47,6 @@ def test_vehicle_rejects_disallowed_plate_characters(registration_number):
 def test_vehicle_read_does_not_revalidate_legacy_document_series():
     vehicle = VehicleRead(
         id=uuid4(),
-        client_id=uuid4(),
         make="Toyota",
         model="Camry",
         year=2020,
