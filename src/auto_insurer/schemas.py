@@ -91,6 +91,47 @@ class ClientRelationshipRead(BaseModel):
     created_at: datetime
 
 
+
+class VehicleCreate(BaseModel):
+    make: str | None = Field(default=None, max_length=100)
+    model: str | None = Field(default=None, max_length=100)
+    year: int | None = Field(default=None, ge=1900, le=2100)
+    registration_number: str | None = Field(default=None, max_length=20)
+    vin: str | None = Field(default=None, min_length=17, max_length=17)
+    pts_number: str | None = Field(default=None, max_length=50)
+    sts_number: str | None = Field(default=None, max_length=50)
+    comment: str | None = None
+
+    @model_validator(mode="after")
+    def normalize_and_validate(self) -> "VehicleCreate":
+        if self.make:
+            self.make = self.make.strip() or None
+        if self.model:
+            self.model = self.model.strip() or None
+        if self.registration_number:
+            self.registration_number = self.registration_number.strip().upper() or None
+        if self.vin:
+            self.vin = self.vin.strip().upper() or None
+            if self.vin and not fullmatch(r"[A-HJ-NPR-Z0-9]{17}", self.vin):
+                raise ValueError("VIN должен содержать 17 символов без I, O и Q.")
+        if self.pts_number:
+            self.pts_number = self.pts_number.strip() or None
+        if self.sts_number:
+            self.sts_number = self.sts_number.strip() or None
+        if not any((self.make, self.model, self.registration_number, self.vin)):
+            raise ValueError("Укажите хотя бы марку/модель, госномер или VIN.")
+        return self
+
+
+class VehicleRead(VehicleCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    client_id: UUID | None
+    created_at: datetime
+    updated_at: datetime
+
+
 class TaskCreate(BaseModel):
     client_id: UUID | None = None
     title: str = Field(min_length=1, max_length=255)
