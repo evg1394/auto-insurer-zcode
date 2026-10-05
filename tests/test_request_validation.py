@@ -53,17 +53,20 @@ def test_osago_product_data_rejects_invalid_values():
     with pytest.raises(ValidationError):
         InsuranceRequestCreate(
             insurance_type="osago",
-            product_data_json={"usage_period_months": 2},
+            product_data_json={"usage_period": "2"},
         )
     with pytest.raises(ValidationError):
         InsuranceRequestCreate(
             insurance_type="osago",
-            product_data_json={"usage_period_months": 10},
+            product_data_json={"usage_period": "11"},
         )
     with pytest.raises(ValidationError):
         InsuranceRequestCreate(
             insurance_type="osago",
-            product_data_json={"usage_period_months": 11},
+            product_data_json={
+                "registration_country": "russia",
+                "usage_period": "12",
+            },
         )
 
 
