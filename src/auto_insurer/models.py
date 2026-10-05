@@ -96,6 +96,7 @@ class Vehicle(Base):
     make: Mapped[str | None] = mapped_column(String(100))
     model: Mapped[str | None] = mapped_column(String(100))
     year: Mapped[int | None] = mapped_column(Integer)
+    vehicle_category: Mapped[str | None] = mapped_column(String(1))
     registration_number: Mapped[str | None] = mapped_column(String(20))
     vin: Mapped[str | None] = mapped_column(String(32))
     body_number: Mapped[str | None] = mapped_column(String(50))
