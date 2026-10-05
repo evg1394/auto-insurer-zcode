@@ -100,8 +100,13 @@ def remove_client_relationship(client_id: UUID, relationship_id: UUID, session: 
 
 
 @app.get("/api/tasks", response_model=list[TaskRead])
-def tasks(status: str | None = Query(default=None), limit: int = Query(default=100, ge=1, le=500), session: Session = Depends(get_session)) -> list[TaskRead]:
-    return list_tasks(session, status=status, limit=limit)
+def tasks(
+    status: str | None = Query(default=None),
+    client_id: UUID | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+    session: Session = Depends(get_session),
+) -> list[TaskRead]:
+    return list_tasks(session, status=status, client_id=client_id, limit=limit)
 
 
 @app.get("/api/tasks/{task_id}", response_model=TaskRead)
