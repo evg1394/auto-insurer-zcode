@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -8,9 +9,12 @@ from .config import get_settings
 from .db import engine, get_session
 from .schemas import ClientCreate, ClientRead
 from .services.clients import create_client, get_client, list_clients
+from .web import WEB_DIR, router as web_router
 
 settings = get_settings()
 app = FastAPI(title=settings.app_name, version="0.1.0")
+app.mount("/static", StaticFiles(directory=str(WEB_DIR / "static")), name="static")
+app.include_router(web_router)
 
 
 @app.get("/api/health")
