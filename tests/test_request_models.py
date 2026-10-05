@@ -7,7 +7,7 @@ def test_request_foundation_models_have_expected_tables_and_relationship_keys():
     assert InsuredObject.__tablename__ == "insured_objects"
     assert RequestObject.__tablename__ == "request_objects"
 
-    assert {"id", "client_id", "insurance_type", "status", "source", "title"} <= set(
+    assert {"id", "client_id", "insurance_type", "status", "source", "title", "product_data_json"} <= set(
         InsuranceRequest.__table__.columns.keys()
     )
     assert {"request_id", "client_id", "role", "role_data_json"} <= set(
