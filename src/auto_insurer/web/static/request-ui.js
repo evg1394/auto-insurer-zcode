@@ -88,9 +88,10 @@
       '.request-participants{display:grid;gap:8px;margin-top:12px}' +
       '.request-participant-row{display:grid;grid-template-columns:minmax(0,1fr) 190px 34px;gap:8px;align-items:start}' +
       '.request-participant-row .remove-request-participant{font-size:20px}' +
-      '.request-participant-data{grid-column:1 / -1;display:grid;grid-template-columns:150px 150px 170px;gap:8px;padding:10px 12px;border:1px solid #e5eaf0;border-radius:8px;background:#f8fafc}' +
+      '.request-participant-data{grid-column:1 / -1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 12px;border:1px solid #e5eaf0;border-radius:8px;background:#f8fafc}' +
       '.request-participant-data label{font-size:12px;color:#526171;min-width:0}' +
       '.request-participant-data input{width:100%;margin-top:4px;padding:9px 10px;border:1px solid #e3e8ef;border-radius:7px;background:#fff;box-sizing:border-box}' +
+      '.request-participant-data .full-width{grid-column:1 / -1}' +
       '.request-product-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}' +
       '.request-product-grid .full-width{grid-column:1 / -1}' +
       '.request-client-select,.request-role-select{width:100%;padding:10px 11px;border:1px solid #e3e8ef;border-radius:8px;background:#fff;color:#1d2733;outline:none}' +
@@ -158,21 +159,40 @@
       return;
     }
     host.hidden = false;
+    const categoryDates = data.category_experience_start_dates || {};
     host.innerHTML =
       '<label>Серия ВУ<input class="driver-license-series" inputmode="numeric" maxlength="4" value="' +
       escapeHtml(data.license_series || '') + '" placeholder="0000"></label>' +
       '<label>Номер ВУ<input class="driver-license-number" inputmode="numeric" maxlength="6" value="' +
       escapeHtml(data.license_number || '') + '" placeholder="000000"></label>' +
       '<label>Дата выдачи ВУ<input class="driver-license-date" type="date" value="' +
-      escapeHtml(data.license_issue_date || '') + '"></label>';
+      escapeHtml(data.license_issue_date || '') + '"></label>' +
+      '<label>Дата начала стажа *<input class="driver-experience-start" type="date" value="' +
+      escapeHtml(data.experience_start_date || '') + '"></label>' +
+      '<label>Стаж A<input class="driver-category-start" data-category="A" type="date" value="' +
+      escapeHtml(categoryDates.A || '') + '"></label>' +
+      '<label>Стаж B<input class="driver-category-start" data-category="B" type="date" value="' +
+      escapeHtml(categoryDates.B || '') + '"></label>' +
+      '<label>Стаж C<input class="driver-category-start" data-category="C" type="date" value="' +
+      escapeHtml(categoryDates.C || '') + '"></label>' +
+      '<label>Стаж D<input class="driver-category-start" data-category="D" type="date" value="' +
+      escapeHtml(categoryDates.D || '') + '"></label>' +
+      '<div class="field-hint full-width">Даты по категориям A/B/C/D позволяют сохранить раздельный стаж. Если категория не заполнена, для расчёта можно использовать общую дату начала стажа.</div>';
   }
 
   function collectParticipantData(row) {
     if (row.querySelector('.request-role-select').value !== 'driver') return null;
+    const category_experience_start_dates = {};
+    row.querySelectorAll('.driver-category-start').forEach(input => {
+      if (input.value) category_experience_start_dates[input.dataset.category] = input.value;
+    });
     const data = {
       license_series: row.querySelector('.driver-license-series')?.value.trim() || null,
       license_number: row.querySelector('.driver-license-number')?.value.trim() || null,
       license_issue_date: row.querySelector('.driver-license-date')?.value || null,
+      experience_start_date: row.querySelector('.driver-experience-start')?.value || null,
+      category_experience_start_dates: Object.keys(category_experience_start_dates).length
+        ? category_experience_start_dates : null,
     };
     return Object.values(data).some(Boolean) ? data : null;
   }
@@ -180,7 +200,6 @@
   function setOsagoProductData(data = {}) {
     form.elements.driver_admission.value = data.driver_admission || 'limited';
     form.elements.usage_purpose.value = data.usage_purpose || 'personal';
-    form.elements.usage_territory.value = data.usage_territory || '';
     form.elements.usage_period_months.value = String(data.usage_period_months || 12);
   }
 
@@ -188,7 +207,6 @@
     return {
       driver_admission: form.elements.driver_admission.value,
       usage_purpose: form.elements.usage_purpose.value,
-      usage_territory: form.elements.usage_territory.value.trim() || null,
       usage_period_months: Number(form.elements.usage_period_months.value),
     };
   }
