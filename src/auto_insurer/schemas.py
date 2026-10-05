@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from re import fullmatch
+from re import fullmatch, sub
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 PHONE_PATTERN = r"\+7\d{10}"
 EMAIL_PATTERN = r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z0-9]{2,}"
+VEHICLE_PLATE_LETTERS = "ABEKMHOPCTYXАВЕКМНОРСТУХ"
 
 
 class ClientContactCreate(BaseModel):
@@ -92,7 +93,7 @@ class ClientRelationshipRead(BaseModel):
 
 
 
-class VehicleCreate(BaseModel):
+class VehicleCreate(VehicleBase):
     make: str | None = Field(default=None, max_length=100)
     model: str | None = Field(default=None, max_length=100)
     year: int | None = Field(default=None, ge=1900, le=2100)
@@ -118,7 +119,14 @@ class VehicleCreate(BaseModel):
         if self.model:
             self.model = self.model.strip() or None
         if self.registration_number:
-            self.registration_number = self.registration_number.strip().upper() or None
+            self.registration_number = sub(r"\s+", "", self.registration_number.strip().upper()) or None
+            if self.registration_number and not fullmatch(
+                rf"[0-9{VEHICLE_PLATE_LETTERS}]+", self.registration_number
+            ):
+                raise ValueError(
+                    "Госномер может содержать только цифры и буквы А, В, Е, К, М, Н, О, Р, С, Т, У, Х "
+                    "(в кириллице или латинице)."
+                )
 
         if self.vin:
             self.vin = self.vin.strip().upper() or None
@@ -184,7 +192,7 @@ class VehicleCreate(BaseModel):
         return self
 
 
-class VehicleRead(VehicleCreate):
+class VehicleRead(VehicleBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
