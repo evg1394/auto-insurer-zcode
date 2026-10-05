@@ -120,23 +120,35 @@ def list_client_relationships(
 ) -> list[ClientRelationshipRead]:
     statement = (
         select(ClientRelationship, Client)
-        .join(Client, Client.id == ClientRelationship.related_client_id)
+        .join(
+            Client,
+            Client.id
+            == func.coalesce(
+                func.nullif(ClientRelationship.related_client_id, client_id),
+                ClientRelationship.client_id,
+            ),
+        )
         .where(
-            ClientRelationship.client_id == client_id,
+            or_(
+                ClientRelationship.client_id == client_id,
+                ClientRelationship.related_client_id == client_id,
+            ),
             Client.archived_at.is_(None),
         )
         .order_by(Client.last_name, Client.first_name)
     )
-    return [
-        ClientRelationshipRead(
-            id=relationship.id,
-            related_client_id=related_client.id,
-            related_client_name=_client_name(related_client),
-            relationship_type=relationship.relationship_type,
-            created_at=relationship.created_at,
+    result = []
+    for relationship, related_client in session.execute(statement):
+        result.append(
+            ClientRelationshipRead(
+                id=relationship.id,
+                related_client_id=related_client.id,
+                related_client_name=_client_name(related_client),
+                relationship_type=relationship.relationship_type,
+                created_at=relationship.created_at,
+            )
         )
-        for relationship, related_client in session.execute(statement)
-    ]
+    return result
 
 
 def add_client_relationship(
@@ -150,10 +162,11 @@ def add_client_relationship(
     if client is None or related_client is None:
         raise LookupError("Client not found")
 
+    first_id, second_id = sorted((client_id, data.related_client_id), key=str)
     existing = session.scalar(
         select(ClientRelationship).where(
-            ClientRelationship.client_id == client_id,
-            ClientRelationship.related_client_id == data.related_client_id,
+            ClientRelationship.client_id == first_id,
+            ClientRelationship.related_client_id == second_id,
             ClientRelationship.relationship_type == data.relationship_type,
         )
     )
@@ -167,8 +180,8 @@ def add_client_relationship(
         )
 
     relationship = ClientRelationship(
-        client_id=client_id,
-        related_client_id=data.related_client_id,
+        client_id=first_id,
+        related_client_id=second_id,
         relationship_type=data.relationship_type,
     )
     session.add(relationship)
@@ -189,7 +202,10 @@ def delete_client_relationship(
     relationship = session.scalar(
         select(ClientRelationship).where(
             ClientRelationship.id == relationship_id,
-            ClientRelationship.client_id == client_id,
+            or_(
+                ClientRelationship.client_id == client_id,
+                ClientRelationship.related_client_id == client_id,
+            ),
         )
     )
     if relationship is None:
