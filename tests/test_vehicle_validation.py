@@ -70,6 +70,17 @@ def test_vehicle_read_does_not_revalidate_legacy_document_series():
     assert vehicle.pts_series == "11AA"
 
 
+@pytest.mark.parametrize("category", ["A", "B", "C", "D"])
+def test_vehicle_accepts_supported_categories(category):
+    vehicle = VehicleCreate(make="Toyota", model="Camry", vehicle_category=category)
+    assert vehicle.vehicle_category == category
+
+
+def test_vehicle_rejects_unknown_category():
+    with pytest.raises(ValidationError):
+        VehicleCreate(make="Toyota", model="Camry", vehicle_category="E")
+
+
 def test_vehicle_requires_basic_identity():
     with pytest.raises(ValidationError):
         VehicleCreate(year=2020)
