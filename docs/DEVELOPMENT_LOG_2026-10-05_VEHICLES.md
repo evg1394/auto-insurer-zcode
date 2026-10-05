@@ -19,3 +19,8 @@ The vehicle record is a reusable CRM object linked to a client for convenience. 
 - Linkage to requests/policies and insurance-specific participant roles.
 - Automatic lookup/decoding by VIN or registration number.
 - More detailed vehicle attributes needed by specific insurers.
+
+
+## 2026-10-05 — vehicle validation fix
+
+The vehicle validation test exposed an input-normalization ordering issue: Pydantic's field length constraint rejected a VIN with harmless surrounding spaces before the model-level normalization could strip them. The VIN input bound was widened to allow formatting whitespace; the validator still normalizes and requires the final VIN to be exactly 17 valid characters.
