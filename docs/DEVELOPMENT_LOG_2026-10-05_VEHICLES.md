@@ -29,3 +29,8 @@ The vehicle validation test exposed an input-normalization ordering issue: Pydan
 ## 2026-10-05 — vehicle identifiers refined
 
 Domain clarification: VIN is optional. A vehicle may instead be identified by a body number and/or chassis number. Registration number (ГРЗ) and STS are optional because a new vehicle may not yet be registered. The vehicle passport is modeled as PTS or electronic PTS (ЭПТС), with its number stored separately. Added migration 0008 and corresponding schema/UI/test coverage.
+
+
+## 2026-10-05 — passport type validation fix
+
+The vehicle validation test exposed the same normalization-order issue as VIN: the lowercase regex constraint rejected uppercase EPTS before the model validator could normalize it. The field now accepts an input token first; the validator trims/lowercases it and then allows only `pts` or `epts` internally.
