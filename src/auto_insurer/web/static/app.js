@@ -5,7 +5,15 @@ const insuranceContacts = document.getElementById('insurance-contacts');
 const modalTitle = document.getElementById('client-modal-title');
 const modalSubtitle = document.getElementById('client-modal-subtitle');
 const submitButton = form.querySelector('button[type="submit"]');
+const relationshipsList = document.getElementById('relationships-list');
+const relationshipEditor = document.getElementById('relationship-editor');
+const relationshipSearch = document.getElementById('relationship-search');
+const relationshipType = document.getElementById('relationship-type');
+const relationshipCandidates = document.getElementById('relationship-candidates');
+const addRelationshipButton = document.getElementById('add-relationship');
 let editingClientId = null;
+let selectedRelatedClientId = null;
+let allRelationshipCandidates = null;
 const phoneSearchTimers = new WeakMap();
 
 const EMAIL_PATTERN = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z0-9]{2,}$/;
@@ -84,9 +92,20 @@ function resetInsuranceContacts() {
     bindContactInputs(insuranceContacts);
 }
 
+function resetRelationshipState() {
+    selectedRelatedClientId = null;
+    allRelationshipCandidates = null;
+    relationshipSearch.value = '';
+    relationshipCandidates.hidden = true;
+    relationshipCandidates.innerHTML = '';
+    relationshipEditor.hidden = true;
+    relationshipsList.innerHTML = '<div class="muted">Сохраните клиента, чтобы добавлять связи.</div>';
+}
+
 function resetFormState() {
     form.reset();
     resetInsuranceContacts();
+    resetRelationshipState();
     editingClientId = null;
     modalTitle.textContent = 'Новый клиент';
     modalSubtitle.textContent = 'Основные данные и контакты для страхования';
@@ -328,6 +347,145 @@ function fillContactRows(contacts) {
     });
 }
 
+async function loadRelationships() {
+    if (!editingClientId) return;
+    try {
+        const response = await fetch(`/api/clients/${editingClientId}/relationships`);
+        if (!response.ok) throw new Error('Не удалось загрузить связи.');
+        const relationships = await response.json();
+        renderRelationships(relationships);
+    } catch (error) {
+        relationshipsList.innerHTML = '<div class="muted">Не удалось загрузить связанные клиенты.</div>';
+    }
+}
+
+function renderRelationships(relationships) {
+    if (!relationships.length) {
+        relationshipsList.innerHTML = '<div class="muted">Пока нет связанных клиентов.</div>';
+        return;
+    }
+    relationshipsList.innerHTML = relationships.map((item) => `
+        <div class="relationship-item">
+            <div>
+                <strong>${escapeHtml(item.related_client_name)}</strong>
+                <span class="tag">${item.relationship_type === 'family' ? 'Семья' : 'Связанный клиент'}</span>
+            </div>
+            <button class="icon-button relationship-remove" type="button" data-relationship-id="${item.id}" title="Удалить связь">×</button>
+        </div>
+    `).join('');
+}
+
+async function loadRelationshipCandidates() {
+    if (allRelationshipCandidates) return allRelationshipCandidates;
+    const response = await fetch('/api/clients?limit=500');
+    if (!response.ok) throw new Error('Не удалось загрузить список клиентов.');
+    allRelationshipCandidates = await response.json();
+    return allRelationshipCandidates;
+}
+
+function renderRelationshipCandidates(query) {
+    const normalized = query.trim().toLowerCase();
+    if (!normalized) {
+        relationshipCandidates.hidden = true;
+        relationshipCandidates.innerHTML = '';
+        selectedRelatedClientId = null;
+        return;
+    }
+
+    const candidates = (allRelationshipCandidates || [])
+        .filter((client) => client.id !== editingClientId)
+        .map((client) => ({
+            id: client.id,
+            name: [client.last_name, client.first_name, client.middle_name].filter(Boolean).join(' ') || 'Без имени',
+        }))
+        .filter((client) => client.name.toLowerCase().includes(normalized))
+        .slice(0, 8);
+
+    if (!candidates.length) {
+        relationshipCandidates.hidden = false;
+        relationshipCandidates.innerHTML = '<div class="muted">Совпадений не найдено.</div>';
+        selectedRelatedClientId = null;
+        return;
+    }
+
+    relationshipCandidates.hidden = false;
+    relationshipCandidates.innerHTML = candidates.map((client) => `
+        <button class="relationship-candidate" type="button" data-client-id="${client.id}">${escapeHtml(client.name)}</button>
+    `).join('');
+}
+
+relationshipSearch.addEventListener('focus', async () => {
+    if (!editingClientId) return;
+    relationshipEditor.hidden = false;
+    try {
+        await loadRelationshipCandidates();
+        renderRelationshipCandidates(relationshipSearch.value);
+    } catch (error) {
+        relationshipCandidates.hidden = false;
+        relationshipCandidates.innerHTML = '<div class="muted">Не удалось загрузить клиентов.</div>';
+    }
+});
+
+relationshipSearch.addEventListener('input', async () => {
+    selectedRelatedClientId = null;
+    try {
+        await loadRelationshipCandidates();
+        renderRelationshipCandidates(relationshipSearch.value);
+    } catch (error) {
+        relationshipCandidates.hidden = false;
+        relationshipCandidates.innerHTML = '<div class="muted">Не удалось загрузить клиентов.</div>';
+    }
+});
+
+relationshipCandidates.addEventListener('click', (event) => {
+    const candidate = event.target.closest('.relationship-candidate');
+    if (!candidate) return;
+    selectedRelatedClientId = candidate.dataset.clientId;
+    relationshipSearch.value = candidate.textContent.trim();
+    relationshipCandidates.hidden = true;
+});
+
+addRelationshipButton.addEventListener('click', async () => {
+    if (!editingClientId || !selectedRelatedClientId) {
+        relationshipCandidates.hidden = false;
+        relationshipCandidates.innerHTML = '<div class="muted">Сначала выберите клиента из списка.</div>';
+        return;
+    }
+    addRelationshipButton.disabled = true;
+    try {
+        const response = await fetch(`/api/clients/${editingClientId}/relationships`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                related_client_id: selectedRelatedClientId,
+                relationship_type: relationshipType.value,
+            }),
+        });
+        if (!response.ok) {
+            const result = await response.json().catch(() => ({}));
+            throw new Error(result.detail || 'Не удалось добавить связь.');
+        }
+        relationshipSearch.value = '';
+        selectedRelatedClientId = null;
+        relationshipCandidates.hidden = true;
+        relationshipCandidates.innerHTML = '';
+        await loadRelationships();
+    } catch (error) {
+        relationshipCandidates.hidden = false;
+        relationshipCandidates.innerHTML = `<div class="field-hint">${escapeHtml(error.message)}</div>`;
+    } finally {
+        addRelationshipButton.disabled = false;
+    }
+});
+
+relationshipsList.addEventListener('click', async (event) => {
+    const button = event.target.closest('.relationship-remove');
+    if (!button || !editingClientId) return;
+    const relationshipId = button.dataset.relationshipId;
+    const response = await fetch(`/api/clients/${editingClientId}/relationships/${relationshipId}`, { method: 'DELETE' });
+    if (response.ok) await loadRelationships();
+});
+
 async function openClient(clientId) {
     resetFormState();
     try {
@@ -345,7 +503,10 @@ async function openClient(clientId) {
         form.elements.gender.value = client.gender || '';
         form.elements.comment.value = client.comment || '';
         fillContactRows(client.contacts || []);
+        relationshipEditor.hidden = false;
+        relationshipsList.innerHTML = '<div class="muted">Загружаю связи…</div>';
         modal.hidden = false;
+        await loadRelationships();
         setTimeout(() => form.querySelector('input[name="last_name"]').focus(), 0);
     } catch (error) {
         window.alert(error.message || 'Не удалось открыть клиента.');
