@@ -1,9 +1,10 @@
-from datetime import date
+from datetime import date, datetime
+from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
 
-from auto_insurer.schemas import VehicleCreate
+from auto_insurer.schemas import VehicleCreate, VehicleRead
 
 
 def test_vehicle_normalizes_registration_and_vin():
@@ -29,6 +30,45 @@ def test_vehicle_normalizes_registration_and_vin():
 def test_vehicle_rejects_invalid_vin(vin):
     with pytest.raises(ValidationError):
         VehicleCreate(vin=vin)
+
+
+@pytest.mark.parametrize("registration_number", ["А123ВС777", "A123BC777", "А123BС777"])
+def test_vehicle_accepts_only_allowed_plate_letters(registration_number):
+    vehicle = VehicleCreate(registration_number=registration_number)
+    assert vehicle.registration_number == registration_number.upper()
+
+
+@pytest.mark.parametrize("registration_number", ["Д123АВ777", "А123ДВ777", "A123-BС777"])
+def test_vehicle_rejects_disallowed_plate_characters(registration_number):
+    with pytest.raises(ValidationError):
+        VehicleCreate(registration_number=registration_number)
+
+
+def test_vehicle_read_does_not_revalidate_legacy_document_series():
+    vehicle = VehicleRead(
+        id=uuid4(),
+        client_id=uuid4(),
+        make="Toyota",
+        model="Camry",
+        year=2020,
+        registration_number=None,
+        vin=None,
+        body_number=None,
+        chassis_number=None,
+        pts_type=None,
+        special_document_mode=False,
+        special_document_type=None,
+        pts_series="11AA",
+        pts_number="123456",
+        pts_issue_date=date(2020, 1, 1),
+        sts_series=None,
+        sts_number=None,
+        sts_issue_date=None,
+        comment=None,
+        created_at=datetime(2020, 1, 1),
+        updated_at=datetime(2020, 1, 1),
+    )
+    assert vehicle.pts_series == "11AA"
 
 
 def test_vehicle_requires_basic_identity():
