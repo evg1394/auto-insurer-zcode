@@ -45,6 +45,8 @@ def search_clients(
 
     text_query = raw_query.casefold()
     digits_query = "".join(character for character in raw_query if character.isdigit())
+    if len(digits_query) == 11 and digits_query[0] in {"7", "8"}:
+        digits_query = digits_query[1:]
     normalized_query = "".join(raw_query.upper().split())
 
     name_expr = func.concat_ws(" ", Client.last_name, Client.first_name, Client.middle_name)
@@ -54,7 +56,13 @@ def search_clients(
 
     conditions = [name_expr.ilike(f"%{raw_query}%")]
     if len(digits_query) >= 4:
-        conditions.append(phone_expr.like(f"%{digits_query}%"))
+        conditions.append(
+            or_(
+                phone_expr.like(f"%{digits_query}%"),
+                phone_expr.like(f"%7{digits_query}%"),
+                phone_expr.like(f"%8{digits_query}%"),
+            )
+        )
     if len(normalized_query) >= 3:
         conditions.extend(
             [
@@ -92,33 +100,37 @@ def search_clients(
             part for part in (last_name, first_name, middle_name) if part
         ).strip() or "Без имени"
 
-        candidates = [
-            ("Фамилия / имя", " ".join(part for part in (last_name, first_name, middle_name) if part).strip()),
-        ]
+        match_type: str | None = None
+        match_value: str | None = None
+
+        if raw_query and raw_query.casefold() in name.casefold():
+            match_type, match_value = "Фамилия / имя", name
+
         if phone:
             phone_digits = "".join(character for character in phone if character.isdigit())
-            candidates.append(("Телефон", phone))
-            if len(digits_query) >= 4 and digits_query in phone_digits:
-                candidates = [("Телефон", phone)]
-        if vin:
-            candidates.append(("VIN", vin))
-            if len(normalized_query) >= 3 and normalized_query in vin.upper():
-                candidates = [("VIN", vin)]
+            phone_match = (
+                len(digits_query) >= 4
+                and (
+                    digits_query in phone_digits
+                    or (phone_digits.startswith("7") and digits_query in phone_digits[1:])
+                    or (phone_digits.startswith("8") and digits_query in phone_digits[1:])
+                )
+            )
+            if phone_match and match_type is None:
+                match_type, match_value = "Телефон", phone
+
+        if vin and len(normalized_query) >= 3 and normalized_query in vin.upper():
+            if match_type is None:
+                match_type, match_value = "VIN", vin
+
         if registration_number:
-            candidates.append(("ГРЗ", registration_number))
             stored_plate = "".join(registration_number.upper().split())
             if len(normalized_query) >= 3 and normalized_query in stored_plate:
-                candidates = [("ГРЗ", registration_number)]
+                if match_type is None:
+                    match_type, match_value = "ГРЗ", registration_number
 
-        if not candidates:
+        if match_type is None:
             continue
-
-        match_type, match_value = candidates[0]
-        if match_type == "Фамилия / имя" and len(candidates) > 1:
-            for candidate_type, candidate_value in candidates[1:]:
-                if text_query and text_query in candidate_value.casefold():
-                    match_type, match_value = candidate_type, candidate_value
-                    break
 
         grouped.setdefault(
             client_id,
@@ -126,14 +138,13 @@ def search_clients(
                 id=client_id,
                 name=name,
                 match_type=match_type,
-                match_value=match_value,
+                match_value=match_value or "",
             ),
         )
         if len(grouped) >= limit:
             break
 
     return list(grouped.values())[:limit]
-
 
 def find_phone_matches(
     session: Session,
