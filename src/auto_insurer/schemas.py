@@ -210,9 +210,18 @@ class VehicleRead(VehicleBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    client_id: UUID | None
+    association_type: str = "direct"
+    association_client_id: UUID | None = None
+    association_client_name: str | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class VehicleSearchResult(BaseModel):
+    id: UUID
+    title: str
+    details: str
+    associated_client_names: list[str]
 
 
 INSURANCE_TYPES_PATTERN = r"^(osago|kasko|mortgage|accident|travel|property|dms|ifl|vzr|other)$"
