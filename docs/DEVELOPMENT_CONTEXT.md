@@ -395,7 +395,7 @@ The client vehicle list includes direct links plus vehicles visible through one-
 
 ### Current OSAGO request data slice
 
-Migration 0013 adds `requests.product_data_json` as JSONB for product-specific request parameters. The first OSAGO payload is validated and normalized through the application schema and currently captures driver admission mode, usage purpose, usage territory and usage period in months.
+Migration 0013 adds `requests.product_data_json` as JSONB for product-specific request parameters. The first OSAGO payload is validated and normalized through the application schema and currently captures driver admission mode, usage purpose and usage period in months. Insurance territory is not entered manually; the insurer is expected to determine it from the owner's address.
 
 Driver-specific OSAGO data is kept on `request_participants.role_data_json` when the participant role is `driver`. The first supported fields are driver's license series, number and issue date; partial entry is rejected so a saved driver license record is internally complete.
 
