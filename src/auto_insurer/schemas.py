@@ -74,3 +74,18 @@ class ClientPhoneMatch(BaseModel):
     id: UUID
     name: str
     phone: str
+
+
+class ClientRelationshipCreate(BaseModel):
+    related_client_id: UUID
+    relationship_type: str = Field(default="family", pattern=r"^(family|related)$")
+
+
+class ClientRelationshipRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    related_client_id: UUID
+    related_client_name: str
+    relationship_type: str
+    created_at: datetime
