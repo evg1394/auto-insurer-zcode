@@ -9,7 +9,6 @@ def test_client_vehicle_link_is_distinct_from_vehicle_legal_roles():
 
 
 def test_vehicle_read_carries_direct_or_related_association_metadata():
-    vehicle_id = "00000000-0000-0000-0000-000000000001"
     assert VehicleRead.model_fields["association_type"].default == "direct"
     assert VehicleRead.model_fields["association_client_id"].default is None
     assert VehicleRead.model_fields["association_client_name"].default is None
