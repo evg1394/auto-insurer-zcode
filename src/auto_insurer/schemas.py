@@ -98,6 +98,9 @@ class VehicleCreate(BaseModel):
     year: int | None = Field(default=None, ge=1900, le=2100)
     registration_number: str | None = Field(default=None, max_length=20)
     vin: str | None = Field(default=None, min_length=1, max_length=32)
+    body_number: str | None = Field(default=None, max_length=50)
+    chassis_number: str | None = Field(default=None, max_length=50)
+    pts_type: str | None = Field(default=None, pattern=r"^(pts|epts)$")
     pts_number: str | None = Field(default=None, max_length=50)
     sts_number: str | None = Field(default=None, max_length=50)
     comment: str | None = None
@@ -114,12 +117,19 @@ class VehicleCreate(BaseModel):
             self.vin = self.vin.strip().upper() or None
             if self.vin and not fullmatch(r"[A-HJ-NPR-Z0-9]{17}", self.vin):
                 raise ValueError("VIN должен содержать 17 символов без I, O и Q.")
+        if self.body_number:
+            self.body_number = self.body_number.strip().upper() or None
+        if self.chassis_number:
+            self.chassis_number = self.chassis_number.strip().upper() or None
+        if self.pts_type:
+            self.pts_type = self.pts_type.strip().lower() or None
         if self.pts_number:
+
             self.pts_number = self.pts_number.strip() or None
         if self.sts_number:
             self.sts_number = self.sts_number.strip() or None
-        if not any((self.make, self.model, self.registration_number, self.vin)):
-            raise ValueError("Укажите хотя бы марку/модель, госномер или VIN.")
+        if not any((self.make, self.model, self.registration_number, self.vin, self.body_number, self.chassis_number)):
+            raise ValueError("Укажите хотя бы марку/модель, госномер, VIN, номер кузова или номер шасси.")
         return self
 
 
