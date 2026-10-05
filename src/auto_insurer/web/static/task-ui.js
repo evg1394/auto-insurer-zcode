@@ -79,7 +79,7 @@
   function ensureClientTasksModal() {
     if(document.getElementById('client-tasks-modal'))return;
     const el=document.createElement('div');el.id='client-tasks-modal';el.className='modal-backdrop client-tasks-modal';el.hidden=true;
-    el.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><div class="modal-header"><div><h2 id="client-tasks-title">Задачи клиента</h2><p id="client-tasks-subtitle"></p></div><button class="icon-button" type="button" data-close-client-tasks>×</button></div><div class="form-section" id="client-tasks-content"></div><div class="modal-actions" style="padding:0 25px 25px"><button class="button button-secondary" type="button" data-close-client-tasks>Закрыть</button></div></div>`;
+    el.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><div class="modal-header"><div><h2 id="client-tasks-title">Задачи клиента</h2><p id="client-tasks-subtitle"></p></div><button class="icon-button" type="button" data-close-client-tasks aria-label="Закрыть окно">×</button></div><div class="form-section" id="client-tasks-content"></div></div>`;
     document.body.appendChild(el);el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-close-client-tasks]'))el.hidden=true;});
   }
 
