@@ -102,3 +102,8 @@ A regression in `task-ui.js` inserted a literal `\\n` token into the JavaScript 
 The task detail dialog now exposes three task actions: «Редактировать», «Удалить» and «Завершить». Editing reuses a dedicated task form and supports changing title, client, dates, type, recurrence and comment; the existing service logic marks changed dates as manually edited for annual recurrence. Deletion is a separate DELETE API operation with a browser confirmation and removes only the selected task.
 
 A future Gantt planning view was added to the backlog as GitHub issue #2. The list/dashboard remains the primary operational task workflow; Gantt should be implemented later, after task grouping/dependencies/milestones make timeline planning materially useful.
+
+
+## 2026-10-05 — clickable upcoming tasks
+
+The «Ближайшие задачи» dashboard block is now clickable at the task-row level. It has no task action buttons; clicking a row opens the existing task detail dialog.
