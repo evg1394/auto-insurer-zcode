@@ -68,3 +68,8 @@ The earlier «catalog unavailable» symptom is therefore closed as a verified tr
 ## 2026-10-05 — green test checkpoint
 
 After the vehicle/catalog and global-search changes, the local verification suite is green: `pytest -q` reports 40 passed, and `ruff check src tests` reports `All checks passed!`. This is the current validated checkpoint before moving to the next domain slice.
+
+
+## 2026-10-05 — Reusable vehicle sharing refinement
+
+The vehicle model was normalized so a vehicle is no longer tied to a single client through `vehicles.client_id`. Migration 0012 adds `client_vehicle_links`, migrates existing associations, and removes the single-client column. The client card now supports searching for and linking an existing vehicle, unlinking a vehicle without deleting it, and displaying vehicles inherited through one-hop client relationships. The OSAGO request vehicle selector uses the same client vehicle API, so shared or inherited vehicles become selectable there automatically.
