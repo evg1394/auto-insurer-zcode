@@ -6,22 +6,82 @@ const modalTitle = document.getElementById('client-modal-title');
 const modalSubtitle = document.getElementById('client-modal-subtitle');
 const submitButton = form.querySelector('button[type="submit"]');
 let editingClientId = null;
+const phoneSearchTimers = new WeakMap();
+
+const EMAIL_PATTERN = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z0-9]{2,}$/;
+
+function normalizePhone(value) {
+    let digits = String(value || '').replace(/\D/g, '');
+    if (digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8'))) {
+        digits = digits.slice(1);
+    }
+    if (digits.length !== 10) return '';
+    return `+7${digits}`;
+}
+
+function formatPhone(value) {
+    let digits = String(value || '').replace(/\D/g, '');
+    if (digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8'))) {
+        digits = digits.slice(1);
+    }
+    digits = digits.slice(0, 10);
+    if (!digits) return '+7 ';
+
+    let result = '+7 (' + digits.slice(0, 3);
+    if (digits.length >= 3) result += ') ';
+    if (digits.length > 3) result += digits.slice(3, 6);
+    if (digits.length >= 6) result += '-';
+    if (digits.length > 6) result += digits.slice(6, 8);
+    if (digits.length >= 8) result += '-';
+    if (digits.length > 8) result += digits.slice(8, 10);
+    return result;
+}
+
+function phoneDigits(value) {
+    let digits = String(value || '').replace(/\D/g, '');
+    if (digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8'))) {
+        digits = digits.slice(1);
+    }
+    return digits.slice(0, 10);
+}
+
+function validateEmail(value) {
+    const email = String(value || '').trim();
+    return email.length > 0 && !email.includes('..') && EMAIL_PATTERN.test(email);
+}
+
+function updateContactValidity(input) {
+    if (input.dataset.contactKind === 'phone') {
+        input.setCustomValidity(normalizePhone(input.value) ? '' : 'Введите +7 и 10 цифр номера.');
+    } else if (input.dataset.contactKind === 'email') {
+        input.setCustomValidity(validateEmail(input.value) ? '' : 'Введите корректный email латиницей.');
+    } else {
+        input.setCustomValidity('');
+    }
+}
 
 function resetInsuranceContacts() {
     insuranceContacts.innerHTML = `
         <div class="contact-row">
             <select class="contact-type" aria-label="Тип контакта"><option value="phone">Мобильный телефон</option></select>
-            <input class="contact-value" type="tel" placeholder="+7 900 000-00-00" required>
+            <div class="contact-input-wrap">
+                <input class="contact-value phone-input" type="tel" inputmode="numeric" autocomplete="tel" placeholder="+7 (___) ___-__-__" maxlength="18" data-contact-kind="phone" value="+7 " required>
+                <div class="phone-match-panel" hidden></div>
+            </div>
             <label class="primary-contact"><input class="contact-primary" type="checkbox"> ★</label>
             <button class="icon-button remove-contact" type="button" title="Удалить">×</button>
         </div>
         <div class="contact-row">
             <select class="contact-type" aria-label="Тип контакта"><option value="email">Личный email</option></select>
-            <input class="contact-value" type="email" placeholder="name@example.ru" required>
+            <div class="contact-input-wrap">
+                <input class="contact-value email-input" type="email" inputmode="email" autocomplete="email" placeholder="name@example.ru" data-contact-kind="email" required>
+                <div class="field-hint" aria-live="polite"></div>
+            </div>
             <label class="primary-contact"><input class="contact-primary" type="checkbox"> ★</label>
             <button class="icon-button remove-contact" type="button" title="Удалить">×</button>
         </div>
     `;
+    bindContactInputs(insuranceContacts);
 }
 
 function resetFormState() {
@@ -62,16 +122,22 @@ function addInsuranceContact(contact = null) {
     const row = document.createElement('div');
     row.className = 'contact-row';
     const type = contact?.contact_type || 'phone';
+    const value = contact?.value || '';
     row.innerHTML = `
         <select class="contact-type" aria-label="Тип контакта">
             <option value="phone" ${type === 'phone' ? 'selected' : ''}>Телефон</option>
             <option value="email" ${type === 'email' ? 'selected' : ''}>Email</option>
         </select>
-        <input class="contact-value" type="text" placeholder="Значение" value="${escapeHtml(contact?.value || '')}">
+        <div class="contact-input-wrap">
+            <input class="contact-value" type="text" placeholder="Значение" value="${escapeHtml(value)}">
+            <div class="phone-match-panel" hidden></div>
+            <div class="field-hint" aria-live="polite"></div>
+        </div>
         <label class="primary-contact"><input class="contact-primary" type="checkbox" ${contact?.is_primary ? 'checked' : ''}> ★</label>
         <button class="icon-button remove-contact" type="button" title="Удалить">×</button>
     `;
     insuranceContacts.appendChild(row);
+    configureContactRow(row, value);
 }
 
 document.querySelector('[data-add-insurance-contact]').addEventListener('click', () => addInsuranceContact());
@@ -79,6 +145,11 @@ insuranceContacts.addEventListener('click', (event) => {
     const button = event.target.closest('.remove-contact');
     if (button && insuranceContacts.querySelectorAll('.contact-row').length > 2) {
         button.closest('.contact-row').remove();
+    }
+});
+insuranceContacts.addEventListener('change', (event) => {
+    if (event.target.classList.contains('contact-type')) {
+        configureContactRow(event.target.closest('.contact-row'));
     }
 });
 
@@ -91,13 +162,131 @@ function escapeHtml(value) {
         .replaceAll("'", '&#039;');
 }
 
+function configureContactRow(row, initialValue = null) {
+    const type = row.querySelector('.contact-type').value;
+    const input = row.querySelector('.contact-value');
+    const matchPanel = row.querySelector('.phone-match-panel');
+    const hint = row.querySelector('.field-hint');
+
+    if (type === 'phone') {
+        input.type = 'tel';
+        input.inputMode = 'numeric';
+        input.autocomplete = 'tel';
+        input.maxLength = 18;
+        input.placeholder = '+7 (___) ___-__-__';
+        input.dataset.contactKind = 'phone';
+        input.classList.add('phone-input');
+        input.classList.remove('email-input');
+        input.value = formatPhone(initialValue ?? input.value);
+        if (hint) hint.textContent = '';
+        bindPhoneInput(input, matchPanel);
+    } else {
+        input.type = 'email';
+        input.inputMode = 'email';
+        input.autocomplete = 'email';
+        input.maxLength = 255;
+        input.placeholder = 'name@example.ru';
+        input.dataset.contactKind = 'email';
+        input.classList.add('email-input');
+        input.classList.remove('phone-input');
+        input.value = initialValue ?? input.value;
+        if (matchPanel) {
+            matchPanel.hidden = true;
+            matchPanel.innerHTML = '';
+        }
+        bindEmailInput(input, hint);
+    }
+    updateContactValidity(input);
+}
+
+function bindContactInputs(container) {
+    container.querySelectorAll('.contact-row').forEach((row) => configureContactRow(row));
+}
+
+function bindPhoneInput(input, panel) {
+    if (input.dataset.phoneBound === 'true') return;
+    input.dataset.phoneBound = 'true';
+    input.addEventListener('focus', () => {
+        if (!input.value) input.value = '+7 ';
+    });
+    input.addEventListener('input', () => {
+        input.value = formatPhone(input.value);
+        updateContactValidity(input);
+        schedulePhoneLookup(input, panel);
+    });
+    input.addEventListener('blur', () => {
+        updateContactValidity(input);
+    });
+}
+
+function bindEmailInput(input, hint) {
+    if (input.dataset.emailBound === 'true') return;
+    input.dataset.emailBound = 'true';
+    input.addEventListener('input', () => {
+        updateContactValidity(input);
+        if (hint) {
+            hint.textContent = input.value && !validateEmail(input.value)
+                ? 'Формат: name@example.ru; только латиница, один @, без двух точек подряд.'
+                : '';
+        }
+    });
+}
+
+function schedulePhoneLookup(input, panel) {
+    const previousTimer = phoneSearchTimers.get(input);
+    if (previousTimer) clearTimeout(previousTimer);
+    const digits = phoneDigits(input.value);
+    if (digits.length < 4) {
+        panel.hidden = true;
+        panel.innerHTML = '';
+        return;
+    }
+
+    panel.hidden = false;
+    panel.innerHTML = '<div class="phone-match-loading">Проверяю номер…</div>';
+    const timer = setTimeout(() => lookupPhoneMatches(input, panel, digits), 180);
+    phoneSearchTimers.set(input, timer);
+}
+
+async function lookupPhoneMatches(input, panel, digits) {
+    const params = new URLSearchParams({ q: digits });
+    if (editingClientId) params.set('exclude_client_id', editingClientId);
+    try {
+        const response = await fetch(`/api/clients/phone-matches?${params}`);
+        if (!response.ok) throw new Error('Не удалось проверить номер.');
+        const matches = await response.json();
+        if (!phoneDigits(input.value) || phoneDigits(input.value) !== digits) return;
+
+        if (!matches.length) {
+            panel.innerHTML = '<div class="phone-match-empty">Совпадений не найдено</div>';
+            return;
+        }
+
+        const title = digits.length === 10
+            ? `Найдено совпадений: ${matches.length}`
+            : `Совпадения по введённым цифрам: ${matches.length}`;
+        panel.innerHTML = `
+            <div class="phone-match-title">${title}</div>
+            <ul>
+                ${matches.map((match) => `<li><strong>${escapeHtml(match.name)}</strong><span>${escapeHtml(match.phone)}</span></li>`).join('')}
+            </ul>
+        `;
+    } catch (error) {
+        panel.hidden = true;
+    }
+}
+
 function collectContacts() {
     const contacts = [];
     insuranceContacts.querySelectorAll('.contact-row').forEach((row) => {
-        const value = row.querySelector('.contact-value').value.trim();
+        const input = row.querySelector('.contact-value');
+        const type = row.querySelector('.contact-type').value;
+        const rawValue = input.value.trim();
+        if (!rawValue) return;
+        const value = type === 'phone' ? normalizePhone(rawValue) : rawValue;
         if (!value) return;
         contacts.push({
-            contact_type: row.querySelector('.contact-type').value,
+            contact_type: type,
             value,
             purpose: 'insurance',
             is_primary: row.querySelector('.contact-primary').checked,
@@ -170,6 +359,13 @@ document.querySelectorAll('.client-row[data-client-id]').forEach((row) => {
 form.addEventListener('submit', async (event) => {
     event.preventDefault();
     formError.hidden = true;
+
+    insuranceContacts.querySelectorAll('.contact-value').forEach((input) => updateContactValidity(input));
+    if (!form.checkValidity()) {
+        showFormError('Проверьте телефон и email: телефон должен быть +7 и 10 цифр, email — корректного латинского формата.');
+        form.querySelector(':invalid')?.focus();
+        return;
+    }
 
     const data = new FormData(form);
     const contacts = collectContacts();
