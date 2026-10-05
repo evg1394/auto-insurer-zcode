@@ -100,6 +100,7 @@ def _request_read(request: InsuranceRequest) -> InsuranceRequestRead:
         start_date=request.start_date,
         end_date=request.end_date,
         comment=request.comment,
+        product_data_json=request.product_data_json,
         closed_at=request.closed_at,
         created_at=request.created_at,
         updated_at=request.updated_at,
@@ -180,6 +181,7 @@ def create_request(
         start_date=data.start_date,
         end_date=data.end_date,
         comment=data.comment,
+        product_data_json=data.product_data_json,
     )
     session.add(request)
     session.commit()
@@ -205,6 +207,7 @@ def update_request(
     request.start_date = data.start_date
     request.end_date = data.end_date
     request.comment = data.comment
+    request.product_data_json = data.product_data_json
     request.status = data.status
     request.closed_at = datetime.now(UTC) if data.status in TERMINAL_STATUSES else None
     session.commit()
