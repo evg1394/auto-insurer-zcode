@@ -204,6 +204,21 @@ def archive_vehicle_endpoint(
         raise HTTPException(status_code=404, detail="Vehicle not found")
 
 
+@app.get("/api/requests", response_model=list[InsuranceRequestRead])
+def requests(
+    status: str | None = Query(default=None),
+    insurance_type: str | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+    session: Session = Depends(get_session),
+) -> list[InsuranceRequestRead]:
+    return list_requests(
+        session,
+        status=status,
+        insurance_type=insurance_type,
+        limit=limit,
+    )
+
+
 @app.get("/api/clients/{client_id}/requests", response_model=list[InsuranceRequestRead])
 def client_requests(
     client_id: UUID,
@@ -223,7 +238,11 @@ def client_requests(
     )
 
 
-@app.post("/api/clients/{client_id}/requests", response_model=InsuranceRequestRead, status_code=201)
+@app.post(
+    "/api/clients/{client_id}/requests",
+    response_model=InsuranceRequestRead,
+    status_code=201,
+)
 def create_client_request(
     client_id: UUID,
     data: InsuranceRequestCreate,
@@ -257,7 +276,11 @@ def update_request_endpoint(
     return result
 
 
-@app.post("/api/requests/{request_id}/participants", response_model=RequestParticipantRead, status_code=201)
+@app.post(
+    "/api/requests/{request_id}/participants",
+    response_model=RequestParticipantRead,
+    status_code=201,
+)
 def create_request_participant(
     request_id: UUID,
     data: RequestParticipantCreate,
@@ -279,7 +302,11 @@ def delete_request_participant(
         raise HTTPException(status_code=404, detail="Participant not found")
 
 
-@app.post("/api/requests/{request_id}/objects", response_model=RequestObjectRead, status_code=201)
+@app.post(
+    "/api/requests/{request_id}/objects",
+    response_model=RequestObjectRead,
+    status_code=201,
+)
 def create_request_object(
     request_id: UUID,
     data: RequestObjectCreate,
