@@ -143,7 +143,6 @@ def test_request_participant_supports_role_specific_json():
             "B": "2014-09-15",
             "C": "2018-02-10",
         },
-        "application_experience_start_date": None,
     }
     assert participant.is_primary is True
 
@@ -172,17 +171,18 @@ def test_driver_license_requires_at_least_one_category_experience_date():
         )
 
 
-def test_driver_license_does_not_accept_manual_application_experience():
+def test_driver_license_ignores_manual_application_experience_field():
     participant = RequestParticipantCreate(
         client_id=uuid4(),
         role="driver",
         role_data_json={
             "license_series": "7700",
             "license_number": "123456",
-            "application_experience_start_date": "2012-04-01",
+            "category_experience_start_dates": {"B": "2012-04-01"},
+            "application_experience_start_date": "1900-01-01",
         },
     )
-    assert participant.role_data_json["application_experience_start_date"] is None
+    assert "application_experience_start_date" not in participant.role_data_json
 
 
 def test_driver_license_rejects_unknown_experience_category():
