@@ -32,3 +32,18 @@ def test_vehicle_rejects_invalid_vin(vin):
 def test_vehicle_requires_basic_identity():
     with pytest.raises(ValidationError):
         VehicleCreate(year=2020)
+
+
+def test_vehicle_can_use_body_or_chassis_number_without_vin():
+    body_vehicle = VehicleCreate(body_number="КУЗОВ123")
+    chassis_vehicle = VehicleCreate(chassis_number="ШАССИ456")
+    assert body_vehicle.body_number == "КУЗОВ123"
+    assert chassis_vehicle.chassis_number == "ШАССИ456"
+
+
+def test_vehicle_can_have_no_registration_data_and_can_use_epts():
+    vehicle = VehicleCreate(make="Lada", model="Granta", pts_type="EPTS", pts_number="123456789012345")
+    assert vehicle.registration_number is None
+    assert vehicle.sts_number is None
+    assert vehicle.pts_type == "epts"
+    assert vehicle.pts_number == "123456789012345"
