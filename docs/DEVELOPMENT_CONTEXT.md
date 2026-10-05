@@ -82,7 +82,7 @@ Separate **insurance contact data** from **communication channels**. Insurers re
 - **UI direction changed from PySide6 to a local web UI.** PySide6 is no longer the planned user-facing interface.
 - The web UI is served by the same local FastAPI application that provides the API.
 - Initial frontend stack: server-rendered Jinja2 templates + CSS + small vanilla JavaScript. Avoid React/Vue/npm complexity until there is a concrete need for a heavier client-side application.
-- FastAPI provides the HTML routes and static assets as well as JSON API endpoints. FastAPI officially supports both Jinja2 templates and static frontend files. 
+- FastAPI provides the HTML routes and static assets as well as JSON API endpoints. FastAPI officially supports both Jinja2 templates and static frontend files.
 - The UI should remain usable offline/local and should not depend on external CDNs for core operation; frontend assets should eventually be bundled with the application.
 - A desktop wrapper/browser launch can be added later without changing the frontend itself.
 - FastAPI/Uvicorn is the local application/API layer.
@@ -174,6 +174,12 @@ The first web slice now includes:
 
 The `auto-insurer` entry point now starts Uvicorn and opens the local CRM URL in the default browser.
 
+### First visual verification of web UI
+
+The user successfully launched the web UI and provided a screenshot showing the current CRM shell: dark left sidebar with Clients/Tasks/Policies/Documents navigation, main Clients page, search field, Refresh button, New Client button, and an empty client table. The visual direction was accepted as a good foundation; detailed visual polishing is intentionally deferred until the information architecture and client workflows are functional.
+
+A circular element visible at the bottom-right of the screenshot belongs to the user's FluxDown browser extension and is **not** part of the CRM UI; it should not be removed or treated as a CRM bug.
+
 ## Current working state / checkpoint
 
 Before the web UI migration, the CRM launched as a PySide6 desktop application and connected successfully to PostgreSQL. That working checkpoint was committed to `crm-foundation` with:
@@ -182,7 +188,7 @@ Before the web UI migration, the CRM launched as a PySide6 desktop application a
 
 Commit message: `chore: checkpoint working CRM with PostgreSQL`
 
-The web migration is currently implemented on top of that foundation but still needs to be pulled and tested on the user's Windows machine. PySide6 remains in dependencies temporarily and should be removed after the web UI is verified.
+The web migration is currently implemented on top of that foundation and has been visually verified by the user. PySide6 remains in dependencies temporarily and should be removed after the web UI is fully verified.
 
 ## Development approach
 
