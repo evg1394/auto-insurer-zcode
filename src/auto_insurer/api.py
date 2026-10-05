@@ -40,14 +40,6 @@ from .services.clients import (
     search_clients,
     update_client,
 )
-from .services.tasks import (
-    complete_task,
-    create_task,
-    delete_task,
-    get_task,
-    list_tasks,
-    update_task,
-)
 from .services.requests import (
     add_request_object,
     add_request_participant,
@@ -57,6 +49,14 @@ from .services.requests import (
     remove_request_object,
     remove_request_participant,
     update_request,
+)
+from .services.tasks import (
+    complete_task,
+    create_task,
+    delete_task,
+    get_task,
+    list_tasks,
+    update_task,
 )
 from .services.vehicle_catalog import VehicleCatalogUnavailable, get_vehicle_catalog
 from .services.vehicles import (
