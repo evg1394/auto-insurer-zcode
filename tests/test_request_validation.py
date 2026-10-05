@@ -23,7 +23,12 @@ def test_osago_request_accepts_basic_data():
     assert request.product_data_json == {
         "driver_admission": "limited",
         "usage_purpose": "personal",
-        "usage_period_months": 12,
+        "registration_country": "russia",
+        "trailer": False,
+        "registration_or_inspection": False,
+        "usage_period": "10_plus",
+        "insurance_phone": None,
+        "insurance_email": None,
     }
 
 
@@ -33,11 +38,15 @@ def test_osago_product_data_is_normalized():
         product_data_json={
             "driver_admission": "unlimited",
             "usage_purpose": "taxi",
-            "usage_period_months": 6,
+            "registration_country": "russia",
+            "usage_period": "6",
         },
     )
     assert request.product_data_json["driver_admission"] == "unlimited"
+    assert request.product_data_json["usage_period"] == "6"
+    assert request.product_data_json["registration_country"] == "russia"
     assert "usage_territory" not in request.product_data_json
+    assert "usage_period_months" not in request.product_data_json
 
 
 def test_osago_product_data_rejects_invalid_values():
@@ -58,12 +67,74 @@ def test_osago_product_data_rejects_invalid_values():
         )
 
 
-def test_osago_ten_or_more_months_is_stored_as_full_year():
+def test_osago_russia_supports_ten_or_more_months():
     request = InsuranceRequestCreate(
         insurance_type="osago",
-        product_data_json={"usage_period_months": 12},
+        product_data_json={"usage_period": "10_plus"},
     )
-    assert request.product_data_json["usage_period_months"] == 12
+    assert request.product_data_json["usage_period"] == "10_plus"
+
+
+def test_osago_other_country_supports_short_and_exact_long_periods():
+    short = InsuranceRequestCreate(
+        insurance_type="osago",
+        product_data_json={
+            "registration_country": "other",
+            "usage_period": "5_15_days",
+        },
+    )
+    long = InsuranceRequestCreate(
+        insurance_type="osago",
+        product_data_json={
+            "registration_country": "other",
+            "usage_period": "12",
+        },
+    )
+    assert short.product_data_json["usage_period"] == "5_15_days"
+    assert long.product_data_json["usage_period"] == "12"
+
+
+def test_osago_registration_or_inspection_forces_twenty_days():
+    request = InsuranceRequestCreate(
+        insurance_type="osago",
+        product_data_json={
+            "registration_country": "russia",
+            "registration_or_inspection": True,
+            "usage_period": "3",
+        },
+    )
+    assert request.product_data_json["registration_or_inspection"] is True
+    assert request.product_data_json["usage_period"] == "20_days"
+
+
+def test_osago_registration_or_inspection_is_rejected_for_other_country():
+    with pytest.raises(ValidationError):
+        InsuranceRequestCreate(
+            insurance_type="osago",
+            product_data_json={
+                "registration_country": "other",
+                "registration_or_inspection": True,
+            },
+        )
+
+
+@pytest.mark.parametrize("purpose", [
+    "personal",
+    "taxi",
+    "training",
+    "rental",
+    "passenger_transport",
+    "dangerous_goods",
+    "road_special",
+    "emergency_utility",
+    "other",
+])
+def test_osago_accepts_all_usage_purposes(purpose):
+    request = InsuranceRequestCreate(
+        insurance_type="osago",
+        product_data_json={"usage_purpose": purpose},
+    )
+    assert request.product_data_json["usage_purpose"] == purpose
 
 
 def test_request_allows_open_ended_dates():
@@ -135,6 +206,7 @@ def test_request_participant_supports_role_specific_json():
         is_primary=True,
     )
     assert participant.role_data_json == {
+        "is_foreign": False,
         "license_series": "7700",
         "license_number": "123456",
         "license_issue_date": "2018-05-12",
@@ -209,3 +281,83 @@ def test_request_object_requires_vehicle_reference():
     obj = RequestObjectCreate(vehicle_id=vehicle_id)
     assert obj.vehicle_id == vehicle_id
     assert obj.role == "main"
+
+def test_driver_license_accepts_foreign_document():
+    participant = RequestParticipantCreate(
+        client_id=uuid4(),
+        role="driver",
+        role_data_json={
+            "is_foreign": True,
+            "license_country": "Германия",
+            "license_number": "A123456789",
+            "license_issue_date": "2020-01-15",
+            "category_experience_start_dates": {"B": "2015-06-01"},
+        },
+    )
+    assert participant.role_data_json["is_foreign"] is True
+    assert participant.role_data_json["license_country"] == "Германия"
+    assert "license_series" not in participant.role_data_json
+
+
+def test_driver_license_rejects_foreign_without_country():
+    with pytest.raises(ValidationError):
+        RequestParticipantCreate(
+            client_id=uuid4(),
+            role="driver",
+            role_data_json={
+                "is_foreign": True,
+                "license_number": "A123456789",
+                "license_issue_date": "2020-01-15",
+                "category_experience_start_dates": {"B": "2015-06-01"},
+            },
+        )
+
+
+def test_driver_previous_license_supports_foreign_document_and_category_experience():
+    participant = RequestParticipantCreate(
+        client_id=uuid4(),
+        role="driver",
+        role_data_json={
+            "license_series": "7700",
+            "license_number": "123456",
+            "license_issue_date": "2020-01-15",
+            "category_experience_start_dates": {"B": "2015-06-01"},
+            "previous_license": {
+                "is_foreign": True,
+                "country": "Германия",
+                "number": "B987654321",
+                "issue_date": "2014-02-20",
+                "category_experience_start_dates": {
+                    "B": "2010-05-01",
+                    "C": "2012-03-01",
+                },
+                "previous_name_unchanged": True,
+                "previous_last_name": "Иванов",
+                "previous_first_name": "Иван",
+            },
+        },
+    )
+    previous = participant.role_data_json["previous_license"]
+    assert previous["is_foreign"] is True
+    assert previous["country"] == "Германия"
+    assert previous["category_experience_start_dates"]["B"] == "2010-05-01"
+    assert previous["previous_name_unchanged"] is True
+
+
+def test_driver_previous_license_requires_date_and_category_experience():
+    with pytest.raises(ValidationError):
+        RequestParticipantCreate(
+            client_id=uuid4(),
+            role="driver",
+            role_data_json={
+                "license_series": "7700",
+                "license_number": "123456",
+                "license_issue_date": "2020-01-15",
+                "category_experience_start_dates": {"B": "2015-06-01"},
+                "previous_license": {
+                    "series": "6600",
+                    "number": "654321",
+                    "previous_name_unchanged": True,
+                },
+            },
+        )
