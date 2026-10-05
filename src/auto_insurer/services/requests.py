@@ -214,6 +214,35 @@ def update_request(
     return get_request(session, request_id)
 
 
+def _sync_driver_application_experience(session: Session, request_id: UUID) -> None:
+    vehicle_category = session.scalar(
+        select(Vehicle.vehicle_category)
+        .join(InsuredObject, InsuredObject.vehicle_id == Vehicle.id)
+        .join(RequestObject, RequestObject.insured_object_id == InsuredObject.id)
+        .where(
+            RequestObject.request_id == request_id,
+            Vehicle.archived_at.is_(None),
+            InsuredObject.archived_at.is_(None),
+        )
+        .order_by(RequestObject.created_at)
+        .limit(1)
+    )
+    drivers = session.scalars(
+        select(RequestParticipant).where(
+            RequestParticipant.request_id == request_id,
+            RequestParticipant.role == "driver",
+            RequestParticipant.ended_at.is_(None),
+        )
+    ).all()
+    for driver in drivers:
+        data = dict(driver.role_data_json or {})
+        category_dates = data.get("category_experience_start_dates") or {}
+        data["application_experience_start_date"] = (
+            category_dates.get(vehicle_category) if vehicle_category else None
+        )
+        driver.role_data_json = data
+
+
 def add_request_participant(
     session: Session,
     request_id: UUID,
@@ -242,6 +271,8 @@ def add_request_participant(
         is_primary=data.is_primary,
     )
     session.add(participant)
+    session.flush()
+    _sync_driver_application_experience(session, request_id)
     session.commit()
     session.refresh(participant)
     participant.client = client
@@ -318,6 +349,8 @@ def add_request_object(
     )
     if existing is not None:
         existing.role = data.role
+        session.flush()
+        _sync_driver_application_experience(session, request_id)
         session.commit()
         session.refresh(existing)
         return _request_object_read(existing)
@@ -328,6 +361,8 @@ def add_request_object(
         role=data.role,
     )
     session.add(link)
+    session.flush()
+    _sync_driver_application_experience(session, request_id)
     session.commit()
     session.refresh(link)
     link.insured_object = insured_object
