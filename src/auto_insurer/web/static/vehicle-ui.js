@@ -191,8 +191,9 @@
       if (!response.ok) {
         throw new Error(Array.isArray(result.detail) ? result.detail.map(item => item.msg).join('; ') : (result.detail || 'Не удалось сохранить автомобиль.'));
       }
+      const wasEditing = Boolean(editingVehicleId);
       closeEditor();
-      showToast(editingVehicleId ? 'Автомобиль изменён.' : 'Автомобиль добавлен.');
+      showToast(wasEditing ? 'Автомобиль изменён.' : 'Автомобиль добавлен.');
       await loadVehicles(currentClientId);
     } catch (errorObject) {
       error.textContent = errorObject.message || 'Не удалось сохранить автомобиль.';
