@@ -20,6 +20,34 @@ def test_osago_request_accepts_basic_data():
     )
     assert request.insurance_type == "osago"
     assert request.source == "telegram"
+    assert request.product_data_json == {
+        "driver_admission": "limited",
+        "usage_purpose": "personal",
+        "usage_territory": None,
+        "usage_period_months": 12,
+    }
+
+
+def test_osago_product_data_is_normalized():
+    request = InsuranceRequestCreate(
+        insurance_type="osago",
+        product_data_json={
+            "driver_admission": "unlimited",
+            "usage_purpose": "taxi",
+            "usage_territory": " Москва ",
+            "usage_period_months": 6,
+        },
+    )
+    assert request.product_data_json["driver_admission"] == "unlimited"
+    assert request.product_data_json["usage_territory"] == "Москва"
+
+
+def test_osago_product_data_rejects_invalid_values():
+    with pytest.raises(ValidationError):
+        InsuranceRequestCreate(
+            insurance_type="osago",
+            product_data_json={"usage_period_months": 2},
+        )
 
 
 def test_request_allows_open_ended_dates():
@@ -77,11 +105,28 @@ def test_request_participant_supports_role_specific_json():
     participant = RequestParticipantCreate(
         client_id=uuid4(),
         role="driver",
-        role_data_json={"license_series": "77AA", "experience_years": 12},
+        role_data_json={
+            "license_series": "77 00",
+            "license_number": "123 456",
+            "license_issue_date": "2018-05-12",
+        },
         is_primary=True,
     )
-    assert participant.role_data_json["license_series"] == "77AA"
+    assert participant.role_data_json == {
+        "license_series": "7700",
+        "license_number": "123456",
+        "license_issue_date": "2018-05-12",
+    }
     assert participant.is_primary is True
+
+
+def test_driver_license_requires_complete_document_data():
+    with pytest.raises(ValidationError):
+        RequestParticipantCreate(
+            client_id=uuid4(),
+            role="driver",
+            role_data_json={"license_series": "7700"},
+        )
 
 
 def test_request_participant_rejects_unknown_role():
