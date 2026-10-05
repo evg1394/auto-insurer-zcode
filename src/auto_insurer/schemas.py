@@ -141,6 +141,7 @@ class VehicleCreate(BaseModel):
             self.special_document_type = None
             if self.pts_type:
                 self.pts_type = self.pts_type.strip().lower() or None
+                self.pts_type = {"птс": "pts", "эптс": "epts"}.get(self.pts_type, self.pts_type)
                 if self.pts_type not in {"pts", "epts"}:
                     raise ValueError("Тип документа должен быть ПТС или ЭПТС.")
 
