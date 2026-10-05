@@ -2,6 +2,8 @@
   let currentClientId = null;
   let editingVehicleId = null;
   let currentVehicles = [];
+  let vehicleCatalog = null;
+  let vehicleCatalogPromise = null;
 
   const escapeHtml = value => String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -18,6 +20,65 @@
     document.body.appendChild(toast);
     setTimeout(() => toast.remove(), 2200);
   };
+
+  async function loadVehicleCatalog() {
+    if (vehicleCatalog) return vehicleCatalog;
+    if (vehicleCatalogPromise) return vehicleCatalogPromise;
+    vehicleCatalogPromise = fetch('/api/vehicle-catalog')
+      .then(async response => {
+        const result = await response.json().catch(() => []);
+        if (!response.ok) throw new Error(result.detail || 'Не удалось загрузить каталог.');
+        return result;
+      })
+      .then(result => {
+        vehicleCatalog = Array.isArray(result) ? result : [];
+        return vehicleCatalog;
+      })
+      .catch(() => null)
+      .finally(() => {
+        vehicleCatalogPromise = null;
+      });
+    return vehicleCatalogPromise;
+  }
+
+  function normalizeCatalogValue(value) {
+    return String(value || '').trim().toLocaleLowerCase('ru-RU');
+  }
+
+  function uniqueCatalogOptions(values) {
+    return [...new Map(
+      values.filter(Boolean).map(value => [normalizeCatalogValue(value), value])
+    ).entries()].map(([, value]) => value);
+  }
+
+  function renderCatalogOptions(form) {
+    if (!vehicleCatalog) return;
+    const makeInput = form.elements.make;
+    const modelInput = form.elements.model;
+    const makeList = form.querySelector('#vehicle-make-options');
+    const modelList = form.querySelector('#vehicle-model-options');
+    if (!makeList || !modelList) return;
+
+    const makeOptions = [];
+    vehicleCatalog.forEach(mark => {
+      if (mark.cyrillic_name) makeOptions.push(mark.cyrillic_name);
+      if (mark.name) makeOptions.push(mark.name);
+    });
+    makeList.innerHTML = uniqueCatalogOptions(makeOptions)
+      .map(value => '<option value="' + escapeHtml(value) + '"></option>')
+      .join('');
+
+    const makeValue = normalizeCatalogValue(makeInput.value);
+    const mark = vehicleCatalog.find(item =>
+      [item.name, item.cyrillic_name].some(value => normalizeCatalogValue(value) === makeValue)
+    );
+    const modelOptions = mark ? mark.models.flatMap(item =>
+      item.cyrillic_name ? [item.cyrillic_name, item.name] : [item.name]
+    ) : [];
+    modelList.innerHTML = uniqueCatalogOptions(modelOptions)
+      .map(value => '<option value="' + escapeHtml(value) + '"></option>')
+      .join('');
+  }
 
   function ensureStyles() {
     if (document.getElementById('vehicle-ui-styles')) return;
@@ -107,14 +168,19 @@
     ensureStyles();
     ensureVehicleSection();
     const list = document.getElementById('vehicle-list');
-    if (!list) return;
+    if (!list) return false;
     list.innerHTML = '<div class="empty-small">Загружаю автомобили…</div>';
     try {
       const response = await fetch(`/api/clients/${clientId}/vehicles`);
-      if (!response.ok) throw new Error();
-      renderVehicles(await response.json());
-    } catch {
-      list.innerHTML = '<div class="form-error">Не удалось загрузить автомобили.</div>';
+      const result = await response.json().catch(() => []);
+      if (!response.ok) {
+        throw new Error(result.detail || 'Не удалось загрузить автомобили.');
+      }
+      renderVehicles(result);
+      return true;
+    } catch (error) {
+      list.innerHTML = '<div class="form-error">' + escapeHtml(error.message || 'Не удалось загрузить автомобили.') + '</div>';
+      return false;
     }
   }
 
@@ -152,7 +218,7 @@
     modal.id = 'vehicle-edit-modal';
     modal.className = 'modal-backdrop vehicle-edit-modal';
     modal.hidden = true;
-    modal.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="vehicle-edit-title"><div class="modal-header"><div><h2 id="vehicle-edit-title">Автомобиль</h2><p>Данные можно использовать повторно при страховании.</p></div><button class="icon-button" type="button" data-close-vehicle aria-label="Закрыть">×</button></div><form id="vehicle-edit-form" class="client-form vehicle-edit-form"><section class="form-section"><div class="form-grid"><label>Марка<input name="make" maxlength="100" placeholder="Toyota"></label><label>Модель<input name="model" maxlength="100" placeholder="Camry"></label><label>Год выпуска<input name="year" type="number" min="1900" max="2100" inputmode="numeric"></label><label>Госномер<input name="registration_number" maxlength="20" placeholder="А123ВС777"></label><label>VIN<input name="vin" maxlength="17" placeholder="если есть, 17 символов"></label><label>Номер кузова<input name="body_number" maxlength="50"></label><label>Номер шасси<input name="chassis_number" maxlength="50"></label></div></section><section class="form-section"><div class="section-title">Документы на ТС</div><label class="checkbox-row"><input name="special_document_mode" type="checkbox"> ПСМ / иностранное ТС — не применять стандартные маски</label><div class="form-grid"><label class="standard-document-control">Тип документа<select name="pts_type"><option value="">Не указан</option><option value="pts">ПТС</option><option value="epts">ЭПТС</option></select></label><label class="special-document-control" hidden>Тип специального документа<select name="special_document_type"><option value="">Выберите</option><option value="psm">ПСМ</option><option value="foreign">Иностранное ТС</option></select></label><label><span data-pts-series-label>Серия ПТС</span><input name="pts_series" maxlength="4" placeholder="11АА"></label><label><span data-pts-number-label>Номер ПТС</span><input name="pts_number" maxlength="15" inputmode="numeric" placeholder="123456"></label><label><span data-pts-date-label>Дата выдачи</span><input name="pts_issue_date" type="date"></label><label><span>Серия СТС</span><input name="sts_series" maxlength="4" placeholder="1234 или 12АА"></label><label><span>Номер СТС</span><input name="sts_number" maxlength="6" inputmode="numeric" placeholder="123456"></label><label><span>Дата выдачи СТС</span><input name="sts_issue_date" type="date"></label></div></section><section class="form-section"><label>Комментарий<textarea name="comment" rows="3"></textarea></label></section><div id="vehicle-edit-error" class="form-error" hidden></div><div class="modal-actions"><button class="button button-secondary" type="button" data-close-vehicle>Отмена</button><button class="button button-primary" type="submit">Сохранить</button></div></form></div>';
+    modal.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="vehicle-edit-title"><div class="modal-header"><div><h2 id="vehicle-edit-title">Автомобиль</h2><p>Данные можно использовать повторно при страховании.</p></div><button class="icon-button" type="button" data-close-vehicle aria-label="Закрыть">×</button></div><form id="vehicle-edit-form" class="client-form vehicle-edit-form"><section class="form-section"><div class="form-grid"><label>Марка<input name="make" maxlength="100" list="vehicle-make-options" placeholder="Toyota"><datalist id="vehicle-make-options"></datalist></label><label>Модель<input name="model" maxlength="100" list="vehicle-model-options" placeholder="Camry"><datalist id="vehicle-model-options"></datalist></label><label>Год выпуска<input name="year" type="number" min="1900" max="2100" inputmode="numeric"></label><label>Госномер<input name="registration_number" maxlength="20" placeholder="А123ВС777"></label><label>VIN<input name="vin" maxlength="17" placeholder="если есть, 17 символов"></label><label>Номер кузова<input name="body_number" maxlength="50"></label><label>Номер шасси<input name="chassis_number" maxlength="50"></label></div></section><section class="form-section"><div class="section-title">Документы на ТС</div><label class="checkbox-row"><input name="special_document_mode" type="checkbox"> ПСМ / иностранное ТС — не применять стандартные маски</label><div class="form-grid"><label class="standard-document-control">Тип документа<select name="pts_type"><option value="">Не указан</option><option value="pts">ПТС</option><option value="epts">ЭПТС</option></select></label><label class="special-document-control" hidden>Тип специального документа<select name="special_document_type"><option value="">Выберите</option><option value="psm">ПСМ</option><option value="foreign">Иностранное ТС</option></select></label><label><span data-pts-series-label>Серия ПТС</span><input name="pts_series" maxlength="4" placeholder="11АА"></label><label><span data-pts-number-label>Номер ПТС</span><input name="pts_number" maxlength="15" inputmode="numeric" placeholder="123456"></label><label><span data-pts-date-label>Дата выдачи</span><input name="pts_issue_date" type="date"></label><label><span>Серия СТС</span><input name="sts_series" maxlength="4" placeholder="1234 или 12АА"></label><label><span>Номер СТС</span><input name="sts_number" maxlength="6" inputmode="numeric" placeholder="123456"></label><label><span>Дата выдачи СТС</span><input name="sts_issue_date" type="date"></label></div></section><section class="form-section"><label>Комментарий<textarea name="comment" rows="3"></textarea></label></section><div id="vehicle-edit-error" class="form-error" hidden></div><div class="modal-actions"><button class="button button-secondary" type="button" data-close-vehicle>Отмена</button><button class="button button-primary" type="submit">Сохранить</button></div></form></div>';
     document.body.appendChild(modal);
 
     const form=modal.querySelector('#vehicle-edit-form');
@@ -227,8 +293,13 @@
       event.target.value = event.target.value.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, '').slice(0, 17);
     });
     modal.querySelector('input[name="registration_number"]').addEventListener('input', event => {
-      event.target.value = event.target.value.toUpperCase();
+      event.target.value = event.target.value
+        .toUpperCase()
+        .replace(/\\s+/g, '')
+        .replace(/[^0-9ABEKMHOPCTYXАВЕКМНОРСТУХ]/g, '')
+        .slice(0, 20);
     });
+    form.elements.make.addEventListener('input', () => renderCatalogOptions(form));
     form.addEventListener('submit', saveVehicle);
   }
   function openVehicleEditor(vehicle = null) {
@@ -260,6 +331,8 @@
     form.elements.sts_number.value = vehicle?.sts_number || '';
     form.elements.comment.value = vehicle?.comment || '';
     modal.hidden = false;
+    renderCatalogOptions(form);
+    loadVehicleCatalog().then(() => renderCatalogOptions(form));
     setTimeout(() => form.elements.make.focus(), 0);
   }
 
@@ -307,9 +380,12 @@
         throw new Error(Array.isArray(result.detail) ? result.detail.map(item => item.msg).join('; ') : (result.detail || 'Не удалось сохранить автомобиль.'));
       }
       const wasEditing = Boolean(editingVehicleId);
+      const loaded = await loadVehicles(currentClientId);
+      if (!loaded) {
+        throw new Error('Автомобиль сохранён, но список автомобилей не удалось обновить. Попробуйте обновить карточку клиента.');
+      }
       closeEditor();
       showToast(wasEditing ? 'Автомобиль изменён.' : 'Автомобиль добавлен.');
-      await loadVehicles(currentClientId);
     } catch (errorObject) {
       error.textContent = errorObject.message || 'Не удалось сохранить автомобиль.';
       error.hidden = false;
