@@ -147,7 +147,7 @@ def complete_task(session: Session, task_id: UUID, *, create_next: bool = False,
     if task is None:
         return None, None, False, None
     task.status = "completed"
-    task.completed_at = datetime.now(timezone.utc)
+    task.completed_at = datetime.now(UTC)
     if task.recurrence != "annually":
         session.commit()
         session.refresh(task)
