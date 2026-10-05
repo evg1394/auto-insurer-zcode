@@ -8,8 +8,8 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..models import (
     Client,
-    InsuredObject,
     InsuranceRequest,
+    InsuredObject,
     RequestObject,
     RequestParticipant,
     Vehicle,
