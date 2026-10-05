@@ -100,7 +100,7 @@ class VehicleCreate(BaseModel):
     vin: str | None = Field(default=None, min_length=1, max_length=32)
     body_number: str | None = Field(default=None, max_length=50)
     chassis_number: str | None = Field(default=None, max_length=50)
-    pts_type: str | None = Field(default=None, pattern=r"^(pts|epts)$")
+    pts_type: str | None = Field(default=None, min_length=1, max_length=10)
     pts_number: str | None = Field(default=None, max_length=50)
     sts_number: str | None = Field(default=None, max_length=50)
     comment: str | None = None
@@ -123,6 +123,8 @@ class VehicleCreate(BaseModel):
             self.chassis_number = self.chassis_number.strip().upper() or None
         if self.pts_type:
             self.pts_type = self.pts_type.strip().lower() or None
+            if self.pts_type and self.pts_type not in {"pts", "epts"}:
+                raise ValueError("Тип паспорта должен быть ПТС или ЭПТС.")
         if self.pts_number:
 
             self.pts_number = self.pts_number.strip() or None
