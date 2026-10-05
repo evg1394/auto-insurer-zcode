@@ -482,7 +482,7 @@ The client vehicle API returns direct associations first and then vehicles inher
 
 ## 2.4 Current OSAGO request product data implementation
 
-The `requests` table now has a nullable `product_data_json` JSONB field for product-specific request parameters. For OSAGO, the current normalized payload stores driver admission mode (`limited` / `unlimited`), usage purpose, usage territory, and usage period in months. These fields belong to the request because they may differ between insurance cases for the same client and vehicle.
+The `requests` table now has a nullable `product_data_json` JSONB field for product-specific request parameters. For OSAGO, the current normalized payload stores driver admission mode (`limited` / `unlimited`), usage purpose, and usage period in months. Insurance territory is deliberately not entered manually and is expected to be determined by the insurer from the owner's address. These fields belong to the request because they may differ between insurance cases for the same client and vehicle.
 
 Driver-specific data remains on `request_participants.role_data_json`. For participants with role `driver`, the first OSAGO slice validates and stores driver's license series, number, and issue date. The data is therefore tied to the driver-in-this-request rather than becoming a permanent property of the client card.
 
