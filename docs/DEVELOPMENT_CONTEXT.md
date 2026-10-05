@@ -221,6 +221,12 @@ Following hands-on verification, the client contact UX/API was refined:
 
 No database migration is required for this refinement because it changes validation and lookup behavior only; existing contact rows remain compatible.
 
+### Task actions and future Gantt
+
+Task detail now supports «Редактировать», «Удалить» and «Завершить». Editing uses the existing TaskUpdate API and preserves task status/recurrence years; changing dates is recognized by the service as a manual schedule change. Deletion is exposed as `DELETE /api/tasks/{task_id}` and affects only the selected task.
+
+A Gantt planning view is explicitly deferred and tracked as GitHub issue #2. The intended Gantt is an additional planning view, not a replacement for the operational dashboard/list, and should become a higher-value slice once tasks can be grouped and linked with dependencies or milestones.
+
 ## Current working state / checkpoint
 
 Before the web UI migration, the CRM launched as a PySide6 desktop application and connected successfully to PostgreSQL. That working checkpoint was committed to `crm-foundation` with:
