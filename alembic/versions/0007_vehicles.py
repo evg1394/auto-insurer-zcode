@@ -4,8 +4,8 @@ Revision ID: 0007_vehicles
 Revises: 0006_task_schedule_baseline
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision = "0007_vehicles"
