@@ -69,3 +69,16 @@ Implemented response:
 ## Client tasks dialog UX refinement
 
 Manual verification confirmed that the dedicated client-tasks dialog is clear except for a redundant bottom-right «Закрыть» button: the dialog already has a top-right × and each task has its own «Закрыть» action. The redundant bottom button was removed. The top-right × is now explicitly labelled as closing the window.
+
+
+## Task detail dialog follow-up UX fix
+
+Manual verification found that opening a task from the client-task dialog left the client-task dialog visually in front of the task detail dialog. The task detail dialog also lacked horizontal padding around the comment block and bottom action buttons.
+
+Implemented response:
+
+- when a task is opened from the client-task dialog, that list dialog is temporarily hidden;
+- closing the task detail restores the client-task dialog;
+- task detail content and bottom actions now have consistent horizontal/bottom spacing;
+- task-level completion actions use the verb «Завершить»; «Закрыть окно» is reserved for closing the detail dialog itself;
+- completion confirmations now use «Задача завершена» wording.
