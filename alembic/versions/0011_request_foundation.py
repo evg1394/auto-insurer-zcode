@@ -4,10 +4,9 @@ Revision ID: 0011_request_foundation
 Revises: 0010_vehicle_legacy_norm
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
-
 
 revision = "0011_request_foundation"
 down_revision = "0010_vehicle_legacy_norm"
