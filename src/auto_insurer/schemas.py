@@ -265,6 +265,8 @@ class DriverLicenseData(BaseModel):
                 for category, start_date in self.category_experience_start_dates.items()
                 if start_date is not None
             } or None
+        # This field is controlled by the request service from the selected vehicle category.
+        self.application_experience_start_date = None
         has_driver_data = any(
             (
                 self.license_series,
