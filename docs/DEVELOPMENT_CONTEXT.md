@@ -363,3 +363,12 @@ Cars Base is now the selected vehicle make/model catalog source for the editor. 
 The dashboard now has a global client search that queries the local API and can find clients by full/partial name, phone number, VIN and registration number. Phone formatting is normalized for matching, and Russian/Latin look-alike registration letters are treated as equivalent. Results link directly to the client card.
 
 The search is intentionally implemented in the CRM service/API layer rather than in browser-side filtering of the client list, so it can cover identifiers stored in related vehicle and client-contact tables and remain usable as the client dataset grows.
+## Current domain slice: insurance requests
+
+The next implemented backend foundation is the insurance request/case layer. Migration 0011_request_foundation adds requests, request_participants, insured_objects, and request_objects.
+
+The request model deliberately separates the primary/requesting CRM client from insurance-specific participant roles. Roles such as owner, policyholder, driver, insured, beneficiary, borrower and co-borrower are attached to request_participants, not to Client or Vehicle.
+
+The first insured-object implementation wraps reusable Vehicle records in insured_objects and links them to requests through request_objects. The API currently exposes vehicle object links; property/travel/other object types can be added without changing the request-to-object relationship.
+
+Backend/API endpoints now support request listing, creation, detail/update, participant add/remove, and vehicle-object link add/remove. Calculation attempts, quotes, policy issuance, and the request UI are still deferred to the following slices.
