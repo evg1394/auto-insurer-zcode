@@ -27,12 +27,35 @@ The script passes `node --check` syntax validation and the formatter logic was m
 
 The Python test suite remains green: 13 tests passed for contact validation.
 
-### Next verification on the development PC
+### User verification
 
-Run `git pull`, restart `auto-insurer`, and use Ctrl+F5 in the browser. Verify:
+The user verified the repaired mask manually. New client creation, `+7 ` prefix behavior, digit entry, deletion, duplicate lookup, and persistence now work correctly.
 
-1. New client opens with exactly `+7 ` in the phone field.
-2. Typing `7771234567` produces `+7 (777) 123-45-67`.
-3. Backspace/delete works normally and does not turn deleted digits into `7`.
-4. Existing-phone live duplicate lookup still works while typing.
-5. Editing an existing client still saves the normalized phone.
+## Related clients / family links
+
+### Decision
+
+Family members remain separate `Client` records. A relationship is an optional link between two client records; it is not a new family entity.
+
+### Implementation
+
+Added migration `0004_client_relationships` and the `ClientRelationship` model. The relationship currently supports two intentionally generic types:
+
+- `family` — семья;
+- `related` — связанный клиент.
+
+The link is symmetric: the same relationship is visible from either client card. The service canonicalizes the two UUIDs before storing the link, prevents self-links, and avoids duplicate links of the same type. Deleting from either side removes the same relationship.
+
+Added API endpoints:
+
+- `GET /api/clients/{client_id}/relationships`
+- `POST /api/clients/{client_id}/relationships`
+- `DELETE /api/clients/{client_id}/relationships/{relationship_id}`
+
+The client card now has a **Связанные клиенты** section. It appears as an informational block for a new unsaved client; after saving an existing client, it allows searching existing clients, selecting `Семья` or `Связанный клиент`, adding the link, viewing current links, and removing them.
+
+This is deliberately generic for now. More specific semantic relations such as spouse/parent/child should be introduced only when the insurance domain needs them, rather than overcomplicating the client foundation prematurely.
+
+### Important compatibility note
+
+When updating the web template during this slice, the previously fixed `phone-mask-fix.js` loader was restored explicitly after `app.js`. This compatibility layer must remain loaded until the phone formatter is refactored cleanly into the main JS module.
