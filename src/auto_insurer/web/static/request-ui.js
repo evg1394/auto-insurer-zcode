@@ -91,6 +91,7 @@
       '.request-participant-data{grid-column:1 / -1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 12px;border:1px solid #e5eaf0;border-radius:8px;background:#f8fafc}' +
       '.request-participant-data label{font-size:12px;color:#526171;min-width:0}' +
       '.request-participant-data input{width:100%;margin-top:4px;padding:9px 10px;border:1px solid #e3e8ef;border-radius:7px;background:#fff;box-sizing:border-box}' +
+      '.request-participant-data input[readonly]{background:#eef3f7;color:#4b5b69}' +
       '.request-participant-data .full-width{grid-column:1 / -1}' +
       '.request-product-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}' +
       '.request-product-grid .full-width{grid-column:1 / -1}' +
@@ -149,6 +150,19 @@
     ).join('');
   }
 
+  function getSelectedVehicle() {
+    const selectedId = participants?.closest('form')?.querySelector('input[name="vehicle_id"]:checked')?.value;
+    return currentVehicles.find(vehicle => vehicle.id === selectedId) || null;
+  }
+
+  function refreshDriverExperienceFields() {
+    participants.querySelectorAll('.request-participant-row').forEach(row => {
+      if (row.querySelector('.request-role-select')?.value !== 'driver') return;
+      const data = collectParticipantData(row) || {};
+      renderParticipantData(row, data);
+    });
+  }
+
   function renderParticipantData(row, data = {}) {
     const host = row.querySelector('.request-participant-data');
     if (!host) return;
@@ -160,6 +174,11 @@
     }
     host.hidden = false;
     const categoryDates = data.category_experience_start_dates || {};
+    const selectedVehicle = getSelectedVehicle();
+    const vehicleCategory = selectedVehicle?.vehicle_category || '';
+    const applicationExperienceStart = vehicleCategory
+      ? (categoryDates[vehicleCategory] || '')
+      : '';
     host.innerHTML =
       '<label>Серия ВУ<input class="driver-license-series" inputmode="numeric" maxlength="4" value="' +
       escapeHtml(data.license_series || '') + '" placeholder="0000"></label>' +
@@ -167,8 +186,13 @@
       escapeHtml(data.license_number || '') + '" placeholder="000000"></label>' +
       '<label>Дата выдачи ВУ<input class="driver-license-date" type="date" value="' +
       escapeHtml(data.license_issue_date || '') + '"></label>' +
-      '<label>Дата начала стажа *<input class="driver-experience-start" type="date" value="' +
-      escapeHtml(data.experience_start_date || '') + '"></label>' +
+      '<label>Стаж для заявки<input class="driver-application-experience" type="date" value="' +
+      escapeHtml(applicationExperienceStart) + '" readonly>' +
+      '<span class="field-hint full-width">' +
+      (vehicleCategory
+        ? 'Дата подставляется автоматически из стажа водителя по категории ' + vehicleCategory + '. Это поле нельзя редактировать вручную.'
+        : 'Выберите автомобиль с указанной категорией ТС — CRM автоматически подставит соответствующую дату стажа.') +
+      '</span>' +
       '<label>Стаж A<input class="driver-category-start" data-category="A" type="date" value="' +
       escapeHtml(categoryDates.A || '') + '"></label>' +
       '<label>Стаж B<input class="driver-category-start" data-category="B" type="date" value="' +
@@ -176,8 +200,7 @@
       '<label>Стаж C<input class="driver-category-start" data-category="C" type="date" value="' +
       escapeHtml(categoryDates.C || '') + '"></label>' +
       '<label>Стаж D<input class="driver-category-start" data-category="D" type="date" value="' +
-      escapeHtml(categoryDates.D || '') + '"></label>' +
-      '<div class="field-hint full-width">Даты по категориям A/B/C/D позволяют сохранить раздельный стаж. Если категория не заполнена, для расчёта можно использовать общую дату начала стажа.</div>';
+      escapeHtml(categoryDates.D || '') + '"></label>';
   }
 
   function collectParticipantData(row) {
@@ -190,7 +213,6 @@
       license_series: row.querySelector('.driver-license-series')?.value.trim() || null,
       license_number: row.querySelector('.driver-license-number')?.value.trim() || null,
       license_issue_date: row.querySelector('.driver-license-date')?.value || null,
-      experience_start_date: row.querySelector('.driver-experience-start')?.value || null,
       category_experience_start_dates: Object.keys(category_experience_start_dates).length
         ? category_experience_start_dates : null,
     };
@@ -264,6 +286,7 @@
     addParticipantRow({client_id: currentClientId, role: 'owner'});
     addParticipantRow({client_id: currentClientId, role: 'driver'});
     renderVehicleChoices();
+    refreshDriverExperienceFields();
     document.getElementById('request-modal-title').textContent = 'Новая заявка';
     document.getElementById('request-modal-subtitle').textContent = 'ОСАГО — страховой кейс клиента';
     form.querySelector('button[type="submit"]').textContent = 'Создать заявку';
@@ -295,6 +318,7 @@
       request.participants.forEach(item => addParticipantRow(item));
       if (!request.participants.length) addParticipantRow({client_id: request.client_id, role: 'policyholder'});
       renderVehicleChoices(request.objects && request.objects[0] ? request.objects[0].vehicle_id : null);
+      refreshDriverExperienceFields();
       document.getElementById('request-modal-title').textContent = 'Заявка на страхование';
       document.getElementById('request-modal-subtitle').textContent =
         typeLabel(request.insurance_type) + ' · ' + (statusLabels[request.status] || request.status);
@@ -326,6 +350,12 @@
       error.hidden = false;
       return;
     }
+    const vehicle = getSelectedVehicle();
+    if (!vehicle?.vehicle_category) {
+      error.textContent = 'У выбранного автомобиля не указана категория ТС. Укажите категорию A, B, C или D в карточке автомобиля.';
+      error.hidden = false;
+      return;
+    }
     const desiredParticipants = [...participants.querySelectorAll('.request-participant-row')]
       .map(row => ({
         clientId: row.querySelector('.request-client-select').value,
@@ -335,6 +365,17 @@
       .filter(item => item.clientId);
     if (!desiredParticipants.length) {
       error.textContent = 'Добавьте хотя бы одного участника заявки.';
+      error.hidden = false;
+      return;
+    }
+    const missingExperience = desiredParticipants.find(item =>
+      item.role === 'driver'
+      && !item.roleData?.category_experience_start_dates?.[vehicle.vehicle_category]
+    );
+    if (missingExperience) {
+      const client = (allClients || []).find(item => item.id === missingExperience.clientId);
+      error.textContent = 'Для водителя ' + clientName(client || {}) +
+        ' не указан стаж по категории ' + vehicle.vehicle_category + '. Заполните его в заявке.';
       error.hidden = false;
       return;
     }
@@ -495,7 +536,11 @@
   participants.addEventListener('change', event => {
     if (!event.target.classList.contains('request-role-select')) return;
     const row = event.target.closest('.request-participant-row');
-    if (row) renderParticipantData(row);
+    if (row) renderParticipantData(row, collectParticipantData(row) || {});
+  });
+  vehicleList.addEventListener('change', event => {
+    if (event.target.name !== 'vehicle_id') return;
+    refreshDriverExperienceFields();
   });
   form.elements.start_date.addEventListener('change', () => {
     const nextEndDate = autoEndDate(form.elements.start_date.value);
