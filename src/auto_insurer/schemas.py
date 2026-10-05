@@ -230,11 +230,44 @@ REQUEST_SOURCE_PATTERN = r"^(telegram|max|whatsapp|phone|email|manual|renewal|ot
 PARTICIPANT_ROLE_PATTERN = r"^(owner|policyholder|driver|insured|beneficiary|borrower|co_borrower|other)$"
 
 
+DRIVER_LICENSE_SERIES_PATTERN = r"\d{4}"
+DRIVER_LICENSE_NUMBER_PATTERN = r"\d{6}"
+
+
+class DriverLicenseData(BaseModel):
+    license_series: str | None = Field(default=None, max_length=4)
+    license_number: str | None = Field(default=None, max_length=6)
+    license_issue_date: date | None = None
+
+    @model_validator(mode="after")
+    def normalize_and_validate(self) -> DriverLicenseData:
+        if self.license_series:
+            self.license_series = sub(r"\s+", "", self.license_series.strip()) or None
+        if self.license_number:
+            self.license_number = sub(r"\s+", "", self.license_number.strip()) or None
+        if self.license_series and not fullmatch(DRIVER_LICENSE_SERIES_PATTERN, self.license_series):
+            raise ValueError("Серия водительского удостоверения должна содержать 4 цифры.")
+        if self.license_number and not fullmatch(DRIVER_LICENSE_NUMBER_PATTERN, self.license_number):
+            raise ValueError("Номер водительского удостоверения должен содержать 6 цифр.")
+        if any((self.license_series, self.license_number, self.license_issue_date)) and (
+            not self.license_series or not self.license_number or self.license_issue_date is None
+        ):
+            raise ValueError("Для водительского удостоверения укажите серию, номер и дату выдачи.")
+        return self
+
+
 class RequestParticipantCreate(BaseModel):
     client_id: UUID
     role: str = Field(min_length=1, max_length=30, pattern=PARTICIPANT_ROLE_PATTERN)
     role_data_json: dict[str, object] | None = None
     is_primary: bool = False
+
+    @model_validator(mode="after")
+    def validate_driver_data(self) -> RequestParticipantCreate:
+        if self.role == "driver" and self.role_data_json is not None:
+            data = DriverLicenseData.model_validate(self.role_data_json)
+            self.role_data_json = data.model_dump(mode="json", exclude_none=True) or None
+        return self
 
 
 class RequestParticipantRead(BaseModel):
@@ -265,6 +298,19 @@ class RequestObjectRead(BaseModel):
     created_at: datetime
 
 
+class OsagoProductData(BaseModel):
+    driver_admission: str = Field(default="limited", pattern=r"^(limited|unlimited)$")
+    usage_purpose: str = Field(default="personal", pattern=r"^(personal|taxi|special|other)$")
+    usage_territory: str | None = Field(default=None, max_length=100)
+    usage_period_months: int = Field(default=12, ge=3, le=12)
+
+    @model_validator(mode="after")
+    def normalize(self) -> OsagoProductData:
+        if self.usage_territory:
+            self.usage_territory = self.usage_territory.strip() or None
+        return self
+
+
 class InsuranceRequestCreate(BaseModel):
     insurance_type: str = Field(pattern=INSURANCE_TYPES_PATTERN)
     source: str = Field(default="manual", pattern=REQUEST_SOURCE_PATTERN)
@@ -272,11 +318,15 @@ class InsuranceRequestCreate(BaseModel):
     start_date: date | None = None
     end_date: date | None = None
     comment: str | None = None
+    product_data_json: dict[str, object] | None = None
 
     @model_validator(mode="after")
-    def validate_dates(self) -> InsuranceRequestCreate:
+    def validate_dates_and_product_data(self) -> InsuranceRequestCreate:
         if self.start_date is not None and self.end_date is not None and self.end_date < self.start_date:
             raise ValueError("Дата окончания заявки не может быть раньше даты начала.")
+        if self.insurance_type == "osago":
+            data = OsagoProductData.model_validate(self.product_data_json or {})
+            self.product_data_json = data.model_dump(mode="json")
         return self
 
 
@@ -295,6 +345,7 @@ class InsuranceRequestRead(BaseModel):
     start_date: date | None
     end_date: date | None
     comment: str | None
+    product_data_json: dict[str, object] | None
     closed_at: datetime | None
     created_at: datetime
     updated_at: datetime
