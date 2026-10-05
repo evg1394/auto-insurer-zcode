@@ -492,7 +492,7 @@ This JSONB boundary is intentionally provisional: fields that prove stable and b
 
 ## 2.5 OSAGO data refinements
 
-For driver participants, `request_participants.role_data_json` now requires the driver's license series/number together with an overall `experience_start_date`. `license_issue_date` remains available as supporting document data but is not the authoritative experience field. Optional `category_experience_start_dates` can store separate start dates for categories A, B, C and D so later calculations can use the correct category-specific driving experience without overwriting the driver's broader history.
+For driver participants, `request_participants.role_data_json` stores the driver's license series/number and category-specific experience start dates. `license_issue_date` remains available as supporting document data. At least one category date is required when driver-license data is entered. `category_experience_start_dates` supports A, B, C and D so later calculations can use the correct category-specific driving experience without overwriting the driver's history.
 
 OSAGO product data no longer accepts a manually entered insurance territory. The insurer is expected to determine territory from the owner's address. The request stores only product parameters that the CRM user actually needs to provide.
 
