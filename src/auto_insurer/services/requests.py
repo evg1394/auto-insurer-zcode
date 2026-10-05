@@ -24,7 +24,6 @@ from ..schemas import (
     RequestParticipantRead,
 )
 
-
 INSURANCE_TYPE_LABELS = {
     "osago": "ОСАГО",
     "kasko": "КАСКО",
