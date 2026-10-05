@@ -26,7 +26,7 @@
 <td>{% set phones = client.contacts | selectattr('contact_type', 'equalto', 'phone') | selectattr('purpose', 'equalto', 'insurance') | list %}{{ phones[0].value if phones else '—' }}</td>
 <td>{% set emails = client.contacts | selectattr('contact_type', 'equalto', 'email') | selectattr('purpose', 'equalto', 'insurance') | list %}{{ emails[0].value if emails else '—' }}</td>
 <td><div class="channel-list">{% for contact in client.contacts if contact.purpose == 'communication' %}<span class="tag">{{ contact.contact_type }}</span>{% else %}<span class="muted">—</span>{% endfor %}</div></td>
-<td><div class="action-menu"><button class="icon-button action-menu-button" type="button" aria-label="Действия">⋮</button><div class="action-menu-popover" hidden><button type="button" data-action="open" data-client-id="{{ client.id }}">Открыть клиента</button><button type="button" data-action="task" data-client-id="{{ client.id }}">Создать задачу</button><button type="button" data-action="application" data-client-id="{{ client.id }}">Новая заявка</button><button type="button" disabled>Полисы</button><button type="button" disabled>История</button><button type="button" disabled>Документы</button></div></div></td>
+<td><div class="client-actions" aria-label="Действия"><button class="action-button" type="button" data-action="open" data-client-id="{{ client.id }}">Открыть</button><button class="action-button" type="button" data-action="task" data-client-id="{{ client.id }}">Задача</button><button class="action-button" type="button" disabled title="Раздел будет доступен после реализации заявок">Заявка</button><button class="action-button" type="button" disabled title="Раздел будет доступен после реализации полисов">Полисы</button><button class="action-button" type="button" disabled title="Раздел будет доступен после реализации истории">История</button><button class="action-button" type="button" disabled title="Раздел будет доступен после реализации документов">Документы</button></div></td>
 </tr>{% else %}<tr><td colspan="6" class="empty-state">Пока нет клиентов. Добавим первого?</td></tr>{% endfor %}
 </tbody></table></div></section>
 </main></div>
@@ -39,15 +39,5 @@
 <section class="form-section"><div class="section-title">Мессенджеры</div><div class="form-grid two-columns"><label>Telegram<input data-channel="telegram" placeholder="@username"></label><label>MAX<input data-channel="max" placeholder="Контакт в MAX"></label><label>WhatsApp<input data-channel="whatsapp" placeholder="Номер телефона"></label></div></section><section class="form-section"><div class="section-title">Комментарий</div><textarea name="comment" rows="3" placeholder="Свободная заметка о клиенте..."></textarea></section><div id="form-error" class="form-error" hidden></div><div class="modal-actions"><button class="button button-secondary" type="button" data-close-client-form>Отмена</button><button class="button button-primary" type="submit">Сохранить клиента</button></div>
 </form></div></div>
 <script src="{{ url_for('static', path='/app.js') }}"></script><script src="{{ url_for('static', path='/phone-mask-fix.js') }}"></script>
-<script>
-const actionMenus=[...document.querySelectorAll('.action-menu')];
-function closeActionMenus(except=null){actionMenus.forEach(menu=>{const pop=menu.querySelector('.action-menu-popover');if(pop&&menu!==except){pop.hidden=true;pop.style.left='';pop.style.top='';}})}
-function positionActionMenu(menu){const button=menu.querySelector('.action-menu-button');const pop=menu.querySelector('.action-menu-popover');if(!button||!pop)return;const rect=button.getBoundingClientRect();pop.hidden=false;const gap=6;let left=rect.right-pop.offsetWidth;let top=rect.bottom+gap;if(left<8)left=8;if(left+pop.offsetWidth>window.innerWidth-8)left=window.innerWidth-pop.offsetWidth-8;if(top+pop.offsetHeight>window.innerHeight-8){top=rect.top-pop.offsetHeight-gap;if(top<8)top=8;}pop.style.left=`${left}px`;pop.style.top=`${top}px`;}
-actionMenus.forEach(menu=>{const button=menu.querySelector('.action-menu-button');button.addEventListener('click',(e)=>{e.stopPropagation();const pop=menu.querySelector('.action-menu-popover');const wasOpen=!pop.hidden;closeActionMenus();if(!wasOpen)positionActionMenu(menu);});});
-document.addEventListener('click',()=>closeActionMenus());
-window.addEventListener('resize',()=>{const open=actionMenus.find(menu=>{const pop=menu.querySelector('.action-menu-popover');return pop&&!pop.hidden});if(open)positionActionMenu(open);});
-window.addEventListener('scroll',()=>{const open=actionMenus.find(menu=>{const pop=menu.querySelector('.action-menu-popover');return pop&&!pop.hidden});if(open)positionActionMenu(open);},true);
-document.querySelectorAll('[data-action="open"]').forEach(b=>b.addEventListener('click',()=>{closeActionMenus();window.openClient?.(b.dataset.clientId)}));
-document.querySelectorAll('[data-action="task"]').forEach(b=>b.addEventListener('click',()=>{closeActionMenus();window.location.href=`/?newTask=1&clientId=${b.dataset.clientId}`}));
-</script>
+
 </body></html>
