@@ -8,6 +8,11 @@ def test_client_vehicle_link_is_distinct_from_vehicle_legal_roles():
     assert "client_id" not in Vehicle.__table__.columns
 
 
+def test_vehicle_has_category_for_product_specific_request_logic():
+    assert "vehicle_category" in Vehicle.__table__.columns
+    assert Vehicle.__table__.columns["vehicle_category"].type.length == 1
+
+
 def test_vehicle_read_carries_direct_or_related_association_metadata():
     assert VehicleRead.model_fields["association_type"].default == "direct"
     assert VehicleRead.model_fields["association_client_id"].default is None
