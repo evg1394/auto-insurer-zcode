@@ -273,8 +273,8 @@ OSAGO_USAGE_PERIODS_OTHER = {
 class PreviousDriverLicenseData(BaseModel):
     is_foreign: bool = False
     country: str | None = Field(default=None, max_length=100)
-    series: str | None = Field(default=None, max_length=4)
-    number: str | None = Field(default=None, max_length=10)
+    series: str | None = Field(default=None, max_length=20)
+    number: str | None = Field(default=None, max_length=20)
     previous_name_unchanged: bool = False
     previous_last_name: str | None = Field(default=None, max_length=100)
     previous_first_name: str | None = Field(default=None, max_length=100)
@@ -288,8 +288,10 @@ class PreviousDriverLicenseData(BaseModel):
         if self.is_foreign:
             if not self.country:
                 raise ValueError("Для иностранного предыдущего ВУ укажите страну выдачи.")
-            if not self.number:
-                raise ValueError("Для иностранного предыдущего ВУ укажите номер.")
+            if not self.number or len(self.number) > 10:
+                raise ValueError("Номер иностранного предыдущего ВУ должен содержать не более 10 символов.")
+            if self.series and len(self.series) > 4:
+                raise ValueError("Серия иностранного предыдущего ВУ должна содержать не более 4 символов.")
         else:
             if not self.series or not fullmatch(DRIVER_LICENSE_SERIES_PATTERN, self.series):
                 raise ValueError("Серия предыдущего ВУ должна содержать 4 цифры.")
@@ -305,8 +307,8 @@ class PreviousDriverLicenseData(BaseModel):
 class DriverLicenseData(BaseModel):
     is_foreign: bool = False
     license_country: str | None = Field(default=None, max_length=100)
-    license_series: str | None = Field(default=None, max_length=4)
-    license_number: str | None = Field(default=None, max_length=10)
+    license_series: str | None = Field(default=None, max_length=20)
+    license_number: str | None = Field(default=None, max_length=20)
     license_issue_date: date | None = None
     category_experience_start_dates: dict[str, date] | None = None
     previous_license: PreviousDriverLicenseData | None = None
@@ -334,8 +336,10 @@ class DriverLicenseData(BaseModel):
             if self.is_foreign:
                 if not self.license_country:
                     raise ValueError("Для иностранного ВУ укажите страну выдачи.")
-                if not self.license_number:
-                    raise ValueError("Для иностранного ВУ укажите номер.")
+                if not self.license_number or len(self.license_number) > 10:
+                    raise ValueError("Номер иностранного ВУ должен содержать не более 10 символов.")
+                if self.license_series and len(self.license_series) > 4:
+                    raise ValueError("Серия иностранного ВУ должна содержать не более 4 символов.")
             else:
                 if not self.license_series or not fullmatch(DRIVER_LICENSE_SERIES_PATTERN, self.license_series):
                     raise ValueError("Серия ВУ должна содержать 4 цифры.")
