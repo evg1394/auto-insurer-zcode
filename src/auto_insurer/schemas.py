@@ -215,6 +215,84 @@ class VehicleRead(VehicleBase):
     updated_at: datetime
 
 
+INSURANCE_TYPES_PATTERN = r"^(osago|kasko|mortgage|accident|travel|property|dms|ifl|vzr|other)$"
+REQUEST_STATUS_PATTERN = r"^(new|data_collection|calculation|offer_sent|awaiting_decision|issuance|issued|refused|cancelled)$"
+REQUEST_SOURCE_PATTERN = r"^(telegram|max|whatsapp|phone|email|manual|renewal|other)$"
+PARTICIPANT_ROLE_PATTERN = r"^(owner|policyholder|driver|insured|beneficiary|borrower|co_borrower|other)$"
+
+
+class RequestParticipantCreate(BaseModel):
+    client_id: UUID
+    role: str = Field(min_length=1, max_length=30, pattern=PARTICIPANT_ROLE_PATTERN)
+    role_data_json: dict[str, object] | None = None
+    is_primary: bool = False
+
+
+class RequestParticipantRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    client_id: UUID
+    client_name: str
+    role: str
+    role_data_json: dict[str, object] | None
+    is_primary: bool
+    created_at: datetime
+    ended_at: datetime | None
+
+
+class RequestObjectCreate(BaseModel):
+    vehicle_id: UUID
+    role: str | None = Field(default="main", max_length=30)
+
+
+class RequestObjectRead(BaseModel):
+    request_id: UUID
+    insured_object_id: UUID
+    object_type: str
+    name: str
+    vehicle_id: UUID | None
+    role: str | None
+    created_at: datetime
+
+
+class InsuranceRequestCreate(BaseModel):
+    insurance_type: str = Field(pattern=INSURANCE_TYPES_PATTERN)
+    source: str = Field(default="manual", pattern=REQUEST_SOURCE_PATTERN)
+    title: str | None = Field(default=None, max_length=255)
+    start_date: date | None = None
+    end_date: date | None = None
+    comment: str | None = None
+
+    @model_validator(mode="after")
+    def validate_dates(self) -> InsuranceRequestCreate:
+        if self.start_date is not None and self.end_date is not None and self.end_date < self.start_date:
+            raise ValueError("Дата окончания заявки не может быть раньше даты начала.")
+        return self
+
+
+class InsuranceRequestUpdate(InsuranceRequestCreate):
+    status: str = Field(default="new", pattern=REQUEST_STATUS_PATTERN)
+
+
+class InsuranceRequestRead(BaseModel):
+    id: UUID
+    client_id: UUID
+    client_name: str
+    insurance_type: str
+    status: str
+    source: str
+    title: str
+    start_date: date | None
+    end_date: date | None
+    comment: str | None
+    closed_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+    participants: list[RequestParticipantRead]
+    objects: list[RequestObjectRead]
+
+
 class TaskCreate(BaseModel):
     client_id: UUID | None = None
     title: str = Field(min_length=1, max_length=255)
