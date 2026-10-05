@@ -83,6 +83,20 @@ The first client-card verification produced three concrete requirements, now imp
 
 The duplicate lookup is exposed as `GET /api/clients/phone-matches`. The service normalizes stored phone formatting at query time so existing values such as `+7 900 ...` can still be found. The implementation intentionally does not make the phone globally unique: the CRM should warn about existing matches, not prevent legitimate shared numbers (for example family members).
 
+### OSAGO request form refinements — 2026-10-06
+
+- Request UI is organized into: **Request parameters** (insurance type, source, title), **Main data** (policyholder, owner, vehicle, usage purpose, trailer, driver admission/drivers), and **OSAGO parameters** (insurance dates, vehicle registration country, registration/inspection mode, usage period, request-level insurance phone/email).
+- Vehicle registration country is a **transport attribute of the OSAGO request**, not a person/residency attribute. Client is_nonresident is independent and must not drive vehicle registration logic.
+- Russia registration periods: 3–9 months and 10+ months. When "For registration / technical inspection" is enabled, the only period is "up to 20 days"; the UI derives the end date as start date + 19 days.
+- Other-country registration periods: 5–15 days, 16 days to a month, 2 months, then exact 3–12 months.
+- Trailer is available only for vehicle category C in the OSAGO request UI and service validation.
+- Limited driver admission shows driver records; unlimited admission hides the driver list and does not persist driver participants.
+- Driver licences support Russian and foreign variants. Foreign current/previous licences make series optional (max 4 chars), allow a number up to 10 chars, and require country of issuance. Both current and previous licences retain issue date and category-specific experience dates.
+- Previous licence data is optional. When enabled it stores previous series/number, foreign/domestic variant, issue date, category-specific experience, and previous full name. A "name unchanged" flag can auto-copy the client's current name in the UI.
+- Insurance phone/email are copied from the selected policyholder's insurance contacts into the request and remain editable only for that request.
+- Passport and address are required for policyholder/owner request processing but are **not** yet implemented as client identity/address entities. They should be added as reusable, historical client data and snapshotted into the request before provider automation is built.
+- Client is_nonresident is stored on the client card as a person-level flag. Foreign passport/identity document handling belongs to the client document model, not to vehicle or OSAGO registration logic.
+
 ## Request/task lifecycle decision — 2026-10-06
 
 - A **request is a central insurance case**, not an actionable task. It stores the insurance need, selected insured object(s), participants/roles, product parameters, current lifecycle status, and later calculation attempts, quotes, policy and history links.
