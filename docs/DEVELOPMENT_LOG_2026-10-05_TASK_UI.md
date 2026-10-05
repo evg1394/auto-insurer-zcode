@@ -90,3 +90,8 @@ Manual verification clarified two labels in the client-task UI:
 
 - The button next to a task in the client-task list is an action that completes the task, not a dialog-close action, so it is now labeled «Завершить».
 - Internal task type values remain machine-readable (`general`, `renewal`, `follow_up`), but the task detail view now shows Russian user-facing labels: «Обычная», «Пролонгация», «Связаться с клиентом».
+
+
+## 2026-10-05 — task UI regression fixed
+
+A regression in `task-ui.js` inserted a literal `\\n` token into the JavaScript source after `formatDate`, making the whole task UI script fail to parse. As a result, task badges on client names, dashboard metric filters, task dialogs and client-card task sections stopped initializing together. The stray token was removed and the remaining client-card task action was normalized from `Закрыть` to `Завершить`.
