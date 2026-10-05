@@ -413,6 +413,6 @@ The request UI now exposes the OSAGO parameters section and automatically shows 
 
 Vehicles now contain a `vehicle_category` field with four supported values: A, B, C and D. This is stored on the reusable vehicle record because the vehicle category determines which driving-experience date is relevant for an OSAGO request.
 
-Driver history is category-specific. The previous generic/overall experience field has been removed. Drivers store optional start dates separately for A/B/C/D. When an OSAGO request selects a vehicle, the request service derives `application_experience_start_date` from the vehicle category and the driver's matching category date. The request UI shows this as a read-only «Стаж для заявки» field and does not allow manual editing.
+Driver history is category-specific. The previous generic/overall experience field has been removed. Drivers store start dates separately for A/B/C/D when those categories exist. When an OSAGO request selects a vehicle, the request service derives `application_experience_start_date` from the vehicle category and the driver's matching category date. The request UI shows this as a read-only «Стаж для заявки» field and does not allow manual editing.
 
 The derived request snapshot is the field intended for future insurer/aggregator form automation, while the category-specific dates remain the historical source data.
