@@ -479,3 +479,13 @@ The first object API slice accepts vehicle references and reuses one insured_obj
 Vehicles are standalone reusable records. Client association is stored in `client_vehicle_links` rather than `vehicles.client_id`, so one vehicle may be linked to multiple client cards without creating duplicate vehicle records. Existing vehicle-to-client associations are migrated into this table.
 
 The client vehicle API returns direct associations first and then vehicles inherited from one-hop client relationships. Inherited visibility is derived from the existing `client_relationships` graph; it does not create duplicate vehicle links. A user can explicitly link an inherited or otherwise existing vehicle to the current client card when desired.
+
+## 2.4 Current OSAGO request product data implementation
+
+The `requests` table now has a nullable `product_data_json` JSONB field for product-specific request parameters. For OSAGO, the current normalized payload stores driver admission mode (`limited` / `unlimited`), usage purpose, usage territory, and usage period in months. These fields belong to the request because they may differ between insurance cases for the same client and vehicle.
+
+Driver-specific data remains on `request_participants.role_data_json`. For participants with role `driver`, the first OSAGO slice validates and stores driver's license series, number, and issue date. The data is therefore tied to the driver-in-this-request rather than becoming a permanent property of the client card.
+
+This JSONB boundary is intentionally provisional: fields that prove stable and broadly reused across calculations can later be promoted into dedicated columns or product-specific tables without changing the core request/participant/object relationships.
+
+`requests.product_data_json` and `request_participants.role_data_json` are the intended application-service inputs for future calculation attempts; insurer integrations should not read or write the database directly.
