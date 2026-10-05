@@ -214,6 +214,15 @@ def update_request(
     return get_request(session, request_id)
 
 
+def delete_request(session: Session, request_id: UUID) -> bool:
+    request = session.get(InsuranceRequest, request_id)
+    if request is None:
+        return False
+    session.delete(request)
+    session.commit()
+    return True
+
+
 def _sync_driver_application_experience(session: Session, request_id: UUID) -> None:
     vehicle_category = session.scalar(
         select(Vehicle.vehicle_category)
