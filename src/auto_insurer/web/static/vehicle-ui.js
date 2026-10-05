@@ -95,7 +95,7 @@
       .vehicle-edit-modal .modal{max-width:760px}.vehicle-edit-form{padding:0 25px 25px}
       .vehicle-edit-form .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
       .vehicle-edit-form input,.vehicle-edit-form textarea{width:100%}.vehicle-edit-form .form-grid>label{align-content:start}
-      .vehicle-section-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+      .vehicle-section-actions{display:flex;gap:8px;flex-direction:column;align-items:stretch;width:184px;min-width:184px}.vehicle-section-actions .button{width:184px!important;min-width:184px;height:42px;min-height:42px;display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.25;padding:8px 10px}
       .vehicle-association{font-size:12px;color:#718096;margin-top:5px}
       .vehicle-link-modal .modal{max-width:760px}.vehicle-link-form{padding:0 25px 25px}
       .vehicle-search-results{display:grid;gap:8px;margin-top:12px}
