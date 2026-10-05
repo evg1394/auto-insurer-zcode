@@ -284,6 +284,53 @@ def test_request_object_requires_vehicle_reference():
     assert obj.vehicle_id == vehicle_id
     assert obj.role == "main"
 
+def test_driver_license_accepts_foreign_series_and_number_without_masks():
+    participant = RequestParticipantCreate(
+        client_id=uuid4(),
+        role="driver",
+        role_data_json={
+            "is_foreign": True,
+            "license_country": "Польша",
+            "license_series": "AB-1",
+            "license_number": "XY 123-4567",
+            "license_issue_date": "2021-02-03",
+            "category_experience_start_dates": {"B": "2016-08-10"},
+        },
+    )
+    assert participant.role_data_json["license_series"] == "AB-1"
+    assert participant.role_data_json["license_number"] == "XY 123-4567"
+
+
+def test_driver_previous_russian_license_has_only_document_and_name_data():
+    participant = RequestParticipantCreate(
+        client_id=uuid4(),
+        role="driver",
+        role_data_json={
+            "license_series": "7700",
+            "license_number": "123456",
+            "license_issue_date": "2020-01-15",
+            "category_experience_start_dates": {"B": "2015-06-01"},
+            "previous_license": {
+                "series": "6600",
+                "number": "654321",
+                "previous_last_name": "Иванов",
+                "previous_first_name": "Иван",
+                "previous_middle_name": "Иванович",
+            },
+        },
+    )
+    previous = participant.role_data_json["previous_license"]
+    assert set(previous) == {
+        "is_foreign",
+        "series",
+        "number",
+        "previous_name_unchanged",
+        "previous_last_name",
+        "previous_first_name",
+        "previous_middle_name",
+    }
+
+
 def test_driver_license_accepts_formatted_russian_document():
     participant = RequestParticipantCreate(
         client_id=uuid4(),
