@@ -77,6 +77,15 @@ def create_task(session: Session, data: TaskCreate) -> dict:
     return _task_read(task)
 
 
+def delete_task(session: Session, task_id: UUID) -> bool:
+    task = session.get(Task, task_id)
+    if task is None:
+        return False
+    session.delete(task)
+    session.commit()
+    return True
+
+
 def update_task(session: Session, task_id: UUID, data: TaskUpdate) -> dict | None:
     task = session.get(Task, task_id)
     if task is None:
