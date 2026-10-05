@@ -34,5 +34,12 @@ packages = ["src/auto_insurer"]
 line-length = 100
 target-version = "py314"
 
+[tool.ruff.lint]
+per-file-ignores = {
+    "src/auto_insurer/api.py" = ["B008"],
+    "src/auto_insurer/ui.py" = ["BLE001"],
+    "tests/test_vehicle_validation.py" = ["DTZ001"],
+}
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
