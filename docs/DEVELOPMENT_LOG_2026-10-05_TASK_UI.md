@@ -82,3 +82,11 @@ Implemented response:
 - task detail content and bottom actions now have consistent horizontal/bottom spacing;
 - task-level completion actions use the verb «Завершить»; «Закрыть окно» is reserved for closing the detail dialog itself;
 - completion confirmations now use «Задача завершена» wording.
+
+
+## Task action/type terminology cleanup
+
+Manual verification clarified two labels in the client-task UI:
+
+- The button next to a task in the client-task list is an action that completes the task, not a dialog-close action, so it is now labeled «Завершить».
+- Internal task type values remain machine-readable (`general`, `renewal`, `follow_up`), but the task detail view now shows Russian user-facing labels: «Обычная», «Пролонгация», «Связаться с клиентом».
