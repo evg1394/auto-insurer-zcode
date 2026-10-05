@@ -33,6 +33,7 @@ from .services.clients import (
 )
 from .services.tasks import complete_task, create_task, delete_task, get_task, list_tasks, update_task
 from .services.vehicles import archive_vehicle, create_client_vehicle, get_vehicle, list_client_vehicles, update_vehicle
+from .services.vehicle_catalog import VehicleCatalogUnavailable, get_vehicle_catalog
 from .web import WEB_DIR, router as web_router
 
 settings = get_settings()
@@ -133,6 +134,14 @@ def update_vehicle_endpoint(
 def archive_vehicle_endpoint(vehicle_id: UUID, session: Session = Depends(get_session)) -> None:
     if not archive_vehicle(session, vehicle_id):
         raise HTTPException(status_code=404, detail="Vehicle not found")
+
+
+@app.get("/api/vehicle-catalog")
+def vehicle_catalog() -> list[dict]:
+    try:
+        return get_vehicle_catalog()
+    except VehicleCatalogUnavailable as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
 
 
 @app.get("/api/tasks", response_model=list[TaskRead])
