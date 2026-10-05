@@ -546,6 +546,15 @@
     if (event.target.name !== 'vehicle_id') return;
     refreshDriverExperienceFields();
   });
+  participants.addEventListener('input', event => {
+    if (!event.target.classList.contains('driver-category-start')) return;
+    const row = event.target.closest('.request-participant-row');
+    const selectedVehicle = getSelectedVehicle();
+    const applicationField = row?.querySelector('.driver-application-experience');
+    if (applicationField && selectedVehicle?.vehicle_category === event.target.dataset.category) {
+      applicationField.value = event.target.value || '';
+    }
+  });
   form.elements.start_date.addEventListener('change', () => {
     const nextEndDate = autoEndDate(form.elements.start_date.value);
     const currentEndDate = form.elements.end_date.value;
