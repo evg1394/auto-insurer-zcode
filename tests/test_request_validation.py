@@ -125,12 +125,12 @@ def test_request_participant_supports_role_specific_json():
             "license_series": "77 00",
             "license_number": "123 456",
             "license_issue_date": "2018-05-12",
-            "experience_start_date": "2012-04-01",
             "category_experience_start_dates": {
                 "A": "2012-04-01",
                 "B": "2014-09-15",
                 "C": "2018-02-10",
             },
+            "application_experience_start_date": "1900-01-01",
         },
         is_primary=True,
     )
@@ -138,27 +138,38 @@ def test_request_participant_supports_role_specific_json():
         "license_series": "7700",
         "license_number": "123456",
         "license_issue_date": "2018-05-12",
-        "experience_start_date": "2012-04-01",
         "category_experience_start_dates": {
             "A": "2012-04-01",
             "B": "2014-09-15",
             "C": "2018-02-10",
         },
+        "application_experience_start_date": None,
     }
     assert participant.is_primary is True
 
 
-def test_driver_license_requires_complete_document_data():
+def test_driver_license_requires_license_series_and_number_when_data_is_entered():
     with pytest.raises(ValidationError):
         RequestParticipantCreate(
             client_id=uuid4(),
             role="driver",
             role_data_json={
                 "license_series": "7700",
-                "license_number": "123456",
-                "license_issue_date": "2018-05-12",
             },
         )
+
+
+def test_driver_license_does_not_accept_manual_application_experience():
+    participant = RequestParticipantCreate(
+        client_id=uuid4(),
+        role="driver",
+        role_data_json={
+            "license_series": "7700",
+            "license_number": "123456",
+            "application_experience_start_date": "2012-04-01",
+        },
+    )
+    assert participant.role_data_json["application_experience_start_date"] is None
 
 
 def test_driver_license_rejects_unknown_experience_category():
@@ -170,7 +181,6 @@ def test_driver_license_rejects_unknown_experience_category():
                 "license_series": "7700",
                 "license_number": "123456",
                 "license_issue_date": "2018-05-12",
-                "experience_start_date": "2012-04-01",
                 "category_experience_start_dates": {"E": "2020-01-01"},
             },
         )
