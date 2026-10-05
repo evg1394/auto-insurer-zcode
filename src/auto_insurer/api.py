@@ -15,6 +15,13 @@ from .schemas import (
     ClientRelationshipRead,
     ClientSearchResult,
     ClientUpdate,
+    InsuranceRequestCreate,
+    InsuranceRequestRead,
+    InsuranceRequestUpdate,
+    RequestObjectCreate,
+    RequestObjectRead,
+    RequestParticipantCreate,
+    RequestParticipantRead,
     TaskCompleteResult,
     TaskCreate,
     TaskRead,
@@ -40,6 +47,16 @@ from .services.tasks import (
     get_task,
     list_tasks,
     update_task,
+)
+from .services.requests import (
+    add_request_object,
+    add_request_participant,
+    create_request,
+    get_request,
+    list_requests,
+    remove_request_object,
+    remove_request_participant,
+    update_request,
 )
 from .services.vehicle_catalog import VehicleCatalogUnavailable, get_vehicle_catalog
 from .services.vehicles import (
@@ -185,6 +202,103 @@ def archive_vehicle_endpoint(
 ) -> None:
     if not archive_vehicle(session, vehicle_id):
         raise HTTPException(status_code=404, detail="Vehicle not found")
+
+
+@app.get("/api/clients/{client_id}/requests", response_model=list[InsuranceRequestRead])
+def client_requests(
+    client_id: UUID,
+    status: str | None = Query(default=None),
+    insurance_type: str | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+    session: Session = Depends(get_session),
+) -> list[InsuranceRequestRead]:
+    if get_client(session, client_id) is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return list_requests(
+        session,
+        client_id=client_id,
+        status=status,
+        insurance_type=insurance_type,
+        limit=limit,
+    )
+
+
+@app.post("/api/clients/{client_id}/requests", response_model=InsuranceRequestRead, status_code=201)
+def create_client_request(
+    client_id: UUID,
+    data: InsuranceRequestCreate,
+    session: Session = Depends(get_session),
+) -> InsuranceRequestRead:
+    result = create_request(session, client_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return result
+
+
+@app.get("/api/requests/{request_id}", response_model=InsuranceRequestRead)
+def request_detail(
+    request_id: UUID, session: Session = Depends(get_session)
+) -> InsuranceRequestRead:
+    result = get_request(session, request_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return result
+
+
+@app.put("/api/requests/{request_id}", response_model=InsuranceRequestRead)
+def update_request_endpoint(
+    request_id: UUID,
+    data: InsuranceRequestUpdate,
+    session: Session = Depends(get_session),
+) -> InsuranceRequestRead:
+    result = update_request(session, request_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return result
+
+
+@app.post("/api/requests/{request_id}/participants", response_model=RequestParticipantRead, status_code=201)
+def create_request_participant(
+    request_id: UUID,
+    data: RequestParticipantCreate,
+    session: Session = Depends(get_session),
+) -> RequestParticipantRead:
+    result = add_request_participant(session, request_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request or client not found")
+    return result
+
+
+@app.delete("/api/requests/{request_id}/participants/{participant_id}", status_code=204)
+def delete_request_participant(
+    request_id: UUID,
+    participant_id: UUID,
+    session: Session = Depends(get_session),
+) -> None:
+    if not remove_request_participant(session, request_id, participant_id):
+        raise HTTPException(status_code=404, detail="Participant not found")
+
+
+@app.post("/api/requests/{request_id}/objects", response_model=RequestObjectRead, status_code=201)
+def create_request_object(
+    request_id: UUID,
+    data: RequestObjectCreate,
+    session: Session = Depends(get_session),
+) -> RequestObjectRead:
+    result = add_request_object(session, request_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request or vehicle not found")
+    return result
+
+
+@app.delete("/api/requests/{request_id}/objects/{insured_object_id}", status_code=204)
+def delete_request_object(
+    request_id: UUID,
+    insured_object_id: UUID,
+    session: Session = Depends(get_session),
+) -> None:
+    if not remove_request_object(session, request_id, insured_object_id):
+        raise HTTPException(status_code=404, detail="Request object not found")
 
 
 @app.get("/api/vehicle-catalog")
