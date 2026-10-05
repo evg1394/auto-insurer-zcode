@@ -4,10 +4,9 @@ Revision ID: 0013_request_product_data
 Revises: 0012_client_vehicle_links
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
-
 
 revision = "0013_request_product_data"
 down_revision = "0012_client_vehicle_links"
