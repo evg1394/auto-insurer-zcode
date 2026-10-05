@@ -11,7 +11,7 @@
     insured: 'Застрахованный',
     beneficiary: 'Выгодоприобретатель',
     borrower: 'Заёмщик',
-    co_borrower: 'Созaёмщик',
+    co_borrower: 'Созаемщик',
     other: 'Другой участник',
   };
   const statusLabels = {
