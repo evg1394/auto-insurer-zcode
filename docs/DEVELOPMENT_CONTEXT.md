@@ -86,7 +86,7 @@ The duplicate lookup is exposed as `GET /api/clients/phone-matches`. The service
 ### OSAGO request form refinements — 2026-10-06
 
 - Request UI is organized into: **Request parameters** (insurance type, source, title), **Main data** (policyholder, owner, vehicle, usage purpose, trailer, driver admission/drivers), and **OSAGO parameters** (insurance dates, vehicle registration country, registration/inspection mode, usage period, request-level insurance phone/email).
-- Vehicle registration country is a **transport attribute of the OSAGO request**, not a person/residency attribute. Client is_nonresident is independent and must not drive vehicle registration logic.
+- Vehicle registration country is a **transport attribute of the OSAGO request**, not a person/residency attribute. Client `is_nonresident` is independent and must not drive vehicle registration logic.
 - Russia registration periods: 3–9 months and 10+ months. When "For registration / technical inspection" is enabled, the only period is "up to 20 days"; the UI derives the end date as start date + 19 days.
 - Other-country registration periods: 5–15 days, 16 days to a month, 2 months, then exact 3–12 months.
 - Trailer is available only for vehicle category C in the OSAGO request UI and service validation.
