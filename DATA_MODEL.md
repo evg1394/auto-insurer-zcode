@@ -497,3 +497,11 @@ For driver participants, `request_participants.role_data_json` now requires the 
 OSAGO product data no longer accepts a manually entered insurance territory. The insurer is expected to determine territory from the owner's address. The request stores only product parameters that the CRM user actually needs to provide.
 
 OSAGO usage period is represented canonically by months: 3 through 9, or 12 for the UI choice «10 и более». The value 12 therefore represents a full-year period for calculation purposes.
+
+## 2.6 Vehicle category drives request experience selection
+
+Vehicles now carry a reusable `vehicle_category` value limited to A, B, C or D. The category belongs to the vehicle because it determines which driver's category experience is relevant for an OSAGO request for that vehicle.
+
+For each driver participant, the CRM stores category-specific experience dates only. The request service derives `application_experience_start_date` from the selected vehicle category and the driver's `category_experience_start_dates`. The UI exposes this derived value as «Стаж для заявки» in a read-only field; it is not a manual source of truth.
+
+This derived request-level value is intentionally stored in the request participant snapshot so future insurer/aggregator automation can use the exact date selected for that request without reinterpreting the driver's historical category data.
