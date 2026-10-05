@@ -64,3 +64,7 @@ The Cars Base endpoint is documented as public `/full`, but the CRM was treating
 Manual verification confirmed that the CRM vehicle-catalog API is healthy: `GET /api/vehicle-catalog` returns HTTP 200 and a complete JSON catalog containing 426 makes. The browser displays the JSON with Cyrillic text correctly, and the vehicle editor catalog is currently working normally.
 
 The earlier «catalog unavailable» symptom is therefore closed as a verified transient/UI-state issue; no further backend change is required for the catalog at this checkpoint.
+
+## 2026-10-05 — green test checkpoint
+
+After the vehicle/catalog and global-search changes, the local verification suite is green: `pytest -q` reports 40 passed, and `ruff check src tests` reports `All checks passed!`. This is the current validated checkpoint before moving to the next domain slice.
