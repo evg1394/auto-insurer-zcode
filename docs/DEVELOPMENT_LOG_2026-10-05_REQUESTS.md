@@ -1,0 +1,28 @@
+# Development Log — 2026-10-05 — Insurance request foundation
+
+## Goal
+Start the next high-value domain slice after clients, tasks and vehicles: the insurance request/case that connects a requesting client, insurance product, participants and insured objects.
+
+## Implemented
+- Added migration 0011_request_foundation.
+- Added requests table for the central insurance case.
+- Added request_participants for insurance-specific roles without putting roles on Client or Vehicle.
+- Added generic insured_objects table with a reusable link to Vehicle.
+- Added request_objects many-to-many links between requests and insured objects.
+- Added service/API operations to create, read, update and list requests.
+- Added participant add/remove operations.
+- Added vehicle-object link add/remove operations.
+- Added validation coverage for insurance types, sources, statuses, participant roles, dates and request objects.
+
+## Domain boundary
+The request client_id is the primary/requesting CRM client. This does not imply that the same client is the policyholder, owner, insured person or driver.
+
+Participant roles are request-specific. A client can appear multiple times across requests and can have different roles in different requests. Multiple drivers and multiple other participants are supported.
+
+For the first vertical slice, insured-object API operations accept vehicles. The generic insured_objects wrapper keeps the request model ready for future property/travel/other object types without changing the request-to-object relationship.
+
+## Current workflow target
+
+Client → Request → Participants + Vehicle → Calculation Attempts / Quotes → Policy
+
+Calculation attempts and quotes are intentionally deferred to the next slice.
