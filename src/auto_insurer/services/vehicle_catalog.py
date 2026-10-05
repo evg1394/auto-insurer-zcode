@@ -80,7 +80,7 @@ def get_vehicle_catalog() -> list[dict]:
         },
     )
     try:
-        with urlopen(request, timeout=5) as response:
+        with urlopen(request, timeout=20) as response:
             payload = json.load(response)
         catalog = _normalize_catalog(payload)
     except (URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError) as error:
