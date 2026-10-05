@@ -284,16 +284,18 @@ class PreviousDriverLicenseData(BaseModel):
     @model_validator(mode="after")
     def normalize_and_validate(self) -> PreviousDriverLicenseData:
         self.country = self.country.strip() if self.country else None
-        self.series = sub(r"\s+", "", self.series.strip()) if self.series else None
-        self.number = sub(r"\s+", "", self.number.strip()) if self.number else None
         if self.is_foreign:
+            self.series = self.series.strip() if self.series else None
+            self.number = self.number.strip() if self.number else None
             if not self.country:
                 raise ValueError("Для иностранного предыдущего ВУ укажите страну выдачи.")
-            if not self.number or len(self.number) > 10:
+            if not self.number or len(sub(r"\s+", "", self.number)) > 10:
                 raise ValueError("Номер иностранного предыдущего ВУ должен содержать не более 10 символов.")
-            if self.series and len(self.series) > 4:
+            if self.series and len(sub(r"\s+", "", self.series)) > 4:
                 raise ValueError("Серия иностранного предыдущего ВУ должна содержать не более 4 символов.")
         else:
+            self.series = sub(r"\s+", "", self.series.strip()) if self.series else None
+            self.number = sub(r"\s+", "", self.number.strip()) if self.number else None
             if not self.series or not fullmatch(DRIVER_LICENSE_SERIES_PATTERN, self.series):
                 raise ValueError("Серия предыдущего ВУ должна содержать 4 цифры.")
             if not self.number or not fullmatch(DRIVER_LICENSE_NUMBER_PATTERN, self.number):
@@ -343,9 +345,9 @@ class DriverLicenseData(BaseModel):
             if self.is_foreign:
                 if not self.license_country:
                     raise ValueError("Для иностранного ВУ укажите страну выдачи.")
-                if not self.license_number or len(self.license_number) > 10:
+                if not self.license_number or len(sub(r"\s+", "", self.license_number)) > 10:
                     raise ValueError("Номер иностранного ВУ должен содержать не более 10 символов.")
-                if self.license_series and len(self.license_series) > 4:
+                if self.license_series and len(sub(r"\s+", "", self.license_series)) > 4:
                     raise ValueError("Серия иностранного ВУ должна содержать не более 4 символов.")
             else:
                 if not self.license_series or not fullmatch(DRIVER_LICENSE_SERIES_PATTERN, self.license_series):
