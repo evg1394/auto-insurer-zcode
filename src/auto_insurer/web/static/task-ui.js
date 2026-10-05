@@ -6,7 +6,7 @@
     .task-badge{display:inline-flex;align-items:center;margin-left:8px;padding:3px 8px;border:0;border-radius:999px;background:#eef4fb;color:#1769aa;font:inherit;font-size:11px;font-weight:600;line-height:1.2;vertical-align:middle;cursor:pointer}.task-badge:hover{background:#dfeef9}.task-badge:focus-visible{outline:2px solid #8db9d9;outline-offset:2px}
     .task-filter-active{outline:2px solid #9ec5e8;outline-offset:2px;cursor:pointer}
     .task-toast{position:fixed;right:24px;bottom:24px;z-index:10000;background:#17212b;color:#fff;padding:12px 16px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.18);font-size:14px}
-    .task-detail-content{padding:0 25px}.task-detail-modal .task-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.task-detail-field{padding:10px 12px;background:#f7f9fc;border-radius:8px}.task-detail-label{font-size:12px;color:#718096;margin-bottom:4px}.task-detail-value{font-weight:600}.task-detail-description{white-space:pre-wrap;margin-top:6px}.task-detail-actions{display:flex;gap:8px;justify-content:flex-end;padding:0 25px 25px;margin-top:0}
+    .task-detail-content{padding:0 25px}.task-detail-modal .task-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.task-detail-field{padding:10px 12px;background:#f7f9fc;border-radius:8px}.task-detail-label{font-size:12px;color:#718096;margin-bottom:4px}.task-detail-value{font-weight:600}.task-detail-description{white-space:pre-wrap;margin-top:6px}.task-detail-actions{display:flex;gap:8px;justify-content:flex-end;padding:0 25px 25px;margin-top:0;flex-wrap:wrap}.task-danger{border-color:#efb3b3;color:#b42318}.task-edit-modal .modal{max-width:720px}.task-edit-form{padding:0 25px 25px}.task-edit-form .modal-actions{padding:0;margin-top:18px}
     .client-task-list{display:flex;flex-direction:column;gap:8px}.client-task-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #e1e7ef;border-radius:8px;cursor:pointer}.client-task-item:hover{background:#f7f9fc}.client-task-main{flex:1}.client-task-title{font-weight:600}.client-task-meta{font-size:12px;color:#718096;margin-top:3px}.client-task-empty{color:#718096;padding:8px 0}.client-task-section{margin-top:0}
     .action-menu{position:relative;display:inline-block}.action-menu-popover{position:absolute;right:0;top:calc(100% + 6px);z-index:50;min-width:190px;padding:6px;background:#fff;border:1px solid #e1e7ef;border-radius:10px;box-shadow:0 10px 28px rgba(31,41,55,.14)}.action-menu-popover[hidden]{display:none!important}.action-menu-popover button{display:block;width:100%;border:0;background:#fff;text-align:left;padding:9px 10px;border-radius:7px;color:#1d2733}.action-menu-popover button:hover:not(:disabled){background:#f6f8fb}.action-menu-popover button:disabled{color:#9aa5b1;cursor:default}
     .client-tasks-modal .modal{max-width:720px}
@@ -18,6 +18,97 @@
   function formatDate(value) { return value ? new Date(`${value}T00:00:00`).toLocaleDateString('ru-RU') : '—'; }
   function formatTaskType(value) { return ({general:'Обычная',renewal:'Пролонгация',follow_up:'Связаться с клиентом'})[value] || value || '—'; }
   function showToast(message) { document.querySelector('.task-toast')?.remove(); const toast=document.createElement('div'); toast.className='task-toast'; toast.textContent=message; document.body.appendChild(toast); setTimeout(()=>toast.remove(),2200); }
+
+  let taskEditReturnModal = null;
+
+  function ensureTaskEditModal() {
+    if (document.getElementById('task-edit-modal')) return;
+    const el=document.createElement('div');
+    el.id='task-edit-modal';
+    el.className='modal-backdrop task-edit-modal';
+    el.hidden=true;
+    el.innerHTML='<div class="modal" role="dialog" aria-modal="true" aria-labelledby="task-edit-title"><div class="modal-header"><div><h2 id="task-edit-title">Редактирование задачи</h2><p>Изменения сроков учитываются в расписании ежегодной задачи.</p></div><button class="icon-button" type="button" data-close-task-edit aria-label="Закрыть окно">×</button></div><form id="task-edit-form" class="client-form task-edit-form"><section class="form-section"><div class="form-grid two-columns"><label>Название<input name="title" maxlength="255" required></label><label>Клиент<select class="dashboard-select" name="client_id"><option value="">Без клиента</option></select></label></div></section><section class="form-section"><div class="section-title">Срок</div><div class="date-grid"><label>Начало<input type="date" name="start_date" required></label><label>Окончание<input type="date" name="due_date" required></label></div></section><section class="form-section"><div class="form-grid two-columns"><label>Тип<select name="task_type"><option value="general">Обычная</option><option value="renewal">Пролонгация</option><option value="follow_up">Связаться с клиентом</option></select></label><label>Повторение<select name="recurrence"><option value="none">Не повторять</option><option value="annually">Ежегодно</option></select></label></div></section><section class="form-section"><label>Комментарий<textarea name="description" rows="3"></textarea></label></section><div id="task-edit-error" class="form-error" hidden></div><div class="modal-actions"><button class="button button-secondary" type="button" data-close-task-edit>Отмена</button><button class="button button-primary" type="submit">Сохранить изменения</button></div></form></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-close-task-edit]'))closeTaskEdit();});
+    el.querySelector('#task-edit-form').addEventListener('submit',saveTaskEdit);
+  }
+
+  async function loadTaskClients(selectedId) {
+    const select=document.querySelector('#task-edit-form select[name="client_id"]');
+    if(!select)return;
+    if(select.dataset.loaded!=='true'){
+      try{
+        const r=await fetch('/api/clients?limit=500');
+        if(!r.ok)throw new Error();
+        const clients=await r.json();
+        select.innerHTML='<option value="">Без клиента</option>'+clients.map(client=>{const name=[client.last_name,client.first_name,client.middle_name].filter(Boolean).join(' ')||'Без имени';return '<option value="'+client.id+'">'+escapeHtml(name)+'</option>';}).join('');
+        select.dataset.loaded='true';
+      }catch(e){select.innerHTML='<option value="">Не удалось загрузить клиентов</option>';}
+    }
+    select.value=selectedId||'';
+  }
+
+  function closeTaskEdit() {
+    const editModal=document.getElementById('task-edit-modal');
+    if(!editModal)return;
+    editModal.hidden=true;
+    const error=document.getElementById('task-edit-error');
+    if(error)error.hidden=true;
+    if(taskEditReturnModal){taskEditReturnModal.hidden=false;taskEditReturnModal=null;}
+  }
+
+  function openTaskEdit(task) {
+    if(!task)return;
+    ensureTaskEditModal();
+    const detailModal=document.getElementById('task-detail-modal');
+    const editModal=document.getElementById('task-edit-modal');
+    const form=document.getElementById('task-edit-form');
+    const error=document.getElementById('task-edit-error');
+    taskEditReturnModal=detailModal;
+    detailModal.hidden=true;
+    error.hidden=true;
+    form.elements.title.value=task.title||'';
+    form.elements.start_date.value=task.start_date||'';
+    form.elements.due_date.value=task.due_date||'';
+    form.elements.task_type.value=task.task_type||'general';
+    form.elements.recurrence.value=task.recurrence||'none';
+    form.elements.description.value=task.description||'';
+    editModal.dataset.taskId=task.id;
+    editModal.dataset.taskStatus=task.status||'open';
+    editModal.dataset.recurrenceYears=String(task.recurrence_years||1);
+    editModal.hidden=false;
+    loadTaskClients(task.client_id).then(()=>form.elements.title.focus());
+  }
+
+  async function saveTaskEdit(event) {
+    event.preventDefault();
+    const editModal=document.getElementById('task-edit-modal');
+    const form=event.currentTarget;
+    const error=document.getElementById('task-edit-error');
+    error.hidden=true;
+    if(form.elements.due_date.value < form.elements.start_date.value){error.textContent='Срок окончания задачи не может быть раньше начала.';error.hidden=false;return;}
+    const payload={client_id:form.elements.client_id.value||null,title:form.elements.title.value.trim(),description:form.elements.description.value.trim()||null,task_type:form.elements.task_type.value,start_date:form.elements.start_date.value,due_date:form.elements.due_date.value,recurrence:form.elements.recurrence.value,recurrence_years:Number(editModal.dataset.recurrenceYears||1),status:editModal.dataset.taskStatus||'open',schedule_manually_edited:false};
+    try{
+      const r=await fetch('/api/tasks/'+editModal.dataset.taskId,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const result=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(Array.isArray(result.detail)?result.detail.map(i=>i.msg).join('; '):(result.detail||'Не удалось сохранить изменения задачи.'));
+      editModal.hidden=true;taskEditReturnModal=null;showToast('Задача изменена.');setTimeout(()=>location.reload(),500);
+    }catch(e){error.textContent=e.message||'Не удалось сохранить изменения задачи.';error.hidden=false;}
+  }
+
+  async function deleteTaskFromUi(id,title='') {
+    const label=title?' «'+title+'»':'';
+    if(!window.confirm('Удалить задачу'+label+'? Это действие нельзя отменить.'))return;
+    try{
+      const r=await fetch('/api/tasks/'+id,{method:'DELETE'});
+      const result=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(result.detail||'Не удалось удалить задачу.');
+      const detailModal=document.getElementById('task-detail-modal');
+      if(detailModal)detailModal.hidden=true;
+      taskDetailReturnModal=null;taskEditReturnModal=null;
+      showToast('Задача удалена.');setTimeout(()=>location.reload(),500);
+    }catch(e){showToast(e.message||'Не удалось удалить задачу.');}
+  }
 
   function ensureTaskDetailModal() {
     if (document.getElementById('task-detail-modal')) return;
