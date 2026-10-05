@@ -99,6 +99,7 @@ class ClientRelationshipRead(BaseModel):
     relationship_type: str
     created_at: datetime
 
+
 class VehicleBase(BaseModel):
     make: str | None = Field(default=None, max_length=100)
     model: str | None = Field(default=None, max_length=100)
@@ -127,7 +128,9 @@ class VehicleCreate(VehicleBase):
         if self.model:
             self.model = self.model.strip() or None
         if self.registration_number:
-            self.registration_number = sub(r"\s+", "", self.registration_number.strip().upper()) or None
+            self.registration_number = (
+                sub(r"\s+", "", self.registration_number.strip().upper()) or None
+            )
             if self.registration_number and not fullmatch(
                 rf"[0-9{VEHICLE_PLATE_LETTERS}]+", self.registration_number
             ):
@@ -161,9 +164,13 @@ class VehicleCreate(VehicleBase):
                 if self.pts_type not in {"pts", "epts"}:
                     raise ValueError("Тип документа должен быть ПТС или ЭПТС.")
 
-        self.pts_series = self.pts_series.replace(" ", "").strip().upper() if self.pts_series else None
+        self.pts_series = (
+            self.pts_series.replace(" ", "").strip().upper() if self.pts_series else None
+        )
         self.pts_number = self.pts_number.replace(" ", "").strip() if self.pts_number else None
-        self.sts_series = self.sts_series.replace(" ", "").strip().upper() if self.sts_series else None
+        self.sts_series = (
+            self.sts_series.replace(" ", "").strip().upper() if self.sts_series else None
+        )
         self.sts_number = self.sts_number.replace(" ", "").strip() if self.sts_number else None
 
         if self.special_document_mode:
