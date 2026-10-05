@@ -44,6 +44,9 @@ class Client(Base):
         back_populates="client", cascade="all, delete-orphan"
     )
     requests: Mapped[list[InsuranceRequest]] = relationship(back_populates="client")
+    vehicle_links: Mapped[list[ClientVehicleLink]] = relationship(
+        back_populates="client", cascade="all, delete-orphan"
+    )
 
 
 class ClientContact(Base):
@@ -116,7 +119,30 @@ class Vehicle(Base):
     )
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    client: Mapped[Client | None] = relationship()
+    client_links: Mapped[list[ClientVehicleLink]] = relationship(
+        back_populates="vehicle", cascade="all, delete-orphan"
+    )
+
+
+class ClientVehicleLink(Base):
+    __tablename__ = "client_vehicle_links"
+    __table_args__ = (
+        UniqueConstraint("client_id", "vehicle_id", name="uq_client_vehicle_links_pair"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    client_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
+    )
+    vehicle_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("vehicles.id", ondelete="CASCADE"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    client: Mapped[Client] = relationship(back_populates="vehicle_links")
+    vehicle: Mapped[Vehicle] = relationship(back_populates="client_links")
 
 
 class InsuranceRequest(Base):
