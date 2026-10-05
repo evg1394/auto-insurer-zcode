@@ -318,10 +318,16 @@ class DriverLicenseData(BaseModel):
     @model_validator(mode="after")
     def normalize_and_validate(self) -> DriverLicenseData:
         self.license_country = self.license_country.strip() if self.license_country else None
-        if self.license_series:
-            self.license_series = sub(r"\s+", "", self.license_series.strip()) or None
-        if self.license_number:
-            self.license_number = sub(r"\s+", "", self.license_number.strip()) or None
+        if self.is_foreign:
+            if self.license_series:
+                self.license_series = self.license_series.strip() or None
+            if self.license_number:
+                self.license_number = self.license_number.strip() or None
+        else:
+            if self.license_series:
+                self.license_series = sub(r"\s+", "", self.license_series.strip()) or None
+            if self.license_number:
+                self.license_number = sub(r"\s+", "", self.license_number.strip()) or None
         has_driver_data = any(
             (
                 self.license_series,
