@@ -97,7 +97,7 @@ class VehicleCreate(BaseModel):
     model: str | None = Field(default=None, max_length=100)
     year: int | None = Field(default=None, ge=1900, le=2100)
     registration_number: str | None = Field(default=None, max_length=20)
-    vin: str | None = Field(default=None, min_length=17, max_length=17)
+    vin: str | None = Field(default=None, min_length=1, max_length=32)
     pts_number: str | None = Field(default=None, max_length=50)
     sts_number: str | None = Field(default=None, max_length=50)
     comment: str | None = None
