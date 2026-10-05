@@ -14,7 +14,6 @@ def add_years(value: date, years: int) -> date:
     try:
         return value.replace(year=value.year + years)
     except ValueError:
-        # 29 February -> 28 February in a non-leap year.
         return value.replace(year=value.year + years, day=28)
 
 
@@ -48,8 +47,7 @@ def list_tasks(session: Session, *, status: str | None = None, limit: int = 100)
     query = select(Task).order_by(Task.due_date.asc(), Task.start_date.asc()).limit(limit)
     if status:
         query = query.where(Task.status == status)
-    tasks = session.scalars(query).all()
-    return [_task_read(task) for task in tasks]
+    return [_task_read(task) for task in session.scalars(query).all()]
 
 
 def get_task(session: Session, task_id: UUID) -> dict | None:
@@ -66,6 +64,8 @@ def create_task(session: Session, data: TaskCreate) -> dict:
         task_type=data.task_type,
         start_date=data.start_date,
         due_date=data.due_date,
+        base_start_date=data.start_date,
+        base_due_date=data.due_date,
         recurrence=data.recurrence,
         recurrence_years=data.recurrence_years,
     )
@@ -79,7 +79,6 @@ def update_task(session: Session, task_id: UUID, data: TaskUpdate) -> dict | Non
     task = session.get(Task, task_id)
     if task is None:
         return None
-
     schedule_changed = task.start_date != data.start_date or task.due_date != data.due_date
     task.client_id = data.client_id
     task.title = data.title.strip()
@@ -90,7 +89,7 @@ def update_task(session: Session, task_id: UUID, data: TaskUpdate) -> dict | Non
     task.recurrence = data.recurrence
     task.recurrence_years = data.recurrence_years
     task.status = data.status
-    task.schedule_manually_edited = data.schedule_manually_edited or schedule_changed
+    task.schedule_manually_edited = data.schedule_manually_edited or schedule_changed or task.schedule_manually_edited
     if task.status == "completed" and task.completed_at is None:
         task.completed_at = datetime.now(timezone.utc)
     elif task.status != "completed":
@@ -100,70 +99,18 @@ def update_task(session: Session, task_id: UUID, data: TaskUpdate) -> dict | Non
     return _task_read(task)
 
 
-def complete_task(
-    session: Session, task_id: UUID, *, create_next: bool = False
-) -> tuple[dict | None, dict | None, bool, str | None]:
-    task = session.get(Task, task_id)
-    if task is None:
-        return None, None, False, None
-
-    task.status = "completed"
-    task.completed_at = datetime.now(timezone.utc)
-
-    if task.recurrence != "annually":
-        session.commit()
-        session.refresh(task)
-        return _task_read(task), None, False, None
-
-    if task.schedule_manually_edited and not create_next:
-        session.commit()
-        session.refresh(task)
-        return (
-            _task_read(task),
-            None,
-            True,
-            "Сроки этой задачи были изменены вручную. Выберите способ создания следующей задачи.",
-        )
-
-    next_start = add_years(task.start_date, task.recurrence_years)
-    next_due = add_years(task.due_date, task.recurrence_years)
-    next_task = Task(
-        id=uuid4(),
-        client_id=task.client_id,
-        title=task.title,
-        description=task.description,
-        task_type=task.task_type,
-        start_date=next_start,
-        due_date=next_due,
-        recurrence=task.recurrence,
-        recurrence_years=task.recurrence_years,
-        schedule_manually_edited=False,
-    )
-    session.add(next_task)
-    session.commit()
-    session.refresh(task)
-    session.refresh(next_task)
-    return _task_read(task), _task_read(next_task), False, None
+def _next_dates(task: Task, mode: str) -> tuple[date, date]:
+    if mode == "original":
+        return add_years(task.base_start_date, task.recurrence_years), add_years(task.base_due_date, task.recurrence_years)
+    if mode == "current":
+        return add_years(task.start_date, task.recurrence_years), add_years(task.due_date, task.recurrence_years)
+    raise ValueError("Неизвестный режим создания следующей задачи.")
 
 
-def create_next_task_from_current(
-    session: Session, task_id: UUID, mode: str
-) -> dict | None:
-    task = session.get(Task, task_id)
-    if task is None:
-        return None
+def create_next_task_from_current(session: Session, task: Task, mode: str) -> dict:
     if task.recurrence != "annually":
         raise ValueError("Для этой задачи ежегодное повторение не включено.")
-
-    if mode == "original":
-        start_date = add_years(task.start_date, task.recurrence_years)
-        due_date = add_years(task.due_date, task.recurrence_years)
-    elif mode == "current":
-        start_date = add_years(task.start_date, task.recurrence_years)
-        due_date = add_years(task.due_date, task.recurrence_years)
-    else:
-        raise ValueError("Неизвестный режим создания следующей задачи.")
-
+    start_date, due_date = _next_dates(task, mode)
     next_task = Task(
         id=uuid4(),
         client_id=task.client_id,
@@ -172,6 +119,8 @@ def create_next_task_from_current(
         task_type=task.task_type,
         start_date=start_date,
         due_date=due_date,
+        base_start_date=start_date,
+        base_due_date=due_date,
         recurrence=task.recurrence,
         recurrence_years=task.recurrence_years,
         schedule_manually_edited=False,
@@ -180,3 +129,22 @@ def create_next_task_from_current(
     session.commit()
     session.refresh(next_task)
     return _task_read(next_task)
+
+
+def complete_task(session: Session, task_id: UUID, *, create_next: bool = False, next_mode: str = "original") -> tuple[dict | None, dict | None, bool, str | None]:
+    task = session.get(Task, task_id)
+    if task is None:
+        return None, None, False, None
+    task.status = "completed"
+    task.completed_at = datetime.now(timezone.utc)
+    if task.recurrence != "annually":
+        session.commit()
+        session.refresh(task)
+        return _task_read(task), None, False, None
+    if task.schedule_manually_edited and not create_next:
+        session.commit()
+        session.refresh(task)
+        return _task_read(task), None, True, "Сроки задачи были изменены вручную. Выберите, как создать следующую задачу."
+    next_task = create_next_task_from_current(session, task, next_mode)
+    session.refresh(task)
+    return _task_read(task), next_task, False, None
