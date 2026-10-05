@@ -25,18 +25,29 @@ The dashboard and client list were tested manually. The core task creation/compl
 - Client cards now display open tasks and allow opening their details.
 - Client task completion uses the same recurrence-aware completion API.
 
+## Follow-up verification: two additional UX bugs
+
+The next manual check found two concrete presentation/logic issues:
+
+1. The `Ближайшие задачи` panel included overdue tasks. This was incorrect because an overdue task is no longer upcoming.
+2. The client-row action dropdown was rendered under table/page layers and was therefore visually clipped/hidden.
+
+## Follow-up fixes
+
+- The Dashboard upcoming list now filters tasks to `due_date >= today` before sorting and displaying the nearest tasks. Overdue tasks remain in the attention list and overdue metric, but never appear in the upcoming panel.
+- The client action menu now uses a high stacking layer and fixed positioning calculated from the clicked button's viewport coordinates. It also repositions on scroll/resize and flips above the button when there is insufficient space below.
+- The client content card no longer clips the action dropdown.
+
 ## Product direction confirmed
 
 Tasks are a first-class operational object. A client should expose their current tasks, while the dashboard should expose tasks by urgency. The eventual policy/renewal layer should continue to use tasks, but recurrence should ultimately derive from actual policy dates rather than from arbitrary task dates.
 
 ## Next UX checkpoint
 
-After pulling this change, manually verify:
+After pulling the latest change, manually verify:
 
-1. Clicking each dashboard metric shows the expected subset of tasks.
-2. Clicking a task opens its details.
-3. Closing a task shows visible confirmation.
-4. A manually edited annual task still opens the recurrence-choice dialog.
-5. The client list shows `Задач: N` for clients with open tasks.
-6. Opening a client shows the `Задачи клиента` section.
-7. A client task can be opened and completed from the card.
+1. `Ближайшие задачи` contains no overdue tasks.
+2. The client `⋮` action menu appears above the page/table and remains attached to the clicked client.
+3. The menu closes when clicking elsewhere.
+4. Existing task/client behavior remains intact.
+5. No database migration is required for these UI-only fixes.
