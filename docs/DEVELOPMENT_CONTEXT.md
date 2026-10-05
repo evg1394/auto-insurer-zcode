@@ -337,3 +337,8 @@ The dashboard «Ближайшие задачи» block now uses clickable task 
 ### Next domain slice: vehicles
 
 The next implemented domain slice is a reusable vehicle foundation for the main OSAGO/KASKO workflow. Vehicles have a dedicated table and client-card CRUD. The vehicle record is not treated as the legal owner/policyholder/driver; those roles remain request/policy participant data.
+
+
+### Vehicle identification rules
+
+VIN is optional and must not be the sole assumed vehicle identifier. The reusable vehicle record supports VIN, body number and chassis number. ГРЗ and STS are optional because new vehicles can exist before registration. Passport data supports both paper PTS and electronic PTS (ЭПТС).
