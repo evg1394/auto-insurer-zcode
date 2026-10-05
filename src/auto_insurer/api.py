@@ -29,7 +29,7 @@ from .services.clients import (
     list_clients,
     update_client,
 )
-from .services.tasks import complete_task, create_task, get_task, list_tasks, update_task
+from .services.tasks import complete_task, create_task, delete_task, get_task, list_tasks, update_task
 from .web import WEB_DIR, router as web_router
 
 settings = get_settings()
@@ -128,6 +128,12 @@ def update_task_endpoint(task_id: UUID, data: TaskUpdate, session: Session = Dep
     if result is None:
         raise HTTPException(status_code=404, detail="Task not found")
     return result
+
+
+@app.delete("/api/tasks/{task_id}", status_code=204)
+def delete_task_endpoint(task_id: UUID, session: Session = Depends(get_session)) -> None:
+    if not delete_task(session, task_id):
+        raise HTTPException(status_code=404, detail="Task not found")
 
 
 @app.post("/api/tasks/{task_id}/complete", response_model=TaskCompleteResult)
