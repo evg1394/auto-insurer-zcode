@@ -3,7 +3,7 @@
   style.textContent = `
     .task-clickable{cursor:pointer;border-radius:8px;transition:background .12s ease}.task-clickable:hover{background:#f6f8fb}
     .task-item[hidden]{display:none!important}
-    .task-badge{display:inline-flex;align-items:center;margin-left:8px;padding:3px 8px;border-radius:999px;background:#eef4fb;color:#1769aa;font-size:11px;font-weight:600;vertical-align:middle}
+    .task-badge{display:inline-flex;align-items:center;margin-left:8px;padding:3px 8px;border:0;border-radius:999px;background:#eef4fb;color:#1769aa;font:inherit;font-size:11px;font-weight:600;line-height:1.2;vertical-align:middle;cursor:pointer}.task-badge:hover{background:#dfeef9}.task-badge:focus-visible{outline:2px solid #8db9d9;outline-offset:2px}
     .task-filter-active{outline:2px solid #9ec5e8;outline-offset:2px;cursor:pointer}
     .task-toast{position:fixed;right:24px;bottom:24px;z-index:10000;background:#17212b;color:#fff;padding:12px 16px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.18);font-size:14px}
     .task-detail-modal .task-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.task-detail-field{padding:10px 12px;background:#f7f9fc;border-radius:8px}.task-detail-label{font-size:12px;color:#718096;margin-bottom:4px}.task-detail-value{font-weight:600}.task-detail-description{white-space:pre-wrap;margin-top:6px}.task-detail-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
@@ -97,7 +97,7 @@
   function loadClientTaskBadges() {
     if(!document.querySelector('.client-row[data-client-id]'))return;
     fetch('/api/tasks?status=open&limit=500').then(r=>r.ok?r.json():[]).then(tasks=>{const counts={};tasks.forEach(t=>{if(t.client_id)counts[t.client_id]=(counts[t.client_id]||0)+1;});
-      document.querySelectorAll('.client-row[data-client-id]').forEach(row=>{const id=row.dataset.clientId;const count=counts[id]||0;if(!count)return;const name=row.querySelector('.client-name');if(name&&!name.querySelector('.task-badge'))name.insertAdjacentHTML('beforeend',`<span class="task-badge">Задач: ${count}</span>`);const pop=row.querySelector('.action-menu-popover');if(pop&&!pop.querySelector('[data-action="client-tasks"]')){const button=document.createElement('button');button.type='button';button.dataset.action='client-tasks';button.dataset.clientId=id;button.textContent=`Задачи (${count})`;pop.insertBefore(button,pop.children[2]||null);button.addEventListener('click',e=>{e.stopPropagation();pop.hidden=true;showClientTasks(id);});}});
+      document.querySelectorAll('.client-row[data-client-id]').forEach(row=>{const id=row.dataset.clientId;const count=counts[id]||0;if(!count)return;const name=row.querySelector('.client-name');if(name&&!name.querySelector('.task-badge')){const badge=document.createElement('button');badge.type='button';badge.className='task-badge';badge.title='Открыть задачи клиента';badge.textContent=`Задач: ${count}`;badge.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();showClientTasks(id);});name.appendChild(badge);}});
     }).catch(()=>{});
   }
 
