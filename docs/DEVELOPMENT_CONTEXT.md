@@ -405,7 +405,7 @@ The request UI now exposes the OSAGO parameters section and automatically shows 
 ### Current OSAGO refinements after first manual-design review
 
 - Driver license data now requires at least one category-specific experience start date (A/B/C/D) when driver data is entered. License issue date remains stored when available as supporting document data.
-- Optional `category_experience_start_dates` stores separate experience start dates for A/B/C/D. The overall experience date remains the fallback/base value.
+- `category_experience_start_dates` stores the driver's separate experience start dates for A/B/C/D. There is no generic overall experience field.
 - Manual OSAGO insurance territory was removed from the request form and payload because territory should be determined by the insurer from the owner's address rather than entered independently by the agent.
 - OSAGO usage periods are now 3, 4, 5, 6, 7, 8, 9 months, or «10 и более»; the last option is stored as 12 months for a full-year calculation.
 
