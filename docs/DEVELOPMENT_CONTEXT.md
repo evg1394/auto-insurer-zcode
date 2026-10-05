@@ -332,3 +332,8 @@ Task type codes are internal values: `general` = ordinary/general task, `renewal
 ### Upcoming task interaction
 
 The dashboard «Ближайшие задачи» block now uses clickable task rows that open the existing task detail dialog. No task action buttons are shown in this compact preview block.
+
+
+### Next domain slice: vehicles
+
+The next implemented domain slice is a reusable vehicle foundation for the main OSAGO/KASKO workflow. Vehicles have a dedicated table and client-card CRUD. The vehicle record is not treated as the legal owner/policyholder/driver; those roles remain request/policy participant data.
