@@ -425,3 +425,8 @@ The following are not frozen yet:
 - embeddings/vector tables.
 
 These should be introduced only when the corresponding workflow is implemented.
+
+
+## 2.1 Current vehicle implementation decision
+
+For the first operational slice, vehicles are represented by a dedicated `vehicles` table rather than being kept only in `insured_objects.data_json`. This is justified by the frequency and stability of vehicle attributes in OSAGO/KASKO workflows (make, model, year, registration number, VIN, PTS, STS). A vehicle is currently linked to a client as a reusable CRM vehicle association; legal roles such as owner, policyholder and driver will be assigned later at the request/policy participant level.
