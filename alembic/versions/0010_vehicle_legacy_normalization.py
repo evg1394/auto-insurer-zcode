@@ -1,13 +1,13 @@
 """Normalize legacy vehicle document identifiers before stricter validation.
 
-Revision ID: 0010_vehicle_legacy_normalization
+Revision ID: 0010_vehicle_legacy_norm
 Revises: 0009_vehicle_document_details
 """
 
 from alembic import op
 import sqlalchemy as sa
 
-revision = "0010_vehicle_legacy_normalization"
+revision = "0010_vehicle_legacy_norm"
 down_revision = "0009_vehicle_document_details"
 branch_labels = None
 depends_on = None
