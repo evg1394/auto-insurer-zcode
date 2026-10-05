@@ -113,10 +113,12 @@
   function ensureTaskDetailModal() {
     if (document.getElementById('task-detail-modal')) return;
     const el=document.createElement('div'); el.id='task-detail-modal'; el.className='modal-backdrop task-detail-modal'; el.hidden=true;
-    el.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="task-detail-title"><div class="modal-header"><div><h2 id="task-detail-title">Задача</h2><p id="task-detail-subtitle"></p></div><button class="icon-button" type="button" data-close-task-detail aria-label="Закрыть окно">×</button></div><div id="task-detail-content" class="task-detail-content"></div><div class="task-detail-actions"><button class="button button-secondary" type="button" data-close-task-detail>Закрыть окно</button><button class="button button-primary" type="button" data-complete-task-detail>Завершить</button></div></div>`;
+    el.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="task-detail-title"><div class="modal-header"><div><h2 id="task-detail-title">Задача</h2><p id="task-detail-subtitle"></p></div><button class="icon-button" type="button" data-close-task-detail aria-label="Закрыть окно">×</button></div><div id="task-detail-content" class="task-detail-content"></div><div class="task-detail-actions"><button class="button button-secondary" type="button" data-close-task-detail>Закрыть окно</button><button class="button button-secondary" type="button" data-edit-task-detail>Редактировать</button><button class="button task-danger" type="button" data-delete-task-detail>Удалить</button><button class="button button-primary" type="button" data-complete-task-detail>Завершить</button></div></div>`;
     document.body.appendChild(el);
     el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-close-task-detail]'))closeTaskDetails();});
     el.querySelector('[data-complete-task-detail]').addEventListener('click',async()=>{const id=el.dataset.taskId;if(id)await completeTaskFromUi(id,el);});
+    el.querySelector('[data-edit-task-detail]').addEventListener('click',()=>openTaskEdit(el._task));
+    el.querySelector('[data-delete-task-detail]').addEventListener('click',()=>deleteTaskFromUi(el.dataset.taskId,el._task?.title));
   }
 
   let taskDetailReturnModal = null;
@@ -133,9 +135,9 @@
     if(clientTasksModal && !clientTasksModal.hidden){taskDetailReturnModal=clientTasksModal;clientTasksModal.hidden=true;}
     modal.dataset.taskId=taskId; content.innerHTML='<div class="empty-small">Загружаю задачу…</div>'; modal.hidden=false;
     try { const response=await fetch(`/api/tasks/${taskId}`); if(!response.ok)throw new Error(); const task=await response.json();
-      document.getElementById('task-detail-title').textContent=task.title; document.getElementById('task-detail-subtitle').textContent=task.status==='completed'?'Задача выполнена':'Открытая задача';
+      modal._task=task; document.getElementById('task-detail-title').textContent=task.title; document.getElementById('task-detail-subtitle').textContent=task.status==='completed'?'Задача выполнена':'Открытая задача';
       content.innerHTML=`<div class="task-detail-grid"><div class="task-detail-field"><div class="task-detail-label">Клиент</div><div class="task-detail-value">${escapeHtml(task.client_name||'Без клиента')}</div></div><div class="task-detail-field"><div class="task-detail-label">Тип</div><div class="task-detail-value">${escapeHtml(formatTaskType(task.task_type))}</div></div><div class="task-detail-field"><div class="task-detail-label">Начало</div><div class="task-detail-value">${formatDate(task.start_date)}</div></div><div class="task-detail-field"><div class="task-detail-label">Окончание</div><div class="task-detail-value">${formatDate(task.due_date)}</div></div></div><div class="form-section"><div class="section-title">Комментарий</div><div class="task-detail-description">${escapeHtml(task.description||'Нет комментария')}</div></div>`;
-      const completeButton=modal.querySelector('[data-complete-task-detail]'); completeButton.hidden=task.status==='completed';
+      const completeButton=modal.querySelector('[data-complete-task-detail]'); completeButton.hidden=task.status==='completed'; modal.querySelector('[data-edit-task-detail]').hidden=false; modal.querySelector('[data-delete-task-detail]').hidden=false;
     } catch(e) { content.innerHTML='<div class="form-error">Не удалось загрузить задачу.</div>'; modal.querySelector('[data-complete-task-detail]').hidden=true; }
   }
 
@@ -220,5 +222,5 @@
     document.querySelectorAll('[data-action="task"]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();window.location.href=`/?newTask=1&clientId=${b.dataset.clientId}`;}));
   }
 
-  document.addEventListener('DOMContentLoaded',()=>{ensureTaskDetailModal();ensureClientTasksModal();bindTaskDetails();bindMetricFilters();bindCompletionFeedback();loadClientTaskBadges();bindClientOpen();});
+  document.addEventListener('DOMContentLoaded',()=>{ensureTaskDetailModal();ensureTaskEditModal();ensureClientTasksModal();bindTaskDetails();bindMetricFilters();bindCompletionFeedback();loadClientTaskBadges();bindClientOpen();});
 })();
