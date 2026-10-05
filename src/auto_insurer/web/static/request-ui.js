@@ -137,6 +137,7 @@
       '.driver-license-grid{display:grid;grid-template-columns:minmax(140px,.8fr) minmax(160px,.9fr) minmax(160px,.9fr) minmax(170px,.8fr);gap:8px;align-items:end}' +
       '.driver-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end;margin-top:8px}' +
       '.driver-foreign-field{grid-column:1 / -1}' +
+      '.driver-license-country-label[hidden],.previous-license-country-label[hidden]{display:none!important}' +
       '.driver-previous{margin-top:12px;padding-top:12px;border-top:1px solid #e3e8ef}' +
       '.driver-previous-grid{display:grid;grid-template-columns:minmax(130px,.7fr) minmax(150px,.8fr) minmax(160px,.8fr) minmax(170px,.9fr);gap:8px;align-items:end;margin-top:8px}' +
       '.driver-previous-name-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin-top:8px}' +
@@ -182,7 +183,7 @@
   }
 
   async function loadVehicles(clientId) {
-    const response = await fetch('/api/clients/' + clientId + '/vehicles');
+    const response = await fetch('/api/clients/' + clientId + '/vehicles?include_related=false');
     const result = await response.json().catch(() => []);
     if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось загрузить автомобили.'));
     currentVehicles = result;
@@ -906,7 +907,13 @@
       if (!requestContextClientId && !currentRequest) currentClientId = clientId;
       ownerSelect.value = ownerSelect.value || clientId;
       syncInsuranceContactsFromPolicyholder(true);
-      try { await loadVehicles(clientId); } catch (err) { showRequestError(err.message); }
+      if (ownerSelect.value === clientId && !currentRequest) {
+        try {
+          await loadVehicles(ownerSelect.value);
+        } catch (err) {
+          showRequestError(err.message);
+        }
+      }
       participants.querySelectorAll('.request-participant-row').forEach(row => {
         if (row.querySelector('.request-client-select')?.value === '') {
           row.querySelector('.request-client-select').value = clientId;
