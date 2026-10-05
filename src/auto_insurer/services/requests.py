@@ -6,7 +6,14 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from ..models import Client, InsuredObject, InsuranceRequest, RequestObject, RequestParticipant, Vehicle
+from ..models import (
+    Client,
+    InsuredObject,
+    InsuranceRequest,
+    RequestObject,
+    RequestParticipant,
+    Vehicle,
+)
 from ..schemas import (
     InsuranceRequestCreate,
     InsuranceRequestRead,
@@ -264,12 +271,11 @@ def _get_or_create_vehicle_object(
         return None
 
     insured_object = session.scalar(
-        select(InsuredObject).where(
-            InsuredObject.vehicle_id == vehicle_id,
-            InsuredObject.archived_at.is_(None),
-        )
+        select(InsuredObject).where(InsuredObject.vehicle_id == vehicle_id)
     )
     if insured_object is not None:
+        if insured_object.archived_at is not None:
+            insured_object.archived_at = None
         return insured_object
 
     insured_object = InsuredObject(
