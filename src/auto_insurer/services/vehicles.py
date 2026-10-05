@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from ..models import Client, ClientRelationship, ClientVehicleLink, Vehicle
@@ -225,6 +225,14 @@ def search_vehicles(
         return []
 
     normalized = raw_query.upper()
+    plate_query = normalized.translate(
+        str.maketrans("ABEKMHOPCTYX", "АВЕКМНОРСТУХ")
+    )
+    plate_expr = func.translate(
+        func.upper(func.regexp_replace(Vehicle.registration_number, "\\s+", "", "g")),
+        "ABEKMHOPCTYX",
+        "АВЕКМНОРСТУХ",
+    )
     statement = (
         select(Vehicle)
         .where(
@@ -233,6 +241,7 @@ def search_vehicles(
                 Vehicle.make.ilike(f"%{raw_query}%"),
                 Vehicle.model.ilike(f"%{raw_query}%"),
                 Vehicle.registration_number.ilike(f"%{normalized}%"),
+                plate_expr.like(f"%{plate_query}%"),
                 Vehicle.vin.ilike(f"%{normalized}%"),
                 Vehicle.body_number.ilike(f"%{normalized}%"),
                 Vehicle.chassis_number.ilike(f"%{normalized}%"),
