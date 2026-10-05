@@ -124,7 +124,7 @@
   function renderVehicleChoices(selectedVehicleId) {
     if (!vehicleList) return;
     if (!currentVehicles.length) {
-      vehicleList.innerHTML = '<div class="request-empty">В карточке клиента пока нет автомобилей. Сначала добавьте автомобиль.</div>';
+      vehicleList.innerHTML = '<div class="request-empty">У клиента нет доступных автомобилей. Добавьте новый автомобиль или свяжите существующий в разделе «Автомобили».</div>';
       return;
     }
     const requestVehicleId = currentRequest && currentRequest.objects && currentRequest.objects[0]
