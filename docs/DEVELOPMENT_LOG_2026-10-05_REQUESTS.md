@@ -36,3 +36,15 @@ Local verification is green after adding the first OSAGO request UI slice: pytes
 ## 2026-10-05 — Product/UX agreements captured
 
 Manual verification produced several durable request-card UX decisions: default request period is start date + one year − one day with manual override; auto-generated request titles use only surname + first name; vehicle choices show description first and the selection control on the right; vehicle display uses «Make Model, year». Shared/reusable vehicles are now a many-to-many client association and may be discovered through one-hop client relationships without duplication. Client-card vehicle actions should remain equal-sized and visually separated from content, while checkbox rows follow left-to-right reading order. Visual theming/color polish is intentionally deferred until the main CRM domains are functionally assembled; usability/alignment fixes continue during development.
+
+
+## 2026-10-05 — OSAGO product data slice implemented
+
+- Added migration 0013 with nullable `requests.product_data_json` JSONB storage.
+- Added schema normalization/validation for OSAGO product parameters: driver admission mode, usage purpose, usage territory and usage period.
+- Added request participant validation for driver license series, number and issue date in `role_data_json`.
+- Extended request service/read models and API contracts to persist and return product-specific request data.
+- Extended the request dialog with a «Параметры ОСАГО» section and per-driver ВУ fields.
+- Tests were expanded for the new request model and validation paths.
+
+Local pytest/Ruff verification of this slice is pending; the code is ready for the next local migration/test checkpoint.
