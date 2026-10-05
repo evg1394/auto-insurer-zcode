@@ -44,3 +44,12 @@ Vehicle documents now support required issue dates, structured PTS/ЭПТС/СТ
 ## 2026-10-05 — Russian PTS label normalization fix
 
 A validation test exposed that the API accepted the internal `pts` / `epts` values but rejected the Russian labels `ПТС` / `ЭПТС` before document validation. The validator now normalizes those Russian labels to the internal values, while keeping the stored representation as `pts` / `epts`.
+
+
+## 2026-10-05 — vehicle load/save regression and catalog
+
+Manual verification exposed a critical compatibility bug: VehicleRead inherited the strict create/update validator, so one legacy vehicle row with a non-canonical PTS series caused every client-card vehicle GET to return HTTP 500. The read schema is now validation-light so persisted legacy rows can be displayed, while a new migration normalizes obvious legacy Latin-lookalike document series and PTS type labels. The vehicle editor also keeps the modal open until the refreshed vehicle list loads successfully.
+
+ГРЗ validation was tightened to allow digits plus only the permitted Russian registration letters А, В, Е, К, М, Н, О, Р, С, Т, У, Х and their Latin look-alikes A, B, E, K, M, H, O, P, C, T, Y, X. Whitespace is removed for canonical storage.
+
+The vehicle editor now also queries the public Cars Base /full endpoint through a local CRM API route. The CRM caches the normalized mark/model catalog in-process for 24 hours and keeps manual text entry available if the external catalog is unavailable.
