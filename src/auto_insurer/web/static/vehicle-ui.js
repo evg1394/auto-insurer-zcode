@@ -65,8 +65,8 @@
       vehicle.chassis_number ? 'шасси ' + vehicle.chassis_number : '',
     ].filter(Boolean).join(' · ');
     const second = [
-      vehicle.pts_number ? (vehicle.pts_type === 'epts' ? 'ЭПТС ' : 'ПТС ') + vehicle.pts_number : '',
-      vehicle.sts_number ? 'СТС ' + vehicle.sts_number : '',
+      vehicle.pts_number ? (vehicle.special_document_mode ? (vehicle.special_document_type === 'psm' ? 'ПСМ ' : 'Иностр. ТС ') : (vehicle.pts_type === 'epts' ? 'ЭПТС ' : 'ПТС ') + (vehicle.pts_series ? vehicle.pts_series + ' ' : '')) + vehicle.pts_number + (vehicle.pts_issue_date ? ' от ' + new Date(vehicle.pts_issue_date + 'T00:00:00').toLocaleDateString('ru-RU') : '') : '',
+      vehicle.sts_number ? 'СТС ' + (vehicle.sts_series ? vehicle.sts_series + ' ' : '') + vehicle.sts_number + (vehicle.sts_issue_date ? ' от ' + new Date(vehicle.sts_issue_date + 'T00:00:00').toLocaleDateString('ru-RU') : '') : '',
     ].filter(Boolean).join(' · ');
     return [first, second].filter(Boolean).join('\n');
   }
@@ -118,14 +118,106 @@
     }
   }
 
+  function formatDigits(value, maxLength) {
+    return String(value || '').replace(/\D/g, '').slice(0, maxLength);
+  }
+
+  function formatPtsSeries(value) {
+    const chars=String(value||'').toUpperCase().replace(/[^0-9А-ЯЁ]/g,'');
+    let out='';
+    for(const char of chars){
+      if(out.length<2 && /[0-9]/.test(char)) out+=char;
+      else if(out.length>=2 && /[А-ЯЁ]/.test(char)) out+=char;
+      if(out.length>=4)break;
+    }
+    return out;
+  }
+
+  function formatStsSeries(value) {
+    const chars=String(value||'').toUpperCase().replace(/[^0-9А-ЯЁ]/g,'');
+    if(chars.length>=3 && /[А-ЯЁ]/.test(chars[2])){
+      let out=chars.slice(0,2).replace(/\D/g,'');
+      for(const char of chars.slice(2)){
+        if(/[А-ЯЁ]/.test(char))out+=char;
+        if(out.length>=4)break;
+      }
+      return out;
+    }
+    return chars.replace(/\D/g,'').slice(0,4);
+  }
+
   function ensureEditor() {
     if (document.getElementById('vehicle-edit-modal')) return;
     const modal = document.createElement('div');
     modal.id = 'vehicle-edit-modal';
     modal.className = 'modal-backdrop vehicle-edit-modal';
     modal.hidden = true;
-    modal.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="vehicle-edit-title"><div class="modal-header"><div><h2 id="vehicle-edit-title">Автомобиль</h2><p>Данные можно использовать повторно при страховании.</p></div><button class="icon-button" type="button" data-close-vehicle aria-label="Закрыть">×</button></div><form id="vehicle-edit-form" class="client-form vehicle-edit-form"><section class="form-section"><div class="form-grid"><label>Марка<input name="make" maxlength="100" placeholder="Toyota"></label><label>Модель<input name="model" maxlength="100" placeholder="Camry"></label><label>Год выпуска<input name="year" type="number" min="1900" max="2100" inputmode="numeric"></label><label>Госномер<input name="registration_number" maxlength="20" placeholder="А123ВС777"></label><label>VIN<input name="vin" maxlength="17" placeholder="если есть, 17 символов"></label><label>Номер кузова<input name="body_number" maxlength="50"></label><label>Номер шасси<input name="chassis_number" maxlength="50"></label><label>Тип паспорта<select name="pts_type"><option value="">Не указан</option><option value="pts">ПТС</option><option value="epts">ЭПТС</option></select></label><label>Номер ПТС / ЭПТС<input name="pts_number" maxlength="50"></label><label>СТС<input name="sts_number" maxlength="50"></label></div></section><section class="form-section"><label>Комментарий<textarea name="comment" rows="3"></textarea></label></section><div id="vehicle-edit-error" class="form-error" hidden></div><div class="modal-actions"><button class="button button-secondary" type="button" data-close-vehicle>Отмена</button><button class="button button-primary" type="submit">Сохранить</button></div></form></div>';
+    modal.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="vehicle-edit-title"><div class="modal-header"><div><h2 id="vehicle-edit-title">Автомобиль</h2><p>Данные можно использовать повторно при страховании.</p></div><button class="icon-button" type="button" data-close-vehicle aria-label="Закрыть">×</button></div><form id="vehicle-edit-form" class="client-form vehicle-edit-form"><section class="form-section"><div class="form-grid"><label>Марка<input name="make" maxlength="100" placeholder="Toyota"></label><label>Модель<input name="model" maxlength="100" placeholder="Camry"></label><label>Год выпуска<input name="year" type="number" min="1900" max="2100" inputmode="numeric"></label><label>Госномер<input name="registration_number" maxlength="20" placeholder="А123ВС777"></label><label>VIN<input name="vin" maxlength="17" placeholder="если есть, 17 символов"></label><label>Номер кузова<input name="body_number" maxlength="50"></label><label>Номер шасси<input name="chassis_number" maxlength="50"></label></div></section><section class="form-section"><div class="section-title">Документы на ТС</div><label class="checkbox-row"><input name="special_document_mode" type="checkbox"> ПСМ / иностранное ТС — не применять стандартные маски</label><div class="form-grid"><label class="standard-document-control">Тип документа<select name="pts_type"><option value="">Не указан</option><option value="pts">ПТС</option><option value="epts">ЭПТС</option></select></label><label class="special-document-control" hidden>Тип специального документа<select name="special_document_type"><option value="">Выберите</option><option value="psm">ПСМ</option><option value="foreign">Иностранное ТС</option></select></label><label><span data-pts-series-label>Серия ПТС</span><input name="pts_series" maxlength="4" placeholder="11АА"></label><label><span data-pts-number-label>Номер ПТС</span><input name="pts_number" maxlength="15" inputmode="numeric" placeholder="123456"></label><label><span data-pts-date-label>Дата выдачи</span><input name="pts_issue_date" type="date"></label><label><span>Серия СТС</span><input name="sts_series" maxlength="4" placeholder="1234 или 12АА"></label><label><span>Номер СТС</span><input name="sts_number" maxlength="6" inputmode="numeric" placeholder="123456"></label><label><span>Дата выдачи СТС</span><input name="sts_issue_date" type="date"></label></div></section><section class="form-section"><label>Комментарий<textarea name="comment" rows="3"></textarea></label></section><div id="vehicle-edit-error" class="form-error" hidden></div><div class="modal-actions"><button class="button button-secondary" type="button" data-close-vehicle>Отмена</button><button class="button button-primary" type="submit">Сохранить</button></div></form></div>';
     document.body.appendChild(modal);
+
+    const form=modal.querySelector('#vehicle-edit-form');
+    const specialCheckbox=form.elements.special_document_mode;
+    const standardType=form.elements.pts_type;
+    const specialType=form.elements.special_document_type;
+    const ptsSeries=form.elements.pts_series;
+    const ptsNumber=form.elements.pts_number;
+    const ptsDate=form.elements.pts_issue_date;
+    const stsSeries=form.elements.sts_series;
+    const stsNumber=form.elements.sts_number;
+    const stsDate=form.elements.sts_issue_date;
+    const standardControl=modal.querySelector('.standard-document-control');
+    const specialControl=modal.querySelector('.special-document-control');
+    const seriesLabel=modal.querySelector('[data-pts-series-label]');
+    const numberLabel=modal.querySelector('[data-pts-number-label]');
+    const dateLabel=modal.querySelector('[data-pts-date-label]');
+
+    function updateDocumentState(){
+      const special=specialCheckbox.checked;
+      standardControl.hidden=special;
+      specialControl.hidden=!special;
+      standardType.disabled=special;
+      specialType.disabled=!special;
+
+      ptsSeries.placeholder=special?'Серия документа':'11АА';
+      ptsNumber.placeholder=special?'Номер документа':standardType.value==='epts'?'123456789012345':'123456';
+      ptsSeries.disabled=!special && standardType.value==='epts';
+      ptsSeries.required=!special && standardType.value==='pts';
+      ptsNumber.required=!special && Boolean(standardType.value);
+      ptsDate.required=!special && Boolean(standardType.value);
+      seriesLabel.textContent=special?'Серия документа':'Серия ПТС';
+      numberLabel.textContent=special?'Номер документа':standardType.value==='epts'?'Номер ЭПТС':'Номер ПТС';
+
+      if(special){
+        ptsSeries.removeAttribute('pattern');
+        ptsNumber.removeAttribute('pattern');
+      }else if(standardType.value==='pts'){
+        ptsSeries.pattern='\\d{2}[А-ЯЁ]{2}';
+        ptsNumber.pattern='\\d{6}';
+      }else if(standardType.value==='epts'){
+        ptsNumber.pattern='\\d{15}';
+        ptsSeries.removeAttribute('pattern');
+      }else{
+        ptsSeries.removeAttribute('pattern');
+        ptsNumber.removeAttribute('pattern');
+      }
+
+      if(!special && standardType.value==='epts') ptsSeries.value='';
+      const hasSts=Boolean(stsSeries.value || stsNumber.value || stsDate.value);
+      stsSeries.required=hasSts;
+      stsNumber.required=hasSts;
+      stsDate.required=hasSts;
+      if(special)stsSeries.removeAttribute('pattern'); else stsSeries.pattern='(?:\\d{4}|\\d{2}[А-ЯЁ]{2})';
+      if(special)stsNumber.removeAttribute('pattern'); else stsNumber.pattern='\\d{6}';
+    }
+
+    standardType.addEventListener('change',updateDocumentState);
+    specialCheckbox.addEventListener('change',updateDocumentState);
+    ptsSeries.addEventListener('input',()=>{ptsSeries.value=specialCheckbox.checked?'':formatPtsSeries(ptsSeries.value); updateDocumentState();});
+    ptsNumber.addEventListener('input',()=>{ptsNumber.value=specialCheckbox.checked?ptsNumber.value.slice(0,15):formatDigits(ptsNumber.value,standardType.value==='epts'?15:6);updateDocumentState();});
+    stsSeries.addEventListener('input',()=>{stsSeries.value=specialCheckbox.checked?stsSeries.value.slice(0,20):formatStsSeries(stsSeries.value);updateDocumentState();});
+    stsNumber.addEventListener('input',()=>{stsNumber.value=specialCheckbox.checked?stsNumber.value.slice(0,20):formatDigits(stsNumber.value,6);updateDocumentState();});
+    [ptsDate,stsDate].forEach(input=>input.addEventListener('change',updateDocumentState));
+
     modal.addEventListener('click', event => {
       if (event.target === modal || event.target.closest('[data-close-vehicle]')) closeEditor();
     });
@@ -135,9 +227,8 @@
     modal.querySelector('input[name="registration_number"]').addEventListener('input', event => {
       event.target.value = event.target.value.toUpperCase();
     });
-    modal.querySelector('#vehicle-edit-form').addEventListener('submit', saveVehicle);
+    form.addEventListener('submit', saveVehicle);
   }
-
   function openVehicleEditor(vehicle = null) {
     if (!currentClientId) return;
     ensureEditor();
@@ -155,7 +246,15 @@
     form.elements.body_number.value = vehicle?.body_number || '';
     form.elements.chassis_number.value = vehicle?.chassis_number || '';
     form.elements.pts_type.value = vehicle?.pts_type || '';
+    form.elements.special_document_mode.checked = Boolean(vehicle?.special_document_mode);
+    form.elements.special_document_type.value = vehicle?.special_document_type || '';
+    form.elements.pts_series.value = vehicle?.pts_series || '';
     form.elements.pts_number.value = vehicle?.pts_number || '';
+    form.elements.pts_issue_date.value = vehicle?.pts_issue_date || '';
+    form.elements.sts_series.value = vehicle?.sts_series || '';
+    form.elements.sts_number.value = vehicle?.sts_number || '';
+    form.elements.sts_issue_date.value = vehicle?.sts_issue_date || '';
+    form.elements.pts_type.dispatchEvent(new Event('change'));
     form.elements.sts_number.value = vehicle?.sts_number || '';
     form.elements.comment.value = vehicle?.comment || '';
     modal.hidden = false;
@@ -182,8 +281,14 @@
       body_number: form.elements.body_number.value.trim() || null,
       chassis_number: form.elements.chassis_number.value.trim() || null,
       pts_type: form.elements.pts_type.value || null,
+      special_document_mode: form.elements.special_document_mode.checked,
+      special_document_type: form.elements.special_document_type.value || null,
+      pts_series: form.elements.pts_series.value.trim() || null,
       pts_number: form.elements.pts_number.value.trim() || null,
+      pts_issue_date: form.elements.pts_issue_date.value || null,
+      sts_series: form.elements.sts_series.value.trim() || null,
       sts_number: form.elements.sts_number.value.trim() || null,
+      sts_issue_date: form.elements.sts_issue_date.value || null,
       comment: form.elements.comment.value.trim() || null,
     };
     if (!payload.make && !payload.model && !payload.registration_number && !payload.vin && !payload.body_number && !payload.chassis_number) {
