@@ -956,7 +956,7 @@
     }
   });
 
-  form.elements.driver_admission.addEventListener('change', () => {
+  driverAdmission.addEventListener('change', () => {
     syncParticipantsVisibility();
   });
 
