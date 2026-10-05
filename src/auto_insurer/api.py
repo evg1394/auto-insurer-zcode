@@ -11,9 +11,9 @@ from .schemas import (
     ClientCreate,
     ClientPhoneMatch,
     ClientRead,
-    ClientSearchResult,
     ClientRelationshipCreate,
     ClientRelationshipRead,
+    ClientSearchResult,
     ClientUpdate,
     TaskCompleteResult,
     TaskCreate,
@@ -33,9 +33,21 @@ from .services.clients import (
     search_clients,
     update_client,
 )
-from .services.tasks import complete_task, create_task, delete_task, get_task, list_tasks, update_task
-from .services.vehicles import archive_vehicle, create_client_vehicle, get_vehicle, list_client_vehicles, update_vehicle
+from .services.tasks import (
+    complete_task,
+    create_task,
+    delete_task,
+    get_task,
+    list_tasks,
+    update_task,
+)
 from .services.vehicle_catalog import VehicleCatalogUnavailable, get_vehicle_catalog
+from .services.vehicles import (
+    archive_vehicle,
+    create_client_vehicle,
+    list_client_vehicles,
+    update_vehicle,
+)
 from .web import WEB_DIR, router as web_router
 
 settings = get_settings()
@@ -52,12 +64,19 @@ def health() -> dict[str, str]:
 
 
 @app.get("/api/clients", response_model=list[ClientRead])
-def clients(limit: int = Query(default=100, ge=1, le=500), session: Session = Depends(get_session)) -> list:
+def clients(
+    limit: int = Query(default=100, ge=1, le=500),
+    session: Session = Depends(get_session),
+) -> list:
     return list_clients(session, limit=limit)
 
 
 @app.get("/api/clients/phone-matches", response_model=list[ClientPhoneMatch])
-def phone_matches(q: str = Query(min_length=4, max_length=11), exclude_client_id: UUID | None = None, session: Session = Depends(get_session)) -> list[ClientPhoneMatch]:
+def phone_matches(
+    q: str = Query(min_length=4, max_length=11),
+    exclude_client_id: UUID | None = None,
+    session: Session = Depends(get_session),
+) -> list[ClientPhoneMatch]:
     return find_phone_matches(session, q, exclude_client_id=exclude_client_id)
 
 
@@ -79,12 +98,16 @@ def client(client_id: UUID, session: Session = Depends(get_session)) -> object:
 
 
 @app.post("/api/clients", response_model=ClientRead, status_code=201)
-def create_client_endpoint(data: ClientCreate, session: Session = Depends(get_session)) -> object:
+def create_client_endpoint(
+    data: ClientCreate, session: Session = Depends(get_session)
+) -> object:
     return create_client(session, data)
 
 
 @app.put("/api/clients/{client_id}", response_model=ClientRead)
-def update_client_endpoint(client_id: UUID, data: ClientUpdate, session: Session = Depends(get_session)) -> object:
+def update_client_endpoint(
+    client_id: UUID, data: ClientUpdate, session: Session = Depends(get_session)
+) -> object:
     result = update_client(session, client_id, data)
     if result is None:
         raise HTTPException(status_code=404, detail="Client not found")
@@ -92,14 +115,20 @@ def update_client_endpoint(client_id: UUID, data: ClientUpdate, session: Session
 
 
 @app.get("/api/clients/{client_id}/relationships", response_model=list[ClientRelationshipRead])
-def client_relationships(client_id: UUID, session: Session = Depends(get_session)) -> list[ClientRelationshipRead]:
+def client_relationships(
+    client_id: UUID, session: Session = Depends(get_session)
+) -> list[ClientRelationshipRead]:
     if get_client(session, client_id) is None:
         raise HTTPException(status_code=404, detail="Client not found")
     return list_client_relationships(session, client_id)
 
 
 @app.post("/api/clients/{client_id}/relationships", response_model=ClientRelationshipRead, status_code=201)
-def create_client_relationship(client_id: UUID, data: ClientRelationshipCreate, session: Session = Depends(get_session)) -> ClientRelationshipRead:
+def create_client_relationship(
+    client_id: UUID,
+    data: ClientRelationshipCreate,
+    session: Session = Depends(get_session),
+) -> ClientRelationshipRead:
     try:
         return add_client_relationship(session, client_id, data)
     except ValueError as error:
@@ -109,13 +138,17 @@ def create_client_relationship(client_id: UUID, data: ClientRelationshipCreate, 
 
 
 @app.delete("/api/clients/{client_id}/relationships/{relationship_id}", status_code=204)
-def remove_client_relationship(client_id: UUID, relationship_id: UUID, session: Session = Depends(get_session)) -> None:
+def remove_client_relationship(
+    client_id: UUID, relationship_id: UUID, session: Session = Depends(get_session)
+) -> None:
     if not delete_client_relationship(session, client_id, relationship_id):
         raise HTTPException(status_code=404, detail="Relationship not found")
 
 
 @app.get("/api/clients/{client_id}/vehicles", response_model=list[VehicleRead])
-def client_vehicles(client_id: UUID, session: Session = Depends(get_session)) -> list[VehicleRead]:
+def client_vehicles(
+    client_id: UUID, session: Session = Depends(get_session)
+) -> list[VehicleRead]:
     if get_client(session, client_id) is None:
         raise HTTPException(status_code=404, detail="Client not found")
     return list_client_vehicles(session, client_id)
@@ -123,7 +156,9 @@ def client_vehicles(client_id: UUID, session: Session = Depends(get_session)) ->
 
 @app.post("/api/clients/{client_id}/vehicles", response_model=VehicleRead, status_code=201)
 def create_client_vehicle_endpoint(
-    client_id: UUID, data: VehicleCreate, session: Session = Depends(get_session)
+    client_id: UUID,
+    data: VehicleCreate,
+    session: Session = Depends(get_session),
 ) -> VehicleRead:
     result = create_client_vehicle(session, client_id, data)
     if result is None:
@@ -133,7 +168,9 @@ def create_client_vehicle_endpoint(
 
 @app.put("/api/vehicles/{vehicle_id}", response_model=VehicleRead)
 def update_vehicle_endpoint(
-    vehicle_id: UUID, data: VehicleCreate, session: Session = Depends(get_session)
+    vehicle_id: UUID,
+    data: VehicleCreate,
+    session: Session = Depends(get_session),
 ) -> VehicleRead:
     result = update_vehicle(session, vehicle_id, data)
     if result is None:
@@ -142,7 +179,9 @@ def update_vehicle_endpoint(
 
 
 @app.delete("/api/vehicles/{vehicle_id}", status_code=204)
-def archive_vehicle_endpoint(vehicle_id: UUID, session: Session = Depends(get_session)) -> None:
+def archive_vehicle_endpoint(
+    vehicle_id: UUID, session: Session = Depends(get_session)
+) -> None:
     if not archive_vehicle(session, vehicle_id):
         raise HTTPException(status_code=404, detail="Vehicle not found")
 
@@ -174,12 +213,16 @@ def task(task_id: UUID, session: Session = Depends(get_session)) -> TaskRead:
 
 
 @app.post("/api/tasks", response_model=TaskRead, status_code=201)
-def create_task_endpoint(data: TaskCreate, session: Session = Depends(get_session)) -> TaskRead:
+def create_task_endpoint(
+    data: TaskCreate, session: Session = Depends(get_session)
+) -> TaskRead:
     return create_task(session, data)
 
 
 @app.put("/api/tasks/{task_id}", response_model=TaskRead)
-def update_task_endpoint(task_id: UUID, data: TaskUpdate, session: Session = Depends(get_session)) -> TaskRead:
+def update_task_endpoint(
+    task_id: UUID, data: TaskUpdate, session: Session = Depends(get_session)
+) -> TaskRead:
     result = update_task(session, task_id, data)
     if result is None:
         raise HTTPException(status_code=404, detail="Task not found")
@@ -187,14 +230,23 @@ def update_task_endpoint(task_id: UUID, data: TaskUpdate, session: Session = Dep
 
 
 @app.delete("/api/tasks/{task_id}", status_code=204)
-def delete_task_endpoint(task_id: UUID, session: Session = Depends(get_session)) -> None:
+def delete_task_endpoint(
+    task_id: UUID, session: Session = Depends(get_session)
+) -> None:
     if not delete_task(session, task_id):
         raise HTTPException(status_code=404, detail="Task not found")
 
 
 @app.post("/api/tasks/{task_id}/complete", response_model=TaskCompleteResult)
-def complete_task_endpoint(task_id: UUID, create_next: bool = False, next_mode: str = "original", session: Session = Depends(get_session)) -> TaskCompleteResult:
-    task, next_task, requires_confirmation, message = complete_task(session, task_id, create_next=create_next, next_mode=next_mode)
+def complete_task_endpoint(
+    task_id: UUID,
+    create_next: bool = False,
+    next_mode: str = "original",
+    session: Session = Depends(get_session),
+) -> TaskCompleteResult:
+    task, next_task, requires_confirmation, message = complete_task(
+        session, task_id, create_next=create_next, next_mode=next_mode
+    )
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
     return TaskCompleteResult(task=task, next_task=next_task, requires_confirmation=requires_confirmation, message=message)
