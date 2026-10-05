@@ -159,6 +159,19 @@ def test_driver_license_requires_license_series_and_number_when_data_is_entered(
         )
 
 
+def test_driver_license_requires_at_least_one_category_experience_date():
+    with pytest.raises(ValidationError):
+        RequestParticipantCreate(
+            client_id=uuid4(),
+            role="driver",
+            role_data_json={
+                "license_series": "7700",
+                "license_number": "123456",
+                "license_issue_date": "2018-05-12",
+            },
+        )
+
+
 def test_driver_license_does_not_accept_manual_application_experience():
     participant = RequestParticipantCreate(
         client_id=uuid4(),
