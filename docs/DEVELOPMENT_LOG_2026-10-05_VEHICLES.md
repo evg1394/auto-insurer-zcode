@@ -39,3 +39,8 @@ The vehicle validation test exposed the same normalization-order issue as VIN: t
 ## 2026-10-05 — vehicle document rules refined
 
 Vehicle documents now support required issue dates, structured PTS/ЭПТС/СТС series and numbers, and a special-document mode for ПСМ / foreign vehicles. Standard validation is strict: PTS series 2 digits + 2 Cyrillic letters with a 6-digit number; ЭПТС 15 digits; STS 4-digit series or rare 2-digit + 2-Cyrillic-letter series with a 6-digit number. VIN remains optional and rejects I/O/Q. The UI adds live masks/restrictions and date fields; special-document mode turns off standard masks for exceptional document formats.
+
+
+## 2026-10-05 — Russian PTS label normalization fix
+
+A validation test exposed that the API accepted the internal `pts` / `epts` values but rejected the Russian labels `ПТС` / `ЭПТС` before document validation. The validator now normalizes those Russian labels to the internal values, while keeping the stored representation as `pts` / `epts`.
