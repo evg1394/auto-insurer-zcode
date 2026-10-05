@@ -60,3 +60,14 @@ Local pytest/Ruff verification of this slice is pending; the code is ready for t
 - Added validation coverage for the revised experience and usage-period rules.
 
 No new database migration is required because these refinements stay inside existing JSONB fields.
+
+## 2026-10-05 — vehicle category drives OSAGO request experience
+
+- Added `vehicles.vehicle_category` with supported categories A/B/C/D via migration 0014.
+- Removed the generic overall driver-experience concept from the request participant model.
+- Kept category-specific experience start dates A/B/C/D as the driver's historical source data.
+- Added service-controlled `application_experience_start_date`, derived from the selected vehicle category and the driver's matching category experience.
+- The request UI now shows «Стаж для заявки» as a read-only field and refreshes it when the selected vehicle changes.
+- Request creation blocks completion when a selected vehicle has no category or a driver has no experience date for the selected vehicle category.
+
+This gives the future automation layer a stable request-level field to send to insurer/aggregator forms without manually editing driver history.
