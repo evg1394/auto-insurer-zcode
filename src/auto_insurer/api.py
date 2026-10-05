@@ -48,7 +48,8 @@ from .services.vehicles import (
     list_client_vehicles,
     update_vehicle,
 )
-from .web import WEB_DIR, router as web_router
+from .web import WEB_DIR
+from .web import router as web_router
 
 settings = get_settings()
 app = FastAPI(title=settings.app_name, version="0.1.0")
@@ -249,4 +250,9 @@ def complete_task_endpoint(
     )
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
-    return TaskCompleteResult(task=task, next_task=next_task, requires_confirmation=requires_confirmation, message=message)
+    return TaskCompleteResult(
+        task=task,
+        next_task=next_task,
+        requires_confirmation=requires_confirmation,
+        message=message,
+    )
