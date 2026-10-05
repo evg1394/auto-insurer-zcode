@@ -295,7 +295,7 @@
     modal.querySelector('input[name="registration_number"]').addEventListener('input', event => {
       event.target.value = event.target.value
         .toUpperCase()
-        .replace(/\\s+/g, '')
+        .replace(/\s+/g, '')
         .replace(/[^0-9ABEKMHOPCTYXАВЕКМНОРСТУХ]/g, '')
         .slice(0, 20);
     });
