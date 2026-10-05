@@ -99,10 +99,14 @@ class ClientRelationshipRead(BaseModel):
     created_at: datetime
 
 
+VEHICLE_CATEGORY_PATTERN = r"^(A|B|C|D)$"
+
+
 class VehicleBase(BaseModel):
     make: str | None = Field(default=None, max_length=100)
     model: str | None = Field(default=None, max_length=100)
     year: int | None = Field(default=None, ge=1900, le=2100)
+    vehicle_category: str | None = Field(default=None, max_length=1, pattern=VEHICLE_CATEGORY_PATTERN)
     registration_number: str | None = Field(default=None, max_length=20)
     vin: str | None = Field(default=None, min_length=1, max_length=32)
     body_number: str | None = Field(default=None, max_length=50)
@@ -239,8 +243,8 @@ class DriverLicenseData(BaseModel):
     license_series: str | None = Field(default=None, max_length=20)
     license_number: str | None = Field(default=None, max_length=20)
     license_issue_date: date | None = None
-    experience_start_date: date | None = None
     category_experience_start_dates: dict[str, date] | None = None
+    application_experience_start_date: date | None = None
 
     @model_validator(mode="after")
     def normalize_and_validate(self) -> DriverLicenseData:
@@ -266,17 +270,12 @@ class DriverLicenseData(BaseModel):
                 self.license_series,
                 self.license_number,
                 self.license_issue_date,
-                self.experience_start_date,
                 self.category_experience_start_dates,
             )
         )
-        if has_driver_data and (
-            not self.license_series
-            or not self.license_number
-            or self.experience_start_date is None
-        ):
+        if has_driver_data and (not self.license_series or not self.license_number):
             raise ValueError(
-                "Для водительского удостоверения укажите серию, номер и обязательную дату начала стажа."
+                "Для водительского удостоверения укажите серию и номер."
             )
         return self
 
