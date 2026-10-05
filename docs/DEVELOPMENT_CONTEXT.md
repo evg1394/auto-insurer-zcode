@@ -1,0 +1,210 @@
+# Auto Insurer CRM — Development Context
+
+> Living development journal for continuity between development sessions. Update this file after meaningful architectural decisions, completed milestones, important bugs/fixes, and before/after major refactors. Do **not** store passwords, tokens, `.env` contents, personal client data, or other secrets here.
+
+## Project
+
+- Name: Auto Insurer CRM
+- Repository: `evg1394/auto-insurer`
+- Current development branch: `crm-foundation`
+- Target platform: Windows desktop, local-first, one user per installation.
+- Project directory used during development: `D:\AutoInsurer\auto-insurer`
+- Goal: a self-hosted/local CRM for an insurance agent, eventually distributed as a normal Windows installer that installs/checks required components and leaves the user with a ready-to-run application.
+
+## Product goals
+
+The CRM should reduce repetitive manual work in the insurance-agent workflow:
+
+1. New request arrives through Telegram, MAX, or less often WhatsApp.
+2. Receive client data/documents: scans, photos, PDFs, text.
+3. Reuse extracted/stored data when calculating insurance on multiple insurer/aggregator sites.
+4. Record calculations, selected offers, refusals, payments, policies, and follow-up tasks.
+5. Handle renewals/prolongations and reminders.
+6. Keep contacts and tasks as first-class CRM functionality; deals are useful but secondary.
+7. Provide a local API so n8n can automate workflows without making the CRM dependent on n8n.
+8. Optional AI/chat agent can be added later; it must not be required for core CRM operation.
+
+## User workflow currently understood
+
+- Channels: Telegram, MAX, occasionally WhatsApp.
+- Main insurance products: OSAGO, KASKO, mortgage insurance; less often personal accident, travel, property, DMS and similar products.
+- Documents can include passport, STS, PTS/ePTS, driver's licence, old policy, mortgage debt/bank-app evidence, credit agreement, EGRN and other requested documents.
+- About 5 insurer personal accounts and about 5 agent aggregators are initially sufficient targets; more can be added later.
+- The agent chooses the offer and may present several options to the client.
+- After a positive decision, the agent usually opens the saved quote/project and manually clicks to issue/buy.
+- Payment confirmation can arrive from an insurer or from the client; some insurers send payment notifications.
+- Policy delivery can be automatic to the client's email or manually downloaded/printed/sent by the agent.
+- Renewals are currently tracked partly through insurer/aggregator calendars.
+- Current CRM is WireCRM; contacts and tasks are the most useful parts, while deals are used only partially because too much is manual.
+- Current major pain points: entering the same data repeatedly on multiple insurer/aggregator sites; manually checking renewal policies; manually creating contacts/deals/tasks and follow-up tasks.
+
+## Client/domain decisions
+
+- Family is **not** a single client entity. Family members remain separate clients and may have a relationship/link such as "family" or related accounts.
+- Ownership, policyholder/insured, and driver are distinct roles. An owner does not have to be the policyholder or a driver.
+- A policy/application may have multiple participants.
+  - OSAGO/KASKO: multiple drivers.
+  - Mortgage: potentially multiple co-borrowers.
+  - Travel/accident: potentially multiple insured persons.
+  - IFL: usually one person.
+  - DMS: usually one person.
+- Historical document/data values matter. For example, previous driver's licence details can be useful after replacement.
+- One application instance = one user; no roles/multi-user permissions are required initially.
+
+## Architecture decisions
+
+- PostgreSQL is the primary database, not SQLite.
+- Current database: PostgreSQL 18.x.
+- SQLAlchemy 2.x for ORM/data access.
+- Alembic for schema migrations.
+- PySide6 for the desktop UI.
+- FastAPI/Uvicorn for the local application/API layer.
+- psycopg 3 for PostgreSQL connectivity.
+- API is an architectural boundary for integrations such as n8n. Business operations should go through the application/service/API layer rather than n8n writing directly into PostgreSQL.
+- Documents should ultimately be handled as files plus metadata/checksums (e.g. SHA-256), rather than putting arbitrary document binaries directly into ordinary business tables.
+- An event/audit trail is desirable as a future bridge for automation, n8n and AI-agent features.
+- pgvector/semantic search is optional future functionality, not a current dependency.
+- n8n is optional. Core CRM must work fully without n8n.
+- Local AI is not a current target: development machine has 16 GB RAM and 2 GB GPU, so heavy local LLM/document processing is intentionally deferred.
+- Docker is intentionally avoided for the local deployment path; the desired end product is a simple Windows installer.
+
+## Installer vision
+
+Eventually provide a single Windows installer, e.g. `Auto Insurer CRM Setup.exe`, which:
+
+1. Checks Windows/environment prerequisites.
+2. Checks for a compatible PostgreSQL installation and avoids blindly reusing unrelated PostgreSQL instances.
+3. Installs/configures PostgreSQL if needed.
+4. Creates the application database and DB user as required.
+5. Applies Alembic migrations.
+6. Installs the CRM application and configuration.
+7. Creates shortcuts and launches the application.
+8. Can later include optional n8n setup rather than making n8n mandatory.
+
+Python is required during development. For the final end-user installer, investigate packaging the application so the user does not need to manually install Python; PostgreSQL remains a separate system service/component unless a better packaging approach is chosen.
+
+## Current development environment
+
+- Windows.
+- Python: 3.14.8.
+- Python requirement in `pyproject.toml`: `>=3.14,<3.15`.
+- Ruff target: `py314`.
+- Git installed and working.
+- PostgreSQL 18.6 installed and running as Windows service `postgresql-x64-18`.
+- Existing unrelated PostgreSQL service `PostgreSQL_For_Odoo` also exists; do not confuse it with the CRM database.
+- CRM database: `auto_insurer`.
+- CRM DB user: `auto_insurer_app`.
+- Local `.venv` exists at `D:\AutoInsurer\auto-insurer\.venv`.
+- `.env` is local-only and must never be committed.
+- `.env.example` is tracked and documents configuration without secrets.
+
+## Installed Python stack verified during development
+
+The first successful install on Python 3.14.8 included current compatible releases of:
+
+- PySide6 6.11.2
+- psycopg 3.3.6 / psycopg-binary 3.3.6
+- SQLAlchemy 2.1.3
+- Alembic 1.20.0
+- FastAPI 0.142.2
+- Uvicorn 0.54.0
+- Pydantic 2.13.5 / pydantic-settings 2.15.0
+- pytest 8.4.2
+- Ruff 0.16.10
+
+Exact versions are environment observations, not necessarily intended long-term pins.
+
+## Important fixes already made
+
+### Python version mismatch
+
+Initial project configuration required Python `>=3.12,<3.14`, while the current stable target chosen for the project became Python 3.14.8. `pyproject.toml` was updated to `>=3.14,<3.15` and Ruff target `py314`. The local checkout had to be updated with `git pull` before installing dependencies.
+
+### Database credentials/configuration
+
+The first application launch tried to connect as `auto_insurer`, while the actual application role is `auto_insurer_app`. The tracked `.env.example` was corrected. The real `.env` is local and contains the actual password.
+
+### Empty database schema
+
+After the database connection was corrected, the application reached PostgreSQL successfully but reported that relation/table `clients` did not exist. Running `alembic upgrade head` created the schema. The CRM then launched successfully and displayed the clients list.
+
+## Current working state / checkpoint
+
+The CRM currently launches as a PySide6 desktop application and connects successfully to PostgreSQL. The clients screen is visible with:
+
+- `+ Новый клиент`
+- `Обновить`
+- client list columns such as surname, first name, patronymic and phone.
+
+The working checkpoint was committed to `crm-foundation` with commit:
+
+`897adfdecaf28f7a9782be5a9c08b198e8d9d102`
+
+Commit message: `chore: checkpoint working CRM with PostgreSQL`
+
+## Development approach
+
+Use vertical slices rather than building the entire architecture upfront. The first planned slice is the Client card:
+
+`PySide6 UI -> service/application layer -> SQLAlchemy -> PostgreSQL`
+
+Then expand to applications/policies and their participants/roles.
+
+Every meaningful slice should remain runnable. Before major refactors, create a Git checkpoint. Keep migrations and code in Git; local DB data and secrets are never treated as source control artifacts.
+
+## Next planned slice: Client card
+
+Design before coding. The client card should support at minimum:
+
+- person type (individual / legal entity / sole proprietor as appropriate to the model);
+- surname, first name, patronymic;
+- phone(s);
+- email;
+- birth date;
+- comments;
+- related clients / family relationships;
+- later: historical documents/data and reusable identity information.
+
+Desired behavior:
+
+`+ Новый клиент -> form -> Save -> PostgreSQL -> client appears in list -> open client -> edit/view card`
+
+Do not prematurely overload the client entity with policy-specific roles. Those belong to application/policy participants and relationships.
+
+## Future domain areas
+
+Likely major entities/areas, to be designed incrementally:
+
+- Clients
+- Client relationships/family links
+- Contacts
+- Documents and document metadata
+- Vehicles and vehicle history
+- Properties/real-estate objects
+- Insurance applications/requests
+- Application participants and roles
+- Quotes/calculations
+- Policies
+- Tasks/reminders
+- Renewals
+- Payments/payment confirmations
+- Insurer/aggregator integrations
+- Events/audit history
+- Local API/integration layer
+- n8n connector
+- Optional AI/chat agent
+- Backup/restore
+
+## Development journal policy
+
+This file is a durable summary, not a transcript. Update it when one of the following happens:
+
+- a major architecture/domain decision is made;
+- a bug reveals an important implementation constraint;
+- a setup/deployment issue is solved;
+- a vertical slice is completed;
+- a significant refactor changes project structure;
+- before ending a substantial development session;
+- approximately every 10–20 meaningful development messages if the session is long and the state has materially changed.
+
+Keep entries concise and factual. Prefer "decision + reason + current state" over conversation history. Never put secrets or real client data here.
