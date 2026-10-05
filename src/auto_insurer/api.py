@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 
 from .config import get_settings
 from .db import engine, get_session
-from .schemas import ClientCreate, ClientRead, ClientUpdate
-from .services.clients import create_client, get_client, list_clients, update_client
+from .schemas import ClientCreate, ClientPhoneMatch, ClientRead, ClientUpdate
+from .services.clients import create_client, find_phone_matches, get_client, list_clients, update_client
 from .web import WEB_DIR, router as web_router
 
 settings = get_settings()
@@ -31,6 +31,15 @@ def clients(
     session: Session = Depends(get_session),
 ) -> list:
     return list_clients(session, limit=limit)
+
+
+@app.get("/api/clients/phone-matches", response_model=list[ClientPhoneMatch])
+def phone_matches(
+    q: str = Query(min_length=4, max_length=11),
+    exclude_client_id: UUID | None = None,
+    session: Session = Depends(get_session),
+) -> list[ClientPhoneMatch]:
+    return find_phone_matches(session, q, exclude_client_id=exclude_client_id)
 
 
 @app.get("/api/clients/{client_id}", response_model=ClientRead)
