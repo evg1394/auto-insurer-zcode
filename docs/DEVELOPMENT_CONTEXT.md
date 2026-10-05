@@ -293,3 +293,14 @@ This file is a durable summary, not a transcript. Update it when one of the foll
 - approximately every 10–20 meaningful development messages if the session is long and the state has materially changed.
 
 Keep entries concise and factual. Prefer "decision + reason + current state" over conversation history. Never put secrets or real client data here.
+
+
+### Client action UX and dropdown removal
+
+Manual verification exposed a fundamental usability problem with the row action dropdown: attempts to position the popover introduced page/scroll-container overflow, causing horizontal and vertical scrollbars and moving the menu off-screen. Rather than continue fighting table/overflow CSS, the product decision is to remove the dropdown entirely.
+
+The client table action cell now uses a fixed **2 x 3 grid of six compact buttons**: Открыть, Задача, Заявка, Полисы, История, Документы. The first two are active; future-module buttons are visibly disabled until their domains exist. There is no Задачи (N) action-menu item anymore.
+
+The Задач: N badge next to the client name is now an active button. Clicking it opens the dedicated client-tasks dialog directly, rather than opening the client edit card. This matches the meaning of the badge and avoids a hidden path through the edit form.
+
+This also removes the action-popover CSS/positioning dependency from the client list, eliminating the source of the extra scrollbars.
