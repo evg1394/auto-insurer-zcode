@@ -391,3 +391,12 @@ The client vehicle list includes direct links plus vehicles visible through one-
 - Section headers/actions in the client card should have visible breathing room from the list/content below. Paired action buttons such as «Связать существующий» and «+ Автомобиль» should have equal dimensions.
 - Checkbox rows should follow reading order: checkbox on the left, then a dash, then the explanatory text. Primary-contact checkbox and star should stay visually aligned on one line.
 - UI color/theming is not a current isolated task. While developing, fix clear usability/alignment issues as they appear; after the main CRM domains are functional, do one consolidated visual/design-system pass across the whole interface so colors, status states, typography and component styling are consistent.
+
+
+### Current OSAGO request data slice
+
+Migration 0013 adds `requests.product_data_json` as JSONB for product-specific request parameters. The first OSAGO payload is validated and normalized through the application schema and currently captures driver admission mode, usage purpose, usage territory and usage period in months.
+
+Driver-specific OSAGO data is kept on `request_participants.role_data_json` when the participant role is `driver`. The first supported fields are driver's license series, number and issue date; partial entry is rejected so a saved driver license record is internally complete.
+
+The request UI now exposes the OSAGO parameters section and automatically shows driver-license inputs for driver participants. This data is request-specific and is deliberately kept separate from the reusable Client and Vehicle records. Calculation attempts and quotes remain the next domain slice.
