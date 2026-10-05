@@ -116,6 +116,9 @@
 
   function vehicleMeta(vehicle) {
     return [
+      vehicle.association_type === 'related' && vehicle.association_client_name
+        ? 'через ' + vehicle.association_client_name
+        : '',
       vehicle.registration_number ? 'госномер ' + vehicle.registration_number : '',
       vehicle.vin ? 'VIN ' + vehicle.vin : '',
     ].filter(Boolean).join(' · ');
