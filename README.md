@@ -5,23 +5,47 @@ Local-first desktop CRM for an insurance agent.
 ## Current foundation
 
 - Python 3.14+
-- PySide6 desktop UI
 - PostgreSQL
 - SQLAlchemy 2.x
 - Alembic migrations
 - FastAPI local API
+- Local web UI opened as a desktop-style application
 - n8n integration boundary reserved for the local API
 
-## Current vertical slice: clients
+## Current vertical slices
 
-The current development milestone implements the first end-to-end CRM feature:
+### Clients
 
-- `clients` and `client_contacts` PostgreSQL tables;
-- SQLAlchemy ORM models;
-- client create/list/read service functions;
-- FastAPI endpoints for clients;
-- a desktop client list;
-- a simple "New client" dialog.
+- `clients`, `client_contacts` and `client_relationships` PostgreSQL tables;
+- client create/list/read/update service functions;
+- insurance contacts with strict mobile phone and personal email validation;
+- live phone duplicate lookup while entering a number;
+- family/related-client links while keeping each person as an independent client;
+- client card editing in the local web UI;
+- client row action menu foundation.
+
+### Dashboard and tasks
+
+The CRM home page is now an operational dashboard rather than the client list. It shows:
+
+- overdue tasks;
+- tasks due today;
+- tasks due within seven days;
+- open task count;
+- quick access to clients and task creation.
+
+Tasks support:
+
+- client association;
+- start and due dates;
+- task type;
+- annual recurrence;
+- completion;
+- smart annual recreation of the next task.
+
+For annual tasks, the recurrence engine uses calendar-year arithmetic rather than `+365 days`. The original schedule is preserved. If the user changes task dates manually, closing the task asks whether the next occurrence should follow the original schedule or the manually edited schedule.
+
+The long-term renewal design is to bind renewal tasks to the actual policy end date. That policy-aware layer will be implemented when policies are introduced; the generic annual recurrence foundation is already in place.
 
 ## Local development
 
@@ -39,16 +63,24 @@ Create a local `.env` from `.env.example` and set the PostgreSQL connection stri
 Apply migrations:
 
 ```powershell
-alembic upgrade head
+python -m alembic upgrade head
 ```
 
-Run the desktop application:
+Run the application:
 
 ```powershell
 auto-insurer
 ```
 
-Run the local API during development:
+The application opens the local web UI. The main dashboard is available at `/`, and the client workspace at `/clients`.
+
+Run tests:
+
+```powershell
+pytest
+```
+
+Run the local API separately during development if needed:
 
 ```powershell
 uvicorn auto_insurer.api:app --host 127.0.0.1 --port 8765
@@ -68,4 +100,13 @@ GET  /api/clients/{id}
 POST /api/clients
 ```
 
-The desktop UI currently uses the application service layer directly. The local API is the integration boundary intended for n8n and future external/local automation.
+Task API examples:
+
+```text
+GET  /api/tasks
+POST /api/tasks
+PUT  /api/tasks/{id}
+POST /api/tasks/{id}/complete
+```
+
+The local API remains the intended integration boundary for n8n and future automation/AI features.
