@@ -53,3 +53,8 @@ Manual verification exposed a critical compatibility bug: VehicleRead inherited 
 ГРЗ validation was tightened to allow digits plus only the permitted Russian registration letters А, В, Е, К, М, Н, О, Р, С, Т, У, Х and their Latin look-alikes A, B, E, K, M, H, O, P, C, T, Y, X. Whitespace is removed for canonical storage.
 
 The vehicle editor now also queries the public Cars Base /full endpoint through a local CRM API route. The CRM caches the normalized mark/model catalog in-process for 24 hours and keeps manual text entry available if the external catalog is unavailable.
+
+
+## 2026-10-05 — Cars Base fetch compatibility
+
+The Cars Base endpoint is documented as public `/full`, but the CRM was treating any response-decoding problem as an unavailable catalog. The client fetch was hardened by explicitly requesting identity content encoding and decoding the response bytes as UTF-8 with BOM tolerance. This keeps the external catalog integration independent from browser CORS and from the response compression behavior of the remote server.
