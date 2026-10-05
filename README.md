@@ -22,9 +22,10 @@ Local-first desktop CRM for an insurance agent.
 - live phone duplicate lookup while entering a number;
 - family/related-client links while keeping each person as an independent client;
 - client card editing in the local web UI;
-- client row action menu foundation;
+- per-client `⋮` action menu rather than inline action buttons;
 - visible count of open tasks attached to a client;
-- client card includes the client's open tasks and allows opening their details.
+- client card includes the client's open tasks and allows opening their details;
+- the `Задачи (N)` action opens a dedicated task list for that client rather than unexpectedly opening the client editor.
 
 ### Dashboard and tasks
 
@@ -36,7 +37,9 @@ The CRM home page is now an operational dashboard rather than the client list. I
 - open task count;
 - quick access to clients and task creation.
 
-Dashboard task cards are interactive: metric cards filter the visible task list, and individual tasks open a detail dialog instead of being passive text.
+Dashboard task cards are interactive: metric cards filter the visible task list, and individual tasks open a detail dialog instead of being passive text. The dashboard filter respects the selected metric rather than merely changing the heading.
+
+Task details can be completed directly from the detail dialog. Completion gives visible feedback and reloads the dashboard so the task disappears from the open-task view; annual tasks continue through the smart recurrence confirmation flow when manual date edits require a choice.
 
 Tasks support:
 
@@ -59,7 +62,7 @@ Create a virtual environment and install the project in editable mode:
 
 ```powershell
 py -3.14 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\\.venv\\Scripts\\Activate.ps1
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
 ```
