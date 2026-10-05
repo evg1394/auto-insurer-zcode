@@ -3,10 +3,11 @@ from uuid import UUID
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from ..models import Client, ClientContact, ClientRelationship
+from ..models import Client, ClientContact, ClientRelationship, Vehicle
 from ..schemas import (
     ClientCreate,
     ClientPhoneMatch,
+    ClientSearchResult,
     ClientRelationshipCreate,
     ClientRelationshipRead,
     ClientUpdate,
@@ -31,6 +32,107 @@ def get_client(session: Session, client_id: UUID) -> Client | None:
         .options(selectinload(Client.contacts))
     )
     return session.scalar(statement)
+
+
+def search_clients(
+    session: Session,
+    query: str,
+    limit: int = 20,
+) -> list[ClientSearchResult]:
+    raw_query = query.strip()
+    if not raw_query:
+        return []
+
+    text_query = raw_query.casefold()
+    digits_query = "".join(character for character in raw_query if character.isdigit())
+    normalized_query = "".join(raw_query.upper().split())
+
+    name_expr = func.concat_ws(" ", Client.last_name, Client.first_name, Client.middle_name)
+    phone_expr = func.regexp_replace(ClientContact.value, "[^0-9]", "", "g")
+    plate_expr = func.upper(func.regexp_replace(Vehicle.registration_number, "\\s+", "", "g"))
+    vin_expr = func.upper(Vehicle.vin)
+
+    conditions = [name_expr.ilike(f"%{raw_query}%")]
+    if len(digits_query) >= 4:
+        conditions.append(phone_expr.like(f"%{digits_query}%"))
+    if len(normalized_query) >= 3:
+        conditions.extend(
+            [
+                vin_expr.like(f"%{normalized_query}%"),
+                plate_expr.like(f"%{normalized_query}%"),
+            ]
+        )
+
+    statement = (
+        select(
+            Client.id,
+            Client.last_name,
+            Client.first_name,
+            Client.middle_name,
+            ClientContact.value,
+            Vehicle.vin,
+            Vehicle.registration_number,
+        )
+        .select_from(Client)
+        .outerjoin(
+            ClientContact,
+            (ClientContact.client_id == Client.id) & ClientContact.archived_at.is_(None),
+        )
+        .outerjoin(
+            Vehicle,
+            (Vehicle.client_id == Client.id) & Vehicle.archived_at.is_(None),
+        )
+        .where(Client.archived_at.is_(None), or_(*conditions))
+        .limit(limit * 10)
+    )
+
+    grouped: dict[UUID, ClientSearchResult] = {}
+    for client_id, last_name, first_name, middle_name, phone, vin, registration_number in session.execute(statement):
+        name = " ".join(
+            part for part in (last_name, first_name, middle_name) if part
+        ).strip() or "Без имени"
+
+        candidates = [
+            ("Фамилия / имя", " ".join(part for part in (last_name, first_name, middle_name) if part).strip()),
+        ]
+        if phone:
+            phone_digits = "".join(character for character in phone if character.isdigit())
+            candidates.append(("Телефон", phone))
+            if len(digits_query) >= 4 and digits_query in phone_digits:
+                candidates = [("Телефон", phone)]
+        if vin:
+            candidates.append(("VIN", vin))
+            if len(normalized_query) >= 3 and normalized_query in vin.upper():
+                candidates = [("VIN", vin)]
+        if registration_number:
+            candidates.append(("ГРЗ", registration_number))
+            stored_plate = "".join(registration_number.upper().split())
+            if len(normalized_query) >= 3 and normalized_query in stored_plate:
+                candidates = [("ГРЗ", registration_number)]
+
+        if not candidates:
+            continue
+
+        match_type, match_value = candidates[0]
+        if match_type == "Фамилия / имя" and len(candidates) > 1:
+            for candidate_type, candidate_value in candidates[1:]:
+                if text_query and text_query in candidate_value.casefold():
+                    match_type, match_value = candidate_type, candidate_value
+                    break
+
+        grouped.setdefault(
+            client_id,
+            ClientSearchResult(
+                id=client_id,
+                name=name,
+                match_type=match_type,
+                match_value=match_value,
+            ),
+        )
+        if len(grouped) >= limit:
+            break
+
+    return list(grouped.values())[:limit]
 
 
 def find_phone_matches(
