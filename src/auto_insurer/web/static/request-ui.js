@@ -1,0 +1,404 @@
+(() => {
+  let currentClientId = null;
+  let currentVehicles = [];
+  let currentRequest = null;
+  let allClients = null;
+
+  const roleLabels = {
+    owner: 'Собственник',
+    policyholder: 'Страхователь',
+    driver: 'Водитель',
+    insured: 'Застрахованный',
+    beneficiary: 'Выгодоприобретатель',
+    borrower: 'Заёмщик',
+    co_borrower: 'Созaёмщик',
+    other: 'Другой участник',
+  };
+  const statusLabels = {
+    new: 'Новая',
+    data_collection: 'Сбор данных',
+    calculation: 'Расчёт',
+    offer_sent: 'Предложено',
+    awaiting_decision: 'Ожидание решения',
+    issuance: 'Оформление',
+    issued: 'Выпущено',
+    refused: 'Отказ',
+    cancelled: 'Отменена',
+  };
+
+  const modal = document.getElementById('request-modal');
+  const form = document.getElementById('request-form');
+  const error = document.getElementById('request-form-error');
+  const participants = document.getElementById('request-participants');
+  const vehicleList = document.getElementById('request-vehicle-list');
+
+  const escapeHtml = value => String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+
+  const clientName = client => [client.last_name, client.first_name, client.middle_name]
+    .filter(Boolean).join(' ').trim() || 'Без имени';
+
+  const todayIso = () => {
+    const date = new Date();
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+      .toISOString().slice(0, 10);
+  };
+
+  const typeLabel = value => value === 'osago' ? 'ОСАГО' : value;
+  const formatDate = value => value
+    ? new Date(value + 'T00:00:00').toLocaleDateString('ru-RU')
+    : '—';
+
+  function ensureStyles() {
+    if (document.getElementById('request-ui-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'request-ui-styles';
+    style.textContent = '.request-section{margin-top:0}' +
+      '.request-list{display:flex;flex-direction:column;gap:8px}' +
+      '.request-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #e1e7ef;border-radius:8px}' +
+      '.request-main{flex:1;min-width:0}.request-title{font-weight:600}.request-meta{font-size:12px;color:#718096;margin-top:3px}' +
+      '.request-actions{display:flex;gap:6px}.request-actions .button{padding:7px 10px}' +
+      '.request-empty{color:#718096;padding:8px 0}' +
+      '.request-status{display:inline-block;margin-left:7px;padding:3px 7px;border-radius:999px;background:#edf3f8;color:#48657b;font-size:11px;font-weight:600}' +
+      '.request-modal .modal{max-width:820px}' +
+      '.request-vehicle-list{display:grid;gap:7px;margin-top:12px}' +
+      '.request-vehicle-option{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid #e1e7ef;border-radius:8px;background:#fff}' +
+      '.request-vehicle-option:hover{background:#f8fafc}' +
+      '.request-vehicle-option input{margin-top:3px}.request-vehicle-title{font-weight:600}.request-vehicle-meta{font-size:12px;color:#718096;margin-top:3px}' +
+      '.request-participants{display:grid;gap:8px;margin-top:12px}' +
+      '.request-participant-row{display:grid;grid-template-columns:1fr 190px 34px;gap:8px;align-items:start}' +
+      '.request-participant-row .remove-request-participant{font-size:20px}' +
+      '.request-client-select,.request-role-select{width:100%;padding:10px 11px;border:1px solid #e3e8ef;border-radius:8px;background:#fff;color:#1d2733;outline:none}' +
+      '@media(max-width:650px){.request-participant-row{grid-template-columns:1fr}.request-participant-row .remove-request-participant{justify-self:end}}';
+    document.head.appendChild(style);
+  }
+
+  async function loadClients() {
+    if (allClients) return allClients;
+    const response = await fetch('/api/clients?limit=500');
+    if (!response.ok) throw new Error('Не удалось загрузить список клиентов.');
+    allClients = await response.json();
+    return allClients;
+  }
+
+  async function loadVehicles(clientId) {
+    const response = await fetch('/api/clients/' + clientId + '/vehicles');
+    const result = await response.json().catch(() => []);
+    if (!response.ok) throw new Error(result.detail || 'Не удалось загрузить автомобили.');
+    currentVehicles = result;
+    renderVehicleChoices();
+  }
+
+  function vehicleTitle(vehicle) {
+    return [vehicle.make, vehicle.model].filter(Boolean).join(' ').trim() || 'Автомобиль';
+  }
+
+  function vehicleMeta(vehicle) {
+    return [
+      vehicle.year ? String(vehicle.year) : '',
+      vehicle.registration_number ? 'госномер ' + vehicle.registration_number : '',
+      vehicle.vin ? 'VIN ' + vehicle.vin : '',
+    ].filter(Boolean).join(' · ');
+  }
+
+  function renderVehicleChoices(selectedVehicleId) {
+    if (!vehicleList) return;
+    if (!currentVehicles.length) {
+      vehicleList.innerHTML = '<div class="request-empty">В карточке клиента пока нет автомобилей. Сначала добавьте автомобиль.</div>';
+      return;
+    }
+    const requestVehicleId = currentRequest && currentRequest.objects && currentRequest.objects[0]
+      ? currentRequest.objects[0].vehicle_id : '';
+    const selected = selectedVehicleId || requestVehicleId || '';
+    vehicleList.innerHTML = currentVehicles.map(vehicle =>
+      '<label class="request-vehicle-option">' +
+      '<input type="radio" name="vehicle_id" value="' + vehicle.id + '" ' +
+      (vehicle.id === selected ? 'checked' : '') + '>' +
+      '<span><span class="request-vehicle-title">' + escapeHtml(vehicleTitle(vehicle)) + '</span>' +
+      '<span class="request-vehicle-meta">' + escapeHtml(vehicleMeta(vehicle) || 'Идентификаторы не заполнены') + '</span></span>' +
+      '</label>'
+    ).join('');
+  }
+
+  function clientOptions(selectedId) {
+    const items = (allClients || []).map(client => {
+      const name = clientName(client);
+      return '<option value="' + client.id + '" ' +
+        (client.id === selectedId ? 'selected' : '') + '>' + escapeHtml(name) + '</option>';
+    });
+    return '<option value="">Выберите клиента</option>' + items.join('');
+  }
+
+  function addParticipantRow(data = {}) {
+    const row = document.createElement('div');
+    row.className = 'request-participant-row';
+    row.dataset.existingId = data.id || '';
+    const selectedClient = data.client_id || currentClientId || '';
+    const selectedRole = data.role || 'driver';
+    const roleOptions = Object.entries(roleLabels).map(item =>
+      '<option value="' + item[0] + '" ' + (item[0] === selectedRole ? 'selected' : '') + '>' +
+      item[1] + '</option>'
+    ).join('');
+    row.innerHTML =
+      '<select class="request-client-select" aria-label="Участник">' + clientOptions(selectedClient) + '</select>' +
+      '<select class="request-role-select" aria-label="Роль">' + roleOptions + '</select>' +
+      '<button class="icon-button remove-request-participant" type="button" title="Удалить участника">×</button>';
+    participants.appendChild(row);
+  }
+
+  function resetForm() {
+    form.reset();
+    currentRequest = null;
+    error.hidden = true;
+    participants.innerHTML = '';
+    form.elements.insurance_type.value = 'osago';
+    form.elements.source.value = 'manual';
+    form.elements.start_date.value = todayIso();
+    form.elements.end_date.value = '';
+    form.elements.title.value = '';
+    form.elements.comment.value = '';
+  }
+
+  async function openNewRequest() {
+    if (!currentClientId) return;
+    resetForm();
+    await loadClients();
+    await loadVehicles(currentClientId);
+    addParticipantRow({client_id: currentClientId, role: 'policyholder'});
+    addParticipantRow({client_id: currentClientId, role: 'owner'});
+    addParticipantRow({client_id: currentClientId, role: 'driver'});
+    renderVehicleChoices();
+    document.getElementById('request-modal-title').textContent = 'Новая заявка';
+    document.getElementById('request-modal-subtitle').textContent = 'ОСАГО — страховой кейс клиента';
+    form.querySelector('button[type="submit"]').textContent = 'Создать заявку';
+    modal.hidden = false;
+    setTimeout(() => form.elements.title.focus(), 0);
+  }
+
+  async function openRequestEditor(requestId) {
+    try {
+      error.hidden = true;
+      const response = await fetch('/api/requests/' + requestId);
+      const request = await response.json().catch(() => null);
+      if (!response.ok || !request) throw new Error('Не удалось загрузить заявку.');
+      currentRequest = request;
+      currentClientId = request.client_id;
+      await loadClients();
+      await loadVehicles(currentClientId);
+      form.elements.insurance_type.value = request.insurance_type;
+      form.elements.source.value = request.source;
+      form.elements.start_date.value = request.start_date || '';
+      form.elements.end_date.value = request.end_date || '';
+      form.elements.title.value = request.title || '';
+      form.elements.comment.value = request.comment || '';
+      participants.innerHTML = '';
+      request.participants.forEach(item => addParticipantRow(item));
+      if (!request.participants.length) addParticipantRow({client_id: request.client_id, role: 'policyholder'});
+      renderVehicleChoices(request.objects && request.objects[0] ? request.objects[0].vehicle_id : null);
+      document.getElementById('request-modal-title').textContent = 'Заявка на страхование';
+      document.getElementById('request-modal-subtitle').textContent =
+        typeLabel(request.insurance_type) + ' · ' + (statusLabels[request.status] || request.status);
+      form.querySelector('button[type="submit"]').textContent = 'Сохранить изменения';
+      modal.hidden = false;
+    } catch (err) {
+      window.alert(err.message || 'Не удалось открыть заявку.');
+    }
+  }
+
+  function closeRequest() {
+    modal.hidden = true;
+    resetForm();
+  }
+
+  async function saveRequest(event) {
+    event.preventDefault();
+    error.hidden = true;
+    const startDate = form.elements.start_date.value || null;
+    const endDate = form.elements.end_date.value || null;
+    if (startDate && endDate && endDate < startDate) {
+      error.textContent = 'Дата окончания не может быть раньше даты начала.';
+      error.hidden = false;
+      return;
+    }
+    const selectedVehicle = form.querySelector('input[name="vehicle_id"]:checked')?.value || null;
+    if (!selectedVehicle) {
+      error.textContent = 'Для заявки ОСАГО выберите автомобиль.';
+      error.hidden = false;
+      return;
+    }
+    const desiredParticipants = [...participants.querySelectorAll('.request-participant-row')]
+      .map(row => ({
+        clientId: row.querySelector('.request-client-select').value,
+        role: row.querySelector('.request-role-select').value,
+      }))
+      .filter(item => item.clientId);
+    if (!desiredParticipants.length) {
+      error.textContent = 'Добавьте хотя бы одного участника заявки.';
+      error.hidden = false;
+      return;
+    }
+    const payload = {
+      insurance_type: 'osago',
+      source: form.elements.source.value,
+      title: form.elements.title.value.trim() || null,
+      start_date: startDate,
+      end_date: endDate,
+      comment: form.elements.comment.value.trim() || null,
+      status: currentRequest?.status || 'new',
+    };
+    try {
+      const url = currentRequest ? '/api/requests/' + currentRequest.id : '/api/clients/' + currentClientId + '/requests';
+      const method = currentRequest ? 'PUT' : 'POST';
+      const response = await fetch(url, {
+        method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result) {
+        throw new Error(Array.isArray(result?.detail)
+          ? result.detail.map(item => item.msg).join('; ')
+          : (result?.detail || 'Не удалось сохранить заявку.'));
+      }
+      const requestId = result.id;
+      if (currentRequest) {
+        for (const participant of currentRequest.participants) {
+          const removeResponse = await fetch('/api/requests/' + requestId + '/participants/' + participant.id, {method:'DELETE'});
+          if (!removeResponse.ok) throw new Error('Не удалось обновить участников заявки.');
+        }
+        for (const object of currentRequest.objects) {
+          const removeResponse = await fetch('/api/requests/' + requestId + '/objects/' + object.insured_object_id, {method:'DELETE'});
+          if (!removeResponse.ok) throw new Error('Не удалось обновить автомобиль заявки.');
+        }
+      }
+      for (const participant of desiredParticipants) {
+        const participantResponse = await fetch('/api/requests/' + requestId + '/participants', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({client_id: participant.clientId, role: participant.role, is_primary: true}),
+        });
+        if (!participantResponse.ok) {
+          const detail = await participantResponse.json().catch(() => ({}));
+          throw new Error(detail.detail || 'Не удалось сохранить участника заявки.');
+        }
+      }
+      const objectResponse = await fetch('/api/requests/' + requestId + '/objects', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({vehicle_id: selectedVehicle, role: 'main'}),
+      });
+      if (!objectResponse.ok) {
+        const detail = await objectResponse.json().catch(() => ({}));
+        throw new Error(detail.detail || 'Не удалось привязать автомобиль к заявке.');
+      }
+      modal.hidden = true;
+      await loadRequests(currentClientId);
+    } catch (err) {
+      error.textContent = err.message || 'Не удалось сохранить заявку.';
+      error.hidden = false;
+    }
+  }
+
+  async function loadRequests(clientId) {
+    currentClientId = clientId;
+    ensureStyles();
+    ensureRequestSection();
+    const list = document.getElementById('request-list');
+    if (!list) return false;
+    list.innerHTML = '<div class="request-empty">Загружаю заявки…</div>';
+    try {
+      const response = await fetch('/api/clients/' + clientId + '/requests');
+      const result = await response.json().catch(() => []);
+      if (!response.ok) throw new Error(result.detail || 'Не удалось загрузить заявки.');
+      if (!result.length) {
+        list.innerHTML = '<div class="request-empty">Заявок пока нет.</div>';
+        return true;
+      }
+      list.innerHTML = result.map(request =>
+        '<div class="request-item">' +
+        '<div class="request-main">' +
+        '<div class="request-title">' + escapeHtml(request.title) +
+        '<span class="request-status">' + escapeHtml(statusLabels[request.status] || request.status) + '</span></div>' +
+        '<div class="request-meta">' + escapeHtml(typeLabel(request.insurance_type)) + ' · ' +
+        formatDate(request.start_date) + ' → ' + formatDate(request.end_date) + '</div>' +
+        '</div>' +
+        '<div class="request-actions"><button class="button button-secondary" type="button" data-open-request="' + request.id + '">Открыть</button></div>' +
+        '</div>'
+      ).join('');
+      return true;
+    } catch (err) {
+      list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || 'Не удалось загрузить заявки.') + '</div>';
+      return false;
+    }
+  }
+
+  function ensureRequestSection() {
+    if (document.getElementById('request-section')) return;
+    const host = document.getElementById('vehicle-section');
+    if (!host) return;
+    const section = document.createElement('section');
+    section.id = 'request-section';
+    section.className = 'form-section request-section';
+    section.innerHTML =
+      '<div class="section-title-row">' +
+      '<div><div class="section-title">Заявки на страхование</div>' +
+      '<div class="section-hint">Заявка хранит страховой кейс отдельно от клиента и автомобиля.</div></div>' +
+      '<button class="button button-secondary" type="button" data-new-request>+ Заявка</button>' +
+      '</div>' +
+      '<div id="request-list" class="request-list"><div class="request-empty">Загрузите карточку клиента.</div></div>';
+    host.insertAdjacentElement('beforebegin', section);
+    section.querySelector('[data-new-request]').addEventListener('click', () => openNewRequest());
+    section.addEventListener('click', event => {
+      const button = event.target.closest('[data-open-request]');
+      if (button) openRequestEditor(button.dataset.openRequest);
+    });
+  }
+
+  document.querySelectorAll('.client-actions [data-action="request"]').forEach(button => {
+    button.addEventListener('click', async event => {
+      event.stopPropagation();
+      try {
+        await window.openClient(button.dataset.clientId);
+        document.getElementById('request-section')?.scrollIntoView({block:'nearest'});
+      } catch (err) {
+        window.alert(err.message || 'Не удалось открыть клиента.');
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-close-request]').forEach(button => {
+    button.addEventListener('click', closeRequest);
+  });
+  modal.addEventListener('click', event => { if (event.target === modal) closeRequest(); });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !modal.hidden) closeRequest();
+  });
+  document.getElementById('add-request-participant').addEventListener('click', async () => {
+    try {
+      await loadClients();
+      addParticipantRow();
+    } catch (err) {
+      error.textContent = err.message || 'Не удалось загрузить список клиентов.';
+      error.hidden = false;
+    }
+  });
+  participants.addEventListener('click', event => {
+    const button = event.target.closest('.remove-request-participant');
+    if (!button) return;
+    button.closest('.request-participant-row')?.remove();
+  });
+  form.addEventListener('submit', saveRequest);
+
+  document.addEventListener('DOMContentLoaded', () => {
+    ensureStyles();
+    ensureRequestSection();
+    const baseOpenClient = window.openClient;
+    if (typeof baseOpenClient !== 'function') return;
+    window.openClient = async clientId => {
+      await baseOpenClient(clientId);
+      await loadRequests(clientId);
+    };
+  });
+})();
