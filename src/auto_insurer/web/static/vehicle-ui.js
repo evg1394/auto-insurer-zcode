@@ -491,6 +491,7 @@
       model: form.elements.model.value.trim() || null,
       year: form.elements.year.value ? Number(form.elements.year.value) : null,
       vehicle_category: form.elements.vehicle_category.value || null,
+      is_foreign_registered: form.elements.is_foreign_registered.checked,
       registration_number: form.elements.registration_number.value.trim() || null,
       vin: form.elements.vin.value.trim() || null,
       body_number: form.elements.body_number.value.trim() || null,
