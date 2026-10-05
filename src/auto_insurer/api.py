@@ -48,6 +48,7 @@ from .services.requests import (
     get_request,
     list_requests,
     remove_request_object,
+    delete_request,
     remove_request_participant,
     update_request,
 )
@@ -300,6 +301,14 @@ def request_detail(
     if result is None:
         raise HTTPException(status_code=404, detail="Request not found")
     return result
+
+
+@app.delete("/api/requests/{request_id}", status_code=204)
+def delete_request_endpoint(
+    request_id: UUID, session: Session = Depends(get_session)
+) -> None:
+    if not delete_request(session, request_id):
+        raise HTTPException(status_code=404, detail="Request not found")
 
 
 @app.put("/api/requests/{request_id}", response_model=InsuranceRequestRead)
