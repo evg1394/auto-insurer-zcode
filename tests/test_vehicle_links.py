@@ -18,3 +18,17 @@ def test_vehicle_read_carries_direct_or_related_association_metadata():
     assert VehicleRead.model_fields["association_client_id"].default is None
     assert VehicleRead.model_fields["association_client_name"].default is None
     assert "associated_client_names" in VehicleSearchResult.model_fields
+
+
+def test_vehicle_supports_foreign_registration_state_separately_from_special_documents():
+    assert "is_foreign_registered" in Vehicle.__table__.columns
+    assert VehicleRead.model_fields["is_foreign_registered"].default is False
+
+
+def test_client_vehicle_list_can_be_restricted_to_direct_owner_links():
+    import inspect
+
+    from auto_insurer.services.vehicles import list_client_vehicles
+
+    parameter = inspect.signature(list_client_vehicles).parameters["include_related"]
+    assert parameter.default is True
