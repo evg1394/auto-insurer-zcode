@@ -45,7 +45,7 @@ h1 { margin: 0 0 5px; font-size: 27px; letter-spacing: -.4px; }
 .button-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
 .button-secondary:hover { background: var(--surface-soft); }
 .button:disabled { opacity: .55; cursor: default; }
-.table-wrap { overflow-x: auto; overflow-y: visible; }
+.table-wrap { overflow: visible; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
 th { background: var(--surface-soft); color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
