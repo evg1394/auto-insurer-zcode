@@ -372,3 +372,10 @@ The request model deliberately separates the primary/requesting CRM client from 
 The first insured-object implementation wraps reusable Vehicle records in insured_objects and links them to requests through request_objects. The API currently exposes vehicle object links; property/travel/other object types can be added without changing the request-to-object relationship.
 
 Backend/API endpoints now support request listing, creation, detail/update, participant add/remove, and vehicle-object link add/remove. Calculation attempts, quotes, policy issuance, and the request UI are still deferred to the following slices.
+
+
+### Current vehicle sharing model
+
+Vehicles are now standalone reusable objects rather than being owned by a single client row. Migration 0012 introduces `client_vehicle_links` and migrates existing `vehicles.client_id` associations before removing that column. A single vehicle can therefore be linked to several client cards without duplication.
+
+The client vehicle list includes direct links plus vehicles visible through one-hop client relationships. Related visibility is derived at query time; a user can explicitly link an existing vehicle to make the association direct. Removing a client-vehicle link does not delete or archive the reusable vehicle.
