@@ -180,6 +180,24 @@ The user successfully launched the web UI and provided a screenshot showing the 
 
 A circular element visible at the bottom-right of the screenshot belongs to the user's FluxDown browser extension and is **not** part of the CRM UI; it should not be removed or treated as a CRM bug.
 
+### First client-card vertical slice implemented
+
+The first client-card implementation has been committed on `crm-foundation`. It adds:
+
+- `ClientUpdate` schema;
+- `PUT /api/clients/{client_id}` endpoint;
+- service-layer client update with contact replacement;
+- saving of the previously modeled `gender` field during create/update;
+- double-click on a client row to open its card;
+- create/edit reuse of the same client form;
+- multiple insurance phone/email rows;
+- primary/preferred contact checkbox;
+- Telegram/MAX/WhatsApp communication fields;
+- validation for required insurance phone + email;
+- save-and-refresh workflow.
+
+The slice is implemented but has **not yet been run/verified on the user's Windows checkout**. The next action is to pull the changes and test create/edit against the real PostgreSQL database.
+
 ## Current working state / checkpoint
 
 Before the web UI migration, the CRM launched as a PySide6 desktop application and connected successfully to PostgreSQL. That working checkpoint was committed to `crm-foundation` with:
@@ -188,7 +206,7 @@ Before the web UI migration, the CRM launched as a PySide6 desktop application a
 
 Commit message: `chore: checkpoint working CRM with PostgreSQL`
 
-The web migration is currently implemented on top of that foundation and has been visually verified by the user. PySide6 remains in dependencies temporarily and should be removed after the web UI is fully verified.
+The web migration is currently implemented on top of that foundation and has been visually verified by the user. The first client-card vertical slice is now implemented. PySide6 remains in dependencies temporarily and should be removed after the web UI is fully verified.
 
 ## Development approach
 
@@ -202,17 +220,14 @@ Every meaningful slice should remain runnable. Before major refactors, create a 
 
 ## Next planned slice: Client card
 
-The first web screen is a shell and client list. Next build the full client card on the same stack:
+The first web screen is a shell and client list. The first implementation of the client card is now complete in code and awaiting local verification.
 
-- person type (individual / legal entity / sole proprietor as appropriate to the model);
-- surname, first name, patronymic;
-- birth date;
-- gender;
-- comments;
-- multiple phones and emails with primary/preferred selection and purpose/category;
-- messaging channels (Telegram, MAX, WhatsApp, etc.) kept distinct from insurance contacts;
+Next after verification:
+
+- improve card navigation/UX based on actual use;
 - related clients / family links;
-- later: historical documents/data and reusable identity information.
+- historical documents/data and reusable identity information;
+- then move to the next domain entity rather than overloading the client card with policy-specific roles.
 
 Desired behavior:
 
