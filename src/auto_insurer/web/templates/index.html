@@ -1,120 +1,43 @@
 <!doctype html>
 <html lang="ru">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Auto Insurer CRM</title>
-    <link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Главная — Auto Insurer CRM</title>
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}">
+<style>
+.dashboard-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:18px}.metric{background:#fff;border:1px solid #e1e7ef;border-radius:12px;padding:18px}.metric-label{font-size:13px;color:#718096}.metric-value{font-size:30px;font-weight:700;margin-top:8px}.metric-danger{border-color:#f2c4c4}.dashboard-columns{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}.dashboard-card{background:#fff;border:1px solid #e1e7ef;border-radius:12px;padding:18px}.dashboard-card h2{font-size:18px;margin:0 0 14px}.task-item{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #edf1f5}.task-item:first-child{border-top:0}.task-main{flex:1;min-width:0}.task-title{font-weight:600}.task-meta{font-size:13px;color:#718096;margin-top:4px}.task-overdue{color:#b42318}.task-actions{display:flex;gap:6px}.quick-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}.empty-small{padding:22px 0;color:#718096}.task-modal{max-width:640px}.date-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.task-dialog-options{display:flex;gap:10px;flex-wrap:wrap}.task-dialog-options .button{flex:1}.dashboard-select{width:100%;padding:10px;border:1px solid #d8e0ea;border-radius:8px;background:#fff}.@media(max-width:900px){.dashboard-grid{grid-template-columns:repeat(2,1fr)}.dashboard-columns{grid-template-columns:1fr}}@media(max-width:560px){.dashboard-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
-    <div class="app-shell">
-        <aside class="sidebar">
-            <div class="brand">
-                <div class="brand-mark">AI</div>
-                <div>
-                    <div class="brand-title">Auto Insurer</div>
-                    <div class="brand-subtitle">CRM</div>
-                </div>
-            </div>
-            <nav class="nav">
-                <a class="nav-item active" href="#clients">Клиенты</a>
-                <a class="nav-item" href="#tasks">Задачи</a>
-                <a class="nav-item" href="#policies">Полисы</a>
-                <a class="nav-item" href="#documents">Документы</a>
-            </nav>
-            <div class="sidebar-footer">Локальная CRM</div>
-        </aside>
+<div class="app-shell">
+<aside class="sidebar"><div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM</div></div></div><nav class="nav"><a class="nav-item active" href="/">Главная</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item" href="#tasks">Задачи</a><a class="nav-item" href="#policies">Полисы</a><a class="nav-item" href="#documents">Документы</a></nav><div class="sidebar-footer">Локальная CRM</div></aside>
+<main class="main-content">
+<header class="topbar"><div><h1>Добрый день</h1><p>Рабочая панель страхового агента</p></div><div class="quick-actions"><button class="button button-primary" type="button" id="new-task-button">+ Новая задача</button><a class="button button-secondary" href="/clients">Клиенты</a></div></header>
+<div class="dashboard-grid"><div class="metric metric-danger"><div class="metric-label">Просрочено</div><div class="metric-value" id="overdue-count">0</div></div><div class="metric"><div class="metric-label">На сегодня</div><div class="metric-value" id="today-count">0</div></div><div class="metric"><div class="metric-label">Ближайшие 7 дней</div><div class="metric-value" id="week-count">0</div></div><div class="metric"><div class="metric-label">Открытые задачи</div><div class="metric-value" id="open-count">{{ tasks|length }}</div></div></div>
+<div class="dashboard-columns">
+<section class="dashboard-card" id="tasks"><h2>Требует внимания</h2><div id="task-list">{% for task in tasks %}<div class="task-item" data-task-id="{{ task.id }}" data-due="{{ task.due_date.isoformat() }}" data-start="{{ task.start_date.isoformat() }}"><div class="task-main"><div class="task-title">{{ task.title }}</div><div class="task-meta">{% if task.client_name %}{{ task.client_name }} · {% endif %}{{ task.start_date.strftime('%d.%m.%Y') }} → {{ task.due_date.strftime('%d.%m.%Y') }}{% if task.recurrence == 'annually' %} · ежегодно{% endif %}</div></div><div class="task-actions"><button class="button button-secondary task-complete" type="button" data-task-id="{{ task.id }}">Закрыть</button></div></div>{% else %}<div class="empty-small">Открытых задач пока нет.</div>{% endfor %}</div></section>
+<section class="dashboard-card"><h2>Ближайшие задачи</h2><div id="upcoming-list"></div></section>
+</div>
+</main></div>
 
-        <main class="main-content">
-            <header class="topbar">
-                <div>
-                    <h1>Клиенты</h1>
-                    <p>Контакты и страховые данные в одном месте</p>
-                </div>
-                <button class="button button-primary" type="button" data-open-client-form>+ Новый клиент</button>
-            </header>
+<div id="task-modal" class="modal-backdrop" hidden><div class="modal task-modal"><div class="modal-header"><div><h2>Новая задача</h2><p>Задача должна иметь понятный срок и, при необходимости, повторение.</p></div><button class="icon-button" type="button" data-close-task>×</button></div><form id="task-form" class="client-form"><section class="form-section"><div class="form-grid two-columns"><label>Название<input name="title" maxlength="255" required placeholder="Например: Продлить ОСАГО"></label><label>Клиент<select class="dashboard-select" name="client_id"><option value="">Без клиента</option>{% for client in clients %}<option value="{{ client.id }}">{{ [client.last_name,client.first_name,client.middle_name]|select|join(' ') or 'Без имени' }}</option>{% endfor %}</select></label></div></section><section class="form-section"><div class="section-title">Срок</div><div class="date-grid"><label>Начало<input type="date" name="start_date" required></label><label>Окончание<input type="date" name="due_date" required></label></div></section><section class="form-section"><div class="form-grid two-columns"><label>Тип<select name="task_type"><option value="general">Обычная</option><option value="renewal">Пролонгация</option><option value="follow_up">Связаться с клиентом</option></select></label><label>Повторение<select name="recurrence"><option value="none">Не повторять</option><option value="annually">Ежегодно</option></select></label></div></section><section class="form-section"><label>Комментарий<textarea name="description" rows="3"></textarea></label></section><div id="task-form-error" class="form-error" hidden></div><div class="modal-actions"><button class="button button-secondary" type="button" data-close-task>Отмена</button><button class="button button-primary" type="submit">Создать задачу</button></div></form></div></div>
 
-            <section class="content-card">
-                <div class="list-toolbar">
-                    <label class="search-box">
-                        <span>⌕</span>
-                        <input id="client-search" type="search" placeholder="Поиск по клиентам..." autocomplete="off">
-                    </label>
-                    <button class="button button-secondary" type="button" onclick="window.location.reload()">Обновить</button>
-                </div>
-                <div class="table-wrap">
-                    <table id="clients-table">
-                        <thead>
-                            <tr><th>Клиент</th><th>Дата рождения</th><th>Телефон</th><th>Email</th><th>Каналы связи</th></tr>
-                        </thead>
-                        <tbody>
-                            {% for client in clients %}
-                            <tr class="client-row" data-client-id="{{ client.id }}" data-search="{{ ((client.last_name or '') ~ ' ' ~ (client.first_name or '') ~ ' ' ~ (client.middle_name or '') ~ ' ' ~ (client.contacts | map(attribute='value') | join(' '))) | lower }}">
-                                <td><div class="client-name">{{ client.last_name or '' }} {{ client.first_name or '' }} {{ client.middle_name or '' }}</div><div class="client-type">{{ 'Физическое лицо' if client.client_type == 'person' else client.client_type }}</div></td>
-                                <td>{{ client.birth_date.strftime('%d.%m.%Y') if client.birth_date else '—' }}</td>
-                                <td>{% set phones = client.contacts | selectattr('contact_type', 'equalto', 'phone') | selectattr('purpose', 'equalto', 'insurance') | list %}{{ phones[0].value if phones else '—' }}</td>
-                                <td>{% set emails = client.contacts | selectattr('contact_type', 'equalto', 'email') | selectattr('purpose', 'equalto', 'insurance') | list %}{{ emails[0].value if emails else '—' }}</td>
-                                <td><div class="channel-list">{% for contact in client.contacts if contact.purpose == 'communication' %}<span class="tag">{{ contact.contact_type }}</span>{% else %}<span class="muted">—</span>{% endfor %}</div></td>
-                            </tr>
-                            {% else %}<tr><td colspan="5" class="empty-state">Пока нет клиентов. Добавим первого?</td></tr>{% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        </main>
-    </div>
+<div id="repeat-modal" class="modal-backdrop" hidden><div class="modal task-modal"><div class="modal-header"><div><h2>Создать следующую задачу</h2><p>У этой задачи сроки были изменены вручную.</p></div><button class="icon-button" type="button" data-close-repeat>×</button></div><div class="form-section"><p>Как перенести сроки на следующий год?</p><div class="task-dialog-options"><button class="button button-primary" type="button" data-repeat-mode="original">По исходному графику</button><button class="button button-secondary" type="button" data-repeat-mode="current">Повторить текущие сроки</button></div></div></div></div>
 
-    <div id="client-modal" class="modal-backdrop" hidden>
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="client-modal-title">
-            <div class="modal-header">
-                <div><h2 id="client-modal-title">Новый клиент</h2><p id="client-modal-subtitle">Основные данные и контакты для страхования</p></div>
-                <button class="icon-button" type="button" data-close-client-form aria-label="Закрыть">×</button>
-            </div>
-            <form id="client-form" class="client-form">
-                <section class="form-section">
-                    <div class="section-title">Основные данные</div>
-                    <div class="form-grid three-columns">
-                        <label>Фамилия<input name="last_name" maxlength="100"></label>
-                        <label>Имя<input name="first_name" maxlength="100"></label>
-                        <label>Отчество<input name="middle_name" maxlength="100"></label>
-                        <label>Дата рождения<input name="birth_date" type="date"></label>
-                        <label>Пол<select name="gender"><option value="">Не указан</option><option value="female">Женский</option><option value="male">Мужской</option></select></label>
-                    </div>
-                </section>
-
-                <section class="form-section" id="relationships-section">
-                    <div class="section-title-row"><div><div class="section-title">Связанные клиенты</div><div class="section-hint">Семья и другие связанные аккаунты. Каждый человек остаётся отдельным клиентом.</div></div></div>
-                    <div id="relationships-list" class="relationship-list"><div class="muted">Сохраните клиента, чтобы добавлять связи.</div></div>
-                    <div id="relationship-editor" class="relationship-editor" hidden>
-                        <input id="relationship-search" type="search" placeholder="Начните вводить фамилию или имя..." autocomplete="off">
-                        <select id="relationship-type" aria-label="Тип связи"><option value="family">Семья</option><option value="related">Связанный клиент</option></select>
-                        <button class="button button-secondary" id="add-relationship" type="button">Добавить</button>
-                    </div>
-                    <div id="relationship-candidates" class="relationship-candidates" hidden></div>
-                </section>
-
-                <section class="form-section">
-                    <div class="section-title">Страховые контакты</div>
-                    <div class="section-hint">Мобильный телефон и личный email используются при оформлении. ★ отмечает основной контакт.</div>
-                    <div id="insurance-contacts" class="contact-list">
-                        <div class="contact-row"><select class="contact-type" aria-label="Тип контакта"><option value="phone">Мобильный телефон</option></select><div class="contact-input-wrap"><input class="contact-value phone-input" type="tel" inputmode="numeric" autocomplete="tel" placeholder="+7 (___) ___-__-__" maxlength="18" data-contact-kind="phone" required><div class="phone-match-panel" hidden></div></div><label class="primary-contact"><input class="contact-primary" type="checkbox"> ★</label><button class="icon-button remove-contact" type="button" title="Удалить">×</button></div>
-                        <div class="contact-row"><select class="contact-type" aria-label="Тип контакта"><option value="email">Личный email</option></select><div class="contact-input-wrap"><input class="contact-value email-input" type="email" inputmode="email" autocomplete="email" placeholder="name@example.ru" data-contact-kind="email" required><div class="field-hint" aria-live="polite"></div></div><label class="primary-contact"><input class="contact-primary" type="checkbox"> ★</label><button class="icon-button remove-contact" type="button" title="Удалить">×</button></div>
-                    </div>
-                    <button class="link-button" type="button" data-add-insurance-contact>+ Добавить телефон или email</button>
-                </section>
-
-                <section class="form-section">
-                    <div class="section-title">Мессенджеры</div>
-                    <div class="form-grid two-columns"><label>Telegram<input data-channel="telegram" placeholder="@username"></label><label>MAX<input data-channel="max" placeholder="Контакт в MAX"></label><label>WhatsApp<input data-channel="whatsapp" placeholder="Номер телефона"></label></div>
-                </section>
-                <section class="form-section"><div class="section-title">Комментарий</div><textarea name="comment" rows="3" placeholder="Свободная заметка о клиенте..."></textarea></section>
-                <div id="form-error" class="form-error" hidden></div>
-                <div class="modal-actions"><button class="button button-secondary" type="button" data-close-client-form>Отмена</button><button class="button button-primary" type="submit">Сохранить клиента</button></div>
-            </form>
-        </div>
-    </div>
-
-    <script src="{{ url_for('static', path='/app.js') }}"></script>
-    <script src="{{ url_for('static', path='/phone-mask-fix.js') }}"></script>
-</body>
-</html>
+<script>
+const taskForm=document.getElementById('task-form'),taskModal=document.getElementById('task-modal'),taskError=document.getElementById('task-form-error');let repeatTaskId=null;
+function isoToday(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
+function fmt(v){return new Date(`${v}T00:00:00`).toLocaleDateString('ru-RU')}
+function openTask(){taskModal.hidden=false;const today=isoToday();taskForm.start_date.value=today;taskForm.due_date.value=today;taskForm.title.focus()}
+function closeTask(){taskModal.hidden=true;taskForm.reset();taskError.hidden=true}
+document.getElementById('new-task-button').addEventListener('click',openTask);document.querySelectorAll('[data-close-task]').forEach(b=>b.addEventListener('click',closeTask));taskModal.addEventListener('click',e=>{if(e.target===taskModal)closeTask()});
+taskForm.addEventListener('submit',async e=>{e.preventDefault();taskError.hidden=true;const fd=new FormData(taskForm);const payload={client_id:fd.get('client_id')||null,title:fd.get('title').trim(),description:fd.get('description').trim()||null,task_type:fd.get('task_type'),start_date:fd.get('start_date'),due_date:fd.get('due_date'),recurrence:fd.get('recurrence'),recurrence_years:1};try{const r=await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok){const x=await r.json().catch(()=>({}));throw new Error(Array.isArray(x.detail)?x.detail.map(i=>i.msg).join('; '):(x.detail||'Не удалось создать задачу.'))}closeTask();location.reload()}catch(err){taskError.textContent=err.message;taskError.hidden=false}});
+function updateCounters(){const today=isoToday(),week=new Date(`${today}T00:00:00`);week.setDate(week.getDate()+7);const weekIso=week.toISOString().slice(0,10);let overdue=0,todayCount=0,weekCount=0;document.querySelectorAll('.task-item').forEach(item=>{const due=item.dataset.due;if(due<today)overdue++;if(due===today)todayCount++;if(due>=today&&due<=weekIso)weekCount++;});document.getElementById('overdue-count').textContent=overdue;document.getElementById('today-count').textContent=todayCount;document.getElementById('week-count').textContent=weekCount;}
+async function completeTask(id){const r=await fetch(`/api/tasks/${id}/complete`,{method:'POST'});if(!r.ok){alert('Не удалось закрыть задачу.');return}const result=await r.json();if(result.requires_confirmation){repeatTaskId=id;document.getElementById('repeat-modal').hidden=false;return}location.reload()}
+document.querySelectorAll('.task-complete').forEach(b=>b.addEventListener('click',()=>completeTask(b.dataset.taskId)));
+document.querySelectorAll('[data-close-repeat]').forEach(b=>b.addEventListener('click',()=>document.getElementById('repeat-modal').hidden=true));
+document.querySelectorAll('[data-repeat-mode]').forEach(b=>b.addEventListener('click',async()=>{const mode=b.dataset.repeatMode;const r=await fetch(`/api/tasks/${repeatTaskId}/complete?create_next=true&next_mode=${mode}`,{method:'POST'});if(!r.ok){alert('Не удалось создать следующую задачу.');return}document.getElementById('repeat-modal').hidden=true;location.reload()}));
+updateCounters();
+const upcoming=document.getElementById('upcoming-list');const items=[...document.querySelectorAll('.task-item')].sort((a,b)=>a.dataset.due.localeCompare(b.dataset.due)).slice(0,7);if(!items.length)upcoming.innerHTML='<div class="empty-small">Нет ближайших задач.</div>';else upcoming.innerHTML=items.map(i=>`<div class="task-item"><div class="task-main"><div class="task-title">${i.querySelector('.task-title').textContent}</div><div class="task-meta">до ${fmt(i.dataset.due)}</div></div></div>`).join('');
+const params=new URLSearchParams(location.search);if(params.get('newTask')==='1'){if(params.get('clientId'))taskForm.client_id.value=params.get('clientId');openTask()}
+</script>
+</body></html>
