@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 
 from .config import get_settings
 from .db import engine, get_session
-from .schemas import ClientCreate, ClientRead
-from .services.clients import create_client, get_client, list_clients
+from .schemas import ClientCreate, ClientRead, ClientUpdate
+from .services.clients import create_client, get_client, list_clients, update_client
 from .web import WEB_DIR, router as web_router
 
 settings = get_settings()
@@ -46,3 +46,13 @@ def create_client_endpoint(
     data: ClientCreate, session: Session = Depends(get_session)
 ) -> object:
     return create_client(session, data)
+
+
+@app.put("/api/clients/{client_id}", response_model=ClientRead)
+def update_client_endpoint(
+    client_id: UUID, data: ClientUpdate, session: Session = Depends(get_session)
+) -> object:
+    result = update_client(session, client_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return result
