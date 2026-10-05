@@ -14,7 +14,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import UUID as PGUUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -42,6 +42,7 @@ class Client(Base):
     contacts: Mapped[list[ClientContact]] = relationship(
         back_populates="client", cascade="all, delete-orphan"
     )
+    requests: Mapped[list[InsuranceRequest]] = relationship(back_populates="client")
 
 
 class ClientContact(Base):
@@ -115,6 +116,94 @@ class Vehicle(Base):
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     client: Mapped[Client | None] = relationship()
+
+
+class InsuranceRequest(Base):
+    __tablename__ = "requests"
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    client_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="RESTRICT"), nullable=False
+    )
+    insurance_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="new")
+    source: Mapped[str] = mapped_column(String(30), nullable=False, default="manual")
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    start_date: Mapped[date | None] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date)
+    comment: Mapped[str | None] = mapped_column(Text)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    client: Mapped[Client] = relationship(back_populates="requests")
+    participants: Mapped[list[RequestParticipant]] = relationship(
+        back_populates="request", cascade="all, delete-orphan", order_by="RequestParticipant.created_at"
+    )
+    objects: Mapped[list[RequestObject]] = relationship(
+        back_populates="request", cascade="all, delete-orphan", order_by="RequestObject.created_at"
+    )
+
+
+class RequestParticipant(Base):
+    __tablename__ = "request_participants"
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    request_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False
+    )
+    client_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="RESTRICT"), nullable=False
+    )
+    role: Mapped[str] = mapped_column(String(30), nullable=False)
+    role_data_json: Mapped[dict | None] = mapped_column(JSONB)
+    is_primary: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    request: Mapped[InsuranceRequest] = relationship(back_populates="participants")
+    client: Mapped[Client] = relationship()
+
+
+class InsuredObject(Base):
+    __tablename__ = "insured_objects"
+    __table_args__ = (UniqueConstraint("vehicle_id", name="uq_insured_objects_vehicle_id"),)
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    object_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    vehicle_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("vehicles.id", ondelete="RESTRICT")
+    )
+    data_json: Mapped[dict | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    vehicle: Mapped[Vehicle | None] = relationship()
+    request_links: Mapped[list[RequestObject]] = relationship(
+        back_populates="insured_object", cascade="all, delete-orphan"
+    )
+
+
+class RequestObject(Base):
+    __tablename__ = "request_objects"
+
+    request_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="CASCADE"), primary_key=True
+    )
+    insured_object_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("insured_objects.id", ondelete="RESTRICT"), primary_key=True
+    )
+    role: Mapped[str | None] = mapped_column(String(30))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    request: Mapped[InsuranceRequest] = relationship(back_populates="objects")
+    insured_object: Mapped[InsuredObject] = relationship(back_populates="request_links")
 
 
 class Task(Base):
