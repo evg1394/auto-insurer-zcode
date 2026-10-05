@@ -15,7 +15,8 @@
   document.head.appendChild(style);
 
   function escapeHtml(value) { return String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;'); }
-  function formatDate(value) { return value ? new Date(`${value}T00:00:00`).toLocaleDateString('ru-RU') : '—'; }\n  function formatTaskType(value) { return ({general:'Обычная',renewal:'Пролонгация',follow_up:'Связаться с клиентом'})[value] || value || '—'; }
+  function formatDate(value) { return value ? new Date(`${value}T00:00:00`).toLocaleDateString('ru-RU') : '—'; }
+  function formatTaskType(value) { return ({general:'Обычная',renewal:'Пролонгация',follow_up:'Связаться с клиентом'})[value] || value || '—'; }
   function showToast(message) { document.querySelector('.task-toast')?.remove(); const toast=document.createElement('div'); toast.className='task-toast'; toast.textContent=message; document.body.appendChild(toast); setTimeout(()=>toast.remove(),2200); }
 
   function ensureTaskDetailModal() {
@@ -116,7 +117,7 @@
 
   function renderClientTasks(tasks) {
     const relationships=document.getElementById('relationships-section');if(!relationships)return;let section=document.getElementById('client-tasks-section');if(!section){section=document.createElement('section');section.id='client-tasks-section';section.className='form-section client-task-section';relationships.insertAdjacentElement('afterend',section);}section.innerHTML='<div class="section-title">Задачи клиента</div><div class="client-task-list"></div>';
-    const list=section.querySelector('.client-task-list');if(!tasks.length){list.innerHTML='<div class="client-task-empty">Открытых задач нет.</div>';return;}list.innerHTML=tasks.map(t=>`<div class="client-task-item" data-task-id="${t.id}"><div class="client-task-main"><div class="client-task-title">${escapeHtml(t.title)}</div><div class="client-task-meta">${formatDate(t.start_date)} → ${formatDate(t.due_date)}${t.recurrence==='annually'?' · ежегодно':''}</div></div><button class="button button-secondary client-task-close" type="button" data-task-id="${t.id}">Закрыть</button></div>`).join('');
+    const list=section.querySelector('.client-task-list');if(!tasks.length){list.innerHTML='<div class="client-task-empty">Открытых задач нет.</div>';return;}list.innerHTML=tasks.map(t=>`<div class="client-task-item" data-task-id="${t.id}"><div class="client-task-main"><div class="client-task-title">${escapeHtml(t.title)}</div><div class="client-task-meta">${formatDate(t.start_date)} → ${formatDate(t.due_date)}${t.recurrence==='annually'?' · ежегодно':''}</div></div><button class="button button-secondary client-task-close" type="button" data-task-id="${t.id}">Завершить</button></div>`).join('');
     bindTaskDetails(); list.querySelectorAll('.client-task-close').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();completeTaskFromUi(b.dataset.taskId);}));
   }
 
