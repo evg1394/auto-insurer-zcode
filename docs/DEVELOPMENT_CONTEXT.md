@@ -312,3 +312,8 @@ The client-task dialog uses the top-right × as its only dialog-level close cont
 ### Task detail dialog and terminology
 
 When task details are opened from the client-task list, hide the list dialog and restore it when the detail dialog is closed; do not stack two peer dialogs where the underlying list remains in front. The task detail content and actions require deliberate padding. Use «Завершить» / «Задача завершена» for task completion and reserve «Закрыть окно» for closing a detail dialog.
+
+
+### Task type labels
+
+Task type codes are internal values: `general` = ordinary/general task, `renewal` = insurance renewal/prolongation, `follow_up` = contact/follow-up. Never expose raw codes like `general` in the user-facing UI; display Russian labels. Task completion actions use «Завершить», while «Закрыть окно» is reserved for closing a task detail dialog.
