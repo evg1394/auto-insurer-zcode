@@ -179,7 +179,9 @@
       specialType.disabled=!special;
 
       ptsSeries.placeholder=special?'Серия документа':'11АА';
+      ptsSeries.maxLength=special?50:4;
       ptsNumber.placeholder=special?'Номер документа':standardType.value==='epts'?'123456789012345':'123456';
+      ptsNumber.maxLength=special?50:standardType.value==='epts'?15:6;
       ptsSeries.disabled=!special && standardType.value==='epts';
       ptsSeries.required=!special && standardType.value==='pts';
       ptsNumber.required=!special && Boolean(standardType.value);
@@ -212,8 +214,8 @@
 
     standardType.addEventListener('change',updateDocumentState);
     specialCheckbox.addEventListener('change',updateDocumentState);
-    ptsSeries.addEventListener('input',()=>{ptsSeries.value=specialCheckbox.checked?'':formatPtsSeries(ptsSeries.value); updateDocumentState();});
-    ptsNumber.addEventListener('input',()=>{ptsNumber.value=specialCheckbox.checked?ptsNumber.value.slice(0,15):formatDigits(ptsNumber.value,standardType.value==='epts'?15:6);updateDocumentState();});
+    ptsSeries.addEventListener('input',()=>{ptsSeries.value=specialCheckbox.checked?ptsSeries.value.slice(0,50):formatPtsSeries(ptsSeries.value); updateDocumentState();});
+    ptsNumber.addEventListener('input',()=>{ptsNumber.value=specialCheckbox.checked?ptsNumber.value.slice(0,50):formatDigits(ptsNumber.value,standardType.value==='epts'?15:6);updateDocumentState();});
     stsSeries.addEventListener('input',()=>{stsSeries.value=specialCheckbox.checked?stsSeries.value.slice(0,20):formatStsSeries(stsSeries.value);updateDocumentState();});
     stsNumber.addEventListener('input',()=>{stsNumber.value=specialCheckbox.checked?stsNumber.value.slice(0,20):formatDigits(stsNumber.value,6);updateDocumentState();});
     [ptsDate,stsDate].forEach(input=>input.addEventListener('change',updateDocumentState));
