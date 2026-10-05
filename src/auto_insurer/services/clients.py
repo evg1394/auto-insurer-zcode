@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from ..models import Client, ClientContact, ClientRelationship
@@ -118,16 +118,13 @@ def _client_name(client: Client) -> str:
 def list_client_relationships(
     session: Session, client_id: UUID
 ) -> list[ClientRelationshipRead]:
+    other_client_id = case(
+        (ClientRelationship.client_id == client_id, ClientRelationship.related_client_id),
+        else_=ClientRelationship.client_id,
+    )
     statement = (
         select(ClientRelationship, Client)
-        .join(
-            Client,
-            Client.id
-            == func.coalesce(
-                func.nullif(ClientRelationship.related_client_id, client_id),
-                ClientRelationship.client_id,
-            ),
-        )
+        .join(Client, Client.id == other_client_id)
         .where(
             or_(
                 ClientRelationship.client_id == client_id,
@@ -137,18 +134,16 @@ def list_client_relationships(
         )
         .order_by(Client.last_name, Client.first_name)
     )
-    result = []
-    for relationship, related_client in session.execute(statement):
-        result.append(
-            ClientRelationshipRead(
-                id=relationship.id,
-                related_client_id=related_client.id,
-                related_client_name=_client_name(related_client),
-                relationship_type=relationship.relationship_type,
-                created_at=relationship.created_at,
-            )
+    return [
+        ClientRelationshipRead(
+            id=relationship.id,
+            related_client_id=related_client.id,
+            related_client_name=_client_name(related_client),
+            relationship_type=relationship.relationship_type,
+            created_at=relationship.created_at,
         )
-    return result
+        for relationship, related_client in session.execute(statement)
+    ]
 
 
 def add_client_relationship(
