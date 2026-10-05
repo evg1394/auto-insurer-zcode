@@ -65,3 +65,7 @@ Implemented response:
 - Задач: N next to the client name is now clickable and opens the dedicated client-task dialog directly;
 - no action popover is used by the client list anymore;
 - Dashboard upcoming tasks exclude tasks whose due date is already before today.
+
+## Client tasks dialog UX refinement
+
+Manual verification confirmed that the dedicated client-tasks dialog is clear except for a redundant bottom-right «Закрыть» button: the dialog already has a top-right × and each task has its own «Закрыть» action. The redundant bottom button was removed. The top-right × is now explicitly labelled as closing the window.
