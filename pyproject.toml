@@ -38,6 +38,8 @@ target-version = "py314"
 known-first-party = ["auto_insurer"]
 
 [tool.ruff.lint.per-file-ignores]
+"alembic/env.py" = ["I001"]
+"alembic/versions/*.py" = ["I001"]
 "src/auto_insurer/api.py" = ["B008"]
 "src/auto_insurer/ui.py" = ["BLE001"]
 "tests/test_vehicle_validation.py" = ["DTZ001"]
