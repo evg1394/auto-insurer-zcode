@@ -7,6 +7,7 @@ from urllib.request import Request, urlopen
 
 CATALOG_URL = "https://api.cars-base.ru/full"
 CACHE_TTL_SECONDS = 24 * 60 * 60
+REQUEST_TIMEOUT_SECONDS = 30
 
 _cache: tuple[float, list[dict]] | None = None
 
@@ -81,7 +82,7 @@ def get_vehicle_catalog() -> list[dict]:
         },
     )
     try:
-        with urlopen(request, timeout=20) as response:
+        with urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
             payload_bytes = response.read()
             payload = json.loads(payload_bytes.decode("utf-8-sig"))
         catalog = _normalize_catalog(payload)
@@ -89,7 +90,8 @@ def get_vehicle_catalog() -> list[dict]:
         if _cache is not None:
             return _cache[1]
         raise VehicleCatalogUnavailable(
-            "Не удалось получить каталог марок и моделей. Марку и модель можно ввести вручную."
+            "Не удалось получить каталог марок и моделей через локальный сервер CRM. "
+            "Марку и модель можно ввести вручную."
         ) from error
 
     _cache = (now, catalog)
