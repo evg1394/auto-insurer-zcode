@@ -460,3 +460,15 @@ These should be introduced only when the corresponding workflow is implemented.
 ## 2.1 Current vehicle implementation decision
 
 For the first operational slice, vehicles are represented by a dedicated `vehicles` table rather than being kept only in `insured_objects.data_json`. This is justified by the frequency and stability of vehicle attributes in OSAGO/KASKO workflows. A vehicle may have VIN, body number and/or chassis number; VIN is not assumed to exist. VIN validation excludes I, O and Q. Registration number and STS are optional because a new vehicle may not yet be registered. Standard vehicle documents support PTS and electronic PTS (ЭПТС), with issue dates required whenever a standard document is present. PTS uses series + six-digit number; ЭПТС uses a 15-digit number. STS uses series + six-digit number, with the rare two-digit + two-Cyrillic-letter series accepted. PSM and foreign-vehicle documents are supported through a special-document flag that disables standard format masks while keeping document dates available. A vehicle is currently linked to a client as a reusable CRM vehicle association; legal roles such as owner, policyholder and driver will be assigned later at the request/policy participant level.
+## 2.2 Current request foundation implementation
+
+The first request slice is now implemented with four tables:
+
+- requests — the central insurance case, linked to a primary/requesting client and carrying insurance type, workflow status, source, desired dates and comments;
+- request_participants — links clients to a request with insurance-specific roles such as owner, policyholder, driver, insured, beneficiary, borrower and co-borrower;
+- insured_objects — a reusable object wrapper; the first implementation supports vehicles through vehicle_id while keeping the model extensible for future property/travel objects;
+- request_objects — many-to-many links from requests to insured objects, with an optional contextual role.
+
+The request's client_id identifies the CRM's primary/requesting client. It does not assign an insurance role. Legal/product roles remain on request_participants.
+
+The first object API slice accepts vehicle references and reuses one insured_objects row per vehicle. Removing a request-object link does not remove the underlying reusable vehicle or insured object.
