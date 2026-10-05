@@ -76,6 +76,16 @@ def test_vehicle_accepts_supported_categories(category):
     assert vehicle.vehicle_category == category
 
 
+def test_vehicle_supports_foreign_registration_flag():
+    vehicle = VehicleCreate(
+        make="Toyota",
+        model="Camry",
+        vehicle_category="B",
+        is_foreign_registered=True,
+    )
+    assert vehicle.is_foreign_registered is True
+
+
 def test_vehicle_rejects_unknown_category():
     with pytest.raises(ValidationError):
         VehicleCreate(make="Toyota", model="Camry", vehicle_category="E")
