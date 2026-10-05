@@ -4,8 +4,8 @@ Revision ID: 0005_tasks
 Revises: 0004_client_relationships
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision = "0005_tasks"
