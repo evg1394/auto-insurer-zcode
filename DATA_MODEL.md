@@ -472,3 +472,10 @@ The first request slice is now implemented with four tables:
 The request's client_id identifies the CRM's primary/requesting client. It does not assign an insurance role. Legal/product roles remain on request_participants.
 
 The first object API slice accepts vehicle references and reuses one insured_objects row per vehicle. Removing a request-object link does not remove the underlying reusable vehicle or insured object.
+
+
+## 2.3 Current reusable vehicle association implementation
+
+Vehicles are standalone reusable records. Client association is stored in `client_vehicle_links` rather than `vehicles.client_id`, so one vehicle may be linked to multiple client cards without creating duplicate vehicle records. Existing vehicle-to-client associations are migrated into this table.
+
+The client vehicle API returns direct associations first and then vehicles inherited from one-hop client relationships. Inherited visibility is derived from the existing `client_relationships` graph; it does not create duplicate vehicle links. A user can explicitly link an inherited or otherwise existing vehicle to the current client card when desired.
