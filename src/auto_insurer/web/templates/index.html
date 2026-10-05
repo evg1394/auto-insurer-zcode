@@ -134,13 +134,19 @@
                     <div id="insurance-contacts" class="contact-list">
                         <div class="contact-row">
                             <select class="contact-type" aria-label="Тип контакта"><option value="phone">Мобильный телефон</option></select>
-                            <input class="contact-value" type="tel" placeholder="+7 900 000-00-00" required>
+                            <div class="contact-input-wrap">
+                                <input class="contact-value phone-input" type="tel" inputmode="numeric" autocomplete="tel" placeholder="+7 (___) ___-__-__" maxlength="18" data-contact-kind="phone" required>
+                                <div class="phone-match-panel" hidden></div>
+                            </div>
                             <label class="primary-contact"><input class="contact-primary" type="checkbox"> ★</label>
                             <button class="icon-button remove-contact" type="button" title="Удалить">×</button>
                         </div>
                         <div class="contact-row">
                             <select class="contact-type" aria-label="Тип контакта"><option value="email">Личный email</option></select>
-                            <input class="contact-value" type="email" placeholder="name@example.ru" required>
+                            <div class="contact-input-wrap">
+                                <input class="contact-value email-input" type="email" inputmode="email" autocomplete="email" placeholder="name@example.ru" data-contact-kind="email" required>
+                                <div class="field-hint" aria-live="polite"></div>
+                            </div>
                             <label class="primary-contact"><input class="contact-primary" type="checkbox"> ★</label>
                             <button class="icon-button remove-contact" type="button" title="Удалить">×</button>
                         </div>
