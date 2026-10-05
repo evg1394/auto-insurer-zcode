@@ -3,7 +3,17 @@ from __future__ import annotations
 from datetime import date, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -56,7 +66,9 @@ class ClientRelationship(Base):
     __tablename__ = "client_relationships"
     __table_args__ = (
         UniqueConstraint(
-            "client_id", "related_client_id", "relationship_type",
+            "client_id",
+            "related_client_id",
+            "relationship_type",
             name="uq_client_relationship_pair_type",
         ),
     )
@@ -70,7 +82,6 @@ class ClientRelationship(Base):
     )
     relationship_type: Mapped[str] = mapped_column(String(20), nullable=False, default="family")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
 
 
 class Vehicle(Base):
