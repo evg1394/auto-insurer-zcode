@@ -356,3 +356,10 @@ Manual verification exposed that strict vehicle input validation must not be reu
 ГРЗ now accepts digits plus only the Russian plate letters А, В, Е, К, М, Н, О, Р, С, Т, У, Х and their Latin look-alikes A, B, E, K, M, H, O, P, C, T, Y, X. Whitespace is removed during normalization.
 
 Cars Base is now the selected vehicle make/model catalog source for the editor. The public /full endpoint provides an aggregated mark -> model tree without a token; the CRM accesses it through its own API route and caches the normalized catalog in-process for 24 hours. Manual make/model entry remains allowed when the external catalog is unavailable.
+
+
+### Global client search
+
+The dashboard now has a global client search that queries the local API and can find clients by full/partial name, phone number, VIN and registration number. Phone formatting is normalized for matching, and Russian/Latin look-alike registration letters are treated as equivalent. Results link directly to the client card.
+
+The search is intentionally implemented in the CRM service/API layer rather than in browser-side filtering of the client list, so it can cover identifiers stored in related vehicle and client-contact tables and remain usable as the client dataset grows.
