@@ -2,33 +2,39 @@
   const style = document.createElement('style');
   style.textContent = `
     .task-clickable{cursor:pointer;border-radius:8px;transition:background .12s ease}.task-clickable:hover{background:#f6f8fb}
+    .task-item[hidden]{display:none!important}
     .task-badge{display:inline-flex;align-items:center;margin-left:8px;padding:3px 8px;border-radius:999px;background:#eef4fb;color:#1769aa;font-size:11px;font-weight:600;vertical-align:middle}
     .task-filter-active{outline:2px solid #9ec5e8;outline-offset:2px;cursor:pointer}
     .task-toast{position:fixed;right:24px;bottom:24px;z-index:10000;background:#17212b;color:#fff;padding:12px 16px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.18);font-size:14px}
     .task-detail-modal .task-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.task-detail-field{padding:10px 12px;background:#f7f9fc;border-radius:8px}.task-detail-label{font-size:12px;color:#718096;margin-bottom:4px}.task-detail-value{font-weight:600}.task-detail-description{white-space:pre-wrap;margin-top:6px}.task-detail-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
     .client-task-list{display:flex;flex-direction:column;gap:8px}.client-task-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #e1e7ef;border-radius:8px;cursor:pointer}.client-task-item:hover{background:#f7f9fc}.client-task-main{flex:1}.client-task-title{font-weight:600}.client-task-meta{font-size:12px;color:#718096;margin-top:3px}.client-task-empty{color:#718096;padding:8px 0}.client-task-section{margin-top:0}
+    .action-menu{position:relative;display:inline-block}.action-menu-popover{position:absolute;right:0;top:calc(100% + 6px);z-index:50;min-width:190px;padding:6px;background:#fff;border:1px solid #e1e7ef;border-radius:10px;box-shadow:0 10px 28px rgba(31,41,55,.14)}.action-menu-popover[hidden]{display:none!important}.action-menu-popover button{display:block;width:100%;border:0;background:#fff;text-align:left;padding:9px 10px;border-radius:7px;color:#1d2733}.action-menu-popover button:hover:not(:disabled){background:#f6f8fb}.action-menu-popover button:disabled{color:#9aa5b1;cursor:default}
+    .client-tasks-modal .modal{max-width:720px}
     @media(max-width:600px){.task-detail-modal .task-detail-grid{grid-template-columns:1fr}}
   `;
   document.head.appendChild(style);
 
   function escapeHtml(value) { return String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;'); }
   function formatDate(value) { return value ? new Date(`${value}T00:00:00`).toLocaleDateString('ru-RU') : '—'; }
-  function showToast(message) { document.querySelector('.task-toast')?.remove(); const toast=document.createElement('div'); toast.className='task-toast'; toast.textContent=message; document.body.appendChild(toast); setTimeout(()=>toast.remove(),1800); }
+  function showToast(message) { document.querySelector('.task-toast')?.remove(); const toast=document.createElement('div'); toast.className='task-toast'; toast.textContent=message; document.body.appendChild(toast); setTimeout(()=>toast.remove(),2200); }
 
   function ensureTaskDetailModal() {
     if (document.getElementById('task-detail-modal')) return;
     const el=document.createElement('div'); el.id='task-detail-modal'; el.className='modal-backdrop task-detail-modal'; el.hidden=true;
-    el.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="task-detail-title"><div class="modal-header"><div><h2 id="task-detail-title">Задача</h2><p id="task-detail-subtitle"></p></div><button class="icon-button" type="button" data-close-task-detail>×</button></div><div id="task-detail-content"></div><div class="task-detail-actions"><button class="button button-secondary" type="button" data-close-task-detail>Закрыть</button></div></div>`;
-    document.body.appendChild(el); el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-close-task-detail]'))el.hidden=true;});
+    el.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="task-detail-title"><div class="modal-header"><div><h2 id="task-detail-title">Задача</h2><p id="task-detail-subtitle"></p></div><button class="icon-button" type="button" data-close-task-detail>×</button></div><div id="task-detail-content"></div><div class="task-detail-actions"><button class="button button-secondary" type="button" data-close-task-detail>Закрыть окно</button><button class="button button-primary" type="button" data-complete-task-detail>Завершить задачу</button></div></div>`;
+    document.body.appendChild(el);
+    el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-close-task-detail]'))el.hidden=true;});
+    el.querySelector('[data-complete-task-detail]').addEventListener('click',async()=>{const id=el.dataset.taskId;if(id)await completeTaskFromUi(id,el);});
   }
 
   async function openTaskDetails(taskId) {
     ensureTaskDetailModal(); const modal=document.getElementById('task-detail-modal'); const content=document.getElementById('task-detail-content');
-    content.innerHTML='<div class="empty-small">Загружаю задачу…</div>'; modal.hidden=false;
+    modal.dataset.taskId=taskId; content.innerHTML='<div class="empty-small">Загружаю задачу…</div>'; modal.hidden=false;
     try { const response=await fetch(`/api/tasks/${taskId}`); if(!response.ok)throw new Error(); const task=await response.json();
       document.getElementById('task-detail-title').textContent=task.title; document.getElementById('task-detail-subtitle').textContent=task.status==='completed'?'Задача выполнена':'Открытая задача';
       content.innerHTML=`<div class="task-detail-grid"><div class="task-detail-field"><div class="task-detail-label">Клиент</div><div class="task-detail-value">${escapeHtml(task.client_name||'Без клиента')}</div></div><div class="task-detail-field"><div class="task-detail-label">Тип</div><div class="task-detail-value">${escapeHtml(task.task_type)}</div></div><div class="task-detail-field"><div class="task-detail-label">Начало</div><div class="task-detail-value">${formatDate(task.start_date)}</div></div><div class="task-detail-field"><div class="task-detail-label">Окончание</div><div class="task-detail-value">${formatDate(task.due_date)}</div></div></div><div class="form-section"><div class="section-title">Комментарий</div><div class="task-detail-description">${escapeHtml(task.description||'Нет комментария')}</div></div>`;
-    } catch(e) { content.innerHTML='<div class="form-error">Не удалось загрузить задачу.</div>'; }
+      const completeButton=modal.querySelector('[data-complete-task-detail]'); completeButton.hidden=task.status==='completed';
+    } catch(e) { content.innerHTML='<div class="form-error">Не удалось загрузить задачу.</div>'; modal.querySelector('[data-complete-task-detail]').hidden=true; }
   }
 
   function bindTaskDetails() {
@@ -42,44 +48,67 @@
     const list=document.getElementById('task-list'); if(!list)return; const heading=document.querySelector('#tasks h2');
     const metrics=[['.metric-danger','overdue','Просрочено'],['.metric:nth-child(2)','today','На сегодня'],['.metric:nth-child(3)','week','Ближайшие 7 дней'],['.metric:nth-child(4)','open','Открытые задачи']];
     metrics.forEach(([selector,mode,label])=>{const card=document.querySelector(selector);if(!card||card.dataset.filterBound==='true')return;card.dataset.filterBound='true';card.style.cursor='pointer';card.addEventListener('click',()=>{
-      const items=[...list.querySelectorAll('.task-item[data-due]')]; const today=new Date();today.setHours(0,0,0,0);const todayIso=today.toISOString().slice(0,10);const week=new Date(today);week.setDate(week.getDate()+7);const weekIso=week.toISOString().slice(0,10);
-      items.forEach(item=>{const due=item.dataset.due;let show=true;if(mode==='overdue')show=due<todayIso;if(mode==='today')show=due===todayIso;if(mode==='week')show=due>=todayIso&&due<=weekIso;item.hidden=!show;});
+      const items=[...list.querySelectorAll('.task-item[data-task-id][data-due]')]; const today=new Date();today.setHours(0,0,0,0);const todayIso=today.toISOString().slice(0,10);const week=new Date(today);week.setDate(week.getDate()+7);const weekIso=week.toISOString().slice(0,10);
+      items.forEach(item=>{const due=item.dataset.due;let show=true;if(mode==='overdue')show=due<todayIso;if(mode==='today')show=due===todayIso;if(mode==='week')show=due>=todayIso&&due<=weekIso;if(mode==='open')show=true;item.hidden=!show;});
       document.querySelectorAll('.metric').forEach(x=>x.classList.remove('task-filter-active'));card.classList.add('task-filter-active');if(heading)heading.textContent=`${label} — задачи`;document.getElementById('tasks')?.scrollIntoView({behavior:'smooth',block:'start'});
     });});
+  }
+
+  async function completeTaskFromUi(id, modal=null) {
+    try {
+      const r=await fetch(`/api/tasks/${id}/complete`,{method:'POST'}); const result=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(result.detail||'Не удалось закрыть задачу.');
+      if(result.requires_confirmation){window.repeatTaskId=id; if(modal)modal.hidden=true; const repeat=document.getElementById('repeat-modal'); if(repeat)repeat.hidden=false; return;}
+      if(modal)modal.hidden=true;
+      showToast(result.next_task?'Задача закрыта. Следующая задача создана.':'Задача закрыта.');
+      setTimeout(()=>location.reload(),700);
+    } catch(err) { showToast(err.message); }
   }
 
   function bindCompletionFeedback() {
     document.addEventListener('click',async e=>{
       const button=e.target.closest('.task-complete');if(!button)return;e.preventDefault();e.stopImmediatePropagation();const id=button.dataset.taskId;button.disabled=true;
-      try {const r=await fetch(`/api/tasks/${id}/complete`,{method:'POST'});const result=await r.json().catch(()=>({}));if(!r.ok)throw new Error(result.detail||'Не удалось закрыть задачу.');if(result.requires_confirmation){window.repeatTaskId=id;document.getElementById('repeat-modal').hidden=false;button.disabled=false;return;}showToast(result.next_task?'Задача закрыта. Следующая задача создана.':'Задача закрыта.');setTimeout(()=>location.reload(),650);}catch(err){button.disabled=false;showToast(err.message);}
+      await completeTaskFromUi(id);button.disabled=false;
     },true);
     document.addEventListener('click',async e=>{
       const button=e.target.closest('[data-repeat-mode]');if(!button)return;e.preventDefault();e.stopImmediatePropagation();const id=window.repeatTaskId;const mode=button.dataset.repeatMode;button.disabled=true;
-      try{const r=await fetch(`/api/tasks/${id}/complete?create_next=true&next_mode=${mode}`,{method:'POST'});const result=await r.json().catch(()=>({}));if(!r.ok)throw new Error(result.detail||'Не удалось создать следующую задачу.');document.getElementById('repeat-modal').hidden=true;showToast('Задача закрыта. Следующая задача создана.');setTimeout(()=>location.reload(),650);}catch(err){button.disabled=false;showToast(err.message);}
+      try{const r=await fetch(`/api/tasks/${id}/complete?create_next=true&next_mode=${mode}`,{method:'POST'});const result=await r.json().catch(()=>({}));if(!r.ok)throw new Error(result.detail||'Не удалось создать следующую задачу.');document.getElementById('repeat-modal').hidden=true;showToast('Задача закрыта. Следующая задача создана.');setTimeout(()=>location.reload(),700);}catch(err){button.disabled=false;showToast(err.message);}
     },true);
   }
 
-  async function loadClientTaskBadges() {
-    if(!document.querySelector('.client-row[data-client-id]'))return;
-    try {const r=await fetch('/api/tasks?status=open&limit=500');if(!r.ok)return;const tasks=await r.json();const counts={};tasks.forEach(t=>{if(t.client_id)counts[t.client_id]=(counts[t.client_id]||0)+1;});
-      document.querySelectorAll('.client-row[data-client-id]').forEach(row=>{const id=row.dataset.clientId;const count=counts[id]||0;if(!count)return;const name=row.querySelector('.client-name');if(name&&!name.querySelector('.task-badge'))name.insertAdjacentHTML('beforeend',`<span class="task-badge">Задач: ${count}</span>`);const pop=row.querySelector('.action-menu-popover');if(pop&&!pop.querySelector('[data-action="client-tasks"]')){const button=document.createElement('button');button.type='button';button.dataset.action='client-tasks';button.dataset.clientId=id;button.textContent=`Задачи (${count})`;pop.insertBefore(button,pop.children[2]||null);button.addEventListener('click',()=>showClientTasks(id));}});
-    } catch(e) {}
+  function ensureClientTasksModal() {
+    if(document.getElementById('client-tasks-modal'))return;
+    const el=document.createElement('div');el.id='client-tasks-modal';el.className='modal-backdrop client-tasks-modal';el.hidden=true;
+    el.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><div class="modal-header"><div><h2 id="client-tasks-title">Задачи клиента</h2><p id="client-tasks-subtitle"></p></div><button class="icon-button" type="button" data-close-client-tasks>×</button></div><div class="form-section" id="client-tasks-content"></div><div class="modal-actions" style="padding:0 25px 25px"><button class="button button-secondary" type="button" data-close-client-tasks>Закрыть</button></div></div>`;
+    document.body.appendChild(el);el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-close-client-tasks]'))el.hidden=true;});
   }
 
   async function showClientTasks(clientId) {
-    try {const r=await fetch(`/api/tasks?status=open&client_id=${clientId}&limit=100`);if(!r.ok)throw new Error();const tasks=await r.json();await openClientWithTasks(clientId);renderClientTasks(tasks);}catch(e){showToast('Не удалось загрузить задачи клиента.');}
+    ensureClientTasksModal();const modal=document.getElementById('client-tasks-modal');const content=document.getElementById('client-tasks-content');modal.hidden=false;content.innerHTML='<div class="empty-small">Загружаю задачи…</div>';
+    try{
+      const r=await fetch(`/api/tasks?status=open&client_id=${clientId}&limit=100`);if(!r.ok)throw new Error();const tasks=await r.json();
+      const row=document.querySelector(`.client-row[data-client-id="${CSS.escape(clientId)}"]`);const name=row?.querySelector('.client-name')?.childNodes[0]?.textContent?.trim()||'Клиент';document.getElementById('client-tasks-title').textContent=`Задачи: ${name}`;document.getElementById('client-tasks-subtitle').textContent=tasks.length?`Открытых задач: ${tasks.length}`:'Открытых задач нет';
+      if(!tasks.length){content.innerHTML='<div class="client-task-empty">Открытых задач нет.</div>';return;}
+      content.innerHTML=`<div class="client-task-list">${tasks.map(t=>`<div class="client-task-item" data-task-id="${t.id}"><div class="client-task-main"><div class="client-task-title">${escapeHtml(t.title)}</div><div class="client-task-meta">${formatDate(t.start_date)} → ${formatDate(t.due_date)}${t.recurrence==='annually'?' · ежегодно':''}</div></div><button class="button button-secondary client-task-close" type="button" data-task-id="${t.id}">Закрыть</button></div>`).join('')}</div>`;
+      bindTaskDetails();content.querySelectorAll('.client-task-close').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();completeTaskFromUi(b.dataset.taskId,modal);}));
+    }catch(e){content.innerHTML='<div class="form-error">Не удалось загрузить задачи клиента.</div>';}
   }
+
+  function loadClientTaskBadges() {
+    if(!document.querySelector('.client-row[data-client-id]'))return;
+    fetch('/api/tasks?status=open&limit=500').then(r=>r.ok?r.json():[]).then(tasks=>{const counts={};tasks.forEach(t=>{if(t.client_id)counts[t.client_id]=(counts[t.client_id]||0)+1;});
+      document.querySelectorAll('.client-row[data-client-id]').forEach(row=>{const id=row.dataset.clientId;const count=counts[id]||0;if(!count)return;const name=row.querySelector('.client-name');if(name&&!name.querySelector('.task-badge'))name.insertAdjacentHTML('beforeend',`<span class="task-badge">Задач: ${count}</span>`);const pop=row.querySelector('.action-menu-popover');if(pop&&!pop.querySelector('[data-action="client-tasks"]')){const button=document.createElement('button');button.type='button';button.dataset.action='client-tasks';button.dataset.clientId=id;button.textContent=`Задачи (${count})`;pop.insertBefore(button,pop.children[2]||null);button.addEventListener('click',e=>{e.stopPropagation();pop.hidden=true;showClientTasks(id);});}});
+    }).catch(()=>{});
+  }
+
+  let originalOpenClient=null;
+  async function openClientWithTasks(clientId){if(typeof originalOpenClient!=='function')originalOpenClient=window.openClient;if(typeof originalOpenClient!=='function')return;await originalOpenClient(clientId);try{const r=await fetch(`/api/tasks?status=open&client_id=${clientId}&limit=100`);if(r.ok)renderClientTasks(await r.json());}catch(e){}}
 
   function renderClientTasks(tasks) {
     const relationships=document.getElementById('relationships-section');if(!relationships)return;let section=document.getElementById('client-tasks-section');if(!section){section=document.createElement('section');section.id='client-tasks-section';section.className='form-section client-task-section';relationships.insertAdjacentElement('afterend',section);}section.innerHTML='<div class="section-title">Задачи клиента</div><div class="client-task-list"></div>';
     const list=section.querySelector('.client-task-list');if(!tasks.length){list.innerHTML='<div class="client-task-empty">Открытых задач нет.</div>';return;}list.innerHTML=tasks.map(t=>`<div class="client-task-item" data-task-id="${t.id}"><div class="client-task-main"><div class="client-task-title">${escapeHtml(t.title)}</div><div class="client-task-meta">${formatDate(t.start_date)} → ${formatDate(t.due_date)}${t.recurrence==='annually'?' · ежегодно':''}</div></div><button class="button button-secondary client-task-close" type="button" data-task-id="${t.id}">Закрыть</button></div>`).join('');
-    bindTaskDetails(); list.querySelectorAll('.client-task-close').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();completeClientTask(b.dataset.taskId);}));
+    bindTaskDetails(); list.querySelectorAll('.client-task-close').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();completeTaskFromUi(b.dataset.taskId);}));
   }
-
-  async function completeClientTask(id){try{const r=await fetch(`/api/tasks/${id}/complete`,{method:'POST'});const result=await r.json().catch(()=>({}));if(!r.ok)throw new Error(result.detail||'Не удалось закрыть задачу.');if(result.requires_confirmation){window.repeatTaskId=id;document.getElementById('repeat-modal').hidden=false;return;}showToast(result.next_task?'Задача закрыта. Следующая создана.':'Задача закрыта.');setTimeout(()=>location.reload(),650);}catch(e){showToast(e.message);}}
-
-  let originalOpenClient=null;
-  async function openClientWithTasks(clientId){if(typeof originalOpenClient!=='function')originalOpenClient=window.openClient;if(typeof originalOpenClient!=='function')return;await originalOpenClient(clientId);try{const r=await fetch(`/api/tasks?status=open&client_id=${clientId}&limit=100`);if(r.ok)renderClientTasks(await r.json());}catch(e){}}
 
   function bindClientOpen(){
     if(!document.querySelector('.client-row[data-client-id]'))return;
@@ -88,5 +117,5 @@
     document.querySelectorAll('[data-action="open"]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();openClientWithTasks(b.dataset.clientId);}));
   }
 
-  document.addEventListener('DOMContentLoaded',()=>{ensureTaskDetailModal();bindTaskDetails();bindMetricFilters();bindCompletionFeedback();loadClientTaskBadges();bindClientOpen();});
+  document.addEventListener('DOMContentLoaded',()=>{ensureTaskDetailModal();ensureClientTasksModal();bindTaskDetails();bindMetricFilters();bindCompletionFeedback();loadClientTaskBadges();bindClientOpen();});
 })();
