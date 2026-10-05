@@ -31,6 +31,7 @@ class Client(Base):
     middle_name: Mapped[str | None] = mapped_column(String(100))
     birth_date: Mapped[date | None] = mapped_column(Date)
     gender: Mapped[str | None] = mapped_column(String(20))
+    is_nonresident: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     organization_name: Mapped[str | None] = mapped_column(String(255))
     tax_id: Mapped[str | None] = mapped_column(String(32))
     comment: Mapped[str | None] = mapped_column(Text)
