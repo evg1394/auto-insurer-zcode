@@ -28,6 +28,7 @@ from .schemas import (
     TaskUpdate,
     VehicleCreate,
     VehicleRead,
+    VehicleSearchResult,
 )
 from .services.clients import (
     add_client_relationship,
@@ -62,7 +63,10 @@ from .services.vehicle_catalog import VehicleCatalogUnavailable, get_vehicle_cat
 from .services.vehicles import (
     archive_vehicle,
     create_client_vehicle,
+    link_existing_vehicle,
     list_client_vehicles,
+    search_vehicles,
+    unlink_client_vehicle,
     update_vehicle,
 )
 from .web import WEB_DIR
@@ -182,6 +186,40 @@ def create_client_vehicle_endpoint(
     if result is None:
         raise HTTPException(status_code=404, detail="Client not found")
     return result
+
+
+@app.get("/api/vehicles/search", response_model=list[VehicleSearchResult])
+def vehicle_search(
+    q: str = Query(min_length=2, max_length=100),
+    limit: int = Query(default=20, ge=1, le=50),
+    session: Session = Depends(get_session),
+) -> list[VehicleSearchResult]:
+    return search_vehicles(session, q, limit=limit)
+
+
+@app.post(
+    "/api/clients/{client_id}/vehicles/{vehicle_id}/link",
+    response_model=VehicleRead,
+)
+def link_client_vehicle(
+    client_id: UUID,
+    vehicle_id: UUID,
+    session: Session = Depends(get_session),
+) -> VehicleRead:
+    result = link_existing_vehicle(session, client_id, vehicle_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Client or vehicle not found")
+    return result
+
+
+@app.delete("/api/clients/{client_id}/vehicles/{vehicle_id}/link", status_code=204)
+def unlink_client_vehicle_endpoint(
+    client_id: UUID,
+    vehicle_id: UUID,
+    session: Session = Depends(get_session),
+) -> None:
+    if not unlink_client_vehicle(session, client_id, vehicle_id):
+        raise HTTPException(status_code=404, detail="Vehicle link not found")
 
 
 @app.put("/api/vehicles/{vehicle_id}", response_model=VehicleRead)
