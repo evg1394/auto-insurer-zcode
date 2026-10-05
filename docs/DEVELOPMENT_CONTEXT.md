@@ -84,6 +84,11 @@ The first client-card verification produced three concrete requirements, now imp
 The duplicate lookup is exposed as `GET /api/clients/phone-matches`. The service normalizes stored phone formatting at query time so existing values such as `+7 900 ...` can still be found. The implementation intentionally does not make the phone globally unique: the CRM should warn about existing matches, not prevent legitimate shared numbers (for example family members).
 
 ### OSAGO request form refinements — 2026-10-06
+- Vehicle now has a dedicated `is_foreign_registered` flag for the transport's registration state. It is explicitly separate from the existing PSM / special-document flag.
+- OSAGO request registration country is derived from the selected vehicle: foreign-registered vehicle → other countries; otherwise Russia. Person `is_nonresident` remains independent.
+- OSAGO trailer UI is available only for category C and is reset/disabled for other categories.
+- Unlimited driver admission hides the complete driver section and excludes driver participants from the saved request.
+- Current and previous driver licence foreign-status fields show country only when the corresponding foreign checkbox is enabled.
 
 - Request UI is organized into: **Request parameters** (insurance type, source, title), **Main data** (policyholder, owner, vehicle, usage purpose, trailer, driver admission/drivers), and **OSAGO parameters** (insurance dates, vehicle registration country, registration/inspection mode, usage period, request-level insurance phone/email).
 - Vehicle registration country is a **transport attribute of the OSAGO request**, not a person/residency attribute. Client `is_nonresident` is independent and must not drive vehicle registration logic.
