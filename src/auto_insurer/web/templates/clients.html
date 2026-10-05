@@ -46,6 +46,11 @@
 <button class="icon-button" type="button" data-close-request aria-label="Закрыть">×</button>
 </div>
 <form id="request-form" class="client-form">
+<section class="form-section" id="request-client-picker" hidden>
+<div class="section-title">Клиент</div>
+<div class="section-hint">Выберите клиента, для которого создаётся заявка.</div>
+<label>Клиент<select id="request-client-select" name="request_client_id"><option value="">Выберите клиента</option></select></label>
+</section>
 <section class="form-section">
 <div class="section-title">Основные данные</div>
 <div class="form-grid two-columns">
@@ -81,11 +86,11 @@
 <textarea name="comment" rows="3" placeholder="Что важно учесть по заявке..."></textarea>
 </section>
 <div id="request-form-error" class="form-error" hidden></div>
-<div class="modal-actions"><button class="button button-secondary" type="button" data-close-request>Отмена</button><button class="button button-primary" type="submit">Создать заявку</button></div>
+<div class="modal-actions"><button class="button button-secondary" type="button" data-close-request>Отмена</button><button class="button button-secondary" type="button" id="delete-request-button" hidden>Удалить заявку</button><button class="button button-primary" type="submit">Создать заявку</button></div>
 </form>
 </div></div>
 
 <script src="{{ url_for('static', path='/app.js') }}"></script><script src="{{ url_for('static', path='/phone-mask-fix.js') }}"></script><script src="{{ url_for('static', path='/vehicle-ui.js') }}?v=20261005-5"></script>
-<script src="{{ url_for('static', path='/request-ui.js') }}?v=20261005-5"></script>
+<script src="{{ url_for('static', path='/request-ui.js') }}?v=20261005-6"></script>
 
 </body></html>
