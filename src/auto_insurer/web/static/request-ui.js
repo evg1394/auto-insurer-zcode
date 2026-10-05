@@ -176,9 +176,13 @@
     const categoryDates = data.category_experience_start_dates || {};
     const selectedVehicle = getSelectedVehicle();
     const vehicleCategory = selectedVehicle?.vehicle_category || '';
-    const applicationExperienceStart = vehicleCategory
-      ? (categoryDates[vehicleCategory] || '')
-      : '';
+    const selectedVehicleId = selectedVehicle?.id || '';
+    const originalVehicleId = currentRequest?.objects?.[0]?.vehicle_id || '';
+    const applicationExperienceStart = (
+      selectedVehicleId === originalVehicleId && data.application_experience_start_date
+    ) ? data.application_experience_start_date : (
+      vehicleCategory ? (categoryDates[vehicleCategory] || '') : ''
+    );
     host.innerHTML =
       '<label>Серия ВУ<input class="driver-license-series" inputmode="numeric" maxlength="4" value="' +
       escapeHtml(data.license_series || '') + '" placeholder="0000"></label>' +
