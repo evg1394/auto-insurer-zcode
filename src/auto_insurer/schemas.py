@@ -18,14 +18,15 @@ class ClientContactCreate(BaseModel):
     comment: str | None = None
 
     @model_validator(mode="after")
-    def validate_contact_value(self) -> "ClientContactCreate":
+    def validate_contact_value(self) -> ClientContactCreate:
         value = self.value.strip()
         if self.contact_type == "phone":
             if not fullmatch(PHONE_PATTERN, value):
                 raise ValueError("Телефон должен быть в формате +7 и 10 цифр.")
-        elif self.contact_type == "email":
-            if ".." in value or not fullmatch(EMAIL_PATTERN, value):
-                raise ValueError("Email должен быть латиницей, содержать один @ и домен с точкой и минимум двумя символами после неё.")
+        elif self.contact_type == "email" and (".." in value or not fullmatch(EMAIL_PATTERN, value)):
+            raise ValueError(
+                "Email должен быть латиницей, содержать один @ и домен с точкой и минимум двумя символами после неё."
+            )
         self.value = value
         return self
 
@@ -98,8 +99,6 @@ class ClientRelationshipRead(BaseModel):
     relationship_type: str
     created_at: datetime
 
-
-
 class VehicleBase(BaseModel):
     make: str | None = Field(default=None, max_length=100)
     model: str | None = Field(default=None, max_length=100)
@@ -122,7 +121,7 @@ class VehicleBase(BaseModel):
 
 class VehicleCreate(VehicleBase):
     @model_validator(mode="after")
-    def normalize_and_validate(self) -> "VehicleCreate":
+    def normalize_and_validate(self) -> VehicleCreate:
         if self.make:
             self.make = self.make.strip() or None
         if self.model:
@@ -221,7 +220,7 @@ class TaskCreate(BaseModel):
     recurrence_years: int = Field(default=1, ge=1, le=10)
 
     @model_validator(mode="after")
-    def validate_dates(self) -> "TaskCreate":
+    def validate_dates(self) -> TaskCreate:
         if self.due_date < self.start_date:
             raise ValueError("Срок окончания задачи не может быть раньше начала.")
         return self
