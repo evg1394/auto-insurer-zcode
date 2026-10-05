@@ -79,8 +79,13 @@ Separate **insurance contact data** from **communication channels**. Insurers re
 - Current database: PostgreSQL 18.x.
 - SQLAlchemy 2.x for ORM/data access.
 - Alembic for schema migrations.
-- PySide6 for the desktop UI.
-- FastAPI/Uvicorn for the local application/API layer.
+- **UI direction changed from PySide6 to a local web UI.** PySide6 is no longer the planned user-facing interface.
+- The web UI is served by the same local FastAPI application that provides the API.
+- Initial frontend stack: server-rendered Jinja2 templates + CSS + small vanilla JavaScript. Avoid React/Vue/npm complexity until there is a concrete need for a heavier client-side application.
+- FastAPI provides the HTML routes and static assets as well as JSON API endpoints. FastAPI officially supports both Jinja2 templates and static frontend files. 
+- The UI should remain usable offline/local and should not depend on external CDNs for core operation; frontend assets should eventually be bundled with the application.
+- A desktop wrapper/browser launch can be added later without changing the frontend itself.
+- FastAPI/Uvicorn is the local application/API layer.
 - psycopg 3 for PostgreSQL connectivity.
 - API is an architectural boundary for integrations such as n8n. Business operations should go through the application/service/API layer rather than n8n writing directly into PostgreSQL.
 - Documents should ultimately be handled as files plus metadata/checksums (e.g. SHA-256), rather than putting arbitrary document binaries directly into ordinary business tables.
@@ -99,8 +104,8 @@ Eventually provide a single Windows installer, e.g. `Auto Insurer CRM Setup.exe`
 3. Installs/configures PostgreSQL if needed.
 4. Creates the application database and DB user as required.
 5. Applies Alembic migrations.
-6. Installs the CRM application and configuration.
-7. Creates shortcuts and launches the application.
+6. Installs the application and bundled web frontend.
+7. Creates a shortcut that starts the local application and opens the CRM in the default browser, or later launches a desktop wrapper around the same web UI.
 8. Can later include optional n8n setup rather than making n8n mandatory.
 
 Python is required during development. For the final end-user installer, investigate packaging the application so the user does not need to manually install Python; PostgreSQL remains a separate system service/component unless a better packaging approach is chosen.
@@ -124,7 +129,7 @@ Python is required during development. For the final end-user installer, investi
 
 The first successful install on Python 3.14.8 included current compatible releases of:
 
-- PySide6 6.11.2
+- PySide6 6.11.2 (legacy UI dependency retained temporarily during migration; remove once web UI is confirmed)
 - psycopg 3.3.6 / psycopg-binary 3.3.6
 - SQLAlchemy 2.1.3
 - Alembic 1.20.0
@@ -133,6 +138,7 @@ The first successful install on Python 3.14.8 included current compatible releas
 - Pydantic 2.13.5 / pydantic-settings 2.15.0
 - pytest 8.4.2
 - Ruff 0.16.10
+- Jinja2 added for the web UI.
 
 Exact versions are environment observations, not necessarily intended long-term pins.
 
@@ -150,33 +156,47 @@ The first application launch tried to connect as `auto_insurer`, while the actua
 
 After the database connection was corrected, the application reached PostgreSQL successfully but reported that relation/table `clients` did not exist. Running `alembic upgrade head` created the schema. The CRM then launched successfully and displayed the clients list.
 
+### UI architecture decision
+
+The initial PySide6 UI was intentionally minimal and became the wrong long-term choice for a CRM with many forms, tables, documents, tasks, integrations and a future AI chat. The project therefore switched to a local web UI while keeping FastAPI, SQLAlchemy and PostgreSQL unchanged.
+
+The first web slice now includes:
+
+- FastAPI-served Jinja2 HTML page;
+- bundled CSS and vanilla JS;
+- local sidebar/navigation shell;
+- client list with search;
+- new-client modal;
+- multiple insurance phone/email contact rows;
+- Telegram/MAX/WhatsApp communication channels;
+- browser-side validation for required mobile phone + personal email;
+- creation through the existing `/api/clients` endpoint.
+
+The `auto-insurer` entry point now starts Uvicorn and opens the local CRM URL in the default browser.
+
 ## Current working state / checkpoint
 
-The CRM currently launches as a PySide6 desktop application and connects successfully to PostgreSQL. The clients screen is visible with:
-
-- `+ Новый клиент`
-- `Обновить`
-- client list columns such as surname, first name, patronymic and phone.
-
-The working checkpoint was committed to `crm-foundation` with commit:
+Before the web UI migration, the CRM launched as a PySide6 desktop application and connected successfully to PostgreSQL. That working checkpoint was committed to `crm-foundation` with:
 
 `897adfdecaf28f7a9782be5a9c08b198e8d9d102`
 
 Commit message: `chore: checkpoint working CRM with PostgreSQL`
 
+The web migration is currently implemented on top of that foundation but still needs to be pulled and tested on the user's Windows machine. PySide6 remains in dependencies temporarily and should be removed after the web UI is verified.
+
 ## Development approach
 
-Use vertical slices rather than building the entire architecture upfront. The first planned slice is the Client card:
+Use vertical slices rather than building the entire architecture upfront. The current first web slice is:
 
-`PySide6 UI -> service/application layer -> SQLAlchemy -> PostgreSQL`
+`Browser -> FastAPI/Jinja2 -> service/application layer -> SQLAlchemy -> PostgreSQL`
 
-Then expand to applications/policies and their participants/roles.
+The JSON API remains available for n8n and future external integrations.
 
 Every meaningful slice should remain runnable. Before major refactors, create a Git checkpoint. Keep migrations and code in Git; local DB data and secrets are never treated as source control artifacts.
 
 ## Next planned slice: Client card
 
-Design before coding. The client card should support at minimum:
+The first web screen is a shell and client list. Next build the full client card on the same stack:
 
 - person type (individual / legal entity / sole proprietor as appropriate to the model);
 - surname, first name, patronymic;
@@ -190,7 +210,7 @@ Design before coding. The client card should support at minimum:
 
 Desired behavior:
 
-`+ Новый клиент -> form -> Save -> PostgreSQL -> client appears in list -> open client -> edit/view card`
+`Client list -> New client / open client -> card -> edit -> save -> return to list`
 
 Do not prematurely overload the client entity with policy-specific roles. Those belong to application/policy participants and relationships.
 
