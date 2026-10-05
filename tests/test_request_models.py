@@ -1,4 +1,4 @@
-from auto_insurer.models import InsuredObject, InsuranceRequest, RequestObject, RequestParticipant
+from auto_insurer.models import InsuranceRequest, InsuredObject, RequestObject, RequestParticipant
 
 
 def test_request_foundation_models_have_expected_tables_and_relationship_keys():
