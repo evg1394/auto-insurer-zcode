@@ -28,6 +28,7 @@ Fields:
 - `first_name`
 - `middle_name`
 - `birth_date`
+- `is_nonresident` — person-level residency flag for insurance/document workflow
 - `organization_name`
 - `tax_id` — optional
 - `comment`
