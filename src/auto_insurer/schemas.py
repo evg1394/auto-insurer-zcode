@@ -275,8 +275,6 @@ class PreviousDriverLicenseData(BaseModel):
     country: str | None = Field(default=None, max_length=100)
     series: str | None = Field(default=None, max_length=4)
     number: str | None = Field(default=None, max_length=10)
-    issue_date: date | None = None
-    category_experience_start_dates: dict[str, date] | None = None
     previous_name_unchanged: bool = False
     previous_last_name: str | None = Field(default=None, max_length=100)
     previous_first_name: str | None = Field(default=None, max_length=100)
@@ -297,22 +295,7 @@ class PreviousDriverLicenseData(BaseModel):
                 raise ValueError("Серия предыдущего ВУ должна содержать 4 цифры.")
             if not self.number or not fullmatch(DRIVER_LICENSE_NUMBER_PATTERN, self.number):
                 raise ValueError("Номер предыдущего ВУ должен содержать 6 цифр.")
-        if self.issue_date is None:
-            raise ValueError("Для предыдущего ВУ укажите дату выдачи.")
-        if self.category_experience_start_dates:
-            invalid_categories = set(self.category_experience_start_dates) - set(DRIVER_LICENSE_CATEGORIES)
-            if invalid_categories:
-                raise ValueError("Стаж по категории предыдущего ВУ можно указать только для A, B, C или D.")
-            self.category_experience_start_dates = {
-                category: start_date
-                for category, start_date in self.category_experience_start_dates.items()
-                if start_date is not None
-            } or None
-        if not self.category_experience_start_dates:
-            raise ValueError("Для предыдущего ВУ укажите стаж хотя бы по одной категории.")
         if self.previous_name_unchanged:
-            # The UI fills the current client name when this flag is enabled; keep
-            # the snapshot so provider automation can use the exact previous name.
             pass
         elif not any((self.previous_last_name, self.previous_first_name, self.previous_middle_name)):
             raise ValueError("Укажите ФИО из предыдущего ВУ или отметьте «ФИО не менял».")
@@ -390,6 +373,34 @@ class RequestParticipantCreate(BaseModel):
         return self
 
 
+class RequestParticipantRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    client_id: UUID
+    client_name: str
+    role: str
+    role_data_json: dict[str, object] | None
+    is_primary: bool
+    created_at: datetime
+    ended_at: datetime | None
+
+
+class RequestObjectCreate(BaseModel):
+    vehicle_id: UUID
+    role: str | None = Field(default="main", max_length=30)
+
+
+class RequestObjectRead(BaseModel):
+    request_id: UUID
+    insured_object_id: UUID
+    object_type: str
+    name: str
+    vehicle_id: UUID | None
+    role: str | None
+    created_at: datetime
+
+
 class OsagoProductData(BaseModel):
     driver_admission: str = Field(default="limited", pattern=r"^(limited|unlimited)$")
     usage_purpose: str = Field(default="personal")
@@ -414,11 +425,11 @@ class OsagoProductData(BaseModel):
         else:
             if self.registration_or_inspection:
                 raise ValueError("Для транспорта из других стран режим регистрации/ТО недоступен.")
-            if self.usage_period not in OSAGO_USAGE_PERIODS_OTHER:
+            if self.usage_period == "10_plus":
+                self.usage_period = "12"
+            elif self.usage_period not in OSAGO_USAGE_PERIODS_OTHER:
                 raise ValueError("Для транспорта из других стран выберите допустимый период.")
         return self
-
-
 
 
 class InsuranceRequestCreate(BaseModel):
