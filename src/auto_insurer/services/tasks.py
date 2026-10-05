@@ -43,10 +43,12 @@ def _task_read(task: Task) -> dict:
     }
 
 
-def list_tasks(session: Session, *, status: str | None = None, limit: int = 100) -> list[dict]:
+def list_tasks(session: Session, *, status: str | None = None, client_id: UUID | None = None, limit: int = 100) -> list[dict]:
     query = select(Task).order_by(Task.due_date.asc(), Task.start_date.asc()).limit(limit)
     if status:
         query = query.where(Task.status == status)
+    if client_id:
+        query = query.where(Task.client_id == client_id)
     return [_task_read(task) for task in session.scalars(query).all()]
 
 
