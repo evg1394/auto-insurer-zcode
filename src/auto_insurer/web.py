@@ -16,7 +16,8 @@ router = APIRouter()
 def home(request: Request):
     with SessionLocal() as session:
         tasks = list_tasks(session, status="open", limit=100)
-    return templates.TemplateResponse(request=request, name="index.html", context={"tasks": tasks})
+        clients = list_clients(session, limit=500)
+    return templates.TemplateResponse(request=request, name="index.html", context={"tasks": tasks, "clients": clients})
 
 
 @router.get("/clients", name="web_clients")
