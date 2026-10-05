@@ -89,3 +89,52 @@ class ClientRelationshipRead(BaseModel):
     related_client_name: str
     relationship_type: str
     created_at: datetime
+
+
+class TaskCreate(BaseModel):
+    client_id: UUID | None = None
+    title: str = Field(min_length=1, max_length=255)
+    description: str | None = None
+    task_type: str = Field(default="general", max_length=30)
+    start_date: date
+    due_date: date
+    recurrence: str = Field(default="none", pattern=r"^(none|annually)$")
+    recurrence_years: int = Field(default=1, ge=1, le=10)
+
+    @model_validator(mode="after")
+    def validate_dates(self) -> "TaskCreate":
+        if self.due_date < self.start_date:
+            raise ValueError("Срок окончания задачи не может быть раньше начала.")
+        return self
+
+
+class TaskUpdate(TaskCreate):
+    status: str = Field(default="open", pattern=r"^(open|completed|cancelled)$")
+    schedule_manually_edited: bool = False
+
+
+class TaskRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    client_id: UUID | None
+    client_name: str | None = None
+    title: str
+    description: str | None
+    status: str
+    task_type: str
+    start_date: date
+    due_date: date
+    recurrence: str
+    recurrence_years: int
+    schedule_manually_edited: bool
+    completed_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class TaskCompleteResult(BaseModel):
+    task: TaskRead
+    next_task: TaskRead | None = None
+    requires_confirmation: bool = False
+    message: str | None = None
