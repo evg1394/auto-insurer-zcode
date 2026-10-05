@@ -45,10 +45,10 @@ from .services.requests import (
     add_request_object,
     add_request_participant,
     create_request,
+    delete_request,
     get_request,
     list_requests,
     remove_request_object,
-    delete_request,
     remove_request_participant,
     update_request,
 )
