@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Клиенты — Auto Insurer CRM</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar">
+    <div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM</div></div></div>
+    <nav class="nav">
+        <a class="nav-item" href="/">Главная</a><a class="nav-item active" href="/clients">Клиенты</a><a class="nav-item" href="/#tasks">Задачи</a><a class="nav-item" href="#policies">Полисы</a><a class="nav-item" href="#documents">Документы</a>
+    </nav>
+    <div class="sidebar-footer">Локальная CRM</div>
+</aside>
+<main class="main-content">
+<header class="topbar"><div><h1>Клиенты</h1><p>Контакты и страховые данные в одном месте</p></div><button class="button button-primary" type="button" data-open-client-form>+ Новый клиент</button></header>
+<section class="content-card">
+<div class="list-toolbar"><label class="search-box"><span>⌕</span><input id="client-search" type="search" placeholder="Поиск по клиентам..." autocomplete="off"></label><button class="button button-secondary" type="button" onclick="window.location.reload()">Обновить</button></div>
+<div class="table-wrap"><table id="clients-table"><thead><tr><th>Клиент</th><th>Дата рождения</th><th>Телефон</th><th>Email</th><th>Каналы связи</th><th>Действия</th></tr></thead><tbody>
+{% for client in clients %}<tr class="client-row" data-client-id="{{ client.id }}" data-search="{{ ((client.last_name or '') ~ ' ' ~ (client.first_name or '') ~ ' ' ~ (client.middle_name or '') ~ ' ' ~ (client.contacts | map(attribute='value') | join(' '))) | lower }}">
+<td><div class="client-name">{{ client.last_name or '' }} {{ client.first_name or '' }} {{ client.middle_name or '' }}</div><div class="client-type">{{ 'Физическое лицо' if client.client_type == 'person' else client.client_type }}</div></td>
+<td>{{ client.birth_date.strftime('%d.%m.%Y') if client.birth_date else '—' }}</td>
+<td>{% set phones = client.contacts | selectattr('contact_type', 'equalto', 'phone') | selectattr('purpose', 'equalto', 'insurance') | list %}{{ phones[0].value if phones else '—' }}</td>
+<td>{% set emails = client.contacts | selectattr('contact_type', 'equalto', 'email') | selectattr('purpose', 'equalto', 'insurance') | list %}{{ emails[0].value if emails else '—' }}</td>
+<td><div class="channel-list">{% for contact in client.contacts if contact.purpose == 'communication' %}<span class="tag">{{ contact.contact_type }}</span>{% else %}<span class="muted">—</span>{% endfor %}</div></td>
+<td><div class="action-menu"><button class="icon-button action-menu-button" type="button" aria-label="Действия">⋮</button><div class="action-menu-popover" hidden><button type="button" data-action="open" data-client-id="{{ client.id }}">Открыть клиента</button><button type="button" data-action="task" data-client-id="{{ client.id }}">Создать задачу</button><button type="button" data-action="application" data-client-id="{{ client.id }}">Новая заявка</button><button type="button" disabled>Полисы</button><button type="button" disabled>История</button><button type="button" disabled>Документы</button></div></div></td>
+</tr>{% else %}<tr><td colspan="6" class="empty-state">Пока нет клиентов. Добавим первого?</td></tr>{% endfor %}
+</tbody></table></div></section>
+</main></div>
+
+<div id="client-modal" class="modal-backdrop" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="client-modal-title"><div class="modal-header"><div><h2 id="client-modal-title">Новый клиент</h2><p id="client-modal-subtitle">Основные данные и контакты для страхования</p></div><button class="icon-button" type="button" data-close-client-form aria-label="Закрыть">×</button></div>
+<form id="client-form" class="client-form">
+<section class="form-section"><div class="section-title">Основные данные</div><div class="form-grid three-columns"><label>Фамилия<input name="last_name" maxlength="100"></label><label>Имя<input name="first_name" maxlength="100"></label><label>Отчество<input name="middle_name" maxlength="100"></label><label>Дата рождения<input name="birth_date" type="date"></label><label>Пол<select name="gender"><option value="">Не указан</option><option value="female">Женский</option><option value="male">Мужской</option></select></label></div></section>
+<section class="form-section" id="relationships-section"><div class="section-title-row"><div><div class="section-title">Связанные клиенты</div><div class="section-hint">Семья и другие связанные аккаунты. Каждый человек остаётся отдельным клиентом.</div></div></div><div id="relationships-list" class="relationship-list"><div class="muted">Сохраните клиента, чтобы добавлять связи.</div></div><div id="relationship-editor" class="relationship-editor" hidden><input id="relationship-search" type="search" placeholder="Начните вводить фамилию или имя..." autocomplete="off"><select id="relationship-type" aria-label="Тип связи"><option value="family">Семья</option><option value="related">Связанный клиент</option></select><button class="button button-secondary" id="add-relationship" type="button">Добавить</button></div><div id="relationship-candidates" class="relationship-candidates" hidden></div></section>
+<section class="form-section"><div class="section-title">Страховые контакты</div><div class="section-hint">Мобильный телефон и личный email используются при оформлении. ★ отмечает основной контакт.</div><div id="insurance-contacts" class="contact-list"><div class="contact-row"><select class="contact-type" aria-label="Тип контакта"><option value="phone">Мобильный телефон</option></select><div class="contact-input-wrap"><input class="contact-value phone-input" type="tel" inputmode="numeric" autocomplete="tel" placeholder="+7 (___) ___-__-__" maxlength="18" data-contact-kind="phone" required><div class="phone-match-panel" hidden></div></div><label class="primary-contact"><input class="contact-primary" type="checkbox"> ★</label><button class="icon-button remove-contact" type="button" title="Удалить">×</button></div><div class="contact-row"><select class="contact-type" aria-label="Тип контакта"><option value="email">Личный email</option></select><div class="contact-input-wrap"><input class="contact-value email-input" type="email" inputmode="email" autocomplete="email" placeholder="name@example.ru" data-contact-kind="email" required><div class="field-hint" aria-live="polite"></div></div><label class="primary-contact"><input class="contact-primary" type="checkbox"> ★</label><button class="icon-button remove-contact" type="button" title="Удалить">×</button></div></div><button class="link-button" type="button" data-add-insurance-contact>+ Добавить телефон или email</button></section>
+<section class="form-section"><div class="section-title">Мессенджеры</div><div class="form-grid two-columns"><label>Telegram<input data-channel="telegram" placeholder="@username"></label><label>MAX<input data-channel="max" placeholder="Контакт в MAX"></label><label>WhatsApp<input data-channel="whatsapp" placeholder="Номер телефона"></label></div></section><section class="form-section"><div class="section-title">Комментарий</div><textarea name="comment" rows="3" placeholder="Свободная заметка о клиенте..."></textarea></section><div id="form-error" class="form-error" hidden></div><div class="modal-actions"><button class="button button-secondary" type="button" data-close-client-form>Отмена</button><button class="button button-primary" type="submit">Сохранить клиента</button></div>
+</form></div></div>
+<script src="{{ url_for('static', path='/app.js') }}"></script><script src="{{ url_for('static', path='/phone-mask-fix.js') }}"></script>
+<script>
+document.querySelectorAll('.action-menu-button').forEach((button)=>button.addEventListener('click',(e)=>{e.stopPropagation();const pop=button.nextElementSibling;document.querySelectorAll('.action-menu-popover').forEach(p=>{if(p!==pop)p.hidden=true});pop.hidden=!pop.hidden;}));
+document.addEventListener('click',()=>document.querySelectorAll('.action-menu-popover').forEach(p=>p.hidden=true));
+document.querySelectorAll('[data-action="open"]').forEach(b=>b.addEventListener('click',()=>window.openClient?.(b.dataset.clientId)));
+document.querySelectorAll('[data-action="task"]').forEach(b=>b.addEventListener('click',()=>window.location.href=`/?newTask=1&clientId=${b.dataset.clientId}`));
+</script>
+</body></html>
