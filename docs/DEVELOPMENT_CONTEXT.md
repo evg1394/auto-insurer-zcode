@@ -400,3 +400,11 @@ Migration 0013 adds `requests.product_data_json` as JSONB for product-specific r
 Driver-specific OSAGO data is kept on `request_participants.role_data_json` when the participant role is `driver`. The first supported fields are driver's license series, number and issue date; partial entry is rejected so a saved driver license record is internally complete.
 
 The request UI now exposes the OSAGO parameters section and automatically shows driver-license inputs for driver participants. This data is request-specific and is deliberately kept separate from the reusable Client and Vehicle records. Calculation attempts and quotes remain the next domain slice.
+
+
+### Current OSAGO refinements after first manual-design review
+
+- Driver license data now requires `experience_start_date` when driver data is entered. License issue date remains stored when available, but is no longer the required experience anchor.
+- Optional `category_experience_start_dates` stores separate experience start dates for A/B/C/D. The overall experience date remains the fallback/base value.
+- Manual OSAGO insurance territory was removed from the request form and payload because territory should be determined by the insurer from the owner's address rather than entered independently by the agent.
+- OSAGO usage periods are now 3, 4, 5, 6, 7, 8, 9 months, or «10 и более»; the last option is stored as 12 months for a full-year calculation.
