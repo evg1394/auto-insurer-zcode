@@ -235,8 +235,8 @@ DRIVER_LICENSE_NUMBER_PATTERN = r"\d{6}"
 
 
 class DriverLicenseData(BaseModel):
-    license_series: str | None = Field(default=None, max_length=4)
-    license_number: str | None = Field(default=None, max_length=6)
+    license_series: str | None = Field(default=None, max_length=20)
+    license_number: str | None = Field(default=None, max_length=20)
     license_issue_date: date | None = None
 
     @model_validator(mode="after")
