@@ -304,3 +304,6 @@ The client table action cell now uses a fixed **2 x 3 grid of six compact button
 The Задач: N badge next to the client name is now an active button. Clicking it opens the dedicated client-tasks dialog directly, rather than opening the client edit card. This matches the meaning of the badge and avoids a hidden path through the edit form.
 
 This also removes the action-popover CSS/positioning dependency from the client list, eliminating the source of the extra scrollbars.
+### Client tasks dialog UX
+
+The client-task dialog uses the top-right × as its only dialog-level close control. Task-level «Закрыть» buttons remain attached to individual tasks. Do not add a redundant bottom «Закрыть» dialog button.
