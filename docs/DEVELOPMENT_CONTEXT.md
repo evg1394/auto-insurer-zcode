@@ -83,6 +83,15 @@ The first client-card verification produced three concrete requirements, now imp
 
 The duplicate lookup is exposed as `GET /api/clients/phone-matches`. The service normalizes stored phone formatting at query time so existing values such as `+7 900 ...` can still be found. The implementation intentionally does not make the phone globally unique: the CRM should warn about existing matches, not prevent legitimate shared numbers (for example family members).
 
+## Request/task lifecycle decision — 2026-10-06
+
+- A **request is a central insurance case**, not an actionable task. It stores the insurance need, selected insured object(s), participants/roles, product parameters, current lifecycle status, and later calculation attempts, quotes, policy and history links.
+- Creating a request must **not automatically create a generic task**. The request status itself is enough to represent the normal progression through data collection, calculation, offer, decision and issuance.
+- Tasks should be created when a concrete agent action is needed, for example: collect missing documents/data, follow up with a client after an offer, confirm payment, or perform renewal preparation.
+- A future task model should support an explicit **Request ↔ Task** relation. The current MVP task schema still stores only a client relation, so this part is architecturally intended but not yet physically implemented.
+- The eventual automated flow is therefore: inbound message/manual entry → request created → request moves through lifecycle → tasks are generated only for actionable follow-ups → quote/policy/renewal records are attached as the workflow advances.
+- Request deletion is currently a hard delete for the MVP because calculation/quote/policy history tables are not implemented yet. When dependent historical entities exist, destructive deletion should be replaced or guarded by archive/cancel semantics.
+
 ## Architecture decisions
 
 - PostgreSQL is the primary database, not SQLite.
