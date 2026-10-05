@@ -22,7 +22,9 @@ Local-first desktop CRM for an insurance agent.
 - live phone duplicate lookup while entering a number;
 - family/related-client links while keeping each person as an independent client;
 - client card editing in the local web UI;
-- client row action menu foundation.
+- client row action menu foundation;
+- visible count of open tasks attached to a client;
+- client card includes the client's open tasks and allows opening their details.
 
 ### Dashboard and tasks
 
@@ -34,6 +36,8 @@ The CRM home page is now an operational dashboard rather than the client list. I
 - open task count;
 - quick access to clients and task creation.
 
+Dashboard task cards are interactive: metric cards filter the visible task list, and individual tasks open a detail dialog instead of being passive text.
+
 Tasks support:
 
 - client association;
@@ -41,7 +45,9 @@ Tasks support:
 - task type;
 - annual recurrence;
 - completion;
-- smart annual recreation of the next task.
+- smart annual recreation of the next task;
+- filtering by client through the API;
+- visible completion feedback rather than silent state changes.
 
 For annual tasks, the recurrence engine uses calendar-year arithmetic rather than `+365 days`. The original schedule is preserved. If the user changes task dates manually, closing the task asks whether the next occurrence should follow the original schedule or the manually edited schedule.
 
@@ -104,6 +110,8 @@ Task API examples:
 
 ```text
 GET  /api/tasks
+GET  /api/tasks?status=open&client_id={id}
+GET  /api/tasks/{id}
 POST /api/tasks
 PUT  /api/tasks/{id}
 POST /api/tasks/{id}/complete
