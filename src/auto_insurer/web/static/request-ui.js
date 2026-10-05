@@ -316,10 +316,6 @@
     if (!isTrailerAvailable) trailerInput.checked = false;
   }
 
-  function categoryExperience(data, category) {
-    return data?.category_experience_start_dates?.[category] || '';
-  }
-
   function previousLicenseHtml(data = {}, client = {}) {
     const previous = data.previous_license || {};
     const previousForeign = Boolean(previous.is_foreign);
@@ -340,15 +336,8 @@
       '<input class="previous-license-country" maxlength="100" value="' + escapeHtml(previous.country || '') + '"></label>' +
       '<label>Серия ВУ<input class="previous-license-series" maxlength="4" value="' + escapeHtml(previous.series || '') + '"></label>' +
       '<label>Номер ВУ<input class="previous-license-number" maxlength="10" value="' + escapeHtml(previous.number || '') + '"></label>' +
-      '<label>Дата выдачи<input class="previous-license-date" type="date" value="' + escapeHtml(previous.issue_date || '') + '"></label>' +
       '</div>' +
-      '<div class="field-hint" style="margin-top:7px">Для предыдущего ВУ сохраняются дата выдачи и стаж по категориям. Страна обязательна для иностранного ВУ.</div>' +
-      '<div class="driver-category-grid">' +
-      ['A','B','C','D'].map(category =>
-        '<label>Стаж ' + category + '<input class="previous-category-start" data-category="' + category +
-        '" type="date" value="' + escapeHtml(categoryExperience(previous, category)) + '"></label>'
-      ).join('') +
-      '</div>' +
+      '<div class="field-hint" style="margin-top:7px">У предыдущего ВУ сохраняются только реквизиты и прежнее ФИО. Дата выдачи и стаж относятся только к действующему ВУ.</div>' +
       '<div class="driver-previous-name-grid">' +
       '<label>Фамилия<input class="previous-name-last" value="' + escapeHtml(name.last) + '" ' + (previous.previous_name_unchanged ? 'readonly' : '') + '></label>' +
       '<label>Имя<input class="previous-name-first" value="' + escapeHtml(name.first) + '" ' + (previous.previous_name_unchanged ? 'readonly' : '') + '></label>' +
@@ -415,17 +404,11 @@
     const previousEnabled = row.querySelector('.previous-license-enabled')?.checked;
     let previousLicense = null;
     if (previousEnabled) {
-      const previousCategoryDates = {};
-      row.querySelectorAll('.previous-category-start').forEach(input => {
-        if (input.value) previousCategoryDates[input.dataset.category] = input.value;
-      });
       previousLicense = {
         is_foreign: row.querySelector('.previous-license-foreign')?.checked || false,
         country: row.querySelector('.previous-license-country')?.value.trim() || null,
         series: row.querySelector('.previous-license-series')?.value.trim() || null,
         number: row.querySelector('.previous-license-number')?.value.trim() || null,
-        issue_date: row.querySelector('.previous-license-date')?.value || null,
-        category_experience_start_dates: Object.keys(previousCategoryDates).length ? previousCategoryDates : null,
         previous_name_unchanged: row.querySelector('.previous-name-unchanged')?.checked || false,
         previous_last_name: row.querySelector('.previous-name-last')?.value.trim() || null,
         previous_first_name: row.querySelector('.previous-name-first')?.value.trim() || null,
@@ -463,10 +446,6 @@
     }
     if (data.previous_license) {
       const previous = data.previous_license;
-      if (!previous.issue_date || !previous.category_experience_start_dates ||
-          !Object.keys(previous.category_experience_start_dates).length) {
-        return 'Для предыдущего ВУ водителя ' + clientName(item.client) + ' укажите дату выдачи и стаж хотя бы по одной категории.';
-      }
       if (previous.is_foreign) {
         if (!previous.country || !previous.number) return 'Для иностранного предыдущего ВУ укажите страну и номер.';
       } else if (!/^\d{4}$/.test(previous.series || '') || !/^\d{6}$/.test(previous.number || '')) {
