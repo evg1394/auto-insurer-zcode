@@ -23,7 +23,6 @@ def test_osago_request_accepts_basic_data():
     assert request.product_data_json == {
         "driver_admission": "limited",
         "usage_purpose": "personal",
-        "usage_territory": None,
         "usage_period_months": 12,
     }
 
@@ -34,12 +33,11 @@ def test_osago_product_data_is_normalized():
         product_data_json={
             "driver_admission": "unlimited",
             "usage_purpose": "taxi",
-            "usage_territory": " Москва ",
             "usage_period_months": 6,
         },
     )
     assert request.product_data_json["driver_admission"] == "unlimited"
-    assert request.product_data_json["usage_territory"] == "Москва"
+    assert "usage_territory" not in request.product_data_json
 
 
 def test_osago_product_data_rejects_invalid_values():
@@ -48,6 +46,24 @@ def test_osago_product_data_rejects_invalid_values():
             insurance_type="osago",
             product_data_json={"usage_period_months": 2},
         )
+    with pytest.raises(ValidationError):
+        InsuranceRequestCreate(
+            insurance_type="osago",
+            product_data_json={"usage_period_months": 10},
+        )
+    with pytest.raises(ValidationError):
+        InsuranceRequestCreate(
+            insurance_type="osago",
+            product_data_json={"usage_period_months": 11},
+        )
+
+
+def test_osago_ten_or_more_months_is_stored_as_full_year():
+    request = InsuranceRequestCreate(
+        insurance_type="osago",
+        product_data_json={"usage_period_months": 12},
+    )
+    assert request.product_data_json["usage_period_months"] == 12
 
 
 def test_request_allows_open_ended_dates():
@@ -109,6 +125,12 @@ def test_request_participant_supports_role_specific_json():
             "license_series": "77 00",
             "license_number": "123 456",
             "license_issue_date": "2018-05-12",
+            "experience_start_date": "2012-04-01",
+            "category_experience_start_dates": {
+                "A": "2012-04-01",
+                "B": "2014-09-15",
+                "C": "2018-02-10",
+            },
         },
         is_primary=True,
     )
@@ -116,6 +138,12 @@ def test_request_participant_supports_role_specific_json():
         "license_series": "7700",
         "license_number": "123456",
         "license_issue_date": "2018-05-12",
+        "experience_start_date": "2012-04-01",
+        "category_experience_start_dates": {
+            "A": "2012-04-01",
+            "B": "2014-09-15",
+            "C": "2018-02-10",
+        },
     }
     assert participant.is_primary is True
 
@@ -125,7 +153,26 @@ def test_driver_license_requires_complete_document_data():
         RequestParticipantCreate(
             client_id=uuid4(),
             role="driver",
-            role_data_json={"license_series": "7700"},
+            role_data_json={
+                "license_series": "7700",
+                "license_number": "123456",
+                "license_issue_date": "2018-05-12",
+            },
+        )
+
+
+def test_driver_license_rejects_unknown_experience_category():
+    with pytest.raises(ValidationError):
+        RequestParticipantCreate(
+            client_id=uuid4(),
+            role="driver",
+            role_data_json={
+                "license_series": "7700",
+                "license_number": "123456",
+                "license_issue_date": "2018-05-12",
+                "experience_start_date": "2012-04-01",
+                "category_experience_start_dates": {"E": "2020-01-01"},
+            },
         )
 
 
