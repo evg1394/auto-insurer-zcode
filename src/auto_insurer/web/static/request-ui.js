@@ -9,11 +9,6 @@
     owner: 'Собственник',
     policyholder: 'Страхователь',
     driver: 'Водитель',
-    insured: 'Застрахованный',
-    beneficiary: 'Выгодоприобретатель',
-    borrower: 'Заёмщик',
-    co_borrower: 'Созаемщик',
-    other: 'Другой участник',
   };
   const statusLabels = {
     new: 'Новая',
@@ -26,15 +21,38 @@
     refused: 'Отказ',
     cancelled: 'Отменена',
   };
+  const purposeOptions = [
+    ['personal', 'Личная'],
+    ['taxi', 'Такси'],
+    ['training', 'Учебная езда'],
+    ['rental', 'Прокат / краткосрочная аренда'],
+    ['passenger_transport', 'Регулярные пассажирские перевозки / перевозки по заказам'],
+    ['dangerous_goods', 'Перевозка опасных и легковоспламеняющихся грузов'],
+    ['road_special', 'Дорожные и специальные транспортные средства'],
+    ['emergency_utility', 'Экстренные и коммунальные службы'],
+    ['other', 'Прочее'],
+  ];
 
   const modal = document.getElementById('request-modal');
   const form = document.getElementById('request-form');
   const error = document.getElementById('request-form-error');
-  const participants = document.getElementById('request-participants');
   const vehicleList = document.getElementById('request-vehicle-list');
+  const participants = document.getElementById('request-participants');
+  const policyholderSelect = document.getElementById('request-policyholder');
+  const ownerSelect = document.getElementById('request-owner');
+  const purposeSelect = document.getElementById('request-usage-purpose');
+  const registrationCountry = document.getElementById('request-registration-country');
+  const registrationOrInspection = document.getElementById('request-registration-or-inspection');
+  const usagePeriodSelect = document.getElementById('request-usage-period');
+  const trailerField = document.getElementById('request-trailer-field');
+  const trailerInput = document.getElementById('request-trailer');
+  const driverAdmission = document.getElementById('request-driver-admission');
+  const osagoPhone = document.getElementById('request-insurance-phone');
+  const osagoEmail = document.getElementById('request-insurance-email');
   const requestClientPicker = document.getElementById('request-client-picker');
   const requestClientSelect = document.getElementById('request-client-select');
   const deleteRequestButton = document.getElementById('delete-request-button');
+  const submitButton = form.querySelector('button[type="submit"]');
 
   const escapeHtml = value => String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -43,7 +61,7 @@
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#039;');
 
-  const clientName = client => [client.last_name, client.first_name, client.middle_name]
+  const clientName = client => [client?.last_name, client?.first_name, client?.middle_name]
     .filter(Boolean).join(' ').trim() || 'Без имени';
 
   const apiErrorMessage = (payload, fallback) => {
@@ -53,22 +71,30 @@
         .filter(Boolean);
       if (messages.length) return messages.join('; ');
     }
-    if (payload?.detail && typeof payload.detail === 'object') {
-      return payload.detail.msg || fallback;
-    }
+    if (payload?.detail && typeof payload.detail === 'object') return payload.detail.msg || fallback;
     return payload?.detail || fallback;
   };
 
   const todayIso = () => {
     const date = new Date();
-    return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
-      .toISOString().slice(0, 10);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   };
 
-  const typeLabel = value => value === 'osago' ? 'ОСАГО' : value;
   const formatDate = value => value
     ? new Date(value + 'T00:00:00').toLocaleDateString('ru-RU')
     : '—';
+
+  const addDays = (value, days) => {
+    if (!value) return '';
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    date.setDate(date.getDate() + days);
+    return [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, '0'),
+      String(date.getDate()).padStart(2, '0'),
+    ].join('-');
+  };
 
   const autoEndDate = startDate => {
     if (!startDate) return '';
@@ -87,49 +113,77 @@
     if (document.getElementById('request-ui-styles')) return;
     const style = document.createElement('style');
     style.id = 'request-ui-styles';
-    style.textContent = '.request-section{margin-top:0}' +
+    style.textContent =
+      '.request-section{margin-top:0}' +
       '.request-list{display:flex;flex-direction:column;gap:8px}' +
       '.request-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #e1e7ef;border-radius:8px}' +
       '.request-main{flex:1;min-width:0}.request-title{font-weight:600}.request-meta{font-size:12px;color:#718096;margin-top:3px}' +
-      '.request-actions{display:flex;gap:6px}.request-actions .button{padding:7px 10px}' +
+      '.request-actions{display:flex;gap:6px;flex-wrap:wrap}.request-actions .button{padding:7px 10px}' +
       '.request-empty{color:#718096;padding:8px 0}' +
       '.request-status{display:inline-block;margin-left:7px;padding:3px 7px;border-radius:999px;background:#edf3f8;color:#48657b;font-size:11px;font-weight:600}' +
-      '.request-modal .modal{max-width:820px}' +
+      '.request-modal .modal{max-width:900px}' +
+      '.request-subsection{margin-top:12px}' +
       '.request-vehicle-list{display:grid;gap:7px;margin-top:12px}' +
       '.request-vehicle-option{display:grid;grid-template-columns:minmax(0,1fr) 20px;align-items:start;gap:10px;padding:10px 12px;border:1px solid #e1e7ef;border-radius:8px;background:#fff}' +
       '.request-vehicle-option:hover{background:#f8fafc}' +
-      '.request-vehicle-option > span{grid-column:1;grid-row:1;min-width:0;text-align:right}' +
+      '.request-vehicle-option > span{grid-column:1;grid-row:1;min-width:0;text-align:left}' +
       '.request-vehicle-option input{grid-column:2;grid-row:1;justify-self:end;margin-top:3px}' +
       '.request-vehicle-title{display:block;font-weight:600}.request-vehicle-meta{display:block;font-size:12px;color:#718096;margin-top:3px}' +
       '.request-participants{display:grid;gap:8px;margin-top:12px}' +
       '.request-participant-row{display:grid;grid-template-columns:minmax(0,1fr) 190px 34px;gap:8px;align-items:start}' +
       '.request-participant-row .remove-request-participant{font-size:20px}' +
       '.request-participant-data{grid-column:1 / -1;padding:10px 12px;border:1px solid #e5eaf0;border-radius:8px;background:#f8fafc}' +
-      '.driver-license-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(170px,.72fr);gap:8px;align-items:start}' +
-      '.driver-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:start;margin-top:8px}' +
-      '.request-participant-data label{font-size:12px;color:#526171;min-width:0}' +
-      '.request-participant-data input{width:100%;margin-top:4px;padding:9px 10px;border:1px solid #e3e8ef;border-radius:7px;background:#fff;box-sizing:border-box}' +
-      '.request-participant-data input[readonly]{background:#eef3f7;color:#4b5b69}' +
-      '.request-participant-data .field-hint{display:block;margin-top:7px}' +
+      '.driver-license-grid{display:grid;grid-template-columns:minmax(140px,.8fr) minmax(160px,.9fr) minmax(160px,.9fr) minmax(170px,.8fr);gap:8px;align-items:end}' +
+      '.driver-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end;margin-top:8px}' +
+      '.driver-foreign-field{grid-column:1 / -1}' +
+      '.driver-previous{margin-top:12px;padding-top:12px;border-top:1px solid #e3e8ef}' +
+      '.driver-previous-grid{display:grid;grid-template-columns:minmax(130px,.7fr) minmax(150px,.8fr) minmax(160px,.8fr) minmax(170px,.9fr);gap:8px;align-items:end;margin-top:8px}' +
+      '.driver-previous-name-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin-top:8px}' +
+      '.request-checkbox{display:flex;align-items:center;gap:7px;font-size:13px;color:#344454;min-height:38px}' +
+      '.request-checkbox input{width:auto;margin:0}' +
       '.request-product-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}' +
-      '.request-product-grid .full-width{grid-column:1 / -1}' +
-      '.request-client-select,.request-role-select{width:100%;padding:10px 11px;border:1px solid #e3e8ef;border-radius:8px;background:#fff;color:#1d2733;outline:none}' +
-      '@media(max-width:650px){.request-participant-row{grid-template-columns:1fr}.request-participant-row .remove-request-participant{justify-self:end}.driver-license-grid,.driver-category-grid{grid-template-columns:1fr}.request-product-grid{grid-template-columns:1fr}}';
+      '.request-client-select,.request-role-select,.request-select{width:100%;padding:10px 11px;border:1px solid #e3e8ef;border-radius:8px;background:#fff;color:#1d2733;outline:none}' +
+      '.request-derived{background:#eef3f7!important;color:#4b5b69}' +
+      '@media(max-width:760px){.driver-license-grid,.driver-previous-grid,.driver-previous-name-grid,.request-product-grid{grid-template-columns:1fr}.driver-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
+      '@media(max-width:650px){.request-participant-row{grid-template-columns:1fr}.request-participant-row .remove-request-participant{justify-self:end}}';
     document.head.appendChild(style);
   }
 
   async function loadClients() {
     if (allClients) return allClients;
     const response = await fetch('/api/clients?limit=500');
-    if (!response.ok) throw new Error('Не удалось загрузить список клиентов.');
-    allClients = await response.json();
+    const result = await response.json().catch(() => []);
+    if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось загрузить список клиентов.'));
+    allClients = result;
     return allClients;
+  }
+
+  function clientOptions(selectedId = '') {
+    const options = (allClients || []).map(client =>
+      '<option value="' + client.id + '" ' + (client.id === selectedId ? 'selected' : '') + '>' +
+      escapeHtml(clientName(client)) + '</option>'
+    );
+    return '<option value="">Выберите клиента</option>' + options.join('');
+  }
+
+  function insuranceContactsForClient(clientId) {
+    const client = (allClients || []).find(item => item.id === clientId);
+    const contacts = client?.contacts || [];
+    const phone = contacts.find(item => item.purpose === 'insurance' && item.contact_type === 'phone');
+    const email = contacts.find(item => item.purpose === 'insurance' && item.contact_type === 'email');
+    return {phone: phone?.value || '', email: email?.value || ''};
+  }
+
+  function syncInsuranceContactsFromPolicyholder(force = false) {
+    const contacts = insuranceContactsForClient(policyholderSelect.value);
+    if (force || !osagoPhone.value) osagoPhone.value = contacts.phone;
+    if (force || !osagoEmail.value) osagoEmail.value = contacts.email;
   }
 
   async function loadVehicles(clientId) {
     const response = await fetch('/api/clients/' + clientId + '/vehicles');
     const result = await response.json().catch(() => []);
-    if (!response.ok) throw new Error(result.detail || 'Не удалось загрузить автомобили.');
+    if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось загрузить автомобили.'));
     currentVehicles = result;
     renderVehicleChoices();
   }
@@ -141,6 +195,8 @@
 
   function vehicleMeta(vehicle) {
     return [
+      vehicle.year ? String(vehicle.year) : '',
+      vehicle.vehicle_category ? 'категория ' + vehicle.vehicle_category : '',
       vehicle.association_type === 'related' && vehicle.association_client_name
         ? 'через ' + vehicle.association_client_name
         : '',
@@ -149,175 +205,361 @@
     ].filter(Boolean).join(' · ');
   }
 
-  function renderVehicleChoices(selectedVehicleId) {
+  function getSelectedVehicle() {
+    const selectedId = vehicleList?.querySelector('input[name="vehicle_id"]:checked')?.value;
+    return currentVehicles.find(vehicle => vehicle.id === selectedId) || null;
+  }
+
+  function renderVehicleChoices(selectedVehicleId = '') {
     if (!vehicleList) return;
     if (!currentVehicles.length) {
-      vehicleList.innerHTML = '<div class="request-empty">У клиента нет доступных автомобилей. Добавьте новый автомобиль или свяжите существующий в разделе «Автомобили».</div>';
+      vehicleList.innerHTML = '<div class="request-empty">У клиента нет доступных автомобилей. Добавьте автомобиль в карточке клиента.</div>';
+      syncVehicleDependentFields();
       return;
     }
-    const requestVehicleId = currentRequest && currentRequest.objects && currentRequest.objects[0]
-      ? currentRequest.objects[0].vehicle_id : '';
-    const selected = selectedVehicleId || requestVehicleId || '';
+    const current = selectedVehicleId || currentRequest?.objects?.[0]?.vehicle_id || '';
     vehicleList.innerHTML = currentVehicles.map(vehicle =>
       '<label class="request-vehicle-option">' +
       '<input type="radio" name="vehicle_id" value="' + vehicle.id + '" ' +
-      (vehicle.id === selected ? 'checked' : '') + '>' +
+      (vehicle.id === current ? 'checked' : '') + '>' +
       '<span><span class="request-vehicle-title">' + escapeHtml(vehicleTitle(vehicle)) + '</span>' +
       '<span class="request-vehicle-meta">' + escapeHtml(vehicleMeta(vehicle) || 'Идентификаторы не заполнены') + '</span></span>' +
       '</label>'
     ).join('');
+    syncVehicleDependentFields();
   }
 
-  function getSelectedVehicle() {
-    const selectedId = participants?.closest('form')?.querySelector('input[name="vehicle_id"]:checked')?.value;
-    return currentVehicles.find(vehicle => vehicle.id === selectedId) || null;
+  function renderPurposeOptions(selected) {
+    purposeSelect.innerHTML = purposeOptions.map(([value, label]) =>
+      '<option value="' + value + '" ' + (value === selected ? 'selected' : '') + '>' + label + '</option>'
+    ).join('');
   }
 
-  function refreshDriverExperienceFields() {
-    participants.querySelectorAll('.request-participant-row').forEach(row => {
-      if (row.querySelector('.request-role-select')?.value !== 'driver') return;
-      const data = collectParticipantData(row) || {};
-      renderParticipantData(row, data);
-    });
-  }
-
-  function renderParticipantData(row, data = {}) {
-    const host = row.querySelector('.request-participant-data');
-    if (!host) return;
-    const role = row.querySelector('.request-role-select').value;
-    if (role !== 'driver') {
-      host.hidden = true;
-      host.innerHTML = '';
-      return;
+  function setUsagePeriodOptions(selected = '') {
+    const country = registrationCountry.value;
+    const registrationMode = registrationOrInspection.checked;
+    let options;
+    if (registrationMode) {
+      options = [['20_days', 'До 20 дней']];
+    } else if (country === 'other') {
+      options = [
+        ['5_15_days', 'От 5 до 15 дней'],
+        ['16_days_to_month', 'От 16 дней до месяца'],
+        ['2_months', '2 месяца'],
+        ['3', '3 месяца'],
+        ['4', '4 месяца'],
+        ['5', '5 месяцев'],
+        ['6', '6 месяцев'],
+        ['7', '7 месяцев'],
+        ['8', '8 месяцев'],
+        ['9', '9 месяцев'],
+        ['10', '10 месяцев'],
+        ['11', '11 месяцев'],
+        ['12', '12 месяцев'],
+      ];
+    } else {
+      options = [
+        ['3', '3 месяца'],
+        ['4', '4 месяца'],
+        ['5', '5 месяцев'],
+        ['6', '6 месяцев'],
+        ['7', '7 месяцев'],
+        ['8', '8 месяцев'],
+        ['9', '9 месяцев'],
+        ['10_plus', '10 и более месяцев'],
+      ];
     }
-    host.hidden = false;
-    const categoryDates = data.category_experience_start_dates || {};
-    const selectedVehicle = getSelectedVehicle();
-    const vehicleCategory = selectedVehicle?.vehicle_category || '';
-    const selectedVehicleId = selectedVehicle?.id || '';
-    const originalVehicleId = currentRequest?.objects?.[0]?.vehicle_id || '';
-    const applicationExperienceStart = (
-      selectedVehicleId === originalVehicleId && data.application_experience_start_date
-    ) ? data.application_experience_start_date : (
-      vehicleCategory ? (categoryDates[vehicleCategory] || '') : ''
-    );
-    host.innerHTML =
-      '<div class="driver-license-grid">' +
-      '<label>Серия ВУ<input class="driver-license-series" inputmode="numeric" maxlength="4" value="' +
-      escapeHtml(data.license_series || '') + '" placeholder="0000"></label>' +
-      '<label>Номер ВУ<input class="driver-license-number" inputmode="numeric" maxlength="6" value="' +
-      escapeHtml(data.license_number || '') + '" placeholder="000000"></label>' +
-      '<label>Дата выдачи ВУ<input class="driver-license-date" type="date" value="' +
-      escapeHtml(data.license_issue_date || '') + '"></label>' +
-      '<label>Стаж для заявки<input class="driver-application-experience" type="date" value="' +
-      escapeHtml(applicationExperienceStart) + '" readonly></label>' +
+    usagePeriodSelect.innerHTML = options.map(([value, label]) =>
+      '<option value="' + value + '">' + label + '</option>'
+    ).join('');
+    usagePeriodSelect.value = options.some(item => item[0] === selected)
+      ? selected : options[options.length - 1][0];
+    if (registrationMode) {
+      usagePeriodSelect.disabled = true;
+    } else {
+      usagePeriodSelect.disabled = false;
+    }
+  }
+
+  function syncRegistrationMode() {
+    if (registrationCountry.value !== 'russia') registrationOrInspection.checked = false;
+    registrationOrInspection.disabled = registrationCountry.value !== 'russia';
+    if (registrationCountry.value === 'russia') {
+      registrationOrInspection.parentElement.title = '';
+    } else {
+      registrationOrInspection.parentElement.title = 'Доступно только для транспорта с регистрацией в России.';
+    }
+    setUsagePeriodOptions(usagePeriodSelect.value);
+    syncRegistrationDates();
+  }
+
+  function syncRegistrationDates() {
+    if (registrationOrInspection.checked) {
+      const end = addDays(form.elements.start_date.value, 19);
+      form.elements.end_date.value = end;
+      form.elements.end_date.readOnly = true;
+      lastAutoEndDate = end;
+    } else {
+      form.elements.end_date.readOnly = false;
+      if (lastAutoEndDate && form.elements.end_date.value === lastAutoEndDate) {
+        form.elements.end_date.value = autoEndDate(form.elements.start_date.value);
+        lastAutoEndDate = form.elements.end_date.value;
+      }
+    }
+  }
+
+  function syncVehicleDependentFields() {
+    const vehicle = getSelectedVehicle();
+    const isTrailerAvailable = vehicle?.vehicle_category === 'C';
+    trailerField.hidden = !isTrailerAvailable;
+    if (!isTrailerAvailable) trailerInput.checked = false;
+  }
+
+  function categoryExperience(data, category) {
+    return data?.category_experience_start_dates?.[category] || '';
+  }
+
+  function previousLicenseHtml(data = {}, client = {}) {
+    const previous = data.previous_license || {};
+    const previousForeign = Boolean(previous.is_foreign);
+    const name = {
+      last: previous.previous_last_name || client.last_name || '',
+      first: previous.previous_first_name || client.first_name || '',
+      middle: previous.previous_middle_name || client.middle_name || '',
+    };
+    return (
+      '<div class="driver-previous">' +
+      '<label class="request-checkbox"><input class="previous-license-enabled" type="checkbox" ' +
+      (data.previous_license ? 'checked' : '') + '>Указать предыдущее ВУ</label>' +
+      '<div class="previous-license-fields" ' + (data.previous_license ? '' : 'hidden') + '>' +
+      '<div class="driver-previous-grid">' +
+      '<label class="request-checkbox"><input class="previous-license-foreign" type="checkbox" ' +
+      (previousForeign ? 'checked' : '') + '>Иностранное ВУ</label>' +
+      '<label class="previous-license-country-label" ' + (previousForeign ? '' : 'hidden') + '>Страна выдачи' +
+      '<input class="previous-license-country" maxlength="100" value="' + escapeHtml(previous.country || '') + '"></label>' +
+      '<label>Серия ВУ<input class="previous-license-series" maxlength="4" value="' + escapeHtml(previous.series || '') + '"></label>' +
+      '<label>Номер ВУ<input class="previous-license-number" maxlength="10" value="' + escapeHtml(previous.number || '') + '"></label>' +
+      '<label>Дата выдачи<input class="previous-license-date" type="date" value="' + escapeHtml(previous.issue_date || '') + '"></label>' +
       '</div>' +
-      '<span class="field-hint">' +
-      (vehicleCategory
-        ? 'Дата подставляется автоматически из стажа водителя по категории ' + vehicleCategory + '. Это поле нельзя редактировать вручную.'
-        : 'Выберите автомобиль с указанной категорией ТС — CRM автоматически подставит соответствующую дату стажа.') +
+      '<div class="field-hint" style="margin-top:7px">Для предыдущего ВУ сохраняются дата выдачи и стаж по категориям. Страна обязательна для иностранного ВУ.</div>' +
+      '<div class="driver-category-grid">' +
+      ['A','B','C','D'].map(category =>
+        '<label>Стаж ' + category + '<input class="previous-category-start" data-category="' + category +
+        '" type="date" value="' + escapeHtml(categoryExperience(previous, category)) + '"></label>'
+      ).join('') +
+      '</div>' +
+      '<div class="driver-previous-name-grid">' +
+      '<label>Фамилия<input class="previous-name-last" value="' + escapeHtml(name.last) + '" ' + (previous.previous_name_unchanged ? 'readonly' : '') + '></label>' +
+      '<label>Имя<input class="previous-name-first" value="' + escapeHtml(name.first) + '" ' + (previous.previous_name_unchanged ? 'readonly' : '') + '></label>' +
+      '<label>Отчество<input class="previous-name-middle" value="' + escapeHtml(name.middle) + '" ' + (previous.previous_name_unchanged ? 'readonly' : '') + '></label>' +
+      '</div>' +
+      '<label class="request-checkbox"><input class="previous-name-unchanged" type="checkbox" ' +
+      (previous.previous_name_unchanged ? 'checked' : '') + '>ФИО не менял</label>' +
+      '</div>' +
+      '</div>'
+    );
+  }
+
+  function currentLicenseHtml(data = {}, client = {}) {
+    const foreign = Boolean(data.is_foreign);
+    const categoryDates = data.category_experience_start_dates || {};
+    const vehicle = getSelectedVehicle();
+    const category = vehicle?.vehicle_category || '';
+    const applicationExperience = (
+      currentRequest?.objects?.[0]?.vehicle_id === vehicle?.id && data.application_experience_start_date
+    ) ? data.application_experience_start_date : (category ? (categoryDates[category] || '') : '');
+    return (
+      '<div class="driver-license-grid">' +
+      '<label class="request-checkbox"><input class="driver-license-foreign" type="checkbox" ' +
+      (foreign ? 'checked' : '') + '>Иностранное ВУ</label>' +
+      '<label class="driver-license-country-label" ' + (foreign ? '' : 'hidden') + '>Страна выдачи' +
+      '<input class="driver-license-country" maxlength="100" value="' + escapeHtml(data.license_country || '') + '"></label>' +
+      '<label>Серия ВУ<input class="driver-license-series" maxlength="4" value="' + escapeHtml(data.license_series || '') + '" placeholder="' + (foreign ? 'до 4 символов' : '0000') + '"></label>' +
+      '<label>Номер ВУ<input class="driver-license-number" maxlength="10" value="' + escapeHtml(data.license_number || '') + '" placeholder="' + (foreign ? 'до 10 символов' : '000000') + '"></label>' +
+      '<label>Дата выдачи ВУ<input class="driver-license-date" type="date" value="' + escapeHtml(data.license_issue_date || '') + '"></label>' +
+      '<label>Стаж для заявки<input class="driver-application-experience request-derived" type="date" value="' +
+      escapeHtml(applicationExperience) + '" readonly></label>' +
+      '</div>' +
+      '<span class="field-hint" style="display:block;margin-top:7px">' +
+      (category
+        ? 'Дата стажа для заявки подставляется автоматически из стажа по категории ' + category + '.'
+        : 'Сначала выберите автомобиль с категорией A, B, C или D.') +
       '</span>' +
       '<div class="driver-category-grid">' +
-      '<label>Стаж A<input class="driver-category-start" data-category="A" type="date" value="' +
-      escapeHtml(categoryDates.A || '') + '"></label>' +
-      '<label>Стаж B<input class="driver-category-start" data-category="B" type="date" value="' +
-      escapeHtml(categoryDates.B || '') + '"></label>' +
-      '<label>Стаж C<input class="driver-category-start" data-category="C" type="date" value="' +
-      escapeHtml(categoryDates.C || '') + '"></label>' +
-      '<label>Стаж D<input class="driver-category-start" data-category="D" type="date" value="' +
-      escapeHtml(categoryDates.D || '') + '"></label>' +
-      '</div>';
+      ['A','B','C','D'].map(categoryName =>
+        '<label>Стаж ' + categoryName + '<input class="driver-category-start" data-category="' + categoryName +
+        '" type="date" value="' + escapeHtml(categoryDates[categoryName] || '') + '"></label>'
+      ).join('') +
+      '</div>' +
+      previousLicenseHtml(data, client)
+    );
+  }
+
+  function renderDriverData(row, data = {}) {
+    const host = row.querySelector('.request-participant-data');
+    if (!host) return;
+    const clientId = row.querySelector('.request-client-select')?.value;
+    const client = (allClients || []).find(item => item.id === clientId) || {};
+    host.hidden = false;
+    host.innerHTML = currentLicenseHtml(data, client);
+    syncDriverFields(row);
   }
 
   function collectParticipantData(row) {
     if (row.querySelector('.request-role-select').value !== 'driver') return null;
-    const category_experience_start_dates = {};
+    const categoryDates = {};
     row.querySelectorAll('.driver-category-start').forEach(input => {
-      if (input.value) category_experience_start_dates[input.dataset.category] = input.value;
+      if (input.value) categoryDates[input.dataset.category] = input.value;
     });
+    const previousEnabled = row.querySelector('.previous-license-enabled')?.checked;
+    let previousLicense = null;
+    if (previousEnabled) {
+      const previousCategoryDates = {};
+      row.querySelectorAll('.previous-category-start').forEach(input => {
+        if (input.value) previousCategoryDates[input.dataset.category] = input.value;
+      });
+      previousLicense = {
+        is_foreign: row.querySelector('.previous-license-foreign')?.checked || false,
+        country: row.querySelector('.previous-license-country')?.value.trim() || null,
+        series: row.querySelector('.previous-license-series')?.value.trim() || null,
+        number: row.querySelector('.previous-license-number')?.value.trim() || null,
+        issue_date: row.querySelector('.previous-license-date')?.value || null,
+        category_experience_start_dates: Object.keys(previousCategoryDates).length ? previousCategoryDates : null,
+        previous_name_unchanged: row.querySelector('.previous-name-unchanged')?.checked || false,
+        previous_last_name: row.querySelector('.previous-name-last')?.value.trim() || null,
+        previous_first_name: row.querySelector('.previous-name-first')?.value.trim() || null,
+        previous_middle_name: row.querySelector('.previous-name-middle')?.value.trim() || null,
+      };
+    }
     const data = {
+      is_foreign: row.querySelector('.driver-license-foreign')?.checked || false,
+      license_country: row.querySelector('.driver-license-country')?.value.trim() || null,
       license_series: row.querySelector('.driver-license-series')?.value.trim() || null,
       license_number: row.querySelector('.driver-license-number')?.value.trim() || null,
       license_issue_date: row.querySelector('.driver-license-date')?.value || null,
-      category_experience_start_dates: Object.keys(category_experience_start_dates).length
-        ? category_experience_start_dates : null,
+      category_experience_start_dates: Object.keys(categoryDates).length ? categoryDates : null,
+      previous_license: previousLicense,
     };
-    return Object.values(data).some(Boolean) ? data : null;
+    return data;
   }
 
-  function setOsagoProductData(data = {}) {
-    form.elements.driver_admission.value = data.driver_admission || 'limited';
-    form.elements.usage_purpose.value = data.usage_purpose || 'personal';
-    form.elements.usage_period_months.value = String(data.usage_period_months || 12);
+  function validateParticipantData(item, vehicle) {
+    const data = item.roleData;
+    if (!data?.license_number || !data?.license_issue_date) {
+      return 'У водителя ' + clientName(item.client) + ' заполните номер ВУ и дату выдачи.';
+    }
+    if (!data.category_experience_start_dates || !Object.keys(data.category_experience_start_dates).length) {
+      return 'Для водителя ' + clientName(item.client) + ' укажите стаж хотя бы по одной категории.';
+    }
+    if (data.is_foreign) {
+      if (!data.license_country) return 'Для иностранного ВУ водителя ' + clientName(item.client) + ' укажите страну выдачи.';
+    } else {
+      if (!/^\d{4}$/.test(data.license_series || '')) return 'Для российского ВУ водителя ' + clientName(item.client) + ' укажите серию из 4 цифр.';
+      if (!/^\d{6}$/.test(data.license_number || '')) return 'Для российского ВУ водителя ' + clientName(item.client) + ' укажите номер из 6 цифр.';
+    }
+    if (data.category_experience_start_dates[vehicle.vehicle_category] === undefined) {
+      return 'Для водителя ' + clientName(item.client) + ' не указан стаж по категории ' + vehicle.vehicle_category + '.';
+    }
+    if (data.previous_license) {
+      const previous = data.previous_license;
+      if (!previous.issue_date || !previous.category_experience_start_dates ||
+          !Object.keys(previous.category_experience_start_dates).length) {
+        return 'Для предыдущего ВУ водителя ' + clientName(item.client) + ' укажите дату выдачи и стаж хотя бы по одной категории.';
+      }
+      if (previous.is_foreign) {
+        if (!previous.country || !previous.number) return 'Для иностранного предыдущего ВУ укажите страну и номер.';
+      } else if (!/^\d{4}$/.test(previous.series || '') || !/^\d{6}$/.test(previous.number || '')) {
+        return 'Для российского предыдущего ВУ укажите серию 4 цифры и номер 6 цифр.';
+      }
+      if (!previous.previous_name_unchanged &&
+          !previous.previous_last_name && !previous.previous_first_name && !previous.previous_middle_name) {
+        return 'Для предыдущего ВУ укажите прежнее ФИО или отметьте «ФИО не менял».';
+      }
+    }
+    return '';
   }
 
-  function collectOsagoProductData() {
-    return {
-      driver_admission: form.elements.driver_admission.value,
-      usage_purpose: form.elements.usage_purpose.value,
-      usage_period_months: Number(form.elements.usage_period_months.value),
-    };
+  function syncPreviousLicenseFields(row) {
+    const enabled = row.querySelector('.previous-license-enabled')?.checked;
+    const fields = row.querySelector('.previous-license-fields');
+    if (!fields) return;
+    fields.hidden = !enabled;
+    if (!enabled) return;
+    const foreign = row.querySelector('.previous-license-foreign')?.checked;
+    const countryLabel = row.querySelector('.previous-license-country-label');
+    if (countryLabel) countryLabel.hidden = !foreign;
+    const series = row.querySelector('.previous-license-series');
+    const number = row.querySelector('.previous-license-number');
+    if (series) series.placeholder = foreign ? 'до 4 символов' : '0000';
+    if (number) number.placeholder = foreign ? 'до 10 символов' : '000000';
+    if (series) series.maxLength = 4;
+    if (number) number.maxLength = 10;
   }
 
-  function clientOptions(selectedId) {
-    const items = (allClients || []).map(client => {
-      const name = clientName(client);
-      return '<option value="' + client.id + '" ' +
-        (client.id === selectedId ? 'selected' : '') + '>' + escapeHtml(name) + '</option>';
-    });
-    return '<option value="">Выберите клиента</option>' + items.join('');
+  function syncDriverFields(row) {
+    const foreign = row.querySelector('.driver-license-foreign')?.checked;
+    const countryLabel = row.querySelector('.driver-license-country-label');
+    if (countryLabel) countryLabel.hidden = !foreign;
+    const series = row.querySelector('.driver-license-series');
+    const number = row.querySelector('.driver-license-number');
+    if (series) series.placeholder = foreign ? 'до 4 символов' : '0000';
+    if (number) number.placeholder = foreign ? 'до 10 символов' : '000000';
+    if (series) series.maxLength = 4;
+    if (number) number.maxLength = 10;
+    const unchanged = row.querySelector('.previous-name-unchanged')?.checked;
+    const nameInputs = row.querySelectorAll('.previous-name-last,.previous-name-first,.previous-name-middle');
+    nameInputs.forEach(input => input.readOnly = Boolean(unchanged));
+    if (unchanged) {
+      const client = (allClients || []).find(item => item.id === row.querySelector('.request-client-select')?.value) || {};
+      row.querySelector('.previous-name-last').value = client.last_name || '';
+      row.querySelector('.previous-name-first').value = client.first_name || '';
+      row.querySelector('.previous-name-middle').value = client.middle_name || '';
+    }
+    syncPreviousLicenseFields(row);
   }
 
-  function addParticipantRow(data = {}) {
+  function addDriverRow(data = {}) {
     const row = document.createElement('div');
-    row.className = 'request-participant-row';
-    row.dataset.existingId = data.id || '';
-    const selectedClient = data.client_id || currentClientId || '';
-    const selectedRole = data.role || 'driver';
-    const roleOptions = Object.entries(roleLabels).map(item =>
-      '<option value="' + item[0] + '" ' + (item[0] === selectedRole ? 'selected' : '') + '>' +
-      item[1] + '</option>'
-    ).join('');
+    row.className = 'request-participant-row driver-row';
     row.innerHTML =
-      '<select class="request-client-select" aria-label="Участник">' + clientOptions(selectedClient) + '</select>' +
-      '<select class="request-role-select" aria-label="Роль">' + roleOptions + '</select>' +
-      '<button class="icon-button remove-request-participant" type="button" title="Удалить участника">×</button>' +
-      '<div class="request-participant-data" hidden></div>';
+      '<select class="request-client-select" aria-label="Водитель">' + clientOptions(data.client_id || currentClientId || '') + '</select>' +
+      '<select class="request-role-select" aria-label="Роль"><option value="driver" selected>Водитель</option></select>' +
+      '<button class="icon-button remove-request-participant" type="button" title="Удалить водителя">×</button>' +
+      '<div class="request-participant-data"></div>';
     participants.appendChild(row);
-    renderParticipantData(row, data.role_data_json || {});
+    renderDriverData(row, data.role_data_json || data);
   }
 
-  function renderRequestClientPicker(selectedId = '') {
-    if (!requestClientSelect) return;
-    requestClientSelect.innerHTML = clientOptions(selectedId);
-  }
-
-  function syncDriverAdmissionVisibility() {
-    const unlimited = form.elements.driver_admission.value === 'unlimited';
-    participants.querySelectorAll('.request-participant-row').forEach(row => {
-      const isDriver = row.querySelector('.request-role-select')?.value === 'driver';
-      row.hidden = unlimited && isDriver;
-    });
+  function syncParticipantsVisibility() {
+    const limited = driverAdmission.value === 'limited';
+    participants.hidden = !limited;
+    participants.querySelectorAll('.request-participant-row').forEach(row => { row.hidden = !limited; });
   }
 
   async function prepareNewRequestForClient(clientId) {
     currentClientId = clientId || null;
-    participants.innerHTML = '';
     if (!currentClientId) {
-      currentVehicles = [];
-      vehicleList.innerHTML = '<div class="request-empty">Сначала выберите клиента.</div>';
-      syncDriverAdmissionVisibility();
-      form.querySelector('button[type="submit"]').disabled = true;
+      vehicleList.innerHTML = '<div class="request-empty">Выберите клиента, чтобы подобрать автомобиль.</div>';
+      participants.innerHTML = '';
+      policyholderSelect.value = '';
+      ownerSelect.value = '';
+      submitButton.disabled = true;
       return;
     }
-    form.querySelector('button[type="submit"]').disabled = false;
+    submitButton.disabled = false;
+    policyholderSelect.value = currentClientId;
+    ownerSelect.value = currentClientId;
     await loadVehicles(currentClientId);
-    addParticipantRow({client_id: currentClientId, role:'policyholder'});
-    addParticipantRow({client_id: currentClientId, role:'owner'});
-    addParticipantRow({client_id: currentClientId, role:'driver'});
-    renderVehicleChoices();
-    refreshDriverExperienceFields();
-    syncDriverAdmissionVisibility();
+    participants.innerHTML = '';
+    addDriverRow({client_id: currentClientId, role: 'driver'});
+    syncInsuranceContactsFromPolicyholder(true);
+    syncVehicleDependentFields();
+    syncParticipantsVisibility();
+  }
+
+  function fillClientSelectors(policyholderId = '', ownerId = '') {
+    policyholderSelect.innerHTML = clientOptions(policyholderId);
+    ownerSelect.innerHTML = clientOptions(ownerId || policyholderId);
   }
 
   function resetForm() {
@@ -325,7 +567,12 @@
     currentRequest = null;
     lastAutoEndDate = null;
     error.hidden = true;
+    submitButton.disabled = false;
+    deleteRequestButton.hidden = true;
     participants.innerHTML = '';
+    requestClientPicker.hidden = true;
+    currentClientId = null;
+    currentVehicles = [];
     form.elements.insurance_type.value = 'osago';
     form.elements.source.value = 'manual';
     form.elements.start_date.value = todayIso();
@@ -333,32 +580,37 @@
     lastAutoEndDate = form.elements.end_date.value;
     form.elements.title.value = '';
     form.elements.comment.value = '';
-    setOsagoProductData();
+    policyholderSelect.innerHTML = '<option value="">Выберите клиента</option>';
+    ownerSelect.innerHTML = '<option value="">Выберите клиента</option>';
+    renderPurposeOptions('personal');
+    registrationCountry.value = 'russia';
+    registrationOrInspection.checked = false;
+    setUsagePeriodOptions('10_plus');
+    driverAdmission.value = 'limited';
+    trailerInput.checked = false;
+    syncVehicleDependentFields();
+    syncParticipantsVisibility();
   }
 
   async function openNewRequest(clientId = null) {
     resetForm();
     await loadClients();
-    currentClientId = clientId || currentClientId || null;
-    const globalMode = !currentClientId;
+    const globalMode = !clientId;
     requestClientPicker.hidden = !globalMode;
     if (globalMode) {
-      renderRequestClientPicker();
-      form.elements.request_client_id.value = '';
-      currentVehicles = [];
-      vehicleList.innerHTML = '<div class="request-empty">Выберите клиента, чтобы подобрать автомобиль.</div>';
-      participants.innerHTML = '';
-      form.querySelector('button[type="submit"]').disabled = true;
+      requestClientSelect.value = '';
+      requestClientSelect.innerHTML = clientOptions('');
+      submitButton.disabled = true;
+      vehicleList.innerHTML = '<div class="request-empty">Выберите страхователя, чтобы подобрать автомобиль.</div>';
     } else {
-      form.elements.request_client_id.value = currentClientId;
-      await prepareNewRequestForClient(currentClientId);
+      currentClientId = clientId;
+      fillClientSelectors(clientId, clientId);
+      await prepareNewRequestForClient(clientId);
     }
-    deleteRequestButton.hidden = true;
     document.getElementById('request-modal-title').textContent = 'Новая заявка';
     document.getElementById('request-modal-subtitle').textContent = 'ОСАГО — страховой кейс клиента';
-    form.querySelector('button[type="submit"]').textContent = 'Создать заявку';
+    submitButton.textContent = 'Создать заявку';
     modal.hidden = false;
-    if (!globalMode) setTimeout(() => form.elements.title.focus(), 0);
   }
 
   async function openRequestEditor(requestId) {
@@ -366,35 +618,48 @@
       error.hidden = true;
       const response = await fetch('/api/requests/' + requestId);
       const request = await response.json().catch(() => null);
-      if (!response.ok || !request) throw new Error('Не удалось загрузить заявку.');
+      if (!response.ok || !request) throw new Error(apiErrorMessage(request, 'Не удалось загрузить заявку.'));
       currentRequest = request;
       currentClientId = request.client_id;
-      requestClientPicker.hidden = true;
-      form.elements.request_client_id.value = request.client_id;
       await loadClients();
-      await loadVehicles(currentClientId);
+      requestClientPicker.hidden = true;
+      requestClientSelect.innerHTML = clientOptions(request.client_id);
+      requestClientSelect.value = request.client_id;
+      fillClientSelectors(
+        request.participants.find(item => item.role === 'policyholder')?.client_id || request.client_id,
+        request.participants.find(item => item.role === 'owner')?.client_id || request.client_id
+      );
+      await loadVehicles(request.client_id);
       form.elements.insurance_type.value = request.insurance_type;
       form.elements.source.value = request.source;
       form.elements.start_date.value = request.start_date || '';
       form.elements.end_date.value = request.end_date || '';
-      lastAutoEndDate = request.start_date && request.end_date === autoEndDate(request.start_date)
-        ? request.end_date
-        : null;
+      lastAutoEndDate = request.start_date && request.end_date === autoEndDate(request.start_date) ? request.end_date : null;
       form.elements.title.value = request.title || '';
       form.elements.comment.value = request.comment || '';
-      setOsagoProductData(request.product_data_json || {});
+      const product = request.product_data_json || {};
+      renderPurposeOptions(product.usage_purpose || 'personal');
+      registrationCountry.value = product.registration_country || 'russia';
+      registrationOrInspection.checked = Boolean(product.registration_or_inspection);
+      setUsagePeriodOptions(product.usage_period || (product.usage_period_months ? (product.usage_period_months === 12 ? '10_plus' : String(product.usage_period_months)) : '10_plus'));
+      trailerInput.checked = Boolean(product.trailer);
+      driverAdmission.value = product.driver_admission || 'limited';
+      osagoPhone.value = product.insurance_phone || '';
+      osagoEmail.value = product.insurance_email || '';
       participants.innerHTML = '';
-      request.participants.forEach(item => addParticipantRow(item));
-      if (!request.participants.length) addParticipantRow({client_id: request.client_id, role: 'policyholder'});
-      renderVehicleChoices(request.objects && request.objects[0] ? request.objects[0].vehicle_id : null);
-      refreshDriverExperienceFields();
+      const drivers = request.participants.filter(item => item.role === 'driver');
+      drivers.forEach(item => addDriverRow(item));
+      renderVehicleChoices(request.objects?.[0]?.vehicle_id || '');
+      syncRegistrationMode();
+      syncParticipantsVisibility();
+      syncVehicleDependentFields();
       document.getElementById('request-modal-title').textContent = 'Заявка на страхование';
       document.getElementById('request-modal-subtitle').textContent =
-        typeLabel(request.insurance_type) + ' · ' + (statusLabels[request.status] || request.status);
-      form.querySelector('button[type="submit"]').textContent = 'Сохранить изменения';
-      form.querySelector('button[type="submit"]').disabled = false;
+        (request.insurance_type === 'osago' ? 'ОСАГО' : request.insurance_type) +
+        ' · ' + (statusLabels[request.status] || request.status);
+      submitButton.textContent = 'Сохранить изменения';
+      submitButton.disabled = false;
       deleteRequestButton.hidden = false;
-      syncDriverAdmissionVisibility();
       modal.hidden = false;
     } catch (err) {
       window.alert(err.message || 'Не удалось открыть заявку.');
@@ -403,22 +668,19 @@
 
   function closeRequest() {
     modal.hidden = true;
-    requestClientPicker.hidden = true;
-    form.elements.request_client_id.value = '';
-    deleteRequestButton.hidden = true;
-    form.querySelector('button[type="submit"]').disabled = false;
     resetForm();
   }
 
   async function deleteRequest(requestId = currentRequest?.id) {
-    if (!requestId) return;
-    if (!window.confirm('Удалить заявку? Участники и привязки заявки будут удалены.')) return;
+    if (!requestId || !window.confirm('Удалить заявку? Участники и привязки заявки будут удалены.')) return;
     try {
       const response = await fetch('/api/requests/' + requestId, {method:'DELETE'});
-      const result = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось удалить заявку.'));
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(apiErrorMessage(payload, 'Не удалось удалить заявку.'));
+      const clientId = currentClientId;
       closeRequest();
-      await loadRequests(currentClientId);
+      if (clientId) await loadRequests(clientId);
+      else window.location.reload();
     } catch (err) {
       error.textContent = err.message || 'Не удалось удалить заявку.';
       error.hidden = false;
@@ -428,59 +690,43 @@
   async function saveRequest(event) {
     event.preventDefault();
     error.hidden = true;
+
+    const policyholderId = policyholderSelect.value;
+    const ownerId = ownerSelect.value;
+    const vehicle = getSelectedVehicle();
+    if (!policyholderId) return showRequestError('Выберите страхователя.');
+    if (!ownerId) return showRequestError('Выберите собственника.');
+    if (!vehicle) return showRequestError('Для заявки ОСАГО выберите транспортное средство.');
+    if (!vehicle.vehicle_category) return showRequestError('У выбранного транспорта не указана категория A, B, C или D.');
+    if (trailerInput.checked && vehicle.vehicle_category !== 'C') return showRequestError('Прицеп можно указать только для транспортного средства категории C.');
+
     const startDate = form.elements.start_date.value || null;
     const endDate = form.elements.end_date.value || null;
-    if (startDate && endDate && endDate < startDate) {
-      error.textContent = 'Дата окончания не может быть раньше даты начала.';
-      error.hidden = false;
-      return;
+    if (!startDate || !endDate) return showRequestError('Укажите даты начала и окончания страхования.');
+    if (endDate < startDate) return showRequestError('Дата окончания не может быть раньше даты начала.');
+    if (registrationOrInspection.checked && registrationCountry.value !== 'russia') {
+      return showRequestError('Режим «Для регистрации / прохождения ТО» доступен только для транспорта с регистрацией в России.');
     }
-    const selectedVehicle = form.querySelector('input[name="vehicle_id"]:checked')?.value || null;
-    if (!selectedVehicle) {
-      error.textContent = 'Для заявки ОСАГО выберите автомобиль.';
-      error.hidden = false;
-      return;
+
+    const limited = driverAdmission.value === 'limited';
+    const desiredParticipants = limited
+      ? [...participants.querySelectorAll('.request-participant-row')].map(row => ({
+          clientId: row.querySelector('.request-client-select').value,
+          role: 'driver',
+          roleData: collectParticipantData(row),
+          client: (allClients || []).find(item => item.id === row.querySelector('.request-client-select').value),
+        })).filter(item => item.clientId)
+      : [];
+
+    if (limited && !desiredParticipants.length) return showRequestError('Добавьте хотя бы одного водителя.');
+    for (const item of desiredParticipants) {
+      const validation = validateParticipantData(item, vehicle);
+      if (validation) return showRequestError(validation);
     }
-    const vehicle = getSelectedVehicle();
-    if (!vehicle?.vehicle_category) {
-      error.textContent = 'У выбранного автомобиля не указана категория ТС. Укажите категорию A, B, C или D в карточке автомобиля.';
-      error.hidden = false;
-      return;
-    }
-    const unlimitedDrivers = form.elements.driver_admission.value === 'unlimited';
-    const desiredParticipants = [...participants.querySelectorAll('.request-participant-row')]
-      .map(row => ({
-        clientId: row.querySelector('.request-client-select').value,
-        role: row.querySelector('.request-role-select').value,
-        roleData: collectParticipantData(row),
-      }))
-      .filter(item => item.clientId && !(unlimitedDrivers && item.role === 'driver'));
-    if (!desiredParticipants.length) {
-      error.textContent = 'Добавьте хотя бы одного участника заявки.';
-      error.hidden = false;
-      return;
-    }
-    const incompleteLicense = desiredParticipants.find(item =>
-      item.role === 'driver'
-      && (!item.roleData?.license_series || !item.roleData?.license_number)
-    );
-    if (incompleteLicense) {
-      const client = (allClients || []).find(item => item.id === incompleteLicense.clientId);
-      error.textContent = 'Для водителя ' + clientName(client || {}) + ' заполните серию и номер водительского удостоверения.';
-      error.hidden = false;
-      return;
-    }
-    const missingExperience = desiredParticipants.find(item =>
-      item.role === 'driver'
-      && !item.roleData?.category_experience_start_dates?.[vehicle.vehicle_category]
-    );
-    if (missingExperience) {
-      const client = (allClients || []).find(item => item.id === missingExperience.clientId);
-      error.textContent = 'Для водителя ' + clientName(client || {}) +
-        ' не указан стаж по категории ' + vehicle.vehicle_category + '. Заполните его в заявке.';
-      error.hidden = false;
-      return;
-    }
+
+    const requestClientId = currentRequest ? currentRequest.client_id : (currentClientId || policyholderId);
+    if (!requestClientId) return showRequestError('Не удалось определить клиента заявки.');
+
     const payload = {
       insurance_type: 'osago',
       source: form.elements.source.value,
@@ -488,63 +734,80 @@
       start_date: startDate,
       end_date: endDate,
       comment: form.elements.comment.value.trim() || null,
-      product_data_json: collectOsagoProductData(),
+      product_data_json: {
+        driver_admission: driverAdmission.value,
+        usage_purpose: purposeSelect.value,
+        registration_country: registrationCountry.value,
+        trailer: Boolean(trailerInput.checked),
+        registration_or_inspection: Boolean(registrationOrInspection.checked),
+        usage_period: usagePeriodSelect.value,
+        insurance_phone: osagoPhone.value.trim() || null,
+        insurance_email: osagoEmail.value.trim() || null,
+      },
       status: currentRequest?.status || 'new',
     };
+
     try {
-      const url = currentRequest ? '/api/requests/' + currentRequest.id : '/api/clients/' + currentClientId + '/requests';
+      const url = currentRequest ? '/api/requests/' + currentRequest.id : '/api/clients/' + requestClientId + '/requests';
       const method = currentRequest ? 'PUT' : 'POST';
       const response = await fetch(url, {
-        method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+        method,
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload),
       });
       const result = await response.json().catch(() => null);
-      if (!response.ok || !result) {
-        throw new Error(Array.isArray(result?.detail)
-          ? result.detail.map(item => item.msg).join('; ')
-          : (result?.detail || 'Не удалось сохранить заявку.'));
-      }
+      if (!response.ok || !result) throw new Error(apiErrorMessage(result, 'Не удалось сохранить заявку.'));
       const requestId = result.id;
+
       if (currentRequest) {
         for (const participant of currentRequest.participants) {
           const removeResponse = await fetch('/api/requests/' + requestId + '/participants/' + participant.id, {method:'DELETE'});
-          if (!removeResponse.ok) throw new Error('Не удалось обновить участников заявки.');
+          if (!removeResponse.ok) throw new Error(apiErrorMessage(await removeResponse.json().catch(() => null), 'Не удалось обновить водителей заявки.'));
         }
         for (const object of currentRequest.objects) {
           const removeResponse = await fetch('/api/requests/' + requestId + '/objects/' + object.insured_object_id, {method:'DELETE'});
-          if (!removeResponse.ok) throw new Error('Не удалось обновить автомобиль заявки.');
+          if (!removeResponse.ok) throw new Error(apiErrorMessage(await removeResponse.json().catch(() => null), 'Не удалось обновить транспорт заявки.'));
         }
       }
-      for (const participant of desiredParticipants) {
+
+      const participantsToSave = [
+        {client_id: policyholderId, role: 'policyholder', role_data_json: null},
+        {client_id: ownerId, role: 'owner', role_data_json: null},
+        ...desiredParticipants.map(item => ({
+          client_id: item.clientId,
+          role: 'driver',
+          role_data_json: item.roleData,
+        })),
+      ];
+
+      for (const participant of participantsToSave) {
         const participantResponse = await fetch('/api/requests/' + requestId + '/participants', {
           method: 'POST',
           headers: {'Content-Type':'application/json'},
-          body: JSON.stringify({
-            client_id: participant.clientId,
-            role: participant.role,
-            role_data_json: participant.roleData,
-            is_primary: true,
-          }),
+          body: JSON.stringify({...participant, is_primary:true}),
         });
-        if (!participantResponse.ok) {
-          const detail = await participantResponse.json().catch(() => ({}));
-          throw new Error(apiErrorMessage(detail, 'Не удалось сохранить участника заявки.'));
-        }
+        const detail = await participantResponse.json().catch(() => null);
+        if (!participantResponse.ok) throw new Error(apiErrorMessage(detail, 'Не удалось сохранить участника заявки.'));
       }
+
       const objectResponse = await fetch('/api/requests/' + requestId + '/objects', {
-        method: 'POST',
-        headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({vehicle_id: selectedVehicle, role: 'main'}),
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({vehicle_id:vehicle.id, role:'main'}),
       });
-      if (!objectResponse.ok) {
-        const detail = await objectResponse.json().catch(() => ({}));
-        throw new Error(apiErrorMessage(detail, 'Не удалось привязать автомобиль к заявке.'));
-      }
+      const objectResult = await objectResponse.json().catch(() => null);
+      if (!objectResponse.ok) throw new Error(apiErrorMessage(objectResult, 'Не удалось привязать транспорт к заявке.'));
+
       modal.hidden = true;
-      await loadRequests(currentClientId);
+      await loadRequests(requestClientId);
     } catch (err) {
-      error.textContent = err.message || 'Не удалось сохранить заявку.';
-      error.hidden = false;
+      showRequestError(err.message || 'Не удалось сохранить заявку.');
     }
+  }
+
+  function showRequestError(message) {
+    error.textContent = message;
+    error.hidden = false;
   }
 
   async function loadRequests(clientId) {
@@ -552,23 +815,23 @@
     ensureStyles();
     ensureRequestSection();
     const list = document.getElementById('request-list');
-    if (!list) return false;
+    if (!list) return;
     list.innerHTML = '<div class="request-empty">Загружаю заявки…</div>';
     try {
       const response = await fetch('/api/clients/' + clientId + '/requests');
       const result = await response.json().catch(() => []);
-      if (!response.ok) throw new Error(result.detail || 'Не удалось загрузить заявки.');
+      if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось загрузить заявки.'));
       if (!result.length) {
         list.innerHTML = '<div class="request-empty">Заявок пока нет.</div>';
-        return true;
+        return;
       }
       list.innerHTML = result.map(request =>
         '<div class="request-item">' +
         '<div class="request-main">' +
         '<div class="request-title">' + escapeHtml(request.title) +
         '<span class="request-status">' + escapeHtml(statusLabels[request.status] || request.status) + '</span></div>' +
-        '<div class="request-meta">' + escapeHtml(typeLabel(request.insurance_type)) + ' · ' +
-        formatDate(request.start_date) + ' → ' + formatDate(request.end_date) + '</div>' +
+        '<div class="request-meta">' + escapeHtml(request.insurance_type === 'osago' ? 'ОСАГО' : request.insurance_type) +
+        ' · ' + formatDate(request.start_date) + ' → ' + formatDate(request.end_date) + '</div>' +
         '</div>' +
         '<div class="request-actions">' +
         '<button class="button button-secondary" type="button" data-open-request="' + request.id + '">Открыть</button>' +
@@ -576,10 +839,8 @@
         '</div>' +
         '</div>'
       ).join('');
-      return true;
     } catch (err) {
       list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || 'Не удалось загрузить заявки.') + '</div>';
-      return false;
     }
   }
 
@@ -592,13 +853,12 @@
     section.className = 'form-section request-section';
     section.innerHTML =
       '<div class="section-title-row">' +
-      '<div><div class="section-title">Заявки на страхование</div>' +
-      '<div class="section-hint">Заявка хранит страховой кейс отдельно от клиента и автомобиля.</div></div>' +
+      '<div><div class="section-title">Заявки на страхование</div><div class="section-hint">Страховой кейс хранит параметры конкретного оформления отдельно от клиента и транспорта.</div></div>' +
       '<button class="button button-secondary" type="button" data-new-request>+ Заявка</button>' +
       '</div>' +
       '<div id="request-list" class="request-list"><div class="request-empty">Загрузите карточку клиента.</div></div>';
     host.insertAdjacentElement('beforebegin', section);
-    section.querySelector('[data-new-request]').addEventListener('click', () => openNewRequest());
+    section.querySelector('[data-new-request]').addEventListener('click', () => openNewRequest(currentClientId));
     section.addEventListener('click', event => {
       const deleteButton = event.target.closest('[data-delete-request]');
       if (deleteButton) {
@@ -623,72 +883,125 @@
     });
   });
 
-  document.querySelectorAll('[data-close-request]').forEach(button => {
-    button.addEventListener('click', closeRequest);
-  });
+  document.querySelectorAll('[data-close-request]').forEach(button => button.addEventListener('click', closeRequest));
   modal.addEventListener('click', event => { if (event.target === modal) closeRequest(); });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !modal.hidden) closeRequest();
   });
-  requestClientSelect.addEventListener('change', async () => {
-    try {
-      error.hidden = true;
-      await prepareNewRequestForClient(requestClientSelect.value);
-    } catch (err) {
-      error.textContent = err.message || 'Не удалось подготовить заявку.';
-      error.hidden = false;
-    }
-  });
-  form.elements.driver_admission.addEventListener('change', syncDriverAdmissionVisibility);
-  deleteRequestButton.addEventListener('click', () => deleteRequest());
 
-  document.getElementById('add-request-participant').addEventListener('click', async () => {
+  requestClientSelect.addEventListener('change', async () => {
+    error.hidden = true;
+    const clientId = requestClientSelect.value;
+    if (!clientId) {
+      currentClientId = null;
+      submitButton.disabled = true;
+      vehicleList.innerHTML = '<div class="request-empty">Выберите страхователя, чтобы подобрать автомобиль.</div>';
+      participants.innerHTML = '';
+      return;
+    }
     try {
-      await loadClients();
-      addParticipantRow();
+      await prepareNewRequestForClient(clientId);
+      fillClientSelectors(clientId, clientId);
     } catch (err) {
-      error.textContent = err.message || 'Не удалось загрузить список клиентов.';
-      error.hidden = false;
+      showRequestError(err.message || 'Не удалось подготовить заявку.');
     }
   });
-  participants.addEventListener('click', event => {
-    const button = event.target.closest('.remove-request-participant');
-    if (!button) return;
-    button.closest('.request-participant-row')?.remove();
-  });
-  participants.addEventListener('change', event => {
-    if (!event.target.classList.contains('request-role-select')) return;
-    const row = event.target.closest('.request-participant-row');
-    if (row) {
-      renderParticipantData(row, collectParticipantData(row) || {});
-      syncDriverAdmissionVisibility();
+
+  policyholderSelect.addEventListener('change', async () => {
+    const clientId = policyholderSelect.value;
+    if (!currentRequest && clientId) {
+      currentClientId = clientId;
+      ownerSelect.value = ownerSelect.value || clientId;
+      syncInsuranceContactsFromPolicyholder(true);
+      try { await loadVehicles(clientId); } catch (err) { showRequestError(err.message); }
+      participants.querySelectorAll('.request-participant-row').forEach(row => {
+        if (row.querySelector('.request-client-select')?.value === '') {
+          row.querySelector('.request-client-select').value = clientId;
+          renderDriverData(row, collectParticipantData(row) || {});
+        }
+      });
     }
   });
-  vehicleList.addEventListener('change', event => {
-    if (event.target.name !== 'vehicle_id') return;
-    refreshDriverExperienceFields();
+
+  ownerSelect.addEventListener('change', () => {
+    error.hidden = true;
   });
-  participants.addEventListener('input', event => {
-    if (!event.target.classList.contains('driver-category-start')) return;
-    const row = event.target.closest('.request-participant-row');
-    const selectedVehicle = getSelectedVehicle();
-    const applicationField = row?.querySelector('.driver-application-experience');
-    if (applicationField && selectedVehicle?.vehicle_category === event.target.dataset.category) {
-      applicationField.value = event.target.value || '';
-    }
+
+  registrationCountry.addEventListener('change', syncRegistrationMode);
+  registrationOrInspection.addEventListener('change', () => {
+    setUsagePeriodOptions(registrationOrInspection.checked ? '20_days' : '');
+    syncRegistrationMode();
   });
   form.elements.start_date.addEventListener('change', () => {
-    const nextEndDate = autoEndDate(form.elements.start_date.value);
-    const currentEndDate = form.elements.end_date.value;
-    if (nextEndDate && (!currentEndDate || currentEndDate === lastAutoEndDate)) {
-      form.elements.end_date.value = nextEndDate;
-      lastAutoEndDate = nextEndDate;
+    if (registrationOrInspection.checked) {
+      const nextEnd = addDays(form.elements.start_date.value, 19);
+      form.elements.end_date.value = nextEnd;
+      lastAutoEndDate = nextEnd;
+      return;
+    }
+    const next = autoEndDate(form.elements.start_date.value);
+    if (next && (!form.elements.end_date.value || form.elements.end_date.value === lastAutoEndDate)) {
+      form.elements.end_date.value = next;
+      lastAutoEndDate = next;
     }
   });
   form.elements.end_date.addEventListener('change', event => {
-    if (event.target.value !== lastAutoEndDate) lastAutoEndDate = null;
+    if (!registrationOrInspection.checked && event.target.value !== lastAutoEndDate) lastAutoEndDate = null;
   });
-  form.addEventListener('submit', saveRequest);
+
+  vehicleList.addEventListener('change', event => {
+    if (event.target.name === 'vehicle_id') {
+      syncVehicleDependentFields();
+      participants.querySelectorAll('.request-participant-row').forEach(row => renderDriverData(row, collectParticipantData(row) || {}));
+    }
+  });
+
+  form.elements.driver_admission.addEventListener('change', () => {
+    syncParticipantsVisibility();
+  });
+
+  document.getElementById('add-request-participant').addEventListener('click', () => {
+    addDriverRow({client_id: policyholderSelect.value || currentClientId, role:'driver'});
+    syncParticipantsVisibility();
+  });
+
+  participants.addEventListener('change', event => {
+    const row = event.target.closest('.request-participant-row');
+    if (!row) return;
+    if (event.target.classList.contains('driver-license-foreign') ||
+        event.target.classList.contains('previous-license-enabled') ||
+        event.target.classList.contains('previous-license-foreign') ||
+        event.target.classList.contains('previous-name-unchanged')) {
+      renderDriverData(row, collectParticipantData(row) || {});
+      return;
+    }
+    if (event.target.classList.contains('request-client-select')) {
+      const data = collectParticipantData(row) || {};
+      renderDriverData(row, data);
+    }
+  });
+
+  participants.addEventListener('input', event => {
+    const row = event.target.closest('.request-participant-row');
+    if (!row) return;
+    if (event.target.classList.contains('driver-category-start')) {
+      const vehicle = getSelectedVehicle();
+      const field = row.querySelector('.driver-application-experience');
+      if (field && vehicle?.vehicle_category === event.target.dataset.category) field.value = event.target.value || '';
+    }
+    if (event.target.classList.contains('previous-name-unchanged') === false &&
+        event.target.classList.contains('previous-name-last')) return;
+  });
+
+  participants.addEventListener('click', event => {
+    const remove = event.target.closest('.remove-request-participant');
+    if (remove) {
+      remove.closest('.request-participant-row')?.remove();
+      return;
+    }
+  });
+
+  deleteRequestButton.addEventListener('click', () => deleteRequest());
 
   document.addEventListener('DOMContentLoaded', () => {
     ensureStyles();
@@ -701,8 +1014,6 @@
       };
     }
     const params = new URLSearchParams(location.search);
-    if (params.get('newRequest') === '1') {
-      openNewRequest(params.get('clientId') || null);
-    }
+    if (params.get('newRequest') === '1') openNewRequest(params.get('clientId') || null);
   });
 })();
