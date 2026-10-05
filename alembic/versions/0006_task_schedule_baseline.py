@@ -4,8 +4,8 @@ Revision ID: 0006_task_schedule_baseline
 Revises: 0005_tasks
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision = "0006_task_schedule_baseline"
 down_revision = "0005_tasks"
