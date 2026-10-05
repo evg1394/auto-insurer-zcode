@@ -101,8 +101,14 @@ class VehicleCreate(BaseModel):
     body_number: str | None = Field(default=None, max_length=50)
     chassis_number: str | None = Field(default=None, max_length=50)
     pts_type: str | None = Field(default=None, min_length=1, max_length=10)
+    special_document_mode: bool = False
+    special_document_type: str | None = Field(default=None, max_length=20)
+    pts_series: str | None = Field(default=None, max_length=20)
     pts_number: str | None = Field(default=None, max_length=50)
+    pts_issue_date: date | None = None
+    sts_series: str | None = Field(default=None, max_length=20)
     sts_number: str | None = Field(default=None, max_length=50)
+    sts_issue_date: date | None = None
     comment: str | None = None
 
     @model_validator(mode="after")
@@ -113,23 +119,65 @@ class VehicleCreate(BaseModel):
             self.model = self.model.strip() or None
         if self.registration_number:
             self.registration_number = self.registration_number.strip().upper() or None
+
         if self.vin:
             self.vin = self.vin.strip().upper() or None
             if self.vin and not fullmatch(r"[A-HJ-NPR-Z0-9]{17}", self.vin):
                 raise ValueError("VIN должен содержать 17 символов без I, O и Q.")
+
         if self.body_number:
             self.body_number = self.body_number.strip().upper() or None
         if self.chassis_number:
             self.chassis_number = self.chassis_number.strip().upper() or None
-        if self.pts_type:
-            self.pts_type = self.pts_type.strip().lower() or None
-            if self.pts_type and self.pts_type not in {"pts", "epts"}:
-                raise ValueError("Тип паспорта должен быть ПТС или ЭПТС.")
-        if self.pts_number:
 
-            self.pts_number = self.pts_number.strip() or None
-        if self.sts_number:
-            self.sts_number = self.sts_number.strip() or None
+        self.special_document_type = (
+            self.special_document_type.strip().lower() if self.special_document_type else None
+        )
+        if self.special_document_mode:
+            if self.special_document_type not in {"psm", "foreign"}:
+                raise ValueError("Для ПСМ / иностранного ТС укажите тип документа.")
+            self.pts_type = None
+        else:
+            self.special_document_type = None
+            if self.pts_type:
+                self.pts_type = self.pts_type.strip().lower() or None
+                if self.pts_type not in {"pts", "epts"}:
+                    raise ValueError("Тип документа должен быть ПТС или ЭПТС.")
+
+        self.pts_series = self.pts_series.replace(" ", "").strip().upper() if self.pts_series else None
+        self.pts_number = self.pts_number.replace(" ", "").strip() if self.pts_number else None
+        self.sts_series = self.sts_series.replace(" ", "").strip().upper() if self.sts_series else None
+        self.sts_number = self.sts_number.replace(" ", "").strip() if self.sts_number else None
+
+        if self.special_document_mode:
+            if any((self.pts_series, self.pts_number)) and self.pts_issue_date is None:
+                raise ValueError("Для документа ПСМ / иностранного ТС укажите дату выдачи.")
+        elif self.pts_type == "pts":
+            if not self.pts_series or not fullmatch(r"\d{2}[А-ЯЁ]{2}", self.pts_series):
+                raise ValueError("Серия ПТС: 2 цифры и 2 русские буквы, например 11АА.")
+            if not self.pts_number or not fullmatch(r"\d{6}", self.pts_number):
+                raise ValueError("Номер ПТС должен содержать 6 цифр.")
+            if self.pts_issue_date is None:
+                raise ValueError("Для ПТС укажите дату выдачи.")
+        elif self.pts_type == "epts":
+            if self.pts_series:
+                raise ValueError("У ЭПТС серии нет.")
+            if not self.pts_number or not fullmatch(r"\d{15}", self.pts_number):
+                raise ValueError("Номер ЭПТС должен содержать 15 цифр.")
+            if self.pts_issue_date is None:
+                raise ValueError("Для ЭПТС укажите дату выдачи.")
+        elif any((self.pts_series, self.pts_number, self.pts_issue_date)):
+            raise ValueError("Для ПТС / ЭПТС укажите тип документа.")
+
+        if any((self.sts_series, self.sts_number, self.sts_issue_date)):
+            if not self.sts_series or not self.sts_number or self.sts_issue_date is None:
+                raise ValueError("Для СТС укажите серию, номер и дату выдачи.")
+            if not self.special_document_mode:
+                if not fullmatch(r"(?:\d{4}|\d{2}[А-ЯЁ]{2})", self.sts_series):
+                    raise ValueError("Серия СТС: 4 цифры или 2 цифры и 2 русские буквы.")
+                if not fullmatch(r"\d{6}", self.sts_number):
+                    raise ValueError("Номер СТС должен содержать 6 цифр.")
+
         if not any((self.make, self.model, self.registration_number, self.vin, self.body_number, self.chassis_number)):
             raise ValueError("Укажите хотя бы марку/модель, госномер, VIN, номер кузова или номер шасси.")
         return self
