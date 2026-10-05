@@ -4,7 +4,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-
 PHONE_PATTERN = r"\+7\d{10}"
 EMAIL_PATTERN = r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z0-9]{2,}"
 VEHICLE_PLATE_LETTERS = "ABEKMHOPCTYXАВЕКМНОРСТУХ"
