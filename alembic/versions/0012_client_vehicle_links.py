@@ -4,8 +4,8 @@ Revision ID: 0012_client_vehicle_links
 Revises: 0011_request_foundation
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision = "0012_client_vehicle_links"
