@@ -283,7 +283,11 @@
   }
 
   function syncRegistrationMode() {
-    if (registrationCountry.value !== 'russia') registrationOrInspection.checked = false;
+    const vehicle = getSelectedVehicle();
+    const vehicleCountry = vehicle ? (vehicle.is_foreign_registered ? 'other' : 'russia') : registrationCountry.value;
+    registrationCountry.value = vehicleCountry;
+    registrationCountry.disabled = Boolean(vehicle);
+    if (vehicleCountry !== 'russia') registrationOrInspection.checked = false;
     registrationOrInspection.disabled = registrationCountry.value !== 'russia';
     if (registrationCountry.value === 'russia') {
       registrationOrInspection.parentElement.title = '';
@@ -313,6 +317,7 @@
     const vehicle = getSelectedVehicle();
     const isTrailerAvailable = vehicle?.vehicle_category === 'C';
     trailerField.hidden = !isTrailerAvailable;
+    trailerInput.disabled = !isTrailerAvailable;
     if (!isTrailerAvailable) trailerInput.checked = false;
   }
 
@@ -512,6 +517,8 @@
 
   function syncParticipantsVisibility() {
     const limited = driverAdmission.value === 'limited';
+    const driversBlock = document.getElementById('request-drivers-block');
+    if (driversBlock) driversBlock.hidden = !limited;
     participants.hidden = !limited;
     participants.querySelectorAll('.request-participant-row').forEach(row => { row.hidden = !limited; });
   }
@@ -721,7 +728,7 @@
       product_data_json: {
         driver_admission: driverAdmission.value,
         usage_purpose: purposeSelect.value,
-        registration_country: registrationCountry.value,
+        registration_country: vehicle.is_foreign_registered ? 'other' : 'russia',
         trailer: Boolean(trailerInput.checked),
         registration_or_inspection: Boolean(registrationOrInspection.checked),
         usage_period: usagePeriodSelect.value,
@@ -946,6 +953,7 @@
   vehicleList.addEventListener('change', event => {
     if (event.target.name === 'vehicle_id') {
       syncVehicleDependentFields();
+      syncRegistrationMode();
       participants.querySelectorAll('.request-participant-row').forEach(row => renderDriverData(row, collectParticipantData(row) || {}));
     }
   });
