@@ -489,3 +489,11 @@ Driver-specific data remains on `request_participants.role_data_json`. For parti
 This JSONB boundary is intentionally provisional: fields that prove stable and broadly reused across calculations can later be promoted into dedicated columns or product-specific tables without changing the core request/participant/object relationships.
 
 `requests.product_data_json` and `request_participants.role_data_json` are the intended application-service inputs for future calculation attempts; insurer integrations should not read or write the database directly.
+
+## 2.5 OSAGO data refinements
+
+For driver participants, `request_participants.role_data_json` now requires the driver's license series/number together with an overall `experience_start_date`. `license_issue_date` remains available as supporting document data but is not the authoritative experience field. Optional `category_experience_start_dates` can store separate start dates for categories A, B, C and D so later calculations can use the correct category-specific driving experience without overwriting the driver's broader history.
+
+OSAGO product data no longer accepts a manually entered insurance territory. The insurer is expected to determine territory from the owner's address. The request stores only product parameters that the CRM user actually needs to provide.
+
+OSAGO usage period is represented canonically by months: 3 through 9, or 12 for the UI choice «10 и более». The value 12 therefore represents a full-year period for calculation purposes.
