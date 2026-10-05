@@ -327,3 +327,8 @@ A task UI regression was traced to an accidental literal `\\n` sequence in `task
 ### Task type labels
 
 Task type codes are internal values: `general` = ordinary/general task, `renewal` = insurance renewal/prolongation, `follow_up` = contact/follow-up. Never expose raw codes like `general` in the user-facing UI; display Russian labels. Task completion actions use «Завершить», while «Закрыть окно» is reserved for closing a task detail dialog.
+
+
+### Upcoming task interaction
+
+The dashboard «Ближайшие задачи» block now uses clickable task rows that open the existing task detail dialog. No task action buttons are shown in this compact preview block.
