@@ -18,7 +18,7 @@ class VehicleCatalogUnavailable(RuntimeError):
 
 def _normalize_catalog(payload: object) -> list[dict]:
     if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
-        raise ValueError("Некорректный формат каталога автомобилей.")
+        raise TypeError("Некорректный формат каталога автомобилей.")
 
     catalog: list[dict] = []
     for mark in payload["data"]:
@@ -86,7 +86,7 @@ def get_vehicle_catalog() -> list[dict]:
             payload_bytes = response.read()
             payload = json.loads(payload_bytes.decode("utf-8-sig"))
         catalog = _normalize_catalog(payload)
-    except (URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError) as error:
+    except (URLError, TimeoutError, OSError, ValueError, TypeError, json.JSONDecodeError) as error:
         if _cache is not None:
             return _cache[1]
         raise VehicleCatalogUnavailable(
