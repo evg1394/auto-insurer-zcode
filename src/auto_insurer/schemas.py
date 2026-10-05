@@ -25,6 +25,10 @@ class ClientCreate(BaseModel):
     contacts: list[ClientContactCreate] = Field(default_factory=list)
 
 
+class ClientUpdate(ClientCreate):
+    pass
+
+
 class ClientContactRead(ClientContactCreate):
     model_config = ConfigDict(from_attributes=True)
 
