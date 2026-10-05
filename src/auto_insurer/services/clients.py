@@ -3,8 +3,14 @@ from uuid import UUID
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from ..models import Client, ClientContact
-from ..schemas import ClientCreate, ClientPhoneMatch, ClientUpdate
+from ..models import Client, ClientContact, ClientRelationship
+from ..schemas import (
+    ClientCreate,
+    ClientPhoneMatch,
+    ClientRelationshipCreate,
+    ClientRelationshipRead,
+    ClientUpdate,
+)
 
 
 def list_clients(session: Session, limit: int = 100) -> list[Client]:
@@ -100,3 +106,94 @@ def update_client(session: Session, client_id: UUID, data: ClientUpdate) -> Clie
     _replace_contacts(client, data)
     session.commit()
     return get_client(session, client.id)
+
+
+def _client_name(client: Client) -> str:
+    name = " ".join(
+        part for part in (client.last_name, client.first_name, client.middle_name) if part
+    ).strip()
+    return name or "Без имени"
+
+
+def list_client_relationships(
+    session: Session, client_id: UUID
+) -> list[ClientRelationshipRead]:
+    statement = (
+        select(ClientRelationship, Client)
+        .join(Client, Client.id == ClientRelationship.related_client_id)
+        .where(
+            ClientRelationship.client_id == client_id,
+            Client.archived_at.is_(None),
+        )
+        .order_by(Client.last_name, Client.first_name)
+    )
+    return [
+        ClientRelationshipRead(
+            id=relationship.id,
+            related_client_id=related_client.id,
+            related_client_name=_client_name(related_client),
+            relationship_type=relationship.relationship_type,
+            created_at=relationship.created_at,
+        )
+        for relationship, related_client in session.execute(statement)
+    ]
+
+
+def add_client_relationship(
+    session: Session, client_id: UUID, data: ClientRelationshipCreate
+) -> ClientRelationshipRead:
+    if client_id == data.related_client_id:
+        raise ValueError("Клиент не может быть связан сам с собой.")
+
+    client = get_client(session, client_id)
+    related_client = get_client(session, data.related_client_id)
+    if client is None or related_client is None:
+        raise LookupError("Client not found")
+
+    existing = session.scalar(
+        select(ClientRelationship).where(
+            ClientRelationship.client_id == client_id,
+            ClientRelationship.related_client_id == data.related_client_id,
+            ClientRelationship.relationship_type == data.relationship_type,
+        )
+    )
+    if existing:
+        return ClientRelationshipRead(
+            id=existing.id,
+            related_client_id=related_client.id,
+            related_client_name=_client_name(related_client),
+            relationship_type=existing.relationship_type,
+            created_at=existing.created_at,
+        )
+
+    relationship = ClientRelationship(
+        client_id=client_id,
+        related_client_id=data.related_client_id,
+        relationship_type=data.relationship_type,
+    )
+    session.add(relationship)
+    session.commit()
+    session.refresh(relationship)
+    return ClientRelationshipRead(
+        id=relationship.id,
+        related_client_id=related_client.id,
+        related_client_name=_client_name(related_client),
+        relationship_type=relationship.relationship_type,
+        created_at=relationship.created_at,
+    )
+
+
+def delete_client_relationship(
+    session: Session, client_id: UUID, relationship_id: UUID
+) -> bool:
+    relationship = session.scalar(
+        select(ClientRelationship).where(
+            ClientRelationship.id == relationship_id,
+            ClientRelationship.client_id == client_id,
+        )
+    )
+    if relationship is None:
+        return False
+    session.delete(relationship)
+    session.commit()
+    return True
