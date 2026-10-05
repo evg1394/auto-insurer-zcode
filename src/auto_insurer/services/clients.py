@@ -7,9 +7,9 @@ from ..models import Client, ClientContact, ClientRelationship, Vehicle
 from ..schemas import (
     ClientCreate,
     ClientPhoneMatch,
-    ClientSearchResult,
     ClientRelationshipCreate,
     ClientRelationshipRead,
+    ClientSearchResult,
     ClientUpdate,
 )
 
@@ -43,7 +43,6 @@ def search_clients(
     if not raw_query:
         return []
 
-    text_query = raw_query.casefold()
     digits_query = "".join(character for character in raw_query if character.isdigit())
     if len(digits_query) == 11 and digits_query[0] in {"7", "8"}:
         digits_query = digits_query[1:]
@@ -126,17 +125,19 @@ def search_clients(
             if phone_match and match_type is None:
                 match_type, match_value = "Телефон", phone
 
-        if vin and len(normalized_query) >= 3 and normalized_query in vin.upper():
-            if match_type is None:
-                match_type, match_value = "VIN", vin
+        if vin and len(normalized_query) >= 3 and normalized_query in vin.upper() and match_type is None:
+            match_type, match_value = "VIN", vin
 
         if registration_number:
             stored_plate = "".join(registration_number.upper().split()).translate(
                 str.maketrans("ABEKMHOPCTYX", "АВЕКМНОРСТУХ")
             )
-            if len(normalized_query) >= 3 and plate_query in stored_plate:
-                if match_type is None:
-                    match_type, match_value = "ГРЗ", registration_number
+            if (
+                len(normalized_query) >= 3
+                and plate_query in stored_plate
+                and match_type is None
+            ):
+                match_type, match_value = "ГРЗ", registration_number
 
         if match_type is None:
             continue
