@@ -77,6 +77,13 @@ class ClientPhoneMatch(BaseModel):
     phone: str
 
 
+class ClientSearchResult(BaseModel):
+    id: UUID
+    name: str
+    match_type: str
+    match_value: str
+
+
 class ClientRelationshipCreate(BaseModel):
     related_client_id: UUID
     relationship_type: str = Field(default="family", pattern=r"^(family|related)$")
