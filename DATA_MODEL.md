@@ -44,7 +44,6 @@ Reusable vehicle records for client cards and future insurance requests.
 Fields:
 
 - `id` — PK, UUID
-- `client_id` — nullable FK → `clients.id`
 - `make`, `model`, `year`
 - `registration_number` — optional ГРЗ
 - `vin` — optional; standard validation excludes I, O and Q
@@ -378,6 +377,7 @@ For mutable identity documents and similar data, the application should maintain
 ```text
 clients 1 ─── N client_contacts
 clients N ─── N clients             (through client_relationships)
+clients N ─── N vehicles            (through client_vehicle_links)
 clients 1 ─── N requests
 requests 1 ─── N request_participants
 requests 1 ─── N calculation_attempts
