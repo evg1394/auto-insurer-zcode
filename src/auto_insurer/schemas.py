@@ -93,7 +93,7 @@ class ClientRelationshipRead(BaseModel):
 
 
 
-class VehicleCreate(VehicleBase):
+class VehicleBase(BaseModel):
     make: str | None = Field(default=None, max_length=100)
     model: str | None = Field(default=None, max_length=100)
     year: int | None = Field(default=None, ge=1900, le=2100)
@@ -112,6 +112,8 @@ class VehicleCreate(VehicleBase):
     sts_issue_date: date | None = None
     comment: str | None = None
 
+
+class VehicleCreate(VehicleBase):
     @model_validator(mode="after")
     def normalize_and_validate(self) -> "VehicleCreate":
         if self.make:
