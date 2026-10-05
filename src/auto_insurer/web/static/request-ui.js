@@ -86,10 +86,15 @@
       '.request-vehicle-option input{grid-column:2;grid-row:1;justify-self:end;margin-top:3px}' +
       '.request-vehicle-title{display:block;font-weight:600}.request-vehicle-meta{display:block;font-size:12px;color:#718096;margin-top:3px}' +
       '.request-participants{display:grid;gap:8px;margin-top:12px}' +
-      '.request-participant-row{display:grid;grid-template-columns:1fr 190px 34px;gap:8px;align-items:start}' +
+      '.request-participant-row{display:grid;grid-template-columns:minmax(0,1fr) 190px 34px;gap:8px;align-items:start}' +
       '.request-participant-row .remove-request-participant{font-size:20px}' +
+      '.request-participant-data{grid-column:1 / -1;display:grid;grid-template-columns:150px 150px 170px;gap:8px;padding:10px 12px;border:1px solid #e5eaf0;border-radius:8px;background:#f8fafc}' +
+      '.request-participant-data label{font-size:12px;color:#526171;min-width:0}' +
+      '.request-participant-data input{width:100%;margin-top:4px;padding:9px 10px;border:1px solid #e3e8ef;border-radius:7px;background:#fff;box-sizing:border-box}' +
+      '.request-product-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}' +
+      '.request-product-grid .full-width{grid-column:1 / -1}' +
       '.request-client-select,.request-role-select{width:100%;padding:10px 11px;border:1px solid #e3e8ef;border-radius:8px;background:#fff;color:#1d2733;outline:none}' +
-      '@media(max-width:650px){.request-participant-row{grid-template-columns:1fr}.request-participant-row .remove-request-participant{justify-self:end}}';
+      '@media(max-width:650px){.request-participant-row{grid-template-columns:1fr}.request-participant-row .remove-request-participant{justify-self:end}.request-participant-data{grid-template-columns:1fr}.request-product-grid{grid-template-columns:1fr}}';
     document.head.appendChild(style);
   }
 
@@ -143,6 +148,51 @@
     ).join('');
   }
 
+  function renderParticipantData(row, data = {}) {
+    const host = row.querySelector('.request-participant-data');
+    if (!host) return;
+    const role = row.querySelector('.request-role-select').value;
+    if (role !== 'driver') {
+      host.hidden = true;
+      host.innerHTML = '';
+      return;
+    }
+    host.hidden = false;
+    host.innerHTML =
+      '<label>Серия ВУ<input class="driver-license-series" inputmode="numeric" maxlength="4" value="' +
+      escapeHtml(data.license_series || '') + '" placeholder="0000"></label>' +
+      '<label>Номер ВУ<input class="driver-license-number" inputmode="numeric" maxlength="6" value="' +
+      escapeHtml(data.license_number || '') + '" placeholder="000000"></label>' +
+      '<label>Дата выдачи ВУ<input class="driver-license-date" type="date" value="' +
+      escapeHtml(data.license_issue_date || '') + '"></label>';
+  }
+
+  function collectParticipantData(row) {
+    if (row.querySelector('.request-role-select').value !== 'driver') return null;
+    const data = {
+      license_series: row.querySelector('.driver-license-series')?.value.trim() || null,
+      license_number: row.querySelector('.driver-license-number')?.value.trim() || null,
+      license_issue_date: row.querySelector('.driver-license-date')?.value || null,
+    };
+    return Object.values(data).some(Boolean) ? data : null;
+  }
+
+  function setOsagoProductData(data = {}) {
+    form.elements.driver_admission.value = data.driver_admission || 'limited';
+    form.elements.usage_purpose.value = data.usage_purpose || 'personal';
+    form.elements.usage_territory.value = data.usage_territory || '';
+    form.elements.usage_period_months.value = String(data.usage_period_months || 12);
+  }
+
+  function collectOsagoProductData() {
+    return {
+      driver_admission: form.elements.driver_admission.value,
+      usage_purpose: form.elements.usage_purpose.value,
+      usage_territory: form.elements.usage_territory.value.trim() || null,
+      usage_period_months: Number(form.elements.usage_period_months.value),
+    };
+  }
+
   function clientOptions(selectedId) {
     const items = (allClients || []).map(client => {
       const name = clientName(client);
@@ -165,8 +215,10 @@
     row.innerHTML =
       '<select class="request-client-select" aria-label="Участник">' + clientOptions(selectedClient) + '</select>' +
       '<select class="request-role-select" aria-label="Роль">' + roleOptions + '</select>' +
-      '<button class="icon-button remove-request-participant" type="button" title="Удалить участника">×</button>';
+      '<button class="icon-button remove-request-participant" type="button" title="Удалить участника">×</button>' +
+      '<div class="request-participant-data" hidden></div>';
     participants.appendChild(row);
+    renderParticipantData(row, data.role_data_json || {});
   }
 
   function resetForm() {
@@ -182,6 +234,7 @@
     lastAutoEndDate = form.elements.end_date.value;
     form.elements.title.value = '';
     form.elements.comment.value = '';
+    setOsagoProductData();
   }
 
   async function openNewRequest() {
@@ -219,6 +272,7 @@
         : null;
       form.elements.title.value = request.title || '';
       form.elements.comment.value = request.comment || '';
+      setOsagoProductData(request.product_data_json || {});
       participants.innerHTML = '';
       request.participants.forEach(item => addParticipantRow(item));
       if (!request.participants.length) addParticipantRow({client_id: request.client_id, role: 'policyholder'});
@@ -258,6 +312,7 @@
       .map(row => ({
         clientId: row.querySelector('.request-client-select').value,
         role: row.querySelector('.request-role-select').value,
+        roleData: collectParticipantData(row),
       }))
       .filter(item => item.clientId);
     if (!desiredParticipants.length) {
@@ -272,6 +327,7 @@
       start_date: startDate,
       end_date: endDate,
       comment: form.elements.comment.value.trim() || null,
+      product_data_json: collectOsagoProductData(),
       status: currentRequest?.status || 'new',
     };
     try {
@@ -301,7 +357,12 @@
         const participantResponse = await fetch('/api/requests/' + requestId + '/participants', {
           method: 'POST',
           headers: {'Content-Type':'application/json'},
-          body: JSON.stringify({client_id: participant.clientId, role: participant.role, is_primary: true}),
+          body: JSON.stringify({
+            client_id: participant.clientId,
+            role: participant.role,
+            role_data_json: participant.roleData,
+            is_primary: true,
+          }),
         });
         if (!participantResponse.ok) {
           const detail = await participantResponse.json().catch(() => ({}));
@@ -412,6 +473,11 @@
     const button = event.target.closest('.remove-request-participant');
     if (!button) return;
     button.closest('.request-participant-row')?.remove();
+  });
+  participants.addEventListener('change', event => {
+    if (!event.target.classList.contains('request-role-select')) return;
+    const row = event.target.closest('.request-participant-row');
+    if (row) renderParticipantData(row);
   });
   form.elements.start_date.addEventListener('change', () => {
     const nextEndDate = autoEndDate(form.elements.start_date.value);
