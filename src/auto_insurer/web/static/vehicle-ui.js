@@ -61,9 +61,11 @@
       vehicle.year ? String(vehicle.year) : '',
       vehicle.registration_number ? 'госномер ' + vehicle.registration_number : '',
       vehicle.vin ? 'VIN ' + vehicle.vin : '',
+      vehicle.body_number ? 'кузов ' + vehicle.body_number : '',
+      vehicle.chassis_number ? 'шасси ' + vehicle.chassis_number : '',
     ].filter(Boolean).join(' · ');
     const second = [
-      vehicle.pts_number ? 'ПТС ' + vehicle.pts_number : '',
+      vehicle.pts_number ? (vehicle.pts_type === 'epts' ? 'ЭПТС ' : 'ПТС ') + vehicle.pts_number : '',
       vehicle.sts_number ? 'СТС ' + vehicle.sts_number : '',
     ].filter(Boolean).join(' · ');
     return [first, second].filter(Boolean).join('\n');
@@ -122,7 +124,7 @@
     modal.id = 'vehicle-edit-modal';
     modal.className = 'modal-backdrop vehicle-edit-modal';
     modal.hidden = true;
-    modal.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="vehicle-edit-title"><div class="modal-header"><div><h2 id="vehicle-edit-title">Автомобиль</h2><p>Данные можно использовать повторно при страховании.</p></div><button class="icon-button" type="button" data-close-vehicle aria-label="Закрыть">×</button></div><form id="vehicle-edit-form" class="client-form vehicle-edit-form"><section class="form-section"><div class="form-grid"><label>Марка<input name="make" maxlength="100" placeholder="Toyota"></label><label>Модель<input name="model" maxlength="100" placeholder="Camry"></label><label>Год выпуска<input name="year" type="number" min="1900" max="2100" inputmode="numeric"></label><label>Госномер<input name="registration_number" maxlength="20" placeholder="А123ВС777"></label><label>VIN<input name="vin" maxlength="17" placeholder="17 символов"></label><label>ПТС<input name="pts_number" maxlength="50"></label><label>СТС<input name="sts_number" maxlength="50"></label></div></section><section class="form-section"><label>Комментарий<textarea name="comment" rows="3"></textarea></label></section><div id="vehicle-edit-error" class="form-error" hidden></div><div class="modal-actions"><button class="button button-secondary" type="button" data-close-vehicle>Отмена</button><button class="button button-primary" type="submit">Сохранить</button></div></form></div>';
+    modal.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="vehicle-edit-title"><div class="modal-header"><div><h2 id="vehicle-edit-title">Автомобиль</h2><p>Данные можно использовать повторно при страховании.</p></div><button class="icon-button" type="button" data-close-vehicle aria-label="Закрыть">×</button></div><form id="vehicle-edit-form" class="client-form vehicle-edit-form"><section class="form-section"><div class="form-grid"><label>Марка<input name="make" maxlength="100" placeholder="Toyota"></label><label>Модель<input name="model" maxlength="100" placeholder="Camry"></label><label>Год выпуска<input name="year" type="number" min="1900" max="2100" inputmode="numeric"></label><label>Госномер<input name="registration_number" maxlength="20" placeholder="А123ВС777"></label><label>VIN<input name="vin" maxlength="17" placeholder="если есть, 17 символов"></label><label>Номер кузова<input name="body_number" maxlength="50"></label><label>Номер шасси<input name="chassis_number" maxlength="50"></label><label>Тип паспорта<select name="pts_type"><option value="">Не указан</option><option value="pts">ПТС</option><option value="epts">ЭПТС</option></select></label><label>Номер ПТС / ЭПТС<input name="pts_number" maxlength="50"></label><label>СТС<input name="sts_number" maxlength="50"></label></div></section><section class="form-section"><label>Комментарий<textarea name="comment" rows="3"></textarea></label></section><div id="vehicle-edit-error" class="form-error" hidden></div><div class="modal-actions"><button class="button button-secondary" type="button" data-close-vehicle>Отмена</button><button class="button button-primary" type="submit">Сохранить</button></div></form></div>';
     document.body.appendChild(modal);
     modal.addEventListener('click', event => {
       if (event.target === modal || event.target.closest('[data-close-vehicle]')) closeEditor();
@@ -150,6 +152,9 @@
     form.elements.year.value = vehicle?.year || '';
     form.elements.registration_number.value = vehicle?.registration_number || '';
     form.elements.vin.value = vehicle?.vin || '';
+    form.elements.body_number.value = vehicle?.body_number || '';
+    form.elements.chassis_number.value = vehicle?.chassis_number || '';
+    form.elements.pts_type.value = vehicle?.pts_type || '';
     form.elements.pts_number.value = vehicle?.pts_number || '';
     form.elements.sts_number.value = vehicle?.sts_number || '';
     form.elements.comment.value = vehicle?.comment || '';
@@ -174,12 +179,15 @@
       year: form.elements.year.value ? Number(form.elements.year.value) : null,
       registration_number: form.elements.registration_number.value.trim() || null,
       vin: form.elements.vin.value.trim() || null,
+      body_number: form.elements.body_number.value.trim() || null,
+      chassis_number: form.elements.chassis_number.value.trim() || null,
+      pts_type: form.elements.pts_type.value || null,
       pts_number: form.elements.pts_number.value.trim() || null,
       sts_number: form.elements.sts_number.value.trim() || null,
       comment: form.elements.comment.value.trim() || null,
     };
-    if (!payload.make && !payload.model && !payload.registration_number && !payload.vin) {
-      error.textContent = 'Укажите хотя бы марку/модель, госномер или VIN.';
+    if (!payload.make && !payload.model && !payload.registration_number && !payload.vin && !payload.body_number && !payload.chassis_number) {
+      error.textContent = 'Укажите хотя бы марку/модель, госномер, VIN, номер кузова или номер шасси.';
       error.hidden = false;
       return;
     }
