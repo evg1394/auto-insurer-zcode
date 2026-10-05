@@ -58,3 +58,9 @@ The vehicle editor now also queries the public Cars Base /full endpoint through 
 ## 2026-10-05 — Cars Base fetch compatibility
 
 The Cars Base endpoint is documented as public `/full`, but the CRM was treating any response-decoding problem as an unavailable catalog. The client fetch was hardened by explicitly requesting identity content encoding and decoding the response bytes as UTF-8 with BOM tolerance. This keeps the external catalog integration independent from browser CORS and from the response compression behavior of the remote server.
+
+## 2026-10-05 — catalog verification checkpoint
+
+Manual verification confirmed that the CRM vehicle-catalog API is healthy: `GET /api/vehicle-catalog` returns HTTP 200 and a complete JSON catalog containing 426 makes. The browser displays the JSON with Cyrillic text correctly, and the vehicle editor catalog is currently working normally.
+
+The earlier «catalog unavailable» symptom is therefore closed as a verified transient/UI-state issue; no further backend change is required for the catalog at this checkpoint.
