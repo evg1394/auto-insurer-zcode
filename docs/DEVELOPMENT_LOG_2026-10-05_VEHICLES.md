@@ -34,3 +34,8 @@ Domain clarification: VIN is optional. A vehicle may instead be identified by a 
 ## 2026-10-05 — passport type validation fix
 
 The vehicle validation test exposed the same normalization-order issue as VIN: the lowercase regex constraint rejected uppercase EPTS before the model validator could normalize it. The field now accepts an input token first; the validator trims/lowercases it and then allows only `pts` or `epts` internally.
+
+
+## 2026-10-05 — vehicle document rules refined
+
+Vehicle documents now support required issue dates, structured PTS/ЭПТС/СТС series and numbers, and a special-document mode for ПСМ / foreign vehicles. Standard validation is strict: PTS series 2 digits + 2 Cyrillic letters with a 6-digit number; ЭПТС 15 digits; STS 4-digit series or rare 2-digit + 2-Cyrillic-letter series with a 6-digit number. VIN remains optional and rejects I/O/Q. The UI adds live masks/restrictions and date fields; special-document mode turns off standard masks for exceptional document formats.
