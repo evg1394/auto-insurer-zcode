@@ -307,3 +307,8 @@ This also removes the action-popover CSS/positioning dependency from the client 
 ### Client tasks dialog UX
 
 The client-task dialog uses the top-right × as its only dialog-level close control. Task-level «Закрыть» buttons remain attached to individual tasks. Do not add a redundant bottom «Закрыть» dialog button.
+
+
+### Task detail dialog and terminology
+
+When task details are opened from the client-task list, hide the list dialog and restore it when the detail dialog is closed; do not stack two peer dialogs where the underlying list remains in front. The task detail content and actions require deliberate padding. Use «Завершить» / «Задача завершена» for task completion and reserve «Закрыть окно» for closing a detail dialog.
