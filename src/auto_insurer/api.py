@@ -18,6 +18,8 @@ from .schemas import (
     TaskCreate,
     TaskRead,
     TaskUpdate,
+    VehicleCreate,
+    VehicleRead,
 )
 from .services.clients import (
     add_client_relationship,
@@ -30,6 +32,7 @@ from .services.clients import (
     update_client,
 )
 from .services.tasks import complete_task, create_task, delete_task, get_task, list_tasks, update_task
+from .services.vehicles import archive_vehicle, create_client_vehicle, get_vehicle, list_client_vehicles, update_vehicle
 from .web import WEB_DIR, router as web_router
 
 settings = get_settings()
@@ -97,6 +100,39 @@ def create_client_relationship(client_id: UUID, data: ClientRelationshipCreate, 
 def remove_client_relationship(client_id: UUID, relationship_id: UUID, session: Session = Depends(get_session)) -> None:
     if not delete_client_relationship(session, client_id, relationship_id):
         raise HTTPException(status_code=404, detail="Relationship not found")
+
+
+@app.get("/api/clients/{client_id}/vehicles", response_model=list[VehicleRead])
+def client_vehicles(client_id: UUID, session: Session = Depends(get_session)) -> list[VehicleRead]:
+    if get_client(session, client_id) is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return list_client_vehicles(session, client_id)
+
+
+@app.post("/api/clients/{client_id}/vehicles", response_model=VehicleRead, status_code=201)
+def create_client_vehicle_endpoint(
+    client_id: UUID, data: VehicleCreate, session: Session = Depends(get_session)
+) -> VehicleRead:
+    result = create_client_vehicle(session, client_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return result
+
+
+@app.put("/api/vehicles/{vehicle_id}", response_model=VehicleRead)
+def update_vehicle_endpoint(
+    vehicle_id: UUID, data: VehicleCreate, session: Session = Depends(get_session)
+) -> VehicleRead:
+    result = update_vehicle(session, vehicle_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    return result
+
+
+@app.delete("/api/vehicles/{vehicle_id}", status_code=204)
+def archive_vehicle_endpoint(vehicle_id: UUID, session: Session = Depends(get_session)) -> None:
+    if not archive_vehicle(session, vehicle_id):
+        raise HTTPException(status_code=404, detail="Vehicle not found")
 
 
 @app.get("/api/tasks", response_model=list[TaskRead])
