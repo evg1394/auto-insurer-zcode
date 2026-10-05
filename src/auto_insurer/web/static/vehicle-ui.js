@@ -95,7 +95,14 @@
       .vehicle-edit-modal .modal{max-width:760px}.vehicle-edit-form{padding:0 25px 25px}
       .vehicle-edit-form .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
       .vehicle-edit-form input,.vehicle-edit-form textarea{width:100%}.vehicle-edit-form .form-grid>label{align-content:start}
-      @media(max-width:600px){.vehicle-edit-form .form-grid{grid-template-columns:1fr}}
+      .vehicle-section-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+      .vehicle-association{font-size:12px;color:#718096;margin-top:5px}
+      .vehicle-link-modal .modal{max-width:760px}.vehicle-link-form{padding:0 25px 25px}
+      .vehicle-search-results{display:grid;gap:8px;margin-top:12px}
+      .vehicle-search-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #e1e7ef;border-radius:8px}
+      .vehicle-search-main{flex:1;min-width:0}.vehicle-search-title{font-weight:600}.vehicle-search-meta{font-size:12px;color:#718096;margin-top:4px}
+      .vehicle-search-actions{display:flex;gap:6px}
+      @media(max-width:600px){.vehicle-edit-form .form-grid{grid-template-columns:1fr}.vehicle-search-item{align-items:flex-start;flex-direction:column}.vehicle-search-actions{width:100%;justify-content:flex-end}}
     `;
     document.head.appendChild(style);
   }
@@ -107,9 +114,10 @@
     const section = document.createElement('section');
     section.id = 'vehicle-section';
     section.className = 'form-section vehicle-section';
-    section.innerHTML = '<div class="section-title-row"><div><div class="section-title">Автомобили</div><div class="vehicle-hint">Автомобили, которые обычно связаны с клиентом. Владелец, страхователь и водитель определяются отдельно в заявке.</div></div><button class="button button-secondary" type="button" data-add-vehicle>+ Автомобиль</button></div><div id="vehicle-list" class="vehicle-list"><div class="vehicle-empty">Загрузите карточку клиента.</div></div>';
+    section.innerHTML = '<div class="section-title-row"><div><div class="section-title">Автомобили</div><div class="vehicle-hint">Собственные и связанные автомобили клиента. Один автомобиль может быть связан с несколькими клиентами; юридические роли задаются отдельно в заявке.</div></div><div class="vehicle-section-actions"><button class="button button-secondary" type="button" data-link-vehicle>Связать существующий</button><button class="button button-secondary" type="button" data-add-vehicle>+ Автомобиль</button></div></div><div id="vehicle-list" class="vehicle-list"><div class="vehicle-empty">Загрузите карточку клиента.</div></div>';
     relationships.insertAdjacentElement('afterend', section);
     section.querySelector('[data-add-vehicle]').addEventListener('click', () => openVehicleEditor());
+    section.querySelector('[data-link-vehicle]').addEventListener('click', () => openVehicleLinker());
   }
 
   function vehicleTitle(vehicle) {
@@ -137,29 +145,35 @@
     const list = document.getElementById('vehicle-list');
     if (!list) return;
     if (!currentVehicles.length) {
-      list.innerHTML = '<div class="vehicle-empty">Автомобилей пока нет.</div>';
+      list.innerHTML = '<div class="vehicle-empty">У клиента пока нет доступных автомобилей. Добавьте новый или свяжите существующий.</div>';
       return;
     }
-    list.innerHTML = currentVehicles.map(vehicle => `
-      <div class="vehicle-item" data-vehicle-id="${vehicle.id}">
-        <div class="vehicle-main">
-          <div class="vehicle-title">${escapeHtml(vehicleTitle(vehicle))}</div>
-          <div class="vehicle-meta">${escapeHtml(vehicleMeta(vehicle) || 'Данные не заполнены')}</div>
-        </div>
-        <div class="vehicle-actions">
-          <button class="button button-secondary" type="button" data-edit-vehicle="${vehicle.id}">Изменить</button>
-          <button class="button button-secondary" type="button" data-archive-vehicle="${vehicle.id}">Удалить</button>
-        </div>
-      </div>
-    `).join('');
+    list.innerHTML = currentVehicles.map(vehicle => {
+      const related = vehicle.association_type === 'related';
+      const association = related
+        ? '<div class="vehicle-association">Связано через: ' + escapeHtml(vehicle.association_client_name || 'другого клиента') + '</div>'
+        : '<div class="vehicle-association">Связано с этой карточкой напрямую</div>';
+      const actions = related
+        ? '<button class="button button-secondary" type="button" data-link-client-vehicle="' + vehicle.id + '">Связать с моей карточкой</button>'
+        : '<button class="button button-secondary" type="button" data-edit-vehicle="' + vehicle.id + '">Изменить</button><button class="button button-secondary" type="button" data-unlink-vehicle="' + vehicle.id + '">Отвязать</button>';
+      return '<div class="vehicle-item" data-vehicle-id="' + vehicle.id + '">' +
+        '<div class="vehicle-main">' +
+        '<div class="vehicle-title">' + escapeHtml(vehicleTitle(vehicle)) + '</div>' +
+        '<div class="vehicle-meta">' + escapeHtml(vehicleMeta(vehicle) || 'Данные не заполнены') + '</div>' +
+        association +
+        '</div><div class="vehicle-actions">' + actions + '</div></div>';
+    }).join('');
     list.querySelectorAll('[data-edit-vehicle]').forEach(button => {
       button.addEventListener('click', () => {
         const vehicle = currentVehicles.find(item => item.id === button.dataset.editVehicle);
         if (vehicle) openVehicleEditor(vehicle);
       });
     });
-    list.querySelectorAll('[data-archive-vehicle]').forEach(button => {
-      button.addEventListener('click', () => archiveVehicle(button.dataset.archiveVehicle));
+    list.querySelectorAll('[data-unlink-vehicle]').forEach(button => {
+      button.addEventListener('click', () => unlinkVehicle(button.dataset.unlinkVehicle));
+    });
+    list.querySelectorAll('[data-link-client-vehicle]').forEach(button => {
+      button.addEventListener('click', () => linkVehicle(button.dataset.linkClientVehicle));
     });
   }
 
@@ -182,6 +196,122 @@
       list.innerHTML = '<div class="form-error">' + escapeHtml(error.message || 'Не удалось загрузить автомобили.') + '</div>';
       return false;
     }
+  }
+
+  function ensureLinkModal() {
+    if (document.getElementById('vehicle-link-modal')) return;
+    const modal = document.createElement('div');
+    modal.id = 'vehicle-link-modal';
+    modal.className = 'modal-backdrop vehicle-link-modal';
+    modal.hidden = true;
+    modal.innerHTML =
+      '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="vehicle-link-title">' +
+      '<div class="modal-header"><div><h2 id="vehicle-link-title">Связать существующий автомобиль</h2>' +
+      '<p>Автомобиль останется одной общей записью и появится в карточке клиента.</p></div>' +
+      '<button class="icon-button" type="button" data-close-vehicle-link aria-label="Закрыть">×</button></div>' +
+      '<form id="vehicle-link-form" class="client-form vehicle-link-form">' +
+      '<label>Поиск по марке, модели, госномеру, VIN, кузову или шасси' +
+      '<input id="vehicle-link-search" type="search" autocomplete="off" placeholder="Например, А123ВС777 или Camry" minlength="2"></label>' +
+      '<div id="vehicle-link-results" class="vehicle-search-results"><div class="vehicle-empty">Введите минимум 2 символа.</div></div>' +
+      '<div class="modal-actions"><button class="button button-secondary" type="button" data-close-vehicle-link>Закрыть</button></div>' +
+      '</form></div>';
+    document.body.appendChild(modal);
+
+    modal.addEventListener('click', event => {
+      if (event.target === modal || event.target.closest('[data-close-vehicle-link]')) {
+        modal.hidden = true;
+      }
+    });
+
+    const form = modal.querySelector('#vehicle-link-form');
+    const input = modal.querySelector('#vehicle-link-search');
+    let timer = null;
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      const query = input.value.trim();
+      if (query.length < 2) {
+        modal.querySelector('#vehicle-link-results').innerHTML =
+          '<div class="vehicle-empty">Введите минимум 2 символа.</div>';
+        return;
+      }
+      const results = modal.querySelector('#vehicle-link-results');
+      results.innerHTML = '<div class="vehicle-empty">Ищу…</div>';
+      timer = setTimeout(() => searchAndRenderVehicles(query), 180);
+    });
+    form.addEventListener('submit', event => event.preventDefault());
+  }
+
+  async function searchAndRenderVehicles(query) {
+    const modal = document.getElementById('vehicle-link-modal');
+    const results = modal.querySelector('#vehicle-link-results');
+    try {
+      const response = await fetch('/api/vehicles/search?q=' + encodeURIComponent(query));
+      const data = await response.json().catch(() => []);
+      if (!response.ok) throw new Error(data.detail || 'Не удалось выполнить поиск.');
+      if (!data.length) {
+        results.innerHTML = '<div class="vehicle-empty">Ничего не найдено.</div>';
+        return;
+      }
+      const alreadyLinked = new Set(currentVehicles.filter(item => item.association_type === 'direct').map(item => item.id));
+      results.innerHTML = data.map(item =>
+        '<div class="vehicle-search-item">' +
+        '<div class="vehicle-search-main"><div class="vehicle-search-title">' + escapeHtml(item.title) + '</div>' +
+        '<div class="vehicle-search-meta">' + escapeHtml(item.details) + '</div>' +
+        '<div class="vehicle-association">' + escapeHtml(item.associated_client_names.length
+          ? 'Связано с: ' + item.associated_client_names.join(', ')
+          : 'Пока ни с кем не связано') + '</div></div>' +
+        '<div class="vehicle-search-actions">' +
+        (alreadyLinked.has(item.id)
+          ? '<span class="muted">Уже связано</span>'
+          : '<button class="button button-secondary" type="button" data-link-search-vehicle="' + item.id + '">Связать</button>') +
+        '</div></div>'
+      ).join('');
+      results.querySelectorAll('[data-link-search-vehicle]').forEach(button => {
+        button.addEventListener('click', () => linkVehicle(button.dataset.linkSearchVehicle));
+      });
+    } catch (error) {
+      results.innerHTML = '<div class="form-error">' + escapeHtml(error.message || 'Не удалось выполнить поиск.') + '</div>';
+    }
+  }
+
+  async function linkVehicle(vehicleId) {
+    try {
+      const response = await fetch('/api/clients/' + currentClientId + '/vehicles/' + vehicleId + '/link', {method:'POST'});
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.detail || 'Не удалось связать автомобиль.');
+      document.getElementById('vehicle-link-modal').hidden = true;
+      await loadVehicles(currentClientId);
+      showToast('Автомобиль связан с карточкой клиента.');
+    } catch (error) {
+      showToast(error.message || 'Не удалось связать автомобиль.');
+    }
+  }
+
+  async function unlinkVehicle(vehicleId) {
+    if (!window.confirm('Отвязать автомобиль от этой карточки клиента? Сам автомобиль и связи с другими клиентами сохранятся.')) return;
+    try {
+      const response = await fetch('/api/clients/' + currentClientId + '/vehicles/' + vehicleId + '/link', {method:'DELETE'});
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.detail || 'Не удалось отвязать автомобиль.');
+      }
+      await loadVehicles(currentClientId);
+      showToast('Автомобиль отвязан от карточки клиента.');
+    } catch (error) {
+      showToast(error.message || 'Не удалось отвязать автомобиль.');
+    }
+  }
+
+  function openVehicleLinker() {
+    if (!currentClientId) return;
+    ensureLinkModal();
+    const modal = document.getElementById('vehicle-link-modal');
+    modal.hidden = false;
+    const input = modal.querySelector('#vehicle-link-search');
+    input.value = '';
+    modal.querySelector('#vehicle-link-results').innerHTML =
+      '<div class="vehicle-empty">Введите минимум 2 символа.</div>';
+    setTimeout(() => input.focus(), 0);
   }
 
   function formatDigits(value, maxLength) {
@@ -414,6 +544,10 @@
       showToast(error.message || 'Не удалось удалить автомобиль.');
     }
   }
+
+  document.addEventListener('client-relationships-changed', () => {
+    if (currentClientId) loadVehicles(currentClientId);
+  });
 
   document.addEventListener('DOMContentLoaded', () => {
     const baseOpenClient = window.openClient;
