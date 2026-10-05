@@ -38,6 +38,7 @@ def _vehicle_read(
         model=vehicle.model,
         year=vehicle.year,
         vehicle_category=vehicle.vehicle_category,
+        is_foreign_registered=vehicle.is_foreign_registered,
         registration_number=vehicle.registration_number,
         vin=vehicle.vin,
         body_number=vehicle.body_number,
