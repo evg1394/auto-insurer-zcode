@@ -17,7 +17,8 @@ def render_with_task_ui(request: Request, template_name: str, context: dict) -> 
     response = templates.TemplateResponse(request=request, name=template_name, context=context)
     body = response.body.decode("utf-8")
     body = body.replace("</body>", '<script src="/static/task-ui.js"></script></body>')
-    return HTMLResponse(content=body, status_code=response.status_code, headers=dict(response.headers))
+    headers = {key: value for key, value in response.headers.items() if key.lower() != "content-length"}
+    return HTMLResponse(content=body, status_code=response.status_code, headers=headers)
 
 
 @router.get("/", name="web_home")
