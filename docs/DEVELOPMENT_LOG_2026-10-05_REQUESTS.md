@@ -29,3 +29,6 @@ Calculation attempts and quotes are intentionally deferred to the next slice.
 ## 2026-10-05 — request foundation green checkpoint
 
 Local verification completed after migration 0011: the database migration applied successfully, pytest reports 75 passed, and Ruff reports All checks passed. The backend foundation is ready for the first request UI slice, starting with OSAGO.
+## 2026-10-05 — OSAGO request UI checkpoint
+
+Local verification is green after adding the first OSAGO request UI slice: pytest reports 77 passed and Ruff reports All checks passed. The next verification step is manual browser testing of request creation from a client card.
