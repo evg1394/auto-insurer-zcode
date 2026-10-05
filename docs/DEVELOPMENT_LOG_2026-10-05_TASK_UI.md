@@ -51,3 +51,17 @@ After pulling the latest change, manually verify:
 3. The menu closes when clicking elsewhere.
 4. Existing task/client behavior remains intact.
 5. No database migration is required for these UI-only fixes.
+
+
+## Follow-up verification: dropdown/overflow problem
+
+The attempted fixed-position action dropdown still produced full-page horizontal and vertical scrollbars and placed the menu off-screen. The product decision is now to remove the dropdown rather than spend more time on fragile overflow/positioning behavior.
+
+Implemented response:
+
+- client row actions are now a stable 2 x 3 button grid;
+- active buttons: Открыть, Задача;
+- future buttons are disabled until the corresponding domains exist;
+- Задач: N next to the client name is now clickable and opens the dedicated client-task dialog directly;
+- no action popover is used by the client list anymore;
+- Dashboard upcoming tasks exclude tasks whose due date is already before today.
