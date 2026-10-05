@@ -95,3 +95,10 @@ Manual verification clarified two labels in the client-task UI:
 ## 2026-10-05 — task UI regression fixed
 
 A regression in `task-ui.js` inserted a literal `\\n` token into the JavaScript source after `formatDate`, making the whole task UI script fail to parse. As a result, task badges on client names, dashboard metric filters, task dialogs and client-card task sections stopped initializing together. The stray token was removed and the remaining client-card task action was normalized from `Закрыть` to `Завершить`.
+
+
+## 2026-10-05 — task actions: edit and delete
+
+The task detail dialog now exposes three task actions: «Редактировать», «Удалить» and «Завершить». Editing reuses a dedicated task form and supports changing title, client, dates, type, recurrence and comment; the existing service logic marks changed dates as manually edited for annual recurrence. Deletion is a separate DELETE API operation with a browser confirmation and removes only the selected task.
+
+A future Gantt planning view was added to the backlog as GitHub issue #2. The list/dashboard remains the primary operational task workflow; Gantt should be implemented later, after task grouping/dependencies/milestones make timeline planning materially useful.
