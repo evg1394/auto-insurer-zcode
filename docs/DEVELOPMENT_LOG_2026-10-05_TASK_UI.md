@@ -107,3 +107,8 @@ A future Gantt planning view was added to the backlog as GitHub issue #2. The li
 ## 2026-10-05 — clickable upcoming tasks
 
 The «Ближайшие задачи» dashboard block is now clickable at the task-row level. It has no task action buttons; clicking a row opens the existing task detail dialog.
+
+
+## 2026-10-05 — vehicle foundation slice
+
+Started the next domain slice after tasks: reusable vehicle records linked to client cards. Added dedicated `vehicles` table, migration 0007, API/service CRUD (archive on delete), vehicle validation, and a vehicle section in the client card. The first slice keeps legal insurance roles out of the vehicle record; owner/driver/policyholder roles will be attached to requests/policies later.
