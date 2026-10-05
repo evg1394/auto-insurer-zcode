@@ -359,7 +359,10 @@ def create_request_object(
     data: RequestObjectCreate,
     session: Session = Depends(get_session),
 ) -> RequestObjectRead:
-    result = add_request_object(session, request_id, data)
+    try:
+        result = add_request_object(session, request_id, data)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     if result is None:
         raise HTTPException(status_code=404, detail="Request or vehicle not found")
     return result
