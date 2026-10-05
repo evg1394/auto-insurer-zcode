@@ -37,6 +37,7 @@ class ClientCreate(BaseModel):
     middle_name: str | None = Field(default=None, max_length=100)
     birth_date: date | None = None
     gender: str | None = Field(default=None, max_length=20)
+    is_nonresident: bool = False
     organization_name: str | None = Field(default=None, max_length=255)
     tax_id: str | None = Field(default=None, max_length=32)
     comment: str | None = None
@@ -63,6 +64,7 @@ class ClientRead(BaseModel):
     middle_name: str | None
     birth_date: date | None
     gender: str | None
+    is_nonresident: bool
     organization_name: str | None
     tax_id: str | None
     comment: str | None
