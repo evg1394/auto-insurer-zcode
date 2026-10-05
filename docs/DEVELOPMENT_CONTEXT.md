@@ -347,3 +347,12 @@ VIN is optional and must not be the sole assumed vehicle identifier. The reusabl
 ### Vehicle document validation rules
 
 Vehicle documents are modeled with explicit series/number/issue-date fields. Standard PTS, ЭПТС and STS formats are validated; issue dates are mandatory when those documents are present. VIN remains optional and excludes I/O/Q. A stored special-document mode is available for ПСМ and foreign vehicles to bypass standard series/number masks while retaining document information.
+
+
+### Vehicle compatibility and catalog refinement
+
+Manual verification exposed that strict vehicle input validation must not be reused for database reads: a previously stored non-canonical PTS series caused the client vehicle GET endpoint to fail with HTTP 500. VehicleCreate remains strict for new/edited data, while VehicleRead is intentionally tolerant of legacy persisted values. Migration 0010 normalizes common legacy Latin-lookalike document series and PTS type labels.
+
+ГРЗ now accepts digits plus only the Russian plate letters А, В, Е, К, М, Н, О, Р, С, Т, У, Х and their Latin look-alikes A, B, E, K, M, H, O, P, C, T, Y, X. Whitespace is removed during normalization.
+
+Cars Base is now the selected vehicle make/model catalog source for the editor. The public /full endpoint provides an aggregated mark -> model tree without a token; the CRM accesses it through its own API route and caches the normalized catalog in-process for 24 hours. Manual make/model entry remains allowed when the external catalog is unavailable.
