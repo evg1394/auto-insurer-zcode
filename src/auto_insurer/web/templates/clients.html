@@ -64,8 +64,18 @@
 <div id="request-vehicle-list" class="request-vehicle-list"><div class="muted">Загрузка автомобилей…</div></div>
 </section>
 <section class="form-section">
-<div class="section-title-row"><div><div class="section-title">Участники</div><div class="section-hint">Для ОСАГО один человек может одновременно быть собственником, страхователем и водителем.</div></div><button class="button button-secondary" id="add-request-participant" type="button">+ Участник</button></div>
+<div class="section-title-row"><div><div class="section-title">Участники</div><div class="section-hint">Для ОСАГО один человек может одновременно быть собственником, страхователем и водителем. Для водителей можно сохранить данные ВУ именно в этой заявке.</div></div><button class="button button-secondary" id="add-request-participant" type="button">+ Участник</button></div>
 <div id="request-participants" class="request-participants"></div>
+</section>
+<section class="form-section">
+<div class="section-title">Параметры ОСАГО</div>
+<div class="section-hint">Эти параметры относятся к конкретной заявке и будут использоваться как входные данные для будущего расчёта.</div>
+<div class="request-product-grid" style="margin-top:12px">
+<label>Допуск водителей<select name="driver_admission"><option value="limited">Ограниченный список</option><option value="unlimited">Без ограничения</option></select></label>
+<label>Цель использования<select name="usage_purpose"><option value="personal">Личная</option><option value="taxi">Такси</option><option value="special">Специальное использование</option><option value="other">Другое</option></select></label>
+<label class="full-width">Территория использования<input name="usage_territory" maxlength="100" placeholder="Например, Москва"></label>
+<label>Период использования<select name="usage_period_months"><option value="3">3 месяца</option><option value="6">6 месяцев</option><option value="9">9 месяцев</option><option value="12">12 месяцев</option></select></label>
+</div>
 </section>
 <section class="form-section">
 <div class="section-title">Комментарий</div>
