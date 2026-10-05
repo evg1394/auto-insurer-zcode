@@ -346,6 +346,14 @@ def add_request_object(
     if request is None:
         return None
 
+    vehicle = session.scalar(
+        select(Vehicle).where(Vehicle.id == data.vehicle_id, Vehicle.archived_at.is_(None))
+    )
+    if vehicle is None:
+        return None
+    if (request.product_data_json or {}).get("trailer") and vehicle.vehicle_category != "C":
+        raise ValueError("Прицеп можно указать только для транспортного средства категории C.")
+
     insured_object = _get_or_create_vehicle_object(session, data.vehicle_id)
     if insured_object is None:
         return None
