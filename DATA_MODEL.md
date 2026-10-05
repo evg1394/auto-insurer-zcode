@@ -502,6 +502,6 @@ OSAGO usage period is represented canonically by months: 3 through 9, or 12 for 
 
 Vehicles now carry a reusable `vehicle_category` value limited to A, B, C or D. The category belongs to the vehicle because it determines which driver's category experience is relevant for an OSAGO request for that vehicle.
 
-For each driver participant, the CRM stores category-specific experience dates only. The request service derives `application_experience_start_date` from the selected vehicle category and the driver's `category_experience_start_dates`. The UI exposes this derived value as «Стаж для заявки» in a read-only field; it is not a manual source of truth.
+For each driver participant, the CRM stores category-specific experience dates as historical source data. The request service derives `application_experience_start_date` from the selected vehicle category and the driver's matching category date. The UI exposes this derived value as «Стаж для заявки» in a read-only field; it is not manually editable.
 
 This derived request-level value is intentionally stored in the request participant snapshot so future insurer/aggregator automation can use the exact date selected for that request without reinterpreting the driver's historical category data.
