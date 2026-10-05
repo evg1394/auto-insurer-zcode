@@ -32,3 +32,7 @@ Local verification completed after migration 0011: the database migration applie
 ## 2026-10-05 — OSAGO request UI checkpoint
 
 Local verification is green after adding the first OSAGO request UI slice: pytest reports 77 passed and Ruff reports All checks passed. The next verification step is manual browser testing of request creation from a client card.
+
+## 2026-10-05 — Product/UX agreements captured
+
+Manual verification produced several durable request-card UX decisions: default request period is start date + one year − one day with manual override; auto-generated request titles use only surname + first name; vehicle choices show description first and the selection control on the right; vehicle display uses «Make Model, year». Shared/reusable vehicles are now a many-to-many client association and may be discovered through one-hop client relationships without duplication. Client-card vehicle actions should remain equal-sized and visually separated from content, while checkbox rows follow left-to-right reading order. Visual theming/color polish is intentionally deferred until the main CRM domains are functionally assembled; usability/alignment fixes continue during development.
