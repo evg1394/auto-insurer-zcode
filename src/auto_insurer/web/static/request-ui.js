@@ -651,6 +651,8 @@
         ' · ' + (statusLabels[request.status] || request.status);
       submitButton.textContent = 'Сохранить изменения';
       submitButton.disabled = false;
+      ensureRequestTasksSection();
+      loadRequestTasks(request.id);
       deleteRequestButton.hidden = false;
       modal.hidden = false;
     } catch (err) {
@@ -661,6 +663,7 @@
   function closeRequest() {
     modal.hidden = true;
     resetForm();
+    document.getElementById('request-tasks-section')?.remove();
   }
 
   async function deleteRequest(requestId = currentRequest?.id) {
@@ -836,6 +839,46 @@
     } catch (err) {
       list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || 'Не удалось загрузить заявки.') + '</div>';
     }
+  }
+
+  async function loadRequestTasks(requestId) {
+    ensureRequestTasksSection();
+    const section=document.getElementById('request-tasks-section');
+    if(!section)return;
+    const list=section.querySelector('.request-task-list');
+    list.innerHTML='<div class="request-empty">Загружаю задачи…</div>';
+    try{
+      const response=await fetch('/api/tasks?request_id='+requestId+'&limit=100');
+      const result=await response.json().catch(()=>[]);
+      if(!response.ok)throw new Error(apiErrorMessage(result,'Не удалось загрузить задачи заявки.'));
+      if(!result.length){list.innerHTML='<div class="request-empty">Задач по заявке пока нет.</div>';return;}
+      list.innerHTML=result.map(task =>
+        '<div class="request-task-item" data-task-id="'+task.id+'">' +
+        '<div><div class="request-task-title">'+escapeHtml(task.title)+'</div><div class="request-task-meta">'+formatDate(task.start_date)+' → '+formatDate(task.due_date)+(task.status==='completed'?' · выполнена':'')+'</div></div>' +
+        '<button class="button button-secondary" type="button" data-open-linked-task="'+task.id+'">Открыть</button>' +
+        '</div>'
+      ).join('');
+      list.querySelectorAll('[data-open-linked-task]').forEach(button => {
+        button.addEventListener('click', () => window.open('/?clientId='+encodeURIComponent(currentRequest.client_id)+'&requestId='+encodeURIComponent(requestId)+'&newTask=1','_self'));
+      });
+    }catch(err){
+      list.innerHTML='<div class="form-error">'+escapeHtml(err.message||'Не удалось загрузить задачи заявки.')+'</div>';
+    }
+  }
+
+  function ensureRequestTasksSection() {
+    if(document.getElementById('request-tasks-section'))return;
+    const host=document.getElementById('request-form');
+    if(!host)return;
+    const section=document.createElement('section');
+    section.id='request-tasks-section';
+    section.className='form-section request-tasks-section';
+    section.innerHTML='<div class="section-title-row"><div><div class="section-title">Задачи заявки</div><div class="section-hint">Конкретные действия агента по этому страховому кейсу.</div></div><button class="button button-secondary" type="button" data-new-request-task>+ Задача</button></div><div class="request-task-list request-list"><div class="request-empty">Сохраните заявку, чтобы создавать задачи.</div></div>';
+    host.appendChild(section);
+    section.querySelector('[data-new-request-task]').addEventListener('click',()=>{
+      if(!currentRequest?.id)return;
+      window.location.href='/?clientId='+encodeURIComponent(currentRequest.client_id)+'&requestId='+encodeURIComponent(currentRequest.id)+'&newTask=1';
+    });
   }
 
   function ensureRequestSection() {
