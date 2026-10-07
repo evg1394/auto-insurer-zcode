@@ -22,18 +22,41 @@
 </div>
 </main></div>
 
-<div id="task-modal" class="modal-backdrop" hidden><div class="modal task-modal"><div class="modal-header"><div><h2>Новая задача</h2><p>Задача должна иметь понятный срок и, при необходимости, повторение.</p></div><button class="icon-button" type="button" data-close-task>×</button></div><form id="task-form" class="client-form"><section class="form-section"><div class="form-grid two-columns"><label>Название<input name="title" maxlength="255" required placeholder="Например: Продлить ОСАГО"></label><label>Клиент<select class="dashboard-select" name="client_id"><option value="">Без клиента</option>{% for client in clients %}<option value="{{ client.id }}">{{ [client.last_name,client.first_name,client.middle_name]|select|join(' ') or 'Без имени' }}</option>{% endfor %}</select></label></div></section><section class="form-section"><div class="section-title">Срок</div><div class="date-grid"><label>Начало<input type="date" name="start_date" required></label><label>Окончание<input type="date" name="due_date" required></label></div></section><section class="form-section"><div class="form-grid two-columns"><label>Тип<select name="task_type"><option value="general">Обычная</option><option value="renewal">Пролонгация</option><option value="follow_up">Связаться с клиентом</option></select></label><label>Повторение<select name="recurrence"><option value="none">Не повторять</option><option value="annually">Ежегодно</option></select></label></div></section><section class="form-section"><label>Комментарий<textarea name="description" rows="3"></textarea></label></section><div id="task-form-error" class="form-error" hidden></div><div class="modal-actions"><button class="button button-secondary" type="button" data-close-task>Отмена</button><button class="button button-primary" type="submit">Создать задачу</button></div></form></div></div>
+<div id="task-modal" class="modal-backdrop" hidden><div class="modal task-modal"><div class="modal-header"><div><h2>Новая задача</h2><p>Задача должна иметь понятный срок и, при необходимости, повторение.</p></div><button class="icon-button" type="button" data-close-task>×</button></div><form id="task-form" class="client-form"><section class="form-section"><div class="form-grid two-columns"><label>Название<input name="title" maxlength="255" required placeholder="Например: Продлить ОСАГО"></label><label>Клиент<select class="dashboard-select" name="client_id"><option value="">Без клиента</option>{% for client in clients %}<option value="{{ client.id }}">{{ [client.last_name,client.first_name,client.middle_name]|select|join(' ') or 'Без имени' }}</option>{% endfor %}</select></label><label>Заявка<select class="dashboard-select" name="request_id"><option value="">Без заявки</option></select></label></div></section><section class="form-section"><div class="section-title">Срок</div><div class="date-grid"><label>Начало<input type="date" name="start_date" required></label><label>Окончание<input type="date" name="due_date" required></label></div></section><section class="form-section"><div class="form-grid two-columns"><label>Тип<select name="task_type"><option value="general">Обычная</option><option value="renewal">Пролонгация</option><option value="follow_up">Связаться с клиентом</option></select></label><label>Повторение<select name="recurrence"><option value="none">Не повторять</option><option value="annually">Ежегодно</option></select></label></div></section><section class="form-section"><label>Комментарий<textarea name="description" rows="3"></textarea></label></section><div id="task-form-error" class="form-error" hidden></div><div class="modal-actions"><button class="button button-secondary" type="button" data-close-task>Отмена</button><button class="button button-primary" type="submit">Создать задачу</button></div></form></div></div>
 
 <div id="repeat-modal" class="modal-backdrop" hidden><div class="modal task-modal"><div class="modal-header"><div><h2>Создать следующую задачу</h2><p>У этой задачи сроки были изменены вручную.</p></div><button class="icon-button" type="button" data-close-repeat>×</button></div><div class="form-section"><p>Как перенести сроки на следующий год?</p><div class="task-dialog-options"><button class="button button-primary" type="button" data-repeat-mode="original">По исходному графику</button><button class="button button-secondary" type="button" data-repeat-mode="current">Повторить текущие сроки</button></div></div></div></div>
 
 <script>
 const taskForm=document.getElementById('task-form'),taskModal=document.getElementById('task-modal'),taskError=document.getElementById('task-form-error');let repeatTaskId=null;
+async function loadTaskRequests(selectedId=''){
+  const select=taskForm.elements.request_id;
+  const clientId=taskForm.elements.client_id.value;
+  if(!select)return;
+  select.innerHTML='<option value="">Без заявки</option>';
+  if(!clientId)return;
+  try{
+    const r=await fetch('/api/clients/'+clientId+'/requests');
+    if(!r.ok)throw new Error();
+    const requests=await r.json();
+    select.innerHTML='<option value="">Без заявки</option>'+requests.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.title)+'</option>').join('');
+    select.value=selectedId||'';
+  }catch(_){}
+}
+
 function isoToday(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 function fmt(v){return new Date(`${v}T00:00:00`).toLocaleDateString('ru-RU')}
-function openTask(){taskModal.hidden=false;const today=isoToday();taskForm.start_date.value=today;taskForm.due_date.value=today;taskForm.title.focus()}
+function openTask(){
+  taskModal.hidden=false;
+  const today=isoToday();
+  taskForm.start_date.value=today;
+  taskForm.due_date.value=today;
+  loadTaskRequests(new URLSearchParams(location.search).get('requestId')||'');
+  taskForm.title.focus()
+}
 function closeTask(){taskModal.hidden=true;taskForm.reset();taskError.hidden=true}
-document.getElementById('new-task-button').addEventListener('click',openTask);document.querySelectorAll('[data-close-task]').forEach(b=>b.addEventListener('click',closeTask));taskModal.addEventListener('click',e=>{if(e.target===taskModal)closeTask()});
-taskForm.addEventListener('submit',async e=>{e.preventDefault();taskError.hidden=true;const fd=new FormData(taskForm);const payload={client_id:fd.get('client_id')||null,title:fd.get('title').trim(),description:fd.get('description').trim()||null,task_type:fd.get('task_type'),start_date:fd.get('start_date'),due_date:fd.get('due_date'),recurrence:fd.get('recurrence'),recurrence_years:1};try{const r=await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok){const x=await r.json().catch(()=>({}));throw new Error(Array.isArray(x.detail)?x.detail.map(i=>i.msg).join('; '):(x.detail||'Не удалось создать задачу.'))}closeTask();location.reload()}catch(err){taskError.textContent=err.message;taskError.hidden=false}});
+document.getElementById('new-task-button').addEventListener('click',openTask);
+taskForm.elements.client_id.addEventListener('change',()=>loadTaskRequests());document.querySelectorAll('[data-close-task]').forEach(b=>b.addEventListener('click',closeTask));taskModal.addEventListener('click',e=>{if(e.target===taskModal)closeTask()});
+taskForm.addEventListener('submit',async e=>{e.preventDefault();taskError.hidden=true;const fd=new FormData(taskForm);const payload={client_id:fd.get('client_id')||null,request_id:fd.get('request_id')||null,title:fd.get('title').trim(),description:fd.get('description').trim()||null,task_type:fd.get('task_type'),start_date:fd.get('start_date'),due_date:fd.get('due_date'),recurrence:fd.get('recurrence'),recurrence_years:1};try{const r=await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok){const x=await r.json().catch(()=>({}));throw new Error(Array.isArray(x.detail)?x.detail.map(i=>i.msg).join('; '):(x.detail||'Не удалось создать задачу.'))}closeTask();location.reload()}catch(err){taskError.textContent=err.message;taskError.hidden=false}});
 function updateCounters(){const today=isoToday(),week=new Date(`${today}T00:00:00`);week.setDate(week.getDate()+7);const weekIso=week.toISOString().slice(0,10);let overdue=0,todayCount=0,weekCount=0;document.querySelectorAll('.task-item[data-task-id]').forEach(item=>{const due=item.dataset.due;if(due<today)overdue++;if(due===today)todayCount++;if(due>=today&&due<=weekIso)weekCount++;});document.getElementById('overdue-count').textContent=overdue;document.getElementById('today-count').textContent=todayCount;document.getElementById('week-count').textContent=weekCount;}
 async function completeTask(id){const r=await fetch(`/api/tasks/${id}/complete`,{method:'POST'});if(!r.ok){alert('Не удалось завершить задачу.');return}const result=await r.json();if(result.requires_confirmation){repeatTaskId=id;document.getElementById('repeat-modal').hidden=false;return}location.reload()}
 document.querySelectorAll('.task-complete').forEach(b=>b.addEventListener('click',()=>completeTask(b.dataset.taskId)));
