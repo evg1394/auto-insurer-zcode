@@ -230,5 +230,6 @@ async function loadTaskClients(selectedId) {
     document.querySelectorAll('[data-action="task"]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();window.location.href=`/?newTask=1&clientId=${b.dataset.clientId}`;}));
   }
 
+  window.openTaskDetails = openTaskDetails;
   document.addEventListener('DOMContentLoaded',()=>{ensureTaskDetailModal();ensureTaskEditModal();ensureClientTasksModal();bindTaskDetails();bindMetricFilters();bindCompletionFeedback();loadClientTaskBadges();bindClientOpen();});
 })();
