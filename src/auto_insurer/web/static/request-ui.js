@@ -1060,6 +1060,8 @@
     }
   });
 
+  form.addEventListener('submit', saveRequest);
+
   deleteRequestButton.addEventListener('click', () => deleteRequest());
 
   window.openNewRequest = openNewRequest;
