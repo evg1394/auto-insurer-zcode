@@ -585,6 +585,7 @@
   }
 
   async function openNewRequest(clientId = null) {
+    document.getElementById('request-tasks-section')?.remove();
     resetForm();
     await loadClients();
     requestContextClientId = clientId || null;
