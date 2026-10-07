@@ -1,0 +1,67 @@
+<div id="request-modal" class="modal-backdrop" hidden>
+<div class="modal request-modal" role="dialog" aria-modal="true" aria-labelledby="request-modal-title">
+<div class="modal-header">
+<div><h2 id="request-modal-title">Новая заявка</h2><p id="request-modal-subtitle">ОСАГО — страховой кейс клиента</p></div>
+<button class="icon-button" type="button" data-close-request aria-label="Закрыть">×</button>
+</div>
+<form id="request-form" class="client-form">
+<section class="form-section" id="request-client-picker" hidden>
+<div class="section-title">Клиент</div>
+<div class="section-hint">Выберите клиента, для которого создаётся заявка.</div>
+<label>Страхователь<select id="request-client-select" name="request_client_id"><option value="">Выберите клиента</option></select></label>
+</section>
+
+<section class="form-section">
+<div class="section-title">Параметры заявки</div>
+<div class="form-grid two-columns">
+<label>Вид страхования<select name="insurance_type"><option value="osago">ОСАГО</option></select></label>
+<label>Канал обращения<select name="source"><option value="manual">Вручную</option><option value="telegram">Telegram</option><option value="max">MAX</option><option value="whatsapp">WhatsApp</option><option value="phone">Телефон</option><option value="email">Email</option><option value="renewal">Пролонгация</option><option value="other">Другое</option></select></label>
+</div>
+<label style="margin-top:14px">Название заявки<input name="title" maxlength="255" placeholder="ОСАГО — Фамилия Имя"></label>
+</section>
+
+<section class="form-section">
+<div class="section-title">Основные данные</div>
+<div class="form-grid two-columns">
+<label>Страхователь<select id="request-policyholder" class="request-select"><option value="">Выберите клиента</option></select></label>
+<label>Собственник<select id="request-owner" class="request-select"><option value="">Выберите клиента</option></select></label>
+</div>
+<div class="request-subsection">
+<div class="section-title">Транспортное средство</div>
+<div class="section-hint">Показываются только ТС, напрямую привязанные к выбранному собственнику. Связи через семью/других клиентов в заявку не попадают. Страна регистрации относится к транспортному средству.</div>
+<div id="request-vehicle-list" class="request-vehicle-list"><div class="muted">Загрузка автомобилей…</div></div>
+</div>
+<div class="request-product-grid request-subsection">
+<label>Цель использования<select id="request-usage-purpose" class="request-select"></select></label>
+<label id="request-trailer-field" class="request-checkbox"><input id="request-trailer" type="checkbox"><span>С прицепом</span></label>
+<label>Допуск водителей<select id="request-driver-admission" name="driver_admission" class="request-select"><option value="limited">Ограничено</option><option value="unlimited">Без ограничений</option></select></label>
+</div>
+<div class="request-subsection" id="request-drivers-block">
+<div class="section-title-row"><div><div class="section-title">Водители</div><div class="section-hint">Для каждого водителя сохраняются данные текущего ВУ и, при необходимости, предыдущего ВУ.</div></div><button class="button button-secondary" id="add-request-participant" type="button">+ Водитель</button></div>
+<div id="request-participants" class="request-participants"></div>
+</div>
+</section>
+
+<section class="form-section">
+<div class="section-title">Параметры ОСАГО</div>
+<div class="request-product-grid">
+<label>Дата начала<input name="start_date" type="date"></label>
+<label>Дата окончания<input name="end_date" type="date"></label>
+<label>Страна регистрации<select id="request-registration-country" class="request-select"><option value="russia">Россия</option><option value="other">Прочие страны</option></select></label>
+<label class="request-checkbox" id="request-registration-mode-field"><input id="request-registration-or-inspection" type="checkbox"><span>Для регистрации / прохождения ТО</span></label>
+<label>Период<select id="request-usage-period" class="request-select"></select></label>
+<label>Телефон<input id="request-insurance-phone" name="insurance_phone" type="tel"></label>
+<label>Email<input id="request-insurance-email" name="insurance_email" type="email"></label>
+</div>
+<div class="section-hint" style="margin-top:8px">Телефон и email по умолчанию берутся из страховых контактов страхователя. В этой заявке их можно изменить, не меняя карточку клиента.</div>
+</section>
+
+<section class="form-section">
+<div class="section-title">Комментарий</div>
+<textarea name="comment" rows="3" placeholder="Что важно учесть по заявке..."></textarea>
+</section>
+<div id="request-form-error" class="form-error" hidden></div>
+<div class="modal-actions"><button class="button button-secondary" type="button" data-close-request>Отмена</button><button class="button button-secondary" type="button" id="delete-request-button" hidden>Удалить заявку</button><button class="button button-primary" type="submit">Создать заявку</button></div>
+</form>
+</div></div>
+
