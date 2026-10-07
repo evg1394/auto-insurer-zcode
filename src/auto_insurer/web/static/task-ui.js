@@ -222,12 +222,46 @@ async function loadTaskClients(selectedId) {
     bindTaskDetails(); list.querySelectorAll('.client-task-close').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();completeTaskFromUi(b.dataset.taskId);}));
   }
 
+  let clientTaskCreateModal = null;
+
+  function ensureClientTaskCreateModal() {
+    if (clientTaskCreateModal) return clientTaskCreateModal;
+    const el=document.createElement('div');
+    el.id='client-task-create-modal'; el.className='modal-backdrop task-edit-modal'; el.hidden=true;
+    el.innerHTML='<div class="modal" role="dialog" aria-modal="true" aria-labelledby="client-task-create-title"><div class="modal-header"><div><h2 id="client-task-create-title">Новая задача</h2><p>Задача клиента</p></div><button class="icon-button" type="button" data-close-client-task aria-label="Закрыть окно">×</button></div><form id="client-task-create-form" class="client-form task-edit-form"><section class="form-section"><div class="form-grid two-columns"><label>Название<input name="title" maxlength="255" required placeholder="Например: Продлить ОСАГО"></label><label>Заявка<select class="dashboard-select" name="request_id"><option value="">Без заявки</option></select></label></div></section><section class="form-section"><div class="section-title">Срок</div><div class="date-grid"><label>Начало<input type="date" name="start_date" required></label><label>Окончание<input type="date" name="due_date" required></label></div></section><section class="form-section"><div class="form-grid two-columns"><label>Тип<select name="task_type"><option value="general">Обычная</option><option value="renewal">Пролонгация</option><option value="follow_up">Связаться с клиентом</option></select></label><label>Повторение<select name="recurrence"><option value="none">Не повторять</option><option value="annually">Ежегодно</option></select></label></div></section><section class="form-section"><label>Комментарий<textarea name="description" rows="3"></textarea></label></section><div id="client-task-create-error" class="form-error" hidden></div><div class="modal-actions"><button class="button button-secondary" type="button" data-close-client-task>Отмена</button><button class="button button-primary" type="submit">Создать задачу</button></div></form></div>';
+    document.body.appendChild(el); clientTaskCreateModal=el;
+    const form=el.querySelector('#client-task-create-form');
+    const close=()=>{el.hidden=true;form.reset();el.dataset.clientId='';el.querySelector('#client-task-create-error').hidden=true;};
+    el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-close-client-task]'))close();});
+    form.elements.request_id.addEventListener('change',()=>{
+      const option=form.elements.request_id.selectedOptions[0]; const start=option?.dataset.startDate; if(!start)return;
+      const base=new Date(start+'T00:00:00'); const s=new Date(base);s.setDate(s.getDate()-30);const d=new Date(base);d.setDate(d.getDate()-1);
+      const iso=x=>new Date(x.getTime()-x.getTimezoneOffset()*60000).toISOString().slice(0,10);
+      form.elements.start_date.value=iso(s);form.elements.due_date.value=iso(d);form.elements.task_type.value='renewal';form.elements.recurrence.value='annually';
+    });
+    form.addEventListener('submit',async e=>{
+      e.preventDefault(); const error=form.querySelector('#client-task-create-error'); error.hidden=true;
+      if(form.elements.due_date.value<form.elements.start_date.value){error.textContent='Срок окончания задачи не может быть раньше начала.';error.hidden=false;return;}
+      const fd=new FormData(form); const payload={client_id:el.dataset.clientId||null,request_id:fd.get('request_id')||null,title:fd.get('title').trim(),description:fd.get('description').trim()||null,task_type:fd.get('task_type'),start_date:fd.get('start_date'),due_date:fd.get('due_date'),recurrence:fd.get('recurrence'),recurrence_years:1};
+      try{const r=await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const result=await r.json().catch(()=>({}));if(!r.ok)throw new Error(Array.isArray(result.detail)?result.detail.map(i=>i.msg).join('; '):(result.detail||'Не удалось создать задачу.'));close();showToast('Задача создана.');setTimeout(()=>location.reload(),400);}catch(err){error.textContent=err.message;error.hidden=false;}
+    });
+    return el;
+  }
+
+  async function openClientTaskCreate(clientId) {
+    const el=ensureClientTaskCreateModal(); const form=el.querySelector('#client-task-create-form'); el.dataset.clientId=clientId; form.reset();
+    const today=new Date();today.setHours(0,0,0,0);const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);form.elements.start_date.value=iso(today);form.elements.due_date.value=iso(today);
+    const select=form.elements.request_id;select.innerHTML='<option value="">Без заявки</option>';
+    try{const r=await fetch('/api/clients/'+clientId+'/requests');const requests=await r.json().catch(()=>[]);if(r.ok)select.innerHTML='<option value="">Без заявки</option>'+requests.map(x=>'<option value="'+x.id+'" data-start-date="'+(x.start_date||'')+'">'+escapeHtml(x.title)+'</option>').join('');}catch(_){ }
+    el.hidden=false;form.elements.title.focus();
+  }
+
   function bindClientOpen(){
     if(!document.querySelector('.client-row[data-client-id]'))return;
     document.addEventListener('dblclick',e=>{const row=e.target.closest('.client-row[data-client-id]');if(!row)return;e.preventDefault();e.stopImmediatePropagation();openClientWithTasks(row.dataset.clientId);},true);
     const clientParam=new URLSearchParams(location.search).get('client');if(clientParam)setTimeout(()=>openClientWithTasks(clientParam),50);
     document.querySelectorAll('[data-action="open"]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();openClientWithTasks(b.dataset.clientId);}));
-    document.querySelectorAll('[data-action="task"]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();window.location.href=`/?newTask=1&clientId=${b.dataset.clientId}`;}));
+    document.querySelectorAll('[data-action="task"]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openClientTaskCreate(b.dataset.clientId);}));
   }
 
   window.openTaskDetails = openTaskDetails;
