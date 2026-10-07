@@ -444,3 +444,18 @@ Vehicles now contain a `vehicle_category` field with four supported values: A, B
 Driver history is category-specific. The previous generic/overall experience field has been removed. Drivers store start dates separately for A/B/C/D when those categories exist. When an OSAGO request selects a vehicle, the request service derives `application_experience_start_date` from the vehicle category and the driver's matching category date. The request UI shows this as a read-only «Стаж для заявки» field and does not allow manual editing.
 
 The derived request snapshot is the field intended for future insurer/aggregator form automation, while the category-specific dates remain the historical source data.
+
+### Request ↔ Task implementation — 2026-10-07
+
+The previously agreed semantic link between insurance requests and operational tasks is now implemented.
+
+- Task.request_id is nullable: a task may remain client-only or be attached to a specific insurance request.
+- The database relation uses ON DELETE SET NULL. This is deliberate because request deletion is currently allowed in the MVP, while a task is an independent operational/history object and must not be deleted implicitly with its request.
+- When a task is created or edited with request_id, the service derives client_id from the request when the client is omitted.
+- If both client_id and request_id are supplied, they must belong to the same CRM client; mismatches are rejected.
+- Tasks can be filtered by request_id through GET /api/tasks?request_id=....
+- Task detail/edit UI shows and edits the linked request.
+- The request UI shows tasks linked to the request and provides a direct «+ Задача» entry point.
+- Creating a Request still does not create a Task automatically. A task exists only when there is a concrete agent action.
+- This relation is intentionally one request → many tasks. A future task may later gain additional domain links (policy, renewal, document, etc.) without changing the meaning of Request itself.
+
