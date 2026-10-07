@@ -31,6 +31,7 @@
     document.body.appendChild(el);
     el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-close-task-edit]'))closeTaskEdit();});
     el.querySelector('#task-edit-form').addEventListener('submit',saveTaskEdit);
+    el.querySelector('#task-edit-form').elements.client_id.addEventListener('change',()=>loadTaskRequests());
   }
 
   async function loadTaskRequests(selectedId=''){
