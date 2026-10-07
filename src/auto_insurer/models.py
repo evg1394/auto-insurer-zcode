@@ -173,6 +173,7 @@ class InsuranceRequest(Base):
     objects: Mapped[list[RequestObject]] = relationship(
         back_populates="request", cascade="all, delete-orphan", order_by="RequestObject.created_at"
     )
+    tasks: Mapped[list[Task]] = relationship(back_populates="request")
 
 
 class RequestParticipant(Base):
@@ -259,3 +260,7 @@ class Task(Base):
     )
 
     client: Mapped[Client | None] = relationship()
+    request_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="SET NULL")
+    )
+    request: Mapped[InsuranceRequest | None] = relationship(back_populates="tasks")
