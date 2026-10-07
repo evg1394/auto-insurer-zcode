@@ -504,3 +504,12 @@ pytest -q
 .venv\Scripts\python -m ruff check .
 ```
 Then press **CTRL+F5** in the browser.
+## UI wishlist / future
+- Add bottom-left sidebar controls: **Настройки** (gear icon is acceptable) and **Выход**.
+- **Выход** should provide a normal user-facing way to stop the local CRM application, so the user does not need to return to the terminal and press Ctrl+C.
+
+## Client identity data — 2026-10-07
+- Added nullable passport fields to Client: passport series, number, issue date, issued by, and department code.
+- Passport data is shown in the client card and included in the client API create/update/read flow.
+- Existing clients are not forced to fill passport data yet; later policy/issuance workflow can make the required identity fields mandatory at the appropriate stage.
+- Migration: 0018_client_passport.
