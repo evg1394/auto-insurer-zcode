@@ -6,6 +6,7 @@ Revises: 0016_vehicle_foreign_reg
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
 
 revision = "0017_task_request_link"
@@ -17,7 +18,7 @@ depends_on = None
 def upgrade() -> None:
     op.add_column(
         "tasks",
-        sa.Column("request_id", sa.UUID(), nullable=True),
+        sa.Column("request_id", postgresql.UUID(as_uuid=True), nullable=True),
     )
     op.create_foreign_key(
         "fk_tasks_request_id",
