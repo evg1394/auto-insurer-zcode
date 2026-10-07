@@ -27,6 +27,7 @@
 <div id="repeat-modal" class="modal-backdrop" hidden><div class="modal task-modal"><div class="modal-header"><div><h2>Создать следующую задачу</h2><p>У этой задачи сроки были изменены вручную.</p></div><button class="icon-button" type="button" data-close-repeat>×</button></div><div class="form-section"><p>Как перенести сроки на следующий год?</p><div class="task-dialog-options"><button class="button button-primary" type="button" data-repeat-mode="original">По исходному графику</button><button class="button button-secondary" type="button" data-repeat-mode="current">Повторить текущие сроки</button></div></div></div></div>
 
 <script>
+function escapeHtml(value){return String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');}
 const taskForm=document.getElementById('task-form'),taskModal=document.getElementById('task-modal'),taskError=document.getElementById('task-form-error');let repeatTaskId=null;
 async function loadTaskRequests(selectedId=''){
   const select=taskForm.elements.request_id;
