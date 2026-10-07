@@ -27,13 +27,18 @@
     el.id='task-edit-modal';
     el.className='modal-backdrop task-edit-modal';
     el.hidden=true;
-    el.innerHTML='<div class="modal" role="dialog" aria-modal="true" aria-labelledby="task-edit-title"><div class="modal-header"><div><h2 id="task-edit-title">Редактирование задачи</h2><p>Изменения сроков учитываются в расписании ежегодной задачи.</p></div><button class="icon-button" type="button" data-close-task-edit aria-label="Закрыть окно">×</button></div><form id="task-edit-form" class="client-form task-edit-form"><section class="form-section"><div class="form-grid two-columns"><label>Название<input name="title" maxlength="255" required></label><label>Клиент<select class="dashboard-select" name="client_id"><option value="">Без клиента</option></select></label></div></section><section class="form-section"><div class="section-title">Срок</div><div class="date-grid"><label>Начало<input type="date" name="start_date" required></label><label>Окончание<input type="date" name="due_date" required></label></div></section><section class="form-section"><div class="form-grid two-columns"><label>Тип<select name="task_type"><option value="general">Обычная</option><option value="renewal">Пролонгация</option><option value="follow_up">Связаться с клиентом</option></select></label><label>Повторение<select name="recurrence"><option value="none">Не повторять</option><option value="annually">Ежегодно</option></select></label></div></section><section class="form-section"><label>Комментарий<textarea name="description" rows="3"></textarea></label></section><div id="task-edit-error" class="form-error" hidden></div><div class="modal-actions"><button class="button button-secondary" type="button" data-close-task-edit>Отмена</button><button class="button button-primary" type="submit">Сохранить изменения</button></div></form></div>';
+    el.innerHTML='<div class="modal" role="dialog" aria-modal="true" aria-labelledby="task-edit-title"><div class="modal-header"><div><h2 id="task-edit-title">Редактирование задачи</h2><p>Изменения сроков учитываются в расписании ежегодной задачи.</p></div><button class="icon-button" type="button" data-close-task-edit aria-label="Закрыть окно">×</button></div><form id="task-edit-form" class="client-form task-edit-form"><section class="form-section"><div class="form-grid two-columns"><label>Название<input name="title" maxlength="255" required></label><label>Клиент<select class="dashboard-select" name="client_id"><option value="">Без клиента</option></select></label><label>Заявка<select class="dashboard-select" name="request_id"><option value="">Без заявки</option></select></label></div></section><section class="form-section"><div class="section-title">Срок</div><div class="date-grid"><label>Начало<input type="date" name="start_date" required></label><label>Окончание<input type="date" name="due_date" required></label></div></section><section class="form-section"><div class="form-grid two-columns"><label>Тип<select name="task_type"><option value="general">Обычная</option><option value="renewal">Пролонгация</option><option value="follow_up">Связаться с клиентом</option></select></label><label>Повторение<select name="recurrence"><option value="none">Не повторять</option><option value="annually">Ежегодно</option></select></label></div></section><section class="form-section"><label>Комментарий<textarea name="description" rows="3"></textarea></label></section><div id="task-edit-error" class="form-error" hidden></div><div class="modal-actions"><button class="button button-secondary" type="button" data-close-task-edit>Отмена</button><button class="button button-primary" type="submit">Сохранить изменения</button></div></form></div>';
     document.body.appendChild(el);
     el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-close-task-edit]'))closeTaskEdit();});
     el.querySelector('#task-edit-form').addEventListener('submit',saveTaskEdit);
   }
 
-  async function loadTaskClients(selectedId) {
+  async function loadTaskRequests(selectedId=''){
+  const form=document.getElementById('task-edit-form'); const select=form?.elements.request_id; if(!select)return;
+  const clientId=form.elements.client_id.value; select.innerHTML='<option value="">Без заявки</option>'; if(!clientId)return;
+  try{const r=await fetch('/api/clients/'+clientId+'/requests'); if(!r.ok)throw new Error(); const requests=await r.json(); select.innerHTML='<option value="">Без заявки</option>'+requests.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.title)+'</option>').join(''); select.value=selectedId||'';}catch(_){}
+}
+async function loadTaskClients(selectedId) {
     const select=document.querySelector('#task-edit-form select[name="client_id"]');
     if(!select)return;
     if(select.dataset.loaded!=='true'){
@@ -46,6 +51,7 @@
       }catch(e){select.innerHTML='<option value="">Не удалось загрузить клиентов</option>';}
     }
     select.value=selectedId||'';
+    await loadTaskRequests(document.getElementById('task-edit-form').dataset.requestId||'');
   }
 
   function closeTaskEdit() {
@@ -73,6 +79,7 @@
     form.elements.task_type.value=task.task_type||'general';
     form.elements.recurrence.value=task.recurrence||'none';
     form.elements.description.value=task.description||'';
+    form.dataset.requestId=task.request_id||'';
     editModal.dataset.taskId=task.id;
     editModal.dataset.taskStatus=task.status||'open';
     editModal.dataset.recurrenceYears=String(task.recurrence_years||1);
@@ -87,7 +94,7 @@
     const error=document.getElementById('task-edit-error');
     error.hidden=true;
     if(form.elements.due_date.value < form.elements.start_date.value){error.textContent='Срок окончания задачи не может быть раньше начала.';error.hidden=false;return;}
-    const payload={client_id:form.elements.client_id.value||null,title:form.elements.title.value.trim(),description:form.elements.description.value.trim()||null,task_type:form.elements.task_type.value,start_date:form.elements.start_date.value,due_date:form.elements.due_date.value,recurrence:form.elements.recurrence.value,recurrence_years:Number(editModal.dataset.recurrenceYears||1),status:editModal.dataset.taskStatus||'open',schedule_manually_edited:false};
+    const payload={client_id:form.elements.client_id.value||null,request_id:form.elements.request_id.value||null,title:form.elements.title.value.trim(),description:form.elements.description.value.trim()||null,task_type:form.elements.task_type.value,start_date:form.elements.start_date.value,due_date:form.elements.due_date.value,recurrence:form.elements.recurrence.value,recurrence_years:Number(editModal.dataset.recurrenceYears||1),status:editModal.dataset.taskStatus||'open',schedule_manually_edited:false};
     try{
       const r=await fetch('/api/tasks/'+editModal.dataset.taskId,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const result=await r.json().catch(()=>({}));
@@ -136,7 +143,7 @@
     modal.dataset.taskId=taskId; content.innerHTML='<div class="empty-small">Загружаю задачу…</div>'; modal.hidden=false;
     try { const response=await fetch(`/api/tasks/${taskId}`); if(!response.ok)throw new Error(); const task=await response.json();
       modal._task=task; document.getElementById('task-detail-title').textContent=task.title; document.getElementById('task-detail-subtitle').textContent=task.status==='completed'?'Задача выполнена':'Открытая задача';
-      content.innerHTML=`<div class="task-detail-grid"><div class="task-detail-field"><div class="task-detail-label">Клиент</div><div class="task-detail-value">${escapeHtml(task.client_name||'Без клиента')}</div></div><div class="task-detail-field"><div class="task-detail-label">Тип</div><div class="task-detail-value">${escapeHtml(formatTaskType(task.task_type))}</div></div><div class="task-detail-field"><div class="task-detail-label">Начало</div><div class="task-detail-value">${formatDate(task.start_date)}</div></div><div class="task-detail-field"><div class="task-detail-label">Окончание</div><div class="task-detail-value">${formatDate(task.due_date)}</div></div></div><div class="form-section"><div class="section-title">Комментарий</div><div class="task-detail-description">${escapeHtml(task.description||'Нет комментария')}</div></div>`;
+      content.innerHTML=`<div class="task-detail-grid"><div class="task-detail-field"><div class="task-detail-label">Клиент</div><div class="task-detail-value">${escapeHtml(task.client_name||'Без клиента')}</div></div><div class="task-detail-field"><div class="task-detail-label">Заявка</div><div class="task-detail-value">${escapeHtml(task.request_title||'Без заявки')}</div></div><div class="task-detail-field"><div class="task-detail-label">Тип</div><div class="task-detail-value">${escapeHtml(formatTaskType(task.task_type))}</div></div><div class="task-detail-field"><div class="task-detail-label">Начало</div><div class="task-detail-value">${formatDate(task.start_date)}</div></div><div class="task-detail-field"><div class="task-detail-label">Окончание</div><div class="task-detail-value">${formatDate(task.due_date)}</div></div></div><div class="form-section"><div class="section-title">Комментарий</div><div class="task-detail-description">${escapeHtml(task.description||'Нет комментария')}</div></div>`;
       const completeButton=modal.querySelector('[data-complete-task-detail]'); completeButton.hidden=task.status==='completed'; modal.querySelector('[data-edit-task-detail]').hidden=false; modal.querySelector('[data-delete-task-detail]').hidden=false;
     } catch(e) { content.innerHTML='<div class="form-error">Не удалось загрузить задачу.</div>'; modal.querySelector('[data-complete-task-detail]').hidden=true; }
   }
