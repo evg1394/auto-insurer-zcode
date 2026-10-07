@@ -797,7 +797,11 @@
       if (!objectResponse.ok) throw new Error(apiErrorMessage(objectResult, 'Не удалось привязать транспорт к заявке.'));
 
       modal.hidden = true;
-      await loadRequests(requestClientId);
+      if (typeof window.openClient === 'function') {
+        await window.openClient(requestClientId);
+      } else {
+        await loadRequests(requestClientId);
+      }
     } catch (err) {
       showRequestError(err.message || 'Не удалось сохранить заявку.');
     }
@@ -911,12 +915,12 @@
 
   document.querySelectorAll('.client-actions [data-action="request"]').forEach(button => {
     button.addEventListener('click', async event => {
+      event.preventDefault();
       event.stopPropagation();
       try {
-        await window.openClient(button.dataset.clientId);
-        document.getElementById('request-section')?.scrollIntoView({block:'nearest'});
+        await openNewRequest(button.dataset.clientId);
       } catch (err) {
-        window.alert(err.message || 'Не удалось открыть клиента.');
+        window.alert(err.message || 'Не удалось открыть создание заявки.');
       }
     });
   });
@@ -1057,6 +1061,8 @@
   });
 
   deleteRequestButton.addEventListener('click', () => deleteRequest());
+
+  window.openNewRequest = openNewRequest;
 
   document.addEventListener('DOMContentLoaded', () => {
     ensureStyles();
