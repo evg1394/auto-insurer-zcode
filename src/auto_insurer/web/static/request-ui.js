@@ -944,6 +944,7 @@
     try {
       await prepareNewRequestForClient(clientId);
       fillClientSelectors(clientId, clientId);
+      syncInsuranceContactsFromPolicyholder(true);
     } catch (err) {
       showRequestError(err.message || 'Не удалось подготовить заявку.');
     }
