@@ -466,3 +466,15 @@ The previously agreed semantic link between insurance requests and operational t
 When a task is created with a selected insurance request, the task form now derives a renewal schedule from the request start date: task start = 30 calendar days before insurance start, task due = 1 calendar day before insurance start, task type = renewal («Пролонгация»), recurrence = annually («Ежегодно»). These values are defaults only and remain manually editable.
 
 The task creation flow also clears the temporary `newTask`, `clientId`, and `requestId` URL parameters before reloading after a successful save. This prevents the dashboard from reopening a fresh task dialog automatically after the user has just created a task.
+
+### Dashboard and client-row action fixes — 2026-10-07
+
+- The dashboard task buckets were corrected:
+  - «Требует внимания» now contains only open tasks whose due date has passed or whose start date has arrived.
+  - «На сегодня — задачи» contains tasks due today.
+  - «Следующие 7 дней» covers tomorrow through seven days from today and deliberately excludes today.
+  - Dashboard counters follow the same date boundaries.
+- The client-list «Заявка» action now opens request creation directly instead of opening the client editor first.
+- After a request is saved, the UI returns to the client card and refreshes its request list so the newly created request is immediately visible.
+- The client-list «Задача» action now opens an in-place task creation modal instead of navigating to the dashboard. The selected client is preserved; request selection can still prefill the renewal schedule.
+
