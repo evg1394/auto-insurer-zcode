@@ -206,6 +206,11 @@ def _apply_client_data(client: Client, data: ClientCreate | ClientUpdate) -> Non
     client.middle_name = data.middle_name
     client.birth_date = data.birth_date
     client.gender = data.gender
+    client.passport_series = data.passport_series
+    client.passport_number = data.passport_number
+    client.passport_issue_date = data.passport_issue_date
+    client.passport_issued_by = data.passport_issued_by
+    client.passport_department_code = data.passport_department_code
     client.is_nonresident = data.is_nonresident
     client.organization_name = data.organization_name
     client.tax_id = data.tax_id
