@@ -524,7 +524,7 @@
     participants.querySelectorAll('.request-participant-row').forEach(row => { row.hidden = !limited; });
   }
 
-  async function prepareNewRequestForClient(clientId) {
+  async async function prepareNewRequestForClient(clientId) {
     currentClientId = clientId || null;
     if (!currentClientId) {
       vehicleList.innerHTML = '<div class="request-empty">Выберите клиента, чтобы подобрать автомобиль.</div>';
@@ -800,7 +800,7 @@
       if (typeof window.openClient === 'function') {
         await window.openClient(requestClientId);
       } else {
-        await loadRequests(requestClientId);
+        window.location.reload();
       }
     } catch (err) {
       showRequestError(err.message || 'Не удалось сохранить заявку.');
@@ -1063,6 +1063,9 @@
   deleteRequestButton.addEventListener('click', () => deleteRequest());
 
   window.openNewRequest = openNewRequest;
+
+  const newRequestButton = document.getElementById('new-request-button');
+  if (newRequestButton) newRequestButton.addEventListener('click', () => openNewRequest());
 
   document.addEventListener('DOMContentLoaded', () => {
     ensureStyles();
