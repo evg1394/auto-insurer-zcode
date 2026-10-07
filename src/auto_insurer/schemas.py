@@ -37,6 +37,11 @@ class ClientCreate(BaseModel):
     middle_name: str | None = Field(default=None, max_length=100)
     birth_date: date | None = None
     gender: str | None = Field(default=None, max_length=20)
+    passport_series: str | None = Field(default=None, max_length=20)
+    passport_number: str | None = Field(default=None, max_length=50)
+    passport_issue_date: date | None = None
+    passport_issued_by: str | None = Field(default=None, max_length=255)
+    passport_department_code: str | None = Field(default=None, max_length=20)
     is_nonresident: bool = False
     organization_name: str | None = Field(default=None, max_length=255)
     tax_id: str | None = Field(default=None, max_length=32)
@@ -64,6 +69,11 @@ class ClientRead(BaseModel):
     middle_name: str | None
     birth_date: date | None
     gender: str | None
+    passport_series: str | None
+    passport_number: str | None
+    passport_issue_date: date | None
+    passport_issued_by: str | None
+    passport_department_code: str | None
     is_nonresident: bool
     organization_name: str | None
     tax_id: str | None
