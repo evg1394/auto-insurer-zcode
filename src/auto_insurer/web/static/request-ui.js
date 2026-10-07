@@ -859,7 +859,7 @@
         '</div>'
       ).join('');
       list.querySelectorAll('[data-open-linked-task]').forEach(button => {
-        button.addEventListener('click', () => window.open('/?clientId='+encodeURIComponent(currentRequest.client_id)+'&requestId='+encodeURIComponent(requestId)+'&newTask=1','_self'));
+        button.addEventListener('click', () => { if(typeof window.openTaskDetails === 'function') window.openTaskDetails(task.id); });
       });
     }catch(err){
       list.innerHTML='<div class="form-error">'+escapeHtml(err.message||'Не удалось загрузить задачи заявки.')+'</div>';
