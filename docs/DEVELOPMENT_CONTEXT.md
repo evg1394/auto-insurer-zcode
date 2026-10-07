@@ -513,3 +513,8 @@ Then press **CTRL+F5** in the browser.
 - Passport data is shown in the client card and included in the client API create/update/read flow.
 - Existing clients are not forced to fill passport data yet; later policy/issuance workflow can make the required identity fields mandatory at the appropriate stage.
 - Migration: 0018_client_passport.
+## Regression fixes — 2026-10-07
+- Request creation was failing in the browser because `saveRequest()` existed but the request form had no `submit` event binding. The handler is now explicitly bound.
+- Global request creation now explicitly refreshes insurance phone/email after selecting the client.
+- Client passport fields were present in model/schema/UI but were not copied by `services/clients._apply_client_data()`. Passport fields are now persisted on create/update.
+- Added `tests/test_ui_regressions.py` to guard these three failure modes.
