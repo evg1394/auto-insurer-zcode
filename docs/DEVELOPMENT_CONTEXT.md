@@ -459,3 +459,10 @@ The previously agreed semantic link between insurance requests and operational t
 - Creating a Request still does not create a Task automatically. A task exists only when there is a concrete agent action.
 - This relation is intentionally one request → many tasks. A future task may later gain additional domain links (policy, renewal, document, etc.) without changing the meaning of Request itself.
 
+
+
+### Task creation from insurance request — 2026-10-07
+
+When a task is created with a selected insurance request, the task form now derives a renewal schedule from the request start date: task start = 30 calendar days before insurance start, task due = 1 calendar day before insurance start, task type = renewal («Пролонгация»), recurrence = annually («Ежегодно»). These values are defaults only and remain manually editable.
+
+The task creation flow also clears the temporary `newTask`, `clientId`, and `requestId` URL parameters before reloading after a successful save. This prevents the dashboard from reopening a fresh task dialog automatically after the user has just created a task.
