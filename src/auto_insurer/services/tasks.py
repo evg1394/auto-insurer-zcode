@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import Client, Task
+from ..models import Client, InsuranceRequest, Task
 from ..schemas import TaskCreate, TaskUpdate
 
 
@@ -28,6 +28,8 @@ def _task_read(task: Task) -> dict:
         "id": task.id,
         "client_id": task.client_id,
         "client_name": _client_name(task.client),
+        "request_id": task.request_id,
+        "request_title": task.request.title if task.request else None,
         "title": task.title,
         "description": task.description,
         "status": task.status,
@@ -43,12 +45,14 @@ def _task_read(task: Task) -> dict:
     }
 
 
-def list_tasks(session: Session, *, status: str | None = None, client_id: UUID | None = None, limit: int = 100) -> list[dict]:
+def list_tasks(session: Session, *, status: str | None = None, client_id: UUID | None = None, request_id: UUID | None = None, limit: int = 100) -> list[dict]:
     query = select(Task).order_by(Task.due_date.asc(), Task.start_date.asc()).limit(limit)
     if status:
         query = query.where(Task.status == status)
     if client_id:
         query = query.where(Task.client_id == client_id)
+    if request_id:
+        query = query.where(Task.request_id == request_id)
     return [_task_read(task) for task in session.scalars(query).all()]
 
 
@@ -57,10 +61,23 @@ def get_task(session: Session, task_id: UUID) -> dict | None:
     return _task_read(task) if task else None
 
 
+def _resolve_request(session: Session, client_id: UUID | None, request_id: UUID | None) -> tuple[UUID | None, InsuranceRequest | None]:
+    if request_id is None:
+        return client_id, None
+    request = session.get(InsuranceRequest, request_id)
+    if request is None:
+        raise ValueError("Заявка не найдена.")
+    if client_id is not None and client_id != request.client_id:
+        raise ValueError("Заявка не относится к выбранному клиенту.")
+    return request.client_id, request
+
+
 def create_task(session: Session, data: TaskCreate) -> dict:
+    client_id, request = _resolve_request(session, data.client_id, data.request_id)
     task = Task(
         id=uuid4(),
-        client_id=data.client_id,
+        client_id=client_id,
+        request_id=request.id if request else None,
         title=data.title.strip(),
         description=data.description,
         task_type=data.task_type,
@@ -91,7 +108,9 @@ def update_task(session: Session, task_id: UUID, data: TaskUpdate) -> dict | Non
     if task is None:
         return None
     schedule_changed = task.start_date != data.start_date or task.due_date != data.due_date
-    task.client_id = data.client_id
+    client_id, request = _resolve_request(session, data.client_id, data.request_id)
+    task.client_id = client_id
+    task.request_id = request.id if request else None
     task.title = data.title.strip()
     task.description = data.description
     task.task_type = data.task_type
@@ -125,6 +144,7 @@ def create_next_task_from_current(session: Session, task: Task, mode: str) -> di
     next_task = Task(
         id=uuid4(),
         client_id=task.client_id,
+        request_id=task.request_id,
         title=task.title,
         description=task.description,
         task_type=task.task_type,
