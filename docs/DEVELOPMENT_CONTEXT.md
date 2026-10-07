@@ -505,6 +505,8 @@ pytest -q
 ```
 Then press **CTRL+F5** in the browser.
 ## UI wishlist / future
+
+- Add **API connectors to insurers and insurance aggregators** for automated insurance quote/calculation requests. This is a future integration layer: the CRM should prepare/normalize request data, send it through a connector, receive calculation results/offers, and preserve the result in the CRM. Connector-specific authentication, field mappings, retries, rate limits, and insurer/aggregator differences should remain behind the integration boundary.
 - Add bottom-left sidebar controls: **Настройки** (gear icon is acceptable) and **Выход**.
 - **Выход** should provide a normal user-facing way to stop the local CRM application, so the user does not need to return to the terminal and press Ctrl+C.
 
