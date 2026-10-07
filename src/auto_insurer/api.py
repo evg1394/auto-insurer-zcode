@@ -392,10 +392,11 @@ def vehicle_catalog() -> list[dict]:
 def tasks(
     status: str | None = Query(default=None),
     client_id: UUID | None = Query(default=None),
+    request_id: UUID | None = Query(default=None),
     limit: int = Query(default=100, ge=1, le=500),
     session: Session = Depends(get_session),
 ) -> list[TaskRead]:
-    return list_tasks(session, status=status, client_id=client_id, limit=limit)
+    return list_tasks(session, status=status, client_id=client_id, request_id=request_id, limit=limit)
 
 
 @app.get("/api/tasks/{task_id}", response_model=TaskRead)
@@ -410,14 +411,20 @@ def task(task_id: UUID, session: Session = Depends(get_session)) -> TaskRead:
 def create_task_endpoint(
     data: TaskCreate, session: Session = Depends(get_session)
 ) -> TaskRead:
-    return create_task(session, data)
+    try:
+        return create_task(session, data)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
 
 
 @app.put("/api/tasks/{task_id}", response_model=TaskRead)
 def update_task_endpoint(
     task_id: UUID, data: TaskUpdate, session: Session = Depends(get_session)
 ) -> TaskRead:
-    result = update_task(session, task_id, data)
+    try:
+        result = update_task(session, task_id, data)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     if result is None:
         raise HTTPException(status_code=404, detail="Task not found")
     return result
