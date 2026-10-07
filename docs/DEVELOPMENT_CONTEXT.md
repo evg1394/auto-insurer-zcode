@@ -518,3 +518,11 @@ Then press **CTRL+F5** in the browser.
 - Global request creation now explicitly refreshes insurance phone/email after selecting the client.
 - Client passport fields were present in model/schema/UI but were not copied by `services/clients._apply_client_data()`. Passport fields are now persisted on create/update.
 - Added `tests/test_ui_regressions.py` to guard these three failure modes.
+
+### GitHub recovery and passport cache-busting — 2026-10-07
+
+- GitHub repository access is responding normally again after the earlier write failures. Branch `crm-foundation` was reachable and the repository write path successfully accepted a commit.
+- The client page had no cache-busting query on `app.js`, so a browser could continue running an older JavaScript bundle even though passport load/save code was already present in the repository.
+- Added `?v=20261007-3` to the client-page `app.js` script URL. This change intentionally touches only client-page asset loading; request creation code was not modified.
+- Commit: `2e41003b05de25cb9eb1a61c8259dacfb7fd6a11`.
+- Next verification on Windows: `git pull`, `alembic upgrade head` if migrations are pending, `pytest -q`, `.venv\\Scripts\\python -m ruff check .`, then browser **CTRL+F5** and verify passport save/reload on a client.
