@@ -524,7 +524,7 @@
     participants.querySelectorAll('.request-participant-row').forEach(row => { row.hidden = !limited; });
   }
 
-  async async function prepareNewRequestForClient(clientId) {
+  async function prepareNewRequestForClient(clientId) {
     currentClientId = clientId || null;
     if (!currentClientId) {
       vehicleList.innerHTML = '<div class="request-empty">Выберите клиента, чтобы подобрать автомобиль.</div>';
