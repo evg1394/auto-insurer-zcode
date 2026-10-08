@@ -1,0 +1,103 @@
+# Development checkpoint — 2026-10-08
+
+## Purpose
+
+Control point after completion and manual verification of the client driver-license history slice. This log records the current project state and the agreed next development sequence so the project can be resumed without relying on chat history.
+
+## Completed foundation
+
+- Local-first Windows CRM architecture is established: FastAPI + SQLAlchemy + PostgreSQL + Alembic + Jinja2/vanilla JS/CSS.
+- Client CRM supports client records, insurance/communication contacts, validation, duplicate phone lookup, relationships and passport data.
+- Reusable vehicles and client-vehicle links are implemented.
+- Operational tasks and dashboard are implemented, including annual recurrence and Request ↔ Task linkage.
+- Insurance Request is a central case object separate from Client and Task.
+- OSAGO request data, participants/roles, vehicle rules and request-specific driver snapshots are implemented.
+- Driver-license history is now a separate reusable client entity with current/historical records and category-specific experience dates.
+- VU create/edit/delete, validation highlighting and Russian date normalization were manually verified by the user.
+
+## Persistence and documentation audit
+
+The durable project record currently consists of:
+
+- `docs/DEVELOPMENT_CONTEXT.md` — primary living source of truth for architecture, decisions, current domain state, important fixes and roadmap.
+- `docs/DEVELOPMENT_LOG_2026-10-05*.md` — historical logs for the initial foundation, vehicles, tasks/dashboard and request work.
+- `docs/DEVELOPMENT_LOG_2026-10-07_DASHBOARD_REQUEST_FIXES.md` — dashboard/request regression and recovery history.
+- `docs/DEVELOPMENT_LOG_2026-10-07_REQUEST_TASK.md` — Request ↔ Task implementation history.
+- `README.md` — user-facing current project status and local development instructions.
+- Alembic migrations through `0019_driver_license_history.py` preserve the database evolution in source control.
+- Regression tests cover client passport, contact validation, driver-license history, requests, task recurrence/request links, vehicle links/validation and UI regressions.
+
+Important architectural decisions are therefore no longer dependent on the chat transcript alone.
+
+## Documentation corrections made at this checkpoint
+
+- Corrected the VU history journal: deletion is now documented as an explicit user-confirmed action rather than saying that no delete endpoint exists.
+- Updated README dashboard wording to match the current bucket/counter behavior.
+- Added current Requests and driver-history slices to README.
+- Added a formal staged roadmap to `DEVELOPMENT_CONTEXT.md`.
+
+## Current roadmap
+
+### Stage 2 — reusable application data
+
+First priority: make an insurance request complete enough to calculate without re-entering core data.
+
+- reusable client addresses with history;
+- reusable client document metadata/files;
+- identity/document selection and request snapshots;
+- request completeness/missing-data support where needed.
+
+### Stage 3 — calculation and offers
+
+Create the internal insurance calculation model before connecting external providers:
+
+- calculation attempt;
+- insurer/aggregator/provider;
+- status/result/error metadata;
+- quote/offer;
+- multiple offers per request;
+- selected/rejected offer and refusal reason;
+- preserved calculation snapshot.
+
+### Stage 4 — insurer/aggregator connectors
+
+Introduce a provider-neutral connector boundary and implement one real end-to-end provider first. Keep authentication, mappings, retries, rate limits and provider-specific errors outside the core domain model.
+
+### Stage 5 — policy/payment/renewal
+
+Add issued policies, policy documents, payments, policy statuses/dates and renewal records linked to actual policy end dates.
+
+### Stage 6 — automation
+
+Add n8n/API workflows, inbound channel identification, automatic request enrichment and provider/payment events. Keep n8n optional.
+
+### Stage 7 — productization
+
+Add Settings, user-facing Exit, backup/restore, installer, bundled assets and the final Windows deployment path.
+
+## Deliberately deferred
+
+- Gantt view — tracked in GitHub issue #2.
+- Heavy local AI and pgvector.
+- Large visual redesign until the main insurance workflow is functional.
+- Multi-user permissions.
+- Installer polish before the core domain workflow is stable.
+
+## Recommended immediate next vertical slice
+
+Do **not** start with a real insurer API yet.
+
+The next implementation should be the **reusable client address + document foundation**, narrowly scoped to the data actually required by OSAGO/policyholder/owner processing. Once that data can be selected on a Request and snapshotted into the Request, build the first calculation/quote model. Then the first insurer/aggregator connector can use that normalized model instead of becoming a collection of provider-specific fields.
+
+## Verification checklist before the next slice
+
+On Windows:
+
+```powershell
+git pull
+alembic upgrade head
+pytest -q
+.\.venv\Scripts\python -m ruff check .
+```
+
+Then launch the CRM, press **CTRL+F5**, and manually verify the affected vertical slice.
