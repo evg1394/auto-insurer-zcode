@@ -563,3 +563,9 @@ Then press **CTRL+F5** in the browser.
 - Restored the VU number placeholder `000000`.
 - Added «Удалить» for each VU with browser confirmation exactly `Точно удалить?` before deletion.
 - Added DELETE `/api/driver-licenses/{license_id}` and the corresponding service operation. Category records are removed with the parent VU through the existing delete-orphan/CASCADE relationship.
+
+
+## Driver license delete fix — 2026-10-08
+- Changed the VU DELETE endpoint to return an explicit JSON success response instead of HTTP 204, avoiding ambiguity in the local browser/server path.
+- After a successful delete, the client card removes the deleted VU from the already loaded list immediately and rerenders the list.
+- Client app.js cache-busting version bumped to `20261008-3` so the browser receives the corrected delete handler.
