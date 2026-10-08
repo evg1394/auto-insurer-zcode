@@ -100,7 +100,7 @@ function renderDriverLicenses(licenses) {
     const categories = (license.categories || []).map(item => `${escapeHtml(item.category)} — с ${escapeHtml(item.experience_start_date)}`).join(', ') || 'Категории не указаны';
     const documentNumber = [license.series, license.number].filter(Boolean).join(' ');
     const country = license.is_foreign ? ` · ${escapeHtml(license.license_country || 'иностранное')}` : '';
-    return `<div class="relationship-row"><div><strong>${license.is_current ? 'Действующее' : 'Историческое'} ВУ</strong><div>${escapeHtml(documentNumber || 'Без номера')}${country}</div><div class="field-hint">Выдано: ${escapeHtml(license.issue_date)} · Категории: ${categories}</div></div><button class="button button-secondary driver-license-edit" type="button" data-license-id="${license.id}">Изменить</button></div>`;
+    return `<div class="relationship-row"><div><strong>${license.is_current ? 'Действующее' : 'Историческое'} ВУ</strong><div>${escapeHtml(documentNumber || 'Без номера')}${country}</div><div class="field-hint">Выдано: ${escapeHtml(license.issue_date)} · Категории: ${categories}</div></div><div class="button-group"><button class="button button-secondary driver-license-edit" type="button" data-license-id="${license.id}">Изменить</button><button class="button button-secondary driver-license-delete" type="button" data-license-id="${license.id}">Удалить</button></div></div>`;
   }).join('');
 }
 
@@ -197,8 +197,23 @@ document.getElementById('cancel-driver-license')?.addEventListener('click', () =
 });
 document.getElementById('save-driver-license')?.addEventListener('click', saveDriverLicense);
 driverLicenseList?.addEventListener('click', async event => {
-  const button = event.target.closest('.driver-license-edit');
-  if (!button) return;
-  const response = await fetch(`/api/driver-licenses/${button.dataset.licenseId}`);
-  if (response.ok) openDriverLicenseEditor(await response.json());
+  const editButton = event.target.closest('.driver-license-edit');
+  if (editButton) {
+    const license = loadedDriverLicenses.find(item => item.id === editButton.dataset.licenseId);
+    if (license) openDriverLicenseEditor(license);
+    return;
+  }
+  const deleteButton = event.target.closest('.driver-license-delete');
+  if (!deleteButton || !window.confirm('Точно удалить?')) return;
+  try {
+    const response = await fetch(`/api/driver-licenses/${deleteButton.dataset.licenseId}`, {method: 'DELETE'});
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw new Error(result.detail || 'Не удалось удалить ВУ.');
+    }
+    await loadDriverLicenses(editingClientId);
+  } catch (error) {
+    driverLicenseError.textContent = error.message || 'Не удалось удалить ВУ.';
+    driverLicenseError.hidden = false;
+  }
 });
