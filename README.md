@@ -46,7 +46,7 @@ The CRM home page is now an operational dashboard rather than the client list. I
 - open task count;
 - quick access to clients and task creation.
 
-Dashboard task cards are interactive: metric cards filter the visible task list, and individual tasks open a detail dialog instead of being passive text. The dashboard filter respects the selected metric rather than merely changing the heading.
+Dashboard task cards are operational buckets: «Требует внимания», «На сегодня — задачи» and «Следующие 7 дней». The counters follow the same date boundaries, and individual tasks open a detail dialog.
 
 Task details can be completed directly from the detail dialog. Completion gives visible feedback and reloads the dashboard so the task disappears from the open-task view; annual tasks continue through the smart recurrence confirmation flow when manual date edits require a choice.
 
@@ -64,6 +64,28 @@ Tasks support:
 For annual tasks, the recurrence engine uses calendar-year arithmetic rather than `+365 days`. The original schedule is preserved. If the user changes task dates manually, closing the task asks whether the next occurrence should follow the original schedule or the manually edited schedule.
 
 The long-term renewal design is to bind renewal tasks to the actual policy end date. That policy-aware layer will be implemented when policies are introduced; the generic annual recurrence foundation is already in place.
+
+
+### Requests and insurance cases
+
+- insurance request/case entity separate from clients and operational tasks;
+- multiple request participants with insurance roles;
+- reusable insured objects and vehicles;
+- OSAGO request parameters and validation;
+- request-specific driver snapshot and derived application driving-experience date;
+- Request ↔ Task relation with renewal-task defaults.
+
+### Client identity and driver history
+
+- nullable passport data on the client card;
+- reusable vehicle records with client links;
+- historical driver licenses with one current VU per client;
+- category-specific A/B/C/D experience start dates;
+- replacement creates a new current VU and preserves the previous record as historical.
+
+### Not yet implemented
+
+The next major domain slices are calculation attempts and quotes, followed by insurer/aggregator connectors. Policies, payments, document storage, reusable addresses and policy-aware renewals come after the calculation/offer foundation.
 
 ## Local development
 
