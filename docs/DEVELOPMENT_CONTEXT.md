@@ -528,3 +528,20 @@ Then press **CTRL+F5** in the browser.
 - Added `?v=20261007-3` to the client-page `app.js` script URL. This change intentionally touches only client-page asset loading; request creation code was not modified.
 - Commit: `2e41003b05de25cb9eb1a61c8259dacfb7fd6a11`.
 - Next verification on Windows: `git pull`, `alembic upgrade head` if migrations are pending, `pytest -q`, `.venv\\Scripts\\python -m ruff check .`, then browser **CTRL+F5** and verify passport save/reload on a client.
+
+
+## Driver license history — 2026-10-08
+
+- Driver licenses are a separate historical entity, not fields on Client. A client may have multiple driver license records; only one may be marked current.
+- Migration 0019 adds `driver_licenses` and `driver_license_categories`. A PostgreSQL partial unique index enforces at most one current license per client.
+- A driver license stores document-level data: Russian/foreign flag, country for foreign documents, series/number, issue/expiry dates, issuing authority, holder name as shown on the document, and notes.
+- Categories are separate child records. Each category stores its own experience start date, optional expiry date, and restrictions. This preserves the real driving-history date when a physical license is replaced.
+- Creating a new current license automatically marks the previous current license as historical instead of overwriting it. Historical records remain available through the client driver-license API.
+- Existing OSAGO request driver data remains request-specific snapshot data. The reusable client driver-license history does not replace the request snapshot yet.
+- API endpoints added:
+  - `GET /api/clients/{client_id}/driver-licenses`
+  - `POST /api/clients/{client_id}/driver-licenses`
+  - `PUT /api/driver-licenses/{license_id}`
+  - `DELETE /api/driver-licenses/{license_id}`
+- Added schema/model regression tests in `tests/test_driver_license_history.py`.
+- The next UI slice should expose current VU and collapsed VU history in the client card, with an explicit new/replacement-document flow. Replacement must create a new record rather than overwrite the previous document.
