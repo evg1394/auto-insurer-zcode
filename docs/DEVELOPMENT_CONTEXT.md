@@ -556,3 +556,10 @@ Then press **CTRL+F5** in the browser.
 - A new VU automatically receives the client's current last name, first name, and middle name. Existing VU records keep their stored holder name, preserving historical identity when the client name changes later.
 - Removed «Кем выдано» from the VU editor UI and stopped sending it from the browser. The existing nullable backend field is retained for now to avoid an unnecessary destructive schema change.
 - Bumped the client app.js cache-busting version to ensure the fixes are loaded after browser refresh.
+
+
+## Driver license actions — 2026-10-08
+- «Изменить» now edits the already loaded VU record from the client card instead of making a second detail fetch. This removes the dependency that caused the edit button to fail in the browser.
+- Restored the VU number placeholder `000000`.
+- Added «Удалить» for each VU with browser confirmation exactly `Точно удалить?` before deletion.
+- Added DELETE `/api/driver-licenses/{license_id}` and the corresponding service operation. Category records are removed with the parent VU through the existing delete-orphan/CASCADE relationship.
