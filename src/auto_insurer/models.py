@@ -56,7 +56,7 @@ class Client(Base):
         back_populates="client", cascade="all, delete-orphan"
     )
     driver_licenses: Mapped[list[DriverLicense]] = relationship(
-        back_populates="client", cascade="all, delete-orphan", order_by="DriverLicense.issue_date.desc()"
+        back_populates="client", cascade="all, delete-orphan"
     )
 
 
