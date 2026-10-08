@@ -575,3 +575,9 @@ Then press **CTRL+F5** in the browser.
 - Driver license validation errors are translated to Russian for relevant fields (date, series, number, foreign country).
 - Invalid VU fields are visually highlighted and focus moves to the first invalid field.
 - VU fields remain non-required at HTML level because the editor is nested inside the client form; validation runs when «Сохранить ВУ» is pressed.
+
+
+## Driver license validation fix — 2026-10-08
+- Fixed client-side Russian VU series/number validation: the digit patterns now correctly accept 4-digit series and 6-digit number values.
+- Previously the JavaScript pattern was over-escaped, so valid values such as `9999` and `002001` were incorrectly marked as invalid together with a missing issue date.
+- No database migration required.
