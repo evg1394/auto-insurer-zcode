@@ -55,7 +55,7 @@ relationshipSearch.addEventListener('input',async()=>{selectedRelatedClientId=nu
 relationshipCandidates.addEventListener('click',event=>{const candidate=event.target.closest('.relationship-candidate');if(!candidate)return;selectedRelatedClientId=candidate.dataset.clientId;relationshipSearch.value=candidate.textContent.trim();relationshipCandidates.hidden=true;});
 addRelationshipButton.addEventListener('click',async()=>{if(!editingClientId||!selectedRelatedClientId){relationshipCandidates.hidden=false;relationshipCandidates.innerHTML='<div class="muted">Сначала выберите клиента из списка.</div>';return;}addRelationshipButton.disabled=true;try{const response=await fetch(`/api/clients/${editingClientId}/relationships`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({related_client_id:selectedRelatedClientId,relationship_type:relationshipType.value})});if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.detail||'Не удалось добавить связь.');}relationshipSearch.value='';selectedRelatedClientId=null;relationshipCandidates.hidden=true;await loadRelationships();document.dispatchEvent(new CustomEvent('client-relationships-changed'));}catch(error){relationshipCandidates.hidden=false;relationshipCandidates.innerHTML=`<div class="field-hint">${escapeHtml(error.message)}</div>`;}finally{addRelationshipButton.disabled=false;}});
 relationshipsList.addEventListener('click',async event=>{const button=event.target.closest('.relationship-remove');if(!button||!editingClientId)return;const response=await fetch(`/api/clients/${editingClientId}/relationships/${button.dataset.relationshipId}`,{method:'DELETE'});if(response.ok){await loadRelationships();document.dispatchEvent(new CustomEvent('client-relationships-changed'));}});
-async function openClient(clientId){resetFormState();try{const response=await fetch(`/api/clients/${clientId}`);if(!response.ok)throw new Error('Не удалось загрузить клиента.');const client=await response.json();editingClientId=client.id;modalTitle.textContent='Карточка клиента';modalSubtitle.textContent='Редактирование основных данных и контактов';submitButton.textContent='Сохранить изменения';form.elements.last_name.value=client.last_name||'';form.elements.first_name.value=client.first_name||'';form.elements.middle_name.value=client.middle_name||'';form.elements.birth_date.value=client.birth_date||'';form.elements.gender.value=client.gender||'';form.elements.passport_series.value=client.passport_series||'';form.elements.passport_number.value=client.passport_number||'';form.elements.passport_issue_date.value=client.passport_issue_date||'';form.elements.passport_issued_by.value=client.passport_issued_by||'';form.elements.passport_department_code.value=client.passport_department_code||'';form.elements.is_nonresident.checked=Boolean(client.is_nonresident);form.elements.comment.value=client.comment||'';fillContactRows(client.contacts||[]);relationshipEditor.hidden=false;relationshipsList.innerHTML='<div class="muted">Загружаю связи…</div>';modal.hidden=false;await loadRelationships();setTimeout(()=>form.querySelector('input[name="last_name"]').focus(),0);}catch(error){window.alert(error.message||'Не удалось открыть клиента.');}}
+async function openClient(clientId){resetFormState();try{const response=await fetch(`/api/clients/${clientId}`);if(!response.ok)throw new Error('Не удалось загрузить клиента.');const client=await response.json();editingClientId=client.id;modalTitle.textContent='Карточка клиента';modalSubtitle.textContent='Редактирование основных данных и контактов';submitButton.textContent='Сохранить изменения';form.elements.last_name.value=client.last_name||'';form.elements.first_name.value=client.first_name||'';form.elements.middle_name.value=client.middle_name||'';form.elements.birth_date.value=client.birth_date||'';form.elements.gender.value=client.gender||'';form.elements.passport_series.value=client.passport_series||'';form.elements.passport_number.value=client.passport_number||'';form.elements.passport_issue_date.value=client.passport_issue_date||'';form.elements.passport_issued_by.value=client.passport_issued_by||'';form.elements.passport_department_code.value=client.passport_department_code||'';form.elements.is_nonresident.checked=Boolean(client.is_nonresident);form.elements.comment.value=client.comment||'';fillContactRows(client.contacts||[]);relationshipEditor.hidden=false;relationshipsList.innerHTML='<div class="muted">Загружаю связи…</div>';modal.hidden=false;await loadRelationships();await loadDriverLicenses(client.id);setTimeout(()=>form.querySelector('input[name="last_name"]').focus(),0);}catch(error){window.alert(error.message||'Не удалось открыть клиента.');}}
 window.openClient = openClient;
 
 const clientOpenParams = new URLSearchParams(window.location.search);
@@ -66,3 +66,131 @@ if (clientIdToOpen) {
 document.querySelectorAll('.client-row[data-client-id]').forEach(row=>row.addEventListener('dblclick',()=>openClient(row.dataset.clientId)));
 form.addEventListener('submit',async event=>{event.preventDefault();formError.hidden=true;insuranceContacts.querySelectorAll('.contact-value').forEach(updateContactValidity);if(!form.checkValidity()){showFormError('Проверьте телефон и email.');form.querySelector(':invalid')?.focus();return;}const data=new FormData(form);const contacts=collectContacts();const insuranceTypes=contacts.filter(c=>c.purpose==='insurance').map(c=>c.contact_type);if(!insuranceTypes.includes('phone')||!insuranceTypes.includes('email')){showFormError('Укажите мобильный телефон и личный email для страхового оформления.');return;}const payload={client_type:'person',last_name:data.get('last_name').trim()||null,first_name:data.get('first_name').trim()||null,middle_name:data.get('middle_name').trim()||null,birth_date:data.get('birth_date')||null,gender:data.get('gender')||null,passport_series:data.get('passport_series').trim()||null,passport_number:data.get('passport_number').trim()||null,passport_issue_date:data.get('passport_issue_date')||null,passport_issued_by:data.get('passport_issued_by').trim()||null,passport_department_code:data.get('passport_department_code').trim()||null,is_nonresident:form.elements.is_nonresident.checked,comment:data.get('comment').trim()||null,contacts};const url=editingClientId?`/api/clients/${editingClientId}`:'/api/clients';const method=editingClientId?'PUT':'POST';try{const response=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!response.ok){let message='Не удалось сохранить клиента.';try{const result=await response.json();message=Array.isArray(result.detail)?result.detail.map(i=>i.msg).join('; '):(result.detail||message);}catch(_){}showFormError(message);return;}closeModal();window.location.reload();}catch(error){showFormError('Нет связи с локальным сервером CRM.');}});
 const search=document.getElementById('client-search');search.addEventListener('input',()=>{const query=search.value.trim().toLowerCase();document.querySelectorAll('.client-row').forEach(row=>{row.hidden=query&&!row.dataset.search.includes(query);});});
+
+
+const driverLicenseList = document.getElementById('driver-licenses-list');
+const driverLicenseEditor = document.getElementById('driver-license-editor');
+const driverLicenseEditorTitle = document.getElementById('driver-license-editor-title');
+const driverLicenseError = document.getElementById('driver-license-error');
+const driverLicenseForeign = document.getElementById('driver-license-foreign');
+let editingDriverLicenseId = null;
+
+function driverLicenseField(id) {
+  return document.getElementById(id);
+}
+
+function clearDriverLicenseEditor() {
+  editingDriverLicenseId = null;
+  driverLicenseEditorTitle.textContent = 'Новое ВУ';
+  driverLicenseForeign.checked = false;
+  ['country','series','number','issue-date','expiry-date','issued-by','last-name','first-name','middle-name','cat-a','cat-b','cat-c','cat-d']
+    .forEach(name => { driverLicenseField('driver-license-'+name).value = ''; });
+  driverLicenseError.hidden = true;
+}
+
+function renderDriverLicenses(licenses) {
+  if (!licenses.length) {
+    driverLicenseList.innerHTML = '<div class="muted">Водительские удостоверения ещё не добавлены.</div>';
+    return;
+  }
+  driverLicenseList.innerHTML = licenses.map(license => {
+    const categories = (license.categories || []).map(item => `${escapeHtml(item.category)} — с ${escapeHtml(item.experience_start_date)}`).join(', ') || 'Категории не указаны';
+    const documentNumber = [license.series, license.number].filter(Boolean).join(' ');
+    const country = license.is_foreign ? ` · ${escapeHtml(license.license_country || 'иностранное')}` : '';
+    return `<div class="relationship-row"><div><strong>${license.is_current ? 'Действующее' : 'Историческое'} ВУ</strong><div>${escapeHtml(documentNumber || 'Без номера')}${country}</div><div class="field-hint">Выдано: ${escapeHtml(license.issue_date)} · Категории: ${categories}</div></div><button class="button button-secondary driver-license-edit" type="button" data-license-id="${license.id}">Изменить</button></div>`;
+  }).join('');
+}
+
+async function loadDriverLicenses(clientId) {
+  if (!driverLicenseList) return;
+  driverLicenseEditor.hidden = true;
+  clearDriverLicenseEditor();
+  try {
+    const response = await fetch(`/api/clients/${clientId}/driver-licenses`);
+    if (!response.ok) throw new Error('Не удалось загрузить водительские удостоверения.');
+    renderDriverLicenses(await response.json());
+  } catch (error) {
+    driverLicenseList.innerHTML = `<div class="field-hint">${escapeHtml(error.message)}</div>`;
+  }
+}
+
+function openDriverLicenseEditor(license = null) {
+  clearDriverLicenseEditor();
+  editingDriverLicenseId = license?.id || null;
+  driverLicenseEditorTitle.textContent = license ? (license.is_current ? 'Изменить действующее ВУ' : 'Изменить историческое ВУ') : 'Новое ВУ';
+  driverLicenseForeign.checked = Boolean(license?.is_foreign);
+  const values = {
+    country: license?.license_country || '',
+    series: license?.series || '',
+    number: license?.number || '',
+    'issue-date': license?.issue_date || '',
+    'expiry-date': license?.expiry_date || '',
+    'issued-by': license?.issued_by || '',
+    'last-name': license?.holder_last_name || '',
+    'first-name': license?.holder_first_name || '',
+    'middle-name': license?.holder_middle_name || ''
+  };
+  Object.entries(values).forEach(([name, value]) => { driverLicenseField('driver-license-'+name).value = value; });
+  for (const category of license?.categories || []) {
+    const input = driverLicenseField(`driver-license-cat-${category.category.toLowerCase()}`);
+    if (input) input.value = category.experience_start_date || '';
+  }
+  driverLicenseEditor.hidden = false;
+}
+
+async function saveDriverLicense() {
+  if (!editingClientId) return;
+  driverLicenseError.hidden = true;
+  const categories = ['A','B','C','D'].map(category => {
+    const value = driverLicenseField(`driver-license-cat-${category.toLowerCase()}`).value;
+    return value ? {category, experience_start_date: value} : null;
+  }).filter(Boolean);
+  const payload = {
+    is_current: true,
+    is_foreign: driverLicenseForeign.checked,
+    license_country: driverLicenseField('driver-license-country').value.trim() || null,
+    series: driverLicenseField('driver-license-series').value.trim() || null,
+    number: driverLicenseField('driver-license-number').value.trim(),
+    issue_date: driverLicenseField('driver-license-issue-date').value,
+    expiry_date: driverLicenseField('driver-license-expiry-date').value || null,
+    issued_by: driverLicenseField('driver-license-issued-by').value.trim() || null,
+    holder_last_name: driverLicenseField('driver-license-last-name').value.trim() || null,
+    holder_first_name: driverLicenseField('driver-license-first-name').value.trim() || null,
+    holder_middle_name: driverLicenseField('driver-license-middle-name').value.trim() || null,
+    categories
+  };
+  try {
+    const response = await fetch(editingDriverLicenseId ? `/api/driver-licenses/${editingDriverLicenseId}` : `/api/clients/${editingClientId}/driver-licenses`, {
+      method: editingDriverLicenseId ? 'PUT' : 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    if (!response.ok) {
+      let message = 'Не удалось сохранить ВУ.';
+      try {
+        const result = await response.json();
+        message = Array.isArray(result.detail) ? result.detail.map(item => item.msg).join('; ') : (result.detail || message);
+      } catch (_) {}
+      driverLicenseError.textContent = message;
+      driverLicenseError.hidden = false;
+      return;
+    }
+    await loadDriverLicenses(editingClientId);
+  } catch (error) {
+    driverLicenseError.textContent = error.message || 'Не удалось сохранить ВУ.';
+    driverLicenseError.hidden = false;
+  }
+}
+
+document.getElementById('new-driver-license')?.addEventListener('click', () => openDriverLicenseEditor());
+document.getElementById('cancel-driver-license')?.addEventListener('click', () => {
+  driverLicenseEditor.hidden = true;
+  clearDriverLicenseEditor();
+});
+document.getElementById('save-driver-license')?.addEventListener('click', saveDriverLicense);
+driverLicenseList?.addEventListener('click', async event => {
+  const button = event.target.closest('.driver-license-edit');
+  if (!button) return;
+  const response = await fetch(`/api/driver-licenses/${button.dataset.licenseId}`);
+  if (response.ok) openDriverLicenseEditor(await response.json());
+});
