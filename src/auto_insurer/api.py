@@ -15,6 +15,8 @@ from .schemas import (
     ClientRelationshipRead,
     ClientSearchResult,
     ClientUpdate,
+    DriverLicenseCreate,
+    DriverLicenseRead,
     InsuranceRequestCreate,
     InsuranceRequestRead,
     InsuranceRequestUpdate,
@@ -40,6 +42,13 @@ from .services.clients import (
     list_clients,
     search_clients,
     update_client,
+)
+from .services.driver_licenses import (
+    archive_driver_license,
+    create_driver_license,
+    get_driver_license,
+    list_driver_licenses,
+    update_driver_license,
 )
 from .services.requests import (
     add_request_object,
@@ -135,6 +144,54 @@ def update_client_endpoint(
     if result is None:
         raise HTTPException(status_code=404, detail="Client not found")
     return result
+
+
+@app.get(
+    "/api/clients/{client_id}/driver-licenses",
+    response_model=list[DriverLicenseRead],
+)
+def client_driver_licenses(
+    client_id: UUID, session: Session = Depends(get_session)
+) -> list[DriverLicenseRead]:
+    if get_client(session, client_id) is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return list_driver_licenses(session, client_id)
+
+
+@app.post(
+    "/api/clients/{client_id}/driver-licenses",
+    response_model=DriverLicenseRead,
+    status_code=201,
+)
+def create_client_driver_license(
+    client_id: UUID,
+    data: DriverLicenseCreate,
+    session: Session = Depends(get_session),
+) -> DriverLicenseRead:
+    result = create_driver_license(session, client_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return result
+
+
+@app.put("/api/driver-licenses/{license_id}", response_model=DriverLicenseRead)
+def update_driver_license_endpoint(
+    license_id: UUID,
+    data: DriverLicenseCreate,
+    session: Session = Depends(get_session),
+) -> DriverLicenseRead:
+    result = update_driver_license(session, license_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Driver license not found")
+    return result
+
+
+@app.delete("/api/driver-licenses/{license_id}", status_code=204)
+def delete_driver_license_endpoint(
+    license_id: UUID, session: Session = Depends(get_session)
+) -> None:
+    if not archive_driver_license(session, license_id):
+        raise HTTPException(status_code=404, detail="Driver license not found")
 
 
 @app.get("/api/clients/{client_id}/relationships", response_model=list[ClientRelationshipRead])
