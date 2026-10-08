@@ -74,6 +74,7 @@ const driverLicenseEditorTitle = document.getElementById('driver-license-editor-
 const driverLicenseError = document.getElementById('driver-license-error');
 const driverLicenseForeign = document.getElementById('driver-license-foreign');
 let editingDriverLicenseId = null;
+let editingDriverLicenseCurrent = true;
 
 function driverLicenseField(id) {
   return document.getElementById(id);
@@ -81,6 +82,7 @@ function driverLicenseField(id) {
 
 function clearDriverLicenseEditor() {
   editingDriverLicenseId = null;
+  editingDriverLicenseCurrent = true;
   driverLicenseEditorTitle.textContent = 'Новое ВУ';
   driverLicenseForeign.checked = false;
   ['country','series','number','issue-date','expiry-date','issued-by','last-name','first-name','middle-name','cat-a','cat-b','cat-c','cat-d']
@@ -117,6 +119,7 @@ async function loadDriverLicenses(clientId) {
 function openDriverLicenseEditor(license = null) {
   clearDriverLicenseEditor();
   editingDriverLicenseId = license?.id || null;
+  editingDriverLicenseCurrent = license ? Boolean(license.is_current) : true;
   driverLicenseEditorTitle.textContent = license ? (license.is_current ? 'Изменить действующее ВУ' : 'Изменить историческое ВУ') : 'Новое ВУ';
   driverLicenseForeign.checked = Boolean(license?.is_foreign);
   const values = {
@@ -146,7 +149,7 @@ async function saveDriverLicense() {
     return value ? {category, experience_start_date: value} : null;
   }).filter(Boolean);
   const payload = {
-    is_current: true,
+    is_current: editingDriverLicenseCurrent,
     is_foreign: driverLicenseForeign.checked,
     license_country: driverLicenseField('driver-license-country').value.trim() || null,
     series: driverLicenseField('driver-license-series').value.trim() || null,
