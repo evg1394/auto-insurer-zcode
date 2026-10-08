@@ -496,6 +496,22 @@ The task creation flow also clears the temporary `newTask`, `clientId`, and `req
 - After saving a request from the dashboard, the dashboard reloads; from a client card, the client card is reopened/refreshed.
 - Dashboard metric cards are counters only; their old click-to-filter behavior was disabled so they no longer mutate the dedicated task sections.
 
+
+### DaData optional integration — 2026-10-08
+
+- Approved for implementation as an **optional integration provider**.
+- Initial scope is deliberately limited to two DaData suggestion APIs:
+  - address suggestions: `/suggest/address/`;
+  - passport issuing authority by subdivision code: `/suggest/fms_unit/`.
+- DaData `car_brand` is **not** included because the CRM already has a car-brand source/service and there is no reason to duplicate that integration now.
+- The integration must remain optional: without an API key, the CRM continues to work normally and users enter data manually.
+- The DaData API key must remain server-side/local configuration; it must never be embedded in browser JavaScript or committed to the repository.
+- Recommended flow: browser → local CRM API/service → DaData provider. The provider is an integration adapter behind the CRM boundary, not a direct browser dependency.
+- Address suggestions should use debounce, minimum input length and repeated-query deduplication to conserve the shared daily suggestion quota. Selection should preserve useful structured DaData fields for later insurance calculations, while manual entry remains supported.
+- Passport FMS suggestions should use the passport department code and return the issuing-authority name for the client passport field.
+- Future Settings UI should expose DaData configuration (enable/disable, API key handling, connection test), but configuration UI can follow the first working provider slice.
+- This integration belongs to **Stage 2 — reusable client/application data** and should be implemented before insurer/aggregator calculation connectors because address/document enrichment is a prerequisite for normalized request snapshots.
+
 ## Verification
 Before manual browser verification run:
 ```
