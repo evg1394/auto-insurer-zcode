@@ -165,11 +165,11 @@ function validateDriverLicenseForm() {
     markDriverLicenseFieldError('driver-license-issue-date');
     errors.push('Укажите дату выдачи ВУ.');
   }
-  if (!driverLicenseForeign.checked && !/^\\d{4}$/.test(driverLicenseField('driver-license-series').value.trim())) {
+  if (!driverLicenseForeign.checked && !/^[0-9]{4}$/.test(driverLicenseField('driver-license-series').value.trim())) {
     markDriverLicenseFieldError('driver-license-series');
     errors.push('Серия российского ВУ должна содержать 4 цифры.');
   }
-  if (!driverLicenseForeign.checked && !/^\\d{6}$/.test(driverLicenseField('driver-license-number').value.trim())) {
+  if (!driverLicenseForeign.checked && !/^[0-9]{6}$/.test(driverLicenseField('driver-license-number').value.trim())) {
     markDriverLicenseFieldError('driver-license-number');
     errors.push('Номер российского ВУ должен содержать 6 цифр.');
   }
