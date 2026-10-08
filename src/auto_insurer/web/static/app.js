@@ -75,6 +75,7 @@ const driverLicenseError = document.getElementById('driver-license-error');
 const driverLicenseForeign = document.getElementById('driver-license-foreign');
 let editingDriverLicenseId = null;
 let editingDriverLicenseCurrent = true;
+let loadedDriverLicenses = [];
 
 function driverLicenseField(id) {
   return document.getElementById(id);
@@ -85,7 +86,7 @@ function clearDriverLicenseEditor() {
   editingDriverLicenseCurrent = true;
   driverLicenseEditorTitle.textContent = 'Новое ВУ';
   driverLicenseForeign.checked = false;
-  ['country','series','number','issue-date','expiry-date','issued-by','last-name','first-name','middle-name','cat-a','cat-b','cat-c','cat-d']
+  ['country','series','number','issue-date','expiry-date','last-name','first-name','middle-name','cat-a','cat-b','cat-c','cat-d']
     .forEach(name => { driverLicenseField('driver-license-'+name).value = ''; });
   driverLicenseError.hidden = true;
 }
@@ -110,7 +111,8 @@ async function loadDriverLicenses(clientId) {
   try {
     const response = await fetch(`/api/clients/${clientId}/driver-licenses`);
     if (!response.ok) throw new Error('Не удалось загрузить водительские удостоверения.');
-    renderDriverLicenses(await response.json());
+    loadedDriverLicenses = await response.json();
+    renderDriverLicenses(loadedDriverLicenses);
   } catch (error) {
     driverLicenseList.innerHTML = `<div class="field-hint">${escapeHtml(error.message)}</div>`;
   }
@@ -122,19 +124,23 @@ function openDriverLicenseEditor(license = null) {
   editingDriverLicenseCurrent = license ? Boolean(license.is_current) : true;
   driverLicenseEditorTitle.textContent = license ? (license.is_current ? 'Изменить действующее ВУ' : 'Изменить историческое ВУ') : 'Новое ВУ';
   driverLicenseForeign.checked = Boolean(license?.is_foreign);
+  const previous = license ? null : (loadedDriverLicenses.find(item => item.is_current) || loadedDriverLicenses[0] || null);
+  const clientLastName = form.elements.last_name.value.trim();
+  const clientFirstName = form.elements.first_name.value.trim();
+  const clientMiddleName = form.elements.middle_name.value.trim();
   const values = {
-    country: license?.license_country || '',
+    country: license?.license_country || (license?.is_foreign ? '' : 'Россия'),
     series: license?.series || '',
     number: license?.number || '',
     'issue-date': license?.issue_date || '',
     'expiry-date': license?.expiry_date || '',
-    'issued-by': license?.issued_by || '',
-    'last-name': license?.holder_last_name || '',
-    'first-name': license?.holder_first_name || '',
-    'middle-name': license?.holder_middle_name || ''
+    'last-name': license?.holder_last_name || (license ? '' : clientLastName),
+    'first-name': license?.holder_first_name || (license ? '' : clientFirstName),
+    'middle-name': license?.holder_middle_name || (license ? '' : clientMiddleName)
   };
   Object.entries(values).forEach(([name, value]) => { driverLicenseField('driver-license-'+name).value = value; });
-  for (const category of license?.categories || []) {
+  const categoriesToFill = license?.categories || previous?.categories || [];
+  for (const category of categoriesToFill) {
     const input = driverLicenseField(`driver-license-cat-${category.category.toLowerCase()}`);
     if (input) input.value = category.experience_start_date || '';
   }
@@ -151,12 +157,11 @@ async function saveDriverLicense() {
   const payload = {
     is_current: editingDriverLicenseCurrent,
     is_foreign: driverLicenseForeign.checked,
-    license_country: driverLicenseField('driver-license-country').value.trim() || null,
+    license_country: (driverLicenseForeign.checked ? driverLicenseField('driver-license-country').value.trim() : 'Россия') || null,
     series: driverLicenseField('driver-license-series').value.trim() || null,
     number: driverLicenseField('driver-license-number').value.trim(),
     issue_date: driverLicenseField('driver-license-issue-date').value,
     expiry_date: driverLicenseField('driver-license-expiry-date').value || null,
-    issued_by: driverLicenseField('driver-license-issued-by').value.trim() || null,
     holder_last_name: driverLicenseField('driver-license-last-name').value.trim() || null,
     holder_first_name: driverLicenseField('driver-license-first-name').value.trim() || null,
     holder_middle_name: driverLicenseField('driver-license-middle-name').value.trim() || null,
