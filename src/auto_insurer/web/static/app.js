@@ -147,9 +147,49 @@ function openDriverLicenseEditor(license = null) {
   driverLicenseEditor.hidden = false;
 }
 
+function clearDriverLicenseFieldErrors() {
+  document.querySelectorAll('#driver-license-editor .driver-license-invalid').forEach(input => input.classList.remove('driver-license-invalid'));
+}
+function markDriverLicenseFieldError(fieldId) {
+  const input = driverLicenseField(fieldId);
+  if (input) input.classList.add('driver-license-invalid');
+}
+function validateDriverLicenseForm() {
+  clearDriverLicenseFieldErrors();
+  const errors = [];
+  if (!driverLicenseField('driver-license-number').value.trim()) {
+    markDriverLicenseFieldError('driver-license-number');
+    errors.push('Укажите номер ВУ.');
+  }
+  if (!driverLicenseField('driver-license-issue-date').value) {
+    markDriverLicenseFieldError('driver-license-issue-date');
+    errors.push('Укажите дату выдачи ВУ.');
+  }
+  if (!driverLicenseForeign.checked && !/^\\d{4}$/.test(driverLicenseField('driver-license-series').value.trim())) {
+    markDriverLicenseFieldError('driver-license-series');
+    errors.push('Серия российского ВУ должна содержать 4 цифры.');
+  }
+  if (!driverLicenseForeign.checked && !/^\\d{6}$/.test(driverLicenseField('driver-license-number').value.trim())) {
+    markDriverLicenseFieldError('driver-license-number');
+    errors.push('Номер российского ВУ должен содержать 6 цифр.');
+  }
+  if (driverLicenseForeign.checked && !driverLicenseField('driver-license-country').value.trim()) {
+    markDriverLicenseFieldError('driver-license-country');
+    errors.push('Для иностранного ВУ укажите страну выдачи.');
+  }
+  if (errors.length) {
+    driverLicenseError.textContent = errors.join(' ');
+    driverLicenseError.hidden = false;
+    document.querySelector('#driver-license-editor .driver-license-invalid')?.focus();
+    return false;
+  }
+  return true;
+}
+
 async function saveDriverLicense() {
   if (!editingClientId) return;
   driverLicenseError.hidden = true;
+  if (!validateDriverLicenseForm()) return;
   const categories = ['A','B','C','D'].map(category => {
     const value = driverLicenseField(`driver-license-cat-${category.toLowerCase()}`).value;
     return value ? {category, experience_start_date: value} : null;
@@ -177,7 +217,17 @@ async function saveDriverLicense() {
       let message = 'Не удалось сохранить ВУ.';
       try {
         const result = await response.json();
-        message = Array.isArray(result.detail) ? result.detail.map(item => item.msg).join('; ') : (result.detail || message);
+        if (Array.isArray(result.detail)) {
+          const messages = result.detail.map(item => {
+            const location = item.loc || [];
+            if (location.includes('issue_date')) { markDriverLicenseFieldError('driver-license-issue-date'); return 'Укажите дату выдачи ВУ.'; }
+            if (location.includes('expiry_date')) { markDriverLicenseFieldError('driver-license-expiry-date'); return 'Укажите корректную дату окончания ВУ.'; }
+            if (location.includes('number')) { markDriverLicenseFieldError('driver-license-number'); return 'Укажите корректный номер ВУ.'; }
+            if (location.includes('series')) { markDriverLicenseFieldError('driver-license-series'); return 'Укажите корректную серию ВУ.'; }
+            return item.msg;
+          });
+          message = messages.join(' ');
+        } else message = result.detail || message;
       } catch (_) {}
       driverLicenseError.textContent = message;
       driverLicenseError.hidden = false;
