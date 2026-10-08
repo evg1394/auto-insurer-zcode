@@ -569,3 +569,9 @@ Then press **CTRL+F5** in the browser.
 - Changed the VU DELETE endpoint to return an explicit JSON success response instead of HTTP 204, avoiding ambiguity in the local browser/server path.
 - After a successful delete, the client card removes the deleted VU from the already loaded list immediately and rerenders the list.
 - Client app.js cache-busting version bumped to `20261008-3` so the browser receives the corrected delete handler.
+
+
+## Driver license validation UX — 2026-10-08
+- Driver license validation errors are translated to Russian for relevant fields (date, series, number, foreign country).
+- Invalid VU fields are visually highlighted and focus moves to the first invalid field.
+- VU fields remain non-required at HTML level because the editor is nested inside the client form; validation runs when «Сохранить ВУ» is pressed.
