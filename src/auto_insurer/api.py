@@ -45,7 +45,6 @@ from .services.clients import (
 )
 from .services.driver_licenses import (
     create_driver_license,
-    get_driver_license,
     list_driver_licenses,
     update_driver_license,
 )
