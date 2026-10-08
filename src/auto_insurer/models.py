@@ -14,6 +14,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
@@ -66,7 +67,7 @@ class DriverLicense(Base):
             "uq_driver_licenses_current_client",
             "client_id",
             unique=True,
-            postgresql_where=__import__("sqlalchemy").text("is_current = true"),
+            postgresql_where=text("is_current = true"),
         ),
     )
 
