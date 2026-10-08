@@ -209,9 +209,10 @@ driverLicenseList?.addEventListener('click', async event => {
     const response = await fetch(`/api/driver-licenses/${deleteButton.dataset.licenseId}`, {method: 'DELETE'});
     if (!response.ok) {
       const result = await response.json().catch(() => ({}));
-      throw new Error(result.detail || 'Не удалось удалить ВУ.');
+      throw new Error(result.detail || `Не удалось удалить ВУ (HTTP ${response.status}).`);
     }
-    await loadDriverLicenses(editingClientId);
+    loadedDriverLicenses = loadedDriverLicenses.filter(item => item.id !== deleteButton.dataset.licenseId);
+    renderDriverLicenses(loadedDriverLicenses);
   } catch (error) {
     driverLicenseError.textContent = error.message || 'Не удалось удалить ВУ.';
     driverLicenseError.hidden = false;
