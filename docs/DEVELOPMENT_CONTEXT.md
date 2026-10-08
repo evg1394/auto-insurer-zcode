@@ -542,6 +542,7 @@ Then press **CTRL+F5** in the browser.
   - `GET /api/clients/{client_id}/driver-licenses`
   - `POST /api/clients/{client_id}/driver-licenses`
   - `PUT /api/driver-licenses/{license_id}`
-  - `DELETE /api/driver-licenses/{license_id}`
+- There is deliberately no delete endpoint for driver licenses. Historical documents must not be destructively removed from the CRM.
+- The client card now exposes the current VU and historical VU list, plus an explicit «Новое ВУ» flow. Creating a new current VU demotes the previous current document instead of overwriting it.
 - Added schema/model regression tests in `tests/test_driver_license_history.py`.
-- The next UI slice should expose current VU and collapsed VU history in the client card, with an explicit new/replacement-document flow. Replacement must create a new record rather than overwrite the previous document.
+- The current UI slice exposes current VU and historical VU records in the client card. Replacement is performed through «Новое ВУ», which creates a new record rather than overwriting the previous document.
