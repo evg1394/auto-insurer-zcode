@@ -119,3 +119,6 @@ textarea { resize: vertical; }
 .checkbox-row{display:flex;align-items:center;justify-content:flex-start;gap:6px;min-height:40px;white-space:nowrap;}
 .checkbox-row input{width:auto!important;margin:0;}
 .checkbox-row-text{display:inline;}
+
+
+.driver-license-invalid { border-color: var(--danger) !important; box-shadow: 0 0 0 2px rgba(180, 45, 45, 0.12); background: #fff5f5; }
