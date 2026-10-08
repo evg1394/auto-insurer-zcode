@@ -45,6 +45,7 @@ from .services.clients import (
 )
 from .services.driver_licenses import (
     create_driver_license,
+    get_driver_license,
     list_driver_licenses,
     update_driver_license,
 )
@@ -154,6 +155,16 @@ def client_driver_licenses(
     if get_client(session, client_id) is None:
         raise HTTPException(status_code=404, detail="Client not found")
     return list_driver_licenses(session, client_id)
+
+
+@app.get("/api/driver-licenses/{license_id}", response_model=DriverLicenseRead)
+def driver_license_detail(
+    license_id: UUID, session: Session = Depends(get_session)
+) -> DriverLicenseRead:
+    result = get_driver_license(session, license_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Driver license not found")
+    return result
 
 
 @app.post(
