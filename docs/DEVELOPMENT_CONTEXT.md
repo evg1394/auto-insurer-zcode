@@ -546,3 +546,13 @@ Then press **CTRL+F5** in the browser.
 - The client card now exposes the current VU and historical VU list, plus an explicit «Новое ВУ» flow. Creating a new current VU demotes the previous current document instead of overwriting it.
 - Added schema/model regression tests in `tests/test_driver_license_history.py`.
 - The current UI slice exposes current VU and historical VU records in the client card. Replacement is performed through «Новое ВУ», which creates a new record rather than overwriting the previous document.
+
+
+## Driver license UI fixes — 2026-10-08
+- Fixed client-card save regression: the VU editor lives inside the client form, so its hidden required fields were participating in the parent form's browser validation. VU fields are no longer required at the client-form level; VU validation remains server-side when saving the VU itself.
+- Added GET /api/driver-licenses/{license_id} so the «Изменить» action can load an existing VU before editing.
+- When creating a new VU, category experience dates are prefilled from the current VU (or the most recent historical VU if no current record exists). The dates remain stored as the new VU's own category history and can be edited.
+- For a new non-foreign VU, «Страна выдачи» is automatically set to «Россия». The field remains visible even when «Иностранное ВУ» is unchecked, per current UX decision.
+- A new VU automatically receives the client's current last name, first name, and middle name. Existing VU records keep their stored holder name, preserving historical identity when the client name changes later.
+- Removed «Кем выдано» from the VU editor UI and stopped sending it from the browser. The existing nullable backend field is retained for now to avoid an unnecessary destructive schema change.
+- Bumped the client app.js cache-busting version to ensure the fixes are loaded after browser refresh.
