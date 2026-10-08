@@ -114,6 +114,80 @@ class ClientRelationshipRead(BaseModel):
 VEHICLE_CATEGORY_PATTERN = r"^(A|B|C|D)$"
 
 
+class DriverLicenseCategoryCreate(BaseModel):
+    category: str = Field(pattern=r"^(A|B|C|D)$")
+    experience_start_date: date
+    expiry_date: date | None = None
+    restrictions: str | None = Field(default=None, max_length=255)
+
+
+class DriverLicenseCategoryRead(DriverLicenseCategoryCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+
+
+class DriverLicenseCreate(BaseModel):
+    is_current: bool = True
+    is_foreign: bool = False
+    license_country: str | None = Field(default=None, max_length=100)
+    series: str | None = Field(default=None, max_length=20)
+    number: str = Field(min_length=1, max_length=20)
+    issue_date: date
+    expiry_date: date | None = None
+    issued_by: str | None = Field(default=None, max_length=255)
+    holder_last_name: str | None = Field(default=None, max_length=100)
+    holder_first_name: str | None = Field(default=None, max_length=100)
+    holder_middle_name: str | None = Field(default=None, max_length=100)
+    notes: str | None = None
+    categories: list[DriverLicenseCategoryCreate] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def normalize_and_validate(self) -> DriverLicenseCreate:
+        self.license_country = self.license_country.strip() if self.license_country else None
+        self.series = sub(r"\s+", "", self.series.strip()) if self.series else None
+        self.number = sub(r"\s+", "", self.number.strip())
+        if self.is_foreign:
+            if not self.license_country:
+                raise ValueError("Для иностранного ВУ укажите страну выдачи.")
+            if self.series and len(self.series) > 20:
+                raise ValueError("Серия иностранного ВУ должна содержать не более 20 символов.")
+        else:
+            if not self.series or not fullmatch(DRIVER_LICENSE_SERIES_PATTERN, self.series):
+                raise ValueError("Серия российского ВУ должна содержать 4 цифры.")
+            if not fullmatch(DRIVER_LICENSE_NUMBER_PATTERN, self.number):
+                raise ValueError("Номер российского ВУ должен содержать 6 цифр.")
+        if not self.number:
+            raise ValueError("Укажите номер ВУ.")
+        categories = {item.category: item for item in self.categories}
+        if len(categories) != len(self.categories):
+            raise ValueError("Категория ВУ не может повторяться.")
+        self.categories = list(categories.values())
+        return self
+
+
+class DriverLicenseRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    client_id: UUID
+    is_current: bool
+    is_foreign: bool
+    license_country: str | None
+    series: str | None
+    number: str
+    issue_date: date
+    expiry_date: date | None
+    issued_by: str | None
+    holder_last_name: str | None
+    holder_first_name: str | None
+    holder_middle_name: str | None
+    notes: str | None
+    created_at: datetime
+    updated_at: datetime
+    categories: list[DriverLicenseCategoryRead]
+
+
 class VehicleBase(BaseModel):
     make: str | None = Field(default=None, max_length=100)
     model: str | None = Field(default=None, max_length=100)
