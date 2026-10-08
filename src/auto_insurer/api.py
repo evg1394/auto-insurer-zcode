@@ -45,6 +45,7 @@ from .services.clients import (
 )
 from .services.driver_licenses import (
     create_driver_license,
+    delete_driver_license,
     get_driver_license,
     list_driver_licenses,
     update_driver_license,
@@ -181,6 +182,14 @@ def create_client_driver_license(
     if result is None:
         raise HTTPException(status_code=404, detail="Client not found")
     return result
+
+
+@app.delete("/api/driver-licenses/{license_id}", status_code=204)
+def delete_driver_license_endpoint(
+    license_id: UUID, session: Session = Depends(get_session)
+) -> None:
+    if not delete_driver_license(session, license_id):
+        raise HTTPException(status_code=404, detail="Driver license not found")
 
 
 @app.put("/api/driver-licenses/{license_id}", response_model=DriverLicenseRead)
