@@ -710,3 +710,8 @@ Only after the main domain workflow is stable:
 - pgvector/semantic search: optional.
 - Large visual/design-system pass: do after the main domain workflow is functional.
 - Broad multi-user permissions: not needed for the initial one-user installation.
+
+
+### Checkpoint log reference — 2026-10-08
+
+A dated continuity checkpoint is recorded in `docs/DEVELOPMENT_LOG_2026-10-08_CHECKPOINT.md`. It captures the completed foundation, documentation audit, current staged roadmap, deliberate deferrals and the recommended next vertical slice.
