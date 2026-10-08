@@ -156,7 +156,7 @@ function markDriverLicenseFieldError(fieldId) {
 }
 function normalizeDriverLicenseDate(value) {
   const normalized = String(value || '').trim();
-  const russianDate = normalized.match(/^(\\d{2})\\.(\\d{2})\\.(\\d{4})$/);
+  const russianDate = normalized.match(/^([0-9]{2})\.([0-9]{2})\.([0-9]{4})$/);
   if (russianDate) return russianDate[3] + '-' + russianDate[2] + '-' + russianDate[1];
   return normalized;
 }
@@ -164,7 +164,7 @@ function normalizeDriverLicenseDate(value) {
 function validateDriverLicenseDateField(fieldId) {
   const input = driverLicenseField(fieldId);
   if (!input.value) return true;
-  return /^\\d{4}-\\d{2}-\\d{2}$/.test(normalizeDriverLicenseDate(input.value));
+  return /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(normalizeDriverLicenseDate(input.value));
 }
 
 function validateDriverLicenseForm() {
