@@ -101,3 +101,23 @@ pytest -q
 ```
 
 Then launch the CRM, press **CTRL+F5**, and manually verify the affected vertical slice.
+
+
+## Approved next integration — DaData (2026-10-08)
+
+The optional DaData integration is approved as part of Stage 2.
+
+Scope:
+- address autocomplete/suggestions;
+- passport issuing-authority lookup by FMS subdivision code;
+- no DaData car-brand integration because an existing car-brand service is already used.
+
+Constraints:
+- no API key means no loss of core CRM functionality;
+- key stays in local/server-side configuration and is never exposed to browser JavaScript or committed;
+- CRM browser calls the local API, which calls DaData through an adapter;
+- use debounce/minimum query length/deduplication to control the shared suggestion quota;
+- preserve useful structured address data from a selected suggestion for future request/calculation snapshots;
+- manual entry remains available.
+
+The first implementation should remain narrowly scoped to client address + passport enrichment. Settings UI for DaData can be added after the provider slice works.
