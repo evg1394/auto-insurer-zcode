@@ -581,3 +581,9 @@ Then press **CTRL+F5** in the browser.
 - Fixed client-side Russian VU series/number validation: the digit patterns now correctly accept 4-digit series and 6-digit number values.
 - Previously the JavaScript pattern was over-escaped, so valid values such as `9999` and `002001` were incorrectly marked as invalid together with a missing issue date.
 - No database migration required.
+
+
+## Driver license date normalization — 2026-10-08
+- Driver license date values are normalized before API submission, including issue date, expiry date, and category A/B/C/D experience-start dates.
+- Russian `DD.MM.YYYY` values are converted to API-compatible `YYYY-MM-DD` before sending.
+- Server-side date validation errors are mapped to the specific VU date field and shown in Russian instead of exposing the raw Pydantic separator error.
