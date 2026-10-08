@@ -184,12 +184,13 @@ def create_client_driver_license(
     return result
 
 
-@app.delete("/api/driver-licenses/{license_id}", status_code=204)
+@app.delete("/api/driver-licenses/{license_id}")
 def delete_driver_license_endpoint(
     license_id: UUID, session: Session = Depends(get_session)
-) -> None:
+) -> dict[str, bool]:
     if not delete_driver_license(session, license_id):
         raise HTTPException(status_code=404, detail="Driver license not found")
+    return {"deleted": True}
 
 
 @app.put("/api/driver-licenses/{license_id}", response_model=DriverLicenseRead)
