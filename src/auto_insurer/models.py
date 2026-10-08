@@ -8,6 +8,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -53,6 +54,65 @@ class Client(Base):
     vehicle_links: Mapped[list[ClientVehicleLink]] = relationship(
         back_populates="client", cascade="all, delete-orphan"
     )
+    driver_licenses: Mapped[list[DriverLicense]] = relationship(
+        back_populates="client", cascade="all, delete-orphan", order_by="DriverLicense.issue_date.desc()"
+    )
+
+
+class DriverLicense(Base):
+    __tablename__ = "driver_licenses"
+    __table_args__ = (
+        Index(
+            "uq_driver_licenses_current_client",
+            "client_id",
+            unique=True,
+            postgresql_where=__import__("sqlalchemy").text("is_current = true"),
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    client_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
+    )
+    is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    is_foreign: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    license_country: Mapped[str | None] = mapped_column(String(100))
+    series: Mapped[str | None] = mapped_column(String(20))
+    number: Mapped[str] = mapped_column(String(20), nullable=False)
+    issue_date: Mapped[date | None] = mapped_column(Date)
+    expiry_date: Mapped[date | None] = mapped_column(Date)
+    issued_by: Mapped[str | None] = mapped_column(String(255))
+    holder_last_name: Mapped[str | None] = mapped_column(String(100))
+    holder_first_name: Mapped[str | None] = mapped_column(String(100))
+    holder_middle_name: Mapped[str | None] = mapped_column(String(100))
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    client: Mapped[Client] = relationship(back_populates="driver_licenses")
+    categories: Mapped[list[DriverLicenseCategory]] = relationship(
+        back_populates="license", cascade="all, delete-orphan", order_by="DriverLicenseCategory.category"
+    )
+
+
+class DriverLicenseCategory(Base):
+    __tablename__ = "driver_license_categories"
+    __table_args__ = (
+        UniqueConstraint("driver_license_id", "category", name="uq_driver_license_category"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    driver_license_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("driver_licenses.id", ondelete="CASCADE"), nullable=False
+    )
+    category: Mapped[str] = mapped_column(String(1), nullable=False)
+    experience_start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    expiry_date: Mapped[date | None] = mapped_column(Date)
+    restrictions: Mapped[str | None] = mapped_column(String(255))
+
+    license: Mapped[DriverLicense] = relationship(back_populates="categories")
 
 
 class ClientContact(Base):
