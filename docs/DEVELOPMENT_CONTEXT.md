@@ -542,7 +542,7 @@ Then press **CTRL+F5** in the browser.
   - `GET /api/clients/{client_id}/driver-licenses`
   - `POST /api/clients/{client_id}/driver-licenses`
   - `PUT /api/driver-licenses/{license_id}`
-- There is deliberately no delete endpoint for driver licenses. Historical documents must not be destructively removed from the CRM.
+- Driver-license deletion is explicitly user-initiated through the client card with confirmation `Точно удалить?`. This is currently allowed because the user requested a destructive action for correcting/removing an erroneous VU record; category rows are removed with the parent. Historical VUs are otherwise preserved by default and replacement never overwrites the previous record.
 - The client card now exposes the current VU and historical VU list, plus an explicit «Новое ВУ» flow. Creating a new current VU demotes the previous current document instead of overwriting it.
 - Added schema/model regression tests in `tests/test_driver_license_history.py`.
 - The current UI slice exposes current VU and historical VU records in the client card. Replacement is performed through «Новое ВУ», which creates a new record rather than overwriting the previous document.
@@ -587,3 +587,126 @@ Then press **CTRL+F5** in the browser.
 - Driver license date values are normalized before API submission, including issue date, expiry date, and category A/B/C/D experience-start dates.
 - Russian `DD.MM.YYYY` values are converted to API-compatible `YYYY-MM-DD` before sending.
 - Server-side date validation errors are mapped to the specific VU date field and shown in Russian instead of exposing the raw Pydantic separator error.
+
+
+## Development checkpoint and roadmap — 2026-10-08
+
+### Current implementation status
+
+The project has moved beyond the initial CRM foundation. The following vertical slices are implemented and manually verified to the extent recorded in this journal:
+
+1. **Application foundation**
+   - Local-first FastAPI application with PostgreSQL, SQLAlchemy and Alembic.
+   - Server-rendered Jinja2 + vanilla JS/CSS web UI.
+   - Windows development/run workflow established.
+
+2. **Client CRM**
+   - Client create/read/update/list.
+   - Insurance contacts and communication channels.
+   - Russian phone mask, canonical storage, duplicate lookup and email validation.
+   - Family/related-client relationships.
+   - Passport data.
+   - Reusable vehicles and client-vehicle links.
+   - Historical driver-license records with category-specific experience dates.
+
+3. **Operational work**
+   - First-class tasks.
+   - Annual recurrence with calendar-year arithmetic.
+   - Dashboard attention/today/next-seven-days buckets.
+   - Task ↔ Request relation.
+   - Request-linked renewal-task defaults.
+
+4. **Insurance request foundation**
+   - Request/case entity separate from Client and Task.
+   - Participants and insurance roles.
+   - Reusable insured objects / vehicles.
+   - OSAGO-specific parameters and validation.
+   - Request-specific driver snapshot.
+   - Derived application driving-experience date.
+   - Request creation/editing and task linkage.
+
+5. **Current domain boundary**
+   - We do **not** yet have calculation attempts, quote/offer records, policies, payments, document storage, reusable addresses, renewal records tied to real policies, or insurer/aggregator API connectors.
+   - These missing entities are intentional next-stage work, not unfinished pieces of the current client/task/request slice.
+
+### Recommended development stages from this checkpoint
+
+#### Stage 2 — Complete reusable client/application data
+
+Goal: make a request sufficiently complete to be handed to a calculation provider without re-entering basic data.
+
+Priority:
+- reusable client addresses with history;
+- reusable client document metadata/files;
+- identity/document selection and request snapshots;
+- missing request data needed for policyholder/owner processing;
+- document status / missing-document checklist where it directly supports a request.
+
+Do not build a generic document warehouse first. Start with the documents and address data that are actually needed by insurance applications.
+
+#### Stage 3 — Calculation and offers
+
+Goal: represent the real insurance-calculation workflow inside the CRM before integrating external providers.
+
+Introduce:
+- calculation attempt;
+- provider/insurer/aggregator identity;
+- calculation status, timestamps and error/result metadata;
+- quote/offer;
+- several offers per request;
+- selected/rejected offer and refusal reason;
+- preservation of the calculation snapshot used for each attempt.
+
+This creates a stable internal model for both manual calculations and future API connectors.
+
+#### Stage 4 — Insurer and aggregator connectors
+
+Build the integration boundary only after the normalized request/calculation model exists.
+
+- Connector interface independent of a specific insurer.
+- Field mapping from CRM request snapshot to provider payload.
+- Authentication/configuration kept outside core domain objects.
+- Timeouts, retries, rate limits and provider-specific errors isolated in the connector layer.
+- Store raw/provider response references and normalized offers in CRM.
+- Start with one real provider vertical slice end-to-end before implementing many connectors.
+
+#### Stage 5 — Policy, payment and renewal
+
+After offers exist:
+- issued policy;
+- policy documents;
+- payment/payment-confirmation records;
+- policy status and dates;
+- renewal record linked to the actual policy end date;
+- renewal tasks generated from policy dates rather than generic annual recurrence.
+
+This is where the current task recurrence foundation becomes policy-aware.
+
+#### Stage 6 — Automation and integrations
+
+- n8n workflows through the local API;
+- inbound Telegram/MAX/WhatsApp identification;
+- automatic request creation/enrichment;
+- provider notifications and payment events;
+- event/audit trail.
+
+n8n remains optional and must not become a dependency of the core CRM.
+
+#### Stage 7 — Productization
+
+Only after the main domain workflow is stable:
+- Settings screen;
+- user-facing Exit/stop mechanism;
+- backup/restore;
+- installer;
+- bundled frontend/assets;
+- PostgreSQL installation/configuration strategy;
+- optional desktop wrapper.
+
+### Deliberately deferred
+
+- Gantt view: GitHub issue #2; useful after task grouping/dependencies/milestones exist.
+- Heavy local AI: not a current dependency.
+- pgvector/semantic search: optional.
+- Large visual/design-system pass: do after the main domain workflow is functional.
+- Broad multi-user permissions: not needed for the initial one-user installation.
