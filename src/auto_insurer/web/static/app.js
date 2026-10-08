@@ -154,6 +154,19 @@ function markDriverLicenseFieldError(fieldId) {
   const input = driverLicenseField(fieldId);
   if (input) input.classList.add('driver-license-invalid');
 }
+function normalizeDriverLicenseDate(value) {
+  const normalized = String(value || '').trim();
+  const russianDate = normalized.match(/^(\\d{2})\\.(\\d{2})\\.(\\d{4})$/);
+  if (russianDate) return russianDate[3] + '-' + russianDate[2] + '-' + russianDate[1];
+  return normalized;
+}
+
+function validateDriverLicenseDateField(fieldId) {
+  const input = driverLicenseField(fieldId);
+  if (!input.value) return true;
+  return /^\\d{4}-\\d{2}-\\d{2}$/.test(normalizeDriverLicenseDate(input.value));
+}
+
 function validateDriverLicenseForm() {
   clearDriverLicenseFieldErrors();
   const errors = [];
@@ -164,6 +177,21 @@ function validateDriverLicenseForm() {
   if (!driverLicenseField('driver-license-issue-date').value) {
     markDriverLicenseFieldError('driver-license-issue-date');
     errors.push('Укажите дату выдачи ВУ.');
+  }
+  if (!validateDriverLicenseDateField('driver-license-issue-date')) {
+    markDriverLicenseFieldError('driver-license-issue-date');
+    errors.push('Укажите корректную дату выдачи ВУ.');
+  }
+  if (!validateDriverLicenseDateField('driver-license-expiry-date')) {
+    markDriverLicenseFieldError('driver-license-expiry-date');
+    errors.push('Укажите корректную дату окончания ВУ.');
+  }
+  for (const category of ['a', 'b', 'c', 'd']) {
+    const fieldId = 'driver-license-cat-' + category;
+    if (!validateDriverLicenseDateField(fieldId)) {
+      markDriverLicenseFieldError(fieldId);
+      errors.push('Укажите корректную дату начала стажа категории ' + category.toUpperCase() + '.');
+    }
   }
   if (!driverLicenseForeign.checked && !/^[0-9]{4}$/.test(driverLicenseField('driver-license-series').value.trim())) {
     markDriverLicenseFieldError('driver-license-series');
@@ -192,7 +220,7 @@ async function saveDriverLicense() {
   if (!validateDriverLicenseForm()) return;
   const categories = ['A','B','C','D'].map(category => {
     const value = driverLicenseField(`driver-license-cat-${category.toLowerCase()}`).value;
-    return value ? {category, experience_start_date: value} : null;
+    return value ? {category, experience_start_date: normalizeDriverLicenseDate(value)} : null;
   }).filter(Boolean);
   const payload = {
     is_current: editingDriverLicenseCurrent,
@@ -200,8 +228,8 @@ async function saveDriverLicense() {
     license_country: (driverLicenseForeign.checked ? driverLicenseField('driver-license-country').value.trim() : 'Россия') || null,
     series: driverLicenseField('driver-license-series').value.trim() || null,
     number: driverLicenseField('driver-license-number').value.trim(),
-    issue_date: driverLicenseField('driver-license-issue-date').value,
-    expiry_date: driverLicenseField('driver-license-expiry-date').value || null,
+    issue_date: normalizeDriverLicenseDate(driverLicenseField('driver-license-issue-date').value),
+    expiry_date: normalizeDriverLicenseDate(driverLicenseField('driver-license-expiry-date').value) || null,
     holder_last_name: driverLicenseField('driver-license-last-name').value.trim() || null,
     holder_first_name: driverLicenseField('driver-license-first-name').value.trim() || null,
     holder_middle_name: driverLicenseField('driver-license-middle-name').value.trim() || null,
@@ -224,6 +252,16 @@ async function saveDriverLicense() {
             if (location.includes('expiry_date')) { markDriverLicenseFieldError('driver-license-expiry-date'); return 'Укажите корректную дату окончания ВУ.'; }
             if (location.includes('number')) { markDriverLicenseFieldError('driver-license-number'); return 'Укажите корректный номер ВУ.'; }
             if (location.includes('series')) { markDriverLicenseFieldError('driver-license-series'); return 'Укажите корректную серию ВУ.'; }
+            if (location.includes('categories')) {
+              const categoryIndex = Number(location[location.indexOf('categories') + 1]);
+              const category = Number.isInteger(categoryIndex) ? ['a', 'b', 'c', 'd'][categoryIndex] : null;
+              if (category) {
+                const fieldId = 'driver-license-cat-' + category;
+                markDriverLicenseFieldError(fieldId);
+                return 'Укажите корректную дату начала стажа категории ' + category.toUpperCase() + '.';
+              }
+              return 'Укажите корректные даты начала стажа.';
+            }
             return item.msg;
           });
           message = messages.join(' ');
