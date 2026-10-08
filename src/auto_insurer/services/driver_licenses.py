@@ -103,10 +103,3 @@ def update_driver_license(
     return get_driver_license(session, license_id)
 
 
-def archive_driver_license(session: Session, license_id: UUID) -> bool:
-    license_record = session.scalar(select(DriverLicense).where(DriverLicense.id == license_id))
-    if license_record is None:
-        return False
-    session.delete(license_record)
-    session.commit()
-    return True
