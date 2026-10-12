@@ -755,3 +755,11 @@ A dated continuity checkpoint is recorded in `docs/DEVELOPMENT_LOG_2026-10-08_CH
 - The phone country code `+7` is a fixed visual prefix outside the editable input. The input contains only the ten national digits with a local formatting mask; the canonical saved phone remains `+7XXXXXXXXXX`.
 - Client save and address-first creation both validate the first-name-or-surname rule before making the API request. Backend validation should also enforce this invariant so non-browser API clients cannot bypass it.
 - Phone validation message now asks for ten digits and explains that `+7` is already shown separately.
+
+
+## Follow-up fixes — address hint, phone mask and name highlighting — 2026-10-12
+
+- The new-client address list now says that an address can be added before saving the client; the same hint is restored when opening a blank client form.
+- The dedicated phone-mask compatibility script formats only the ten national digits and no longer adds `+7` to the editable input. The fixed `+7` prefix remains in the separate UI element. Cache keys were bumped for the scripts and stylesheet.
+- First name or surname validation now marks both fields with `.field-invalid` and clears the error as soon as either field is populated.
+- Follow-up verification still required on Windows; server-side schema validation for the name rule remains to be added/confirmed.
