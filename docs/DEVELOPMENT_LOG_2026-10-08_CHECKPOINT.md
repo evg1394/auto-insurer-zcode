@@ -160,3 +160,15 @@ The first implementation should remain narrowly scoped to client address + passp
 - Added a delete-client button with explicit confirmation and a DELETE API endpoint that soft-archives the client rather than physically deleting historical records.
 - Renamed «Связать с моей карточкой» to «Связать с этой карточкой» and clarified that this is a CRM association only; legal vehicle ownership remains a separate role on the insurance request.
 - Local test suite and Windows UI verification are pending.
+
+
+## Process decision: mandatory chat handoff at significant milestones — 2026-10-12
+
+User-approved workflow rule:
+- At each significant milestone, proactively tell the user that it is a good point to start a new chat.
+- Before the handoff, update DEVELOPMENT_CONTEXT.md, this log, and roadmap/wishlist if priorities changed.
+- Prepare a single copy-ready, self-contained message for the next chat with repository/branch, documentation to read, latest verified state, relevant commit, constraints, and next step.
+- User copies the message into a new chat; do not wait until the context limit appears imminent.
+- Avoid needless handoffs after trivial edits. Report test status only as actually verified.
+
+Latest checkpoint: user confirmed pytest -q reports 130 passed in 1.82s, then confirmed Ruff passes after commit d7972dc fixed import ordering in src/auto_insurer/services/clients.py. Client form/address/phone UI fixes are reported working. Repository evg1394/auto-insurer, branch crm-foundation.
