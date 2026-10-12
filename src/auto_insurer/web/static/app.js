@@ -320,6 +320,7 @@ let addressLookupQuery = '';
 
 function resetAddressEditor() {
   editingAddressId = null;
+  window.selectedAddressSuggestion = null;
   addressEditor.hidden = true;
   addressFull.value = '';
   ['postal','region','city','settlement','street','house','flat'].forEach(key => {
@@ -473,3 +474,46 @@ addressSuggestions.addEventListener('click', event => {
   addressSuggestions.innerHTML = '';
 });
 
+
+const passportCodeInput = form.elements.passport_department_code;
+const passportIssuerSuggestions = document.getElementById('passport-issuer-suggestions');
+let passportLookupTimer = null;
+let passportLookupQuery = '';
+passportCodeInput.addEventListener('input', () => {
+  if (passportLookupTimer) clearTimeout(passportLookupTimer);
+  const query = passportCodeInput.value.trim();
+  if (query.length < 3) {
+    passportIssuerSuggestions.hidden = true;
+    passportIssuerSuggestions.innerHTML = '';
+    return;
+  }
+  passportLookupTimer = setTimeout(async () => {
+    passportLookupQuery = query;
+    try {
+      const response = await fetch('/api/integrations/dadata/fms-unit?q=' + encodeURIComponent(query));
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      if (passportCodeInput.value.trim() !== passportLookupQuery || !result.suggestions?.length) {
+        passportIssuerSuggestions.hidden = true;
+        passportIssuerSuggestions.innerHTML = '';
+        return;
+      }
+      passportIssuerSuggestions.hidden = false;
+      passportIssuerSuggestions.innerHTML = result.suggestions.map((item, index) => `<button type="button" class="relationship-candidate passport-issuer-suggestion" data-suggestion-index="${index}">${escapeHtml(item.value || '')}</button>`).join('');
+      passportIssuerSuggestions._suggestions = result.suggestions;
+    } catch (error) {
+      passportIssuerSuggestions.hidden = true;
+      passportIssuerSuggestions.innerHTML = '';
+    }
+  }, 350);
+});
+passportIssuerSuggestions.addEventListener('click', event => {
+  const button = event.target.closest('.passport-issuer-suggestion');
+  if (!button) return;
+  const suggestion = passportIssuerSuggestions._suggestions?.[Number(button.dataset.suggestionIndex)];
+  if (!suggestion) return;
+  passportCodeInput.value = suggestion.data?.code || passportCodeInput.value;
+  form.elements.passport_issued_by.value = suggestion.data?.name || suggestion.value || '';
+  passportIssuerSuggestions.hidden = true;
+  passportIssuerSuggestions.innerHTML = '';
+});
