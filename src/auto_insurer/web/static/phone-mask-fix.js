@@ -21,11 +21,11 @@
 
     function formatPhone(value) {
         const digits = phoneDigits(value);
-        if (!digits) return '+7 ';
+        if (!digits) return '';
 
-        let result = '+7 (' + digits.slice(0, 3);
-        if (digits.length >= 3) result += ') ';
-        if (digits.length > 3) result += digits.slice(3, 6);
+        let result = '(' + digits.slice(0, 3);
+        if (digits.length >= 3) result += ')';
+        if (digits.length > 3) result += ' ' + digits.slice(3, 6);
         if (digits.length >= 6) result += '-';
         if (digits.length > 6) result += digits.slice(6, 8);
         if (digits.length >= 8) result += '-';
@@ -39,9 +39,9 @@
     }
 
     function caretForDigits(formatted, count) {
-        if (count <= 0) return 3;
+        if (count <= 0) return 0;
         let seen = 0;
-        for (let index = 3; index < formatted.length; index += 1) {
+        for (let index = 0; index < formatted.length; index += 1) {
             if (/\d/.test(formatted[index])) {
                 seen += 1;
                 if (seen === count) return index + 1;
