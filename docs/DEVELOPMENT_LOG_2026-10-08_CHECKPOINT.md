@@ -137,3 +137,10 @@ The first implementation should remain narrowly scoped to client address + passp
 - Added local-only DaData configuration, a server-side provider adapter, client-card address editor, and passport issuer autocomplete.
 - Manual address entry remains available without credentials or when the provider is unavailable.
 - Added initial schema validation tests. Full local verification is still pending; run the standard Windows checklist before treating the slice as complete.
+
+
+## Client name requirement and phone input UX — 2026-10-12
+
+- Added client-card validation requiring at least one of first name or surname. Middle name remains optional; do not require surname-or-patronymic as a separate rule because it would reject common inbound cases where the person gives only a name.
+- Moved the `+7` country code into a fixed UI prefix outside the phone input. Users enter only ten digits; the national number mask no longer inserts or positions the caret around an editable `+7` string.
+- Updated phone validation wording and cache-busting versions. Browser/API regression verification remains pending.
