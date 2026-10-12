@@ -728,6 +728,15 @@ Only after the main domain workflow is stable:
 - Broad multi-user permissions: not needed for the initial one-user installation.
 
 
+## Client address history and optional DaData adapter — 2026-10-12
+
+- Added a separate ClientAddress entity rather than flattening address fields onto Client. Address records preserve history, and the database permits only one current address per client.
+- Address records retain the display string, FIAS/KLADR identifiers, postal code, region/city identifiers, settlement/street/house/flat, coordinates, source and timestamps.
+- Added API/service operations to list, create, update and delete client addresses. The client card now exposes address history and manual entry.
+- Added an optional server-side DaData adapter for address suggestions and FMS-unit (passport issuer) suggestions. Browser code calls the local CRM API; the DaData key is read from local configuration and never returned to the browser.
+- Configuration: AUTO_INSURER_DADATA_ENABLED and AUTO_INSURER_DADATA_API_KEY. No key or disabled integration returns no suggestions; upstream failure is isolated from manual entry.
+- Added initial address schema tests. This slice is not considered verified until the user pulls the changes, runs migrations/tests/Ruff, and manually checks the client and request workflows.
+
 ### Checkpoint log reference — 2026-10-08
 
 A dated continuity checkpoint is recorded in `docs/DEVELOPMENT_LOG_2026-10-08_CHECKPOINT.md`. It captures the completed foundation, documentation audit, current staged roadmap, deliberate deferrals and the recommended next vertical slice.
