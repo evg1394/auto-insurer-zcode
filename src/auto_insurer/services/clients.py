@@ -1,5 +1,7 @@
 from uuid import UUID
 
+from datetime import UTC, datetime
+
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -339,5 +341,14 @@ def delete_client_relationship(
     if relationship is None:
         return False
     session.delete(relationship)
+    session.commit()
+    return True
+
+
+def archive_client(session: Session, client_id: UUID) -> bool:
+    client = get_client(session, client_id)
+    if client is None:
+        return False
+    client.archived_at = datetime.now(UTC)
     session.commit()
     return True
