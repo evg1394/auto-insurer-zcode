@@ -1,6 +1,5 @@
-from uuid import UUID
-
 from datetime import UTC, datetime
+from uuid import UUID
 
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, selectinload
