@@ -747,3 +747,11 @@ Only after the main domain workflow is stable:
 ### Checkpoint log reference — 2026-10-08
 
 A dated continuity checkpoint is recorded in `docs/DEVELOPMENT_LOG_2026-10-08_CHECKPOINT.md`. It captures the completed foundation, documentation audit, current staged roadmap, deliberate deferrals and the recommended next vertical slice.
+
+
+## Client identity and phone input validation — 2026-10-12
+
+- A client must have at least one recognizable name component: first name or surname. Patronymic remains optional; requiring either surname or patronymic in addition would be unnecessarily restrictive for inbound contacts where only a preferred/given name may be known.
+- The phone country code `+7` is a fixed visual prefix outside the editable input. The input contains only the ten national digits with a local formatting mask; the canonical saved phone remains `+7XXXXXXXXXX`.
+- Client save and address-first creation both validate the first-name-or-surname rule before making the API request. Backend validation should also enforce this invariant so non-browser API clients cannot bypass it.
+- Phone validation message now asks for ten digits and explains that `+7` is already shown separately.
