@@ -134,3 +134,6 @@ textarea { resize: vertical; }
 .contact-input-wrap:has(.phone-prefix) .contact-value { min-width: 0; }
 
 .field-invalid { border-color: #c83d3d !important; box-shadow: 0 0 0 2px rgba(200,61,61,.12); }
+
+.button-danger { background: #b42318; color: #fff; border-color: #b42318; }
+.button-danger:hover { background: #912018; }
