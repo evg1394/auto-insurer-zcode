@@ -11,6 +11,16 @@ const relationshipSearch = document.getElementById('relationship-search');
 const relationshipType = document.getElementById('relationship-type');
 const relationshipCandidates = document.getElementById('relationship-candidates');
 const addRelationshipButton = document.getElementById('add-relationship');
+let toastTimer = null;
+function showToast(message, isError = false) {
+  const toast = document.getElementById('app-toast');
+  if (!toast) return;
+  toast.textContent = message;
+  toast.classList.toggle('toast-error', isError);
+  toast.hidden = false;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 3000);
+}
 let editingClientId = null;
 let selectedRelatedClientId = null;
 let allRelationshipCandidates = null;
@@ -356,10 +366,6 @@ async function loadClientAddresses() {
   }
 }
 function startAddressEdit(item = null) {
-  if (!editingClientId) {
-    addressList.innerHTML = '<div class="muted">Сначала сохраните клиента.</div>';
-    return;
-  }
   resetAddressEditor();
   editingAddressId = item?.id || null;
   editingAddressRecord = item;
@@ -376,13 +382,71 @@ function startAddressEdit(item = null) {
 document.getElementById('new-client-address').addEventListener('click', () => startAddressEdit());
 document.getElementById('cancel-client-address').addEventListener('click', resetAddressEditor);
 document.getElementById('save-client-address').addEventListener('click', async () => {
-  if (!editingClientId) return;
   const fullAddress = addressFull.value.trim();
   if (!fullAddress) {
     addressError.textContent = 'Укажите адрес.';
     addressError.hidden = false;
     addressFull.focus();
     return;
+  }
+  if (!editingClientId) {
+    formError.hidden = true;
+    insuranceContacts.querySelectorAll('.contact-value').forEach(updateContactValidity);
+    if (!form.checkValidity()) {
+      showFormError('Заполните обязательные поля клиента перед сохранением адреса.');
+      form.querySelector(':invalid')?.focus();
+      return;
+    }
+    const formData = new FormData(form);
+    const contacts = collectContacts();
+    const insuranceTypes = contacts.filter(item => item.purpose === 'insurance').map(item => item.contact_type);
+    if (!insuranceTypes.includes('phone') || !insuranceTypes.includes('email')) {
+      showFormError('Укажите мобильный телефон и личный email для страхового оформления.');
+      return;
+    }
+    const clientPayload = {
+      client_type: 'person',
+      last_name: formData.get('last_name').trim() || null,
+      first_name: formData.get('first_name').trim() || null,
+      middle_name: formData.get('middle_name').trim() || null,
+      birth_date: formData.get('birth_date') || null,
+      gender: formData.get('gender') || null,
+      passport_series: formData.get('passport_series').trim() || null,
+      passport_number: formData.get('passport_number').trim() || null,
+      passport_issue_date: formData.get('passport_issue_date') || null,
+      passport_issued_by: formData.get('passport_issued_by').trim() || null,
+      passport_department_code: formData.get('passport_department_code').trim() || null,
+      is_nonresident: form.elements.is_nonresident.checked,
+      comment: formData.get('comment').trim() || null,
+      contacts
+    };
+    const saveButton = document.getElementById('save-client-address');
+    saveButton.disabled = true;
+    try {
+      const response = await fetch('/api/clients', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(clientPayload)
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        const message = Array.isArray(result.detail)
+          ? result.detail.map(item => item.msg).join('; ')
+          : (result.detail || 'Не удалось сохранить клиента.');
+        throw new Error(message);
+      }
+      editingClientId = result.id;
+      modalTitle.textContent = 'Карточка клиента';
+      modalSubtitle.textContent = 'Редактирование основных данных и контактов';
+      submitButton.textContent = 'Сохранить изменения';
+      relationshipEditor.hidden = false;
+      await loadRelationships();
+      await loadDriverLicenses(editingClientId);
+    } catch (error) {
+      showFormError(error.message || 'Не удалось сохранить клиента перед добавлением адреса.');
+      saveButton.disabled = false;
+      return;
+    }
   }
   const payload = {
     full_address: fullAddress,
@@ -414,6 +478,7 @@ document.getElementById('save-client-address').addEventListener('click', async (
     window.selectedAddressSuggestion = null;
     resetAddressEditor();
     await loadClientAddresses();
+    showToast('Адрес сохранён. Основные данные клиента сохраняются кнопкой внизу карточки.');
   } catch (error) {
     addressError.textContent = error.message || 'Не удалось сохранить адрес.';
     addressError.hidden = false;
