@@ -763,3 +763,10 @@ A dated continuity checkpoint is recorded in `docs/DEVELOPMENT_LOG_2026-10-08_CH
 - The dedicated phone-mask compatibility script formats only the ten national digits and no longer adds `+7` to the editable input. The fixed `+7` prefix remains in the separate UI element. Cache keys were bumped for the scripts and stylesheet.
 - First name or surname validation now marks both fields with `.field-invalid` and clears the error as soon as either field is populated.
 - Follow-up verification still required on Windows; server-side schema validation for the name rule remains to be added/confirmed.
+
+
+## Extra client contacts, client archive action and vehicle-link wording — 2026-10-12
+
+- Every dynamically added phone contact receives the same separate fixed `+7` prefix as the initial phone field. Switching that row to email removes the prefix; switching back to phone restores it.
+- Added a confirmed client deletion action implemented as soft-archive via `archived_at`, not physical database deletion. This keeps historical request/task and family/vehicle references intact while hiding the client from active lists. The confirmation explains that history and links are retained.
+- Changed the inherited-vehicle action to «Связать с этой карточкой». The vehicle section clarifies that a CRM association does not change the legal owner; ownership is specified separately in an insurance request.
