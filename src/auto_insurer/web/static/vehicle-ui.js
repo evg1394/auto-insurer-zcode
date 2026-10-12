@@ -114,7 +114,7 @@
     const section = document.createElement('section');
     section.id = 'vehicle-section';
     section.className = 'form-section vehicle-section';
-    section.innerHTML = '<div class="section-title-row"><div><div class="section-title">Автомобили</div><div class="vehicle-hint">Собственные и связанные автомобили клиента. Один автомобиль может быть связан с несколькими клиентами; юридические роли задаются отдельно в заявке.</div></div><div class="vehicle-section-actions"><button class="button button-secondary" type="button" data-link-vehicle>Связать существующий</button><button class="button button-secondary" type="button" data-add-vehicle>+ Автомобиль</button></div></div><div id="vehicle-list" class="vehicle-list"><div class="vehicle-empty">Загрузите карточку клиента.</div></div>';
+    section.innerHTML = '<div class="section-title-row"><div><div class="section-title">Автомобили</div><div class="vehicle-hint">Собственные и связанные автомобили клиента. Один автомобиль может быть связан с несколькими карточками. Эта связь не меняет юридического собственника — он указывается отдельно в заявке.</div></div><div class="vehicle-section-actions"><button class="button button-secondary" type="button" data-link-vehicle>Связать существующий</button><button class="button button-secondary" type="button" data-add-vehicle>+ Автомобиль</button></div></div><div id="vehicle-list" class="vehicle-list"><div class="vehicle-empty">Загрузите карточку клиента.</div></div>';
     relationships.insertAdjacentElement('afterend', section);
     section.querySelector('[data-add-vehicle]').addEventListener('click', () => openVehicleEditor());
     section.querySelector('[data-link-vehicle]').addEventListener('click', () => openVehicleLinker());
@@ -155,7 +155,7 @@
         ? '<div class="vehicle-association">Связано через: ' + escapeHtml(vehicle.association_client_name || 'другого клиента') + '</div>'
         : '<div class="vehicle-association">Связано с этой карточкой напрямую</div>';
       const actions = related
-        ? '<button class="button button-secondary" type="button" data-link-client-vehicle="' + vehicle.id + '">Связать с моей карточкой</button>'
+        ? '<button class="button button-secondary" type="button" data-link-client-vehicle="' + vehicle.id + '">Связать с этой карточкой</button>'
         : '<button class="button button-secondary" type="button" data-edit-vehicle="' + vehicle.id + '">Изменить</button><button class="button button-secondary" type="button" data-unlink-vehicle="' + vehicle.id + '">Отвязать</button>';
       return '<div class="vehicle-item" data-vehicle-id="' + vehicle.id + '">' +
         '<div class="vehicle-main">' +
