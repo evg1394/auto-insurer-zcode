@@ -55,7 +55,7 @@ relationshipSearch.addEventListener('input',async()=>{selectedRelatedClientId=nu
 relationshipCandidates.addEventListener('click',event=>{const candidate=event.target.closest('.relationship-candidate');if(!candidate)return;selectedRelatedClientId=candidate.dataset.clientId;relationshipSearch.value=candidate.textContent.trim();relationshipCandidates.hidden=true;});
 addRelationshipButton.addEventListener('click',async()=>{if(!editingClientId||!selectedRelatedClientId){relationshipCandidates.hidden=false;relationshipCandidates.innerHTML='<div class="muted">Сначала выберите клиента из списка.</div>';return;}addRelationshipButton.disabled=true;try{const response=await fetch(`/api/clients/${editingClientId}/relationships`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({related_client_id:selectedRelatedClientId,relationship_type:relationshipType.value})});if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.detail||'Не удалось добавить связь.');}relationshipSearch.value='';selectedRelatedClientId=null;relationshipCandidates.hidden=true;await loadRelationships();document.dispatchEvent(new CustomEvent('client-relationships-changed'));}catch(error){relationshipCandidates.hidden=false;relationshipCandidates.innerHTML=`<div class="field-hint">${escapeHtml(error.message)}</div>`;}finally{addRelationshipButton.disabled=false;}});
 relationshipsList.addEventListener('click',async event=>{const button=event.target.closest('.relationship-remove');if(!button||!editingClientId)return;const response=await fetch(`/api/clients/${editingClientId}/relationships/${button.dataset.relationshipId}`,{method:'DELETE'});if(response.ok){await loadRelationships();document.dispatchEvent(new CustomEvent('client-relationships-changed'));}});
-async function openClient(clientId){resetFormState();try{const response=await fetch(`/api/clients/${clientId}`);if(!response.ok)throw new Error('Не удалось загрузить клиента.');const client=await response.json();editingClientId=client.id;modalTitle.textContent='Карточка клиента';modalSubtitle.textContent='Редактирование основных данных и контактов';submitButton.textContent='Сохранить изменения';form.elements.last_name.value=client.last_name||'';form.elements.first_name.value=client.first_name||'';form.elements.middle_name.value=client.middle_name||'';form.elements.birth_date.value=client.birth_date||'';form.elements.gender.value=client.gender||'';form.elements.passport_series.value=client.passport_series||'';form.elements.passport_number.value=client.passport_number||'';form.elements.passport_issue_date.value=client.passport_issue_date||'';form.elements.passport_issued_by.value=client.passport_issued_by||'';form.elements.passport_department_code.value=client.passport_department_code||'';form.elements.is_nonresident.checked=Boolean(client.is_nonresident);form.elements.comment.value=client.comment||'';fillContactRows(client.contacts||[]);relationshipEditor.hidden=false;relationshipsList.innerHTML='<div class="muted">Загружаю связи…</div>';modal.hidden=false;await loadRelationships();await loadDriverLicenses(client.id);setTimeout(()=>form.querySelector('input[name="last_name"]').focus(),0);}catch(error){window.alert(error.message||'Не удалось открыть клиента.');}}
+async function openClient(clientId){resetFormState();try{const response=await fetch(`/api/clients/${clientId}`);if(!response.ok)throw new Error('Не удалось загрузить клиента.');const client=await response.json();editingClientId=client.id;modalTitle.textContent='Карточка клиента';modalSubtitle.textContent='Редактирование основных данных и контактов';submitButton.textContent='Сохранить изменения';form.elements.last_name.value=client.last_name||'';form.elements.first_name.value=client.first_name||'';form.elements.middle_name.value=client.middle_name||'';form.elements.birth_date.value=client.birth_date||'';form.elements.gender.value=client.gender||'';form.elements.passport_series.value=client.passport_series||'';form.elements.passport_number.value=client.passport_number||'';form.elements.passport_issue_date.value=client.passport_issue_date||'';form.elements.passport_issued_by.value=client.passport_issued_by||'';form.elements.passport_department_code.value=client.passport_department_code||'';form.elements.is_nonresident.checked=Boolean(client.is_nonresident);form.elements.comment.value=client.comment||'';fillContactRows(client.contacts||[]);relationshipEditor.hidden=false;relationshipsList.innerHTML='<div class="muted">Загружаю связи…</div>';modal.hidden=false;await loadRelationships();await loadDriverLicenses(client.id);await loadClientAddresses();setTimeout(()=>form.querySelector('input[name="last_name"]').focus(),0);}catch(error){window.alert(error.message||'Не удалось открыть клиента.');}}
 window.openClient = openClient;
 
 const clientOpenParams = new URLSearchParams(window.location.search);
@@ -306,3 +306,170 @@ driverLicenseList?.addEventListener('click', async event => {
     driverLicenseError.hidden = false;
   }
 });
+
+
+const addressList = document.getElementById('client-addresses-list');
+const addressEditor = document.getElementById('client-address-editor');
+const addressFull = document.getElementById('client-address-full');
+const addressSuggestions = document.getElementById('client-address-suggestions');
+const addressError = document.getElementById('client-address-error');
+let editingAddressId = null;
+let clientAddresses = [];
+let addressLookupTimer = null;
+let addressLookupQuery = '';
+
+function resetAddressEditor() {
+  editingAddressId = null;
+  addressEditor.hidden = true;
+  addressFull.value = '';
+  ['postal','region','city','settlement','street','house','flat'].forEach(key => {
+    document.getElementById('client-address-' + key).value = '';
+  });
+  document.getElementById('client-address-current').checked = true;
+  addressSuggestions.hidden = true;
+  addressSuggestions.innerHTML = '';
+  addressError.hidden = true;
+}
+function renderClientAddresses() {
+  if (!editingClientId) {
+    addressList.innerHTML = '<div class="muted">Сначала сохраните клиента.</div>';
+    return;
+  }
+  if (!clientAddresses.length) {
+    addressList.innerHTML = '<div class="muted">Адреса ещё не добавлены.</div>';
+    return;
+  }
+  addressList.innerHTML = clientAddresses.map(item => `<div class="relationship-item"><div><strong>${escapeHtml(item.full_address)}</strong><span class="tag">${item.is_current ? 'Текущий' : 'Исторический'}</span></div><div class="form-actions"><button type="button" class="button button-secondary address-edit" data-address-id="${item.id}">Изменить</button><button type="button" class="icon-button address-delete" data-address-id="${item.id}" title="Удалить адрес">×</button></div></div>`).join('');
+}
+async function loadClientAddresses() {
+  if (!editingClientId) return;
+  try {
+    const response = await fetch(`/api/clients/${editingClientId}/addresses`);
+    if (!response.ok) throw new Error();
+    clientAddresses = await response.json();
+    renderClientAddresses();
+  } catch (error) {
+    addressList.innerHTML = '<div class="muted">Не удалось загрузить адреса.</div>';
+  }
+}
+function startAddressEdit(item = null) {
+  if (!editingClientId) {
+    addressList.innerHTML = '<div class="muted">Сначала сохраните клиента.</div>';
+    return;
+  }
+  resetAddressEditor();
+  editingAddressId = item?.id || null;
+  addressFull.value = item?.full_address || '';
+  const fields = {postal:'postal_code',region:'region',city:'city',settlement:'settlement',street:'street',house:'house',flat:'flat'};
+  for (const [elementName, fieldName] of Object.entries(fields)) {
+    document.getElementById('client-address-' + elementName).value = item?.[fieldName] || '';
+  }
+  document.getElementById('client-address-current').checked = item ? Boolean(item.is_current) : !clientAddresses.some(address => address.is_current);
+  addressEditor.hidden = false;
+  addressFull.focus();
+}
+document.getElementById('new-client-address').addEventListener('click', () => startAddressEdit());
+document.getElementById('cancel-client-address').addEventListener('click', resetAddressEditor);
+document.getElementById('save-client-address').addEventListener('click', async () => {
+  if (!editingClientId) return;
+  const fullAddress = addressFull.value.trim();
+  if (!fullAddress) {
+    addressError.textContent = 'Укажите адрес.';
+    addressError.hidden = false;
+    addressFull.focus();
+    return;
+  }
+  const payload = {
+    full_address: fullAddress,
+    postal_code: document.getElementById('client-address-postal').value.trim() || null,
+    region: document.getElementById('client-address-region').value.trim() || null,
+    city: document.getElementById('client-address-city').value.trim() || null,
+    settlement: document.getElementById('client-address-settlement').value.trim() || null,
+    street: document.getElementById('client-address-street').value.trim() || null,
+    house: document.getElementById('client-address-house').value.trim() || null,
+    flat: document.getElementById('client-address-flat').value.trim() || null,
+    fias_id: window.selectedAddressSuggestion?.data?.fias_id || null,
+    kladr_id: window.selectedAddressSuggestion?.data?.kladr_id || null,
+    region_fias_id: window.selectedAddressSuggestion?.data?.region_fias_id || null,
+    city_fias_id: window.selectedAddressSuggestion?.data?.city_fias_id || null,
+    geo_lat: window.selectedAddressSuggestion?.data?.geo_lat || null,
+    geo_lon: window.selectedAddressSuggestion?.data?.geo_lon || null,
+    source: window.selectedAddressSuggestion ? 'dadata' : 'manual',
+    is_current: document.getElementById('client-address-current').checked
+  };
+  const button = document.getElementById('save-client-address');
+  button.disabled = true;
+  try {
+    const url = editingAddressId
+      ? `/api/clients/${editingClientId}/addresses/${editingAddressId}`
+      : `/api/clients/${editingClientId}/addresses`;
+    const response = await fetch(url, {method: editingAddressId ? 'PUT' : 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || 'Не удалось сохранить адрес.');
+    window.selectedAddressSuggestion = null;
+    resetAddressEditor();
+    await loadClientAddresses();
+  } catch (error) {
+    addressError.textContent = error.message || 'Не удалось сохранить адрес.';
+    addressError.hidden = false;
+  } finally {
+    button.disabled = false;
+  }
+});
+addressList.addEventListener('click', async event => {
+  const edit = event.target.closest('.address-edit');
+  const remove = event.target.closest('.address-delete');
+  if (edit) {
+    const item = clientAddresses.find(address => address.id === edit.dataset.addressId);
+    if (item) startAddressEdit(item);
+  } else if (remove && editingClientId && window.confirm('Точно удалить адрес?')) {
+    const response = await fetch(`/api/clients/${editingClientId}/addresses/${remove.dataset.addressId}`, {method:'DELETE'});
+    if (response.ok) await loadClientAddresses();
+  }
+});
+addressFull.addEventListener('input', () => {
+  window.selectedAddressSuggestion = null;
+  const query = addressFull.value.trim();
+  if (addressLookupTimer) clearTimeout(addressLookupTimer);
+  if (query.length < 3) {
+    addressSuggestions.hidden = true;
+    addressSuggestions.innerHTML = '';
+    return;
+  }
+  addressLookupTimer = setTimeout(async () => {
+    addressLookupQuery = query;
+    try {
+      const response = await fetch('/api/integrations/dadata/address?q=' + encodeURIComponent(query));
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      if (addressFull.value.trim() !== addressLookupQuery || !result.suggestions?.length) {
+        addressSuggestions.hidden = true;
+        addressSuggestions.innerHTML = '';
+        return;
+      }
+      addressSuggestions.hidden = false;
+      addressSuggestions.innerHTML = result.suggestions.map((suggestion, index) => `<button type="button" class="relationship-candidate address-suggestion" data-suggestion-index="${index}">${escapeHtml(suggestion.value || '')}</button>`).join('');
+      addressSuggestions._suggestions = result.suggestions;
+    } catch (error) {
+      addressSuggestions.hidden = true;
+      addressSuggestions.innerHTML = '';
+    }
+  }, 350);
+});
+addressSuggestions.addEventListener('click', event => {
+  const button = event.target.closest('.address-suggestion');
+  if (!button) return;
+  const suggestion = addressSuggestions._suggestions?.[Number(button.dataset.suggestionIndex)];
+  if (!suggestion) return;
+  window.selectedAddressSuggestion = suggestion;
+  addressFull.value = suggestion.value || '';
+  const data = suggestion.data || {};
+  const map = {postal:'postal_code',region:'region_with_type',city:'city_with_type',settlement:'settlement_with_type',street:'street_with_type',house:'house',flat:'flat'};
+  for (const [elementName, fieldName] of Object.entries(map)) {
+    const input = document.getElementById('client-address-' + elementName);
+    if (input) input.value = data[fieldName] || '';
+  }
+  addressSuggestions.hidden = true;
+  addressSuggestions.innerHTML = '';
+});
+
