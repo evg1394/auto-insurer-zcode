@@ -34,6 +34,12 @@ from .schemas import (
     VehicleRead,
     VehicleSearchResult,
 )
+from .services.client_addresses import (
+    create_client_address,
+    delete_client_address,
+    list_client_addresses,
+    update_client_address,
+)
 from .services.clients import (
     add_client_relationship,
     create_client,
@@ -44,12 +50,6 @@ from .services.clients import (
     list_clients,
     search_clients,
     update_client,
-)
-from .services.client_addresses import (
-    create_client_address,
-    delete_client_address,
-    list_client_addresses,
-    update_client_address,
 )
 from .services.dadata import DaDataUnavailable, suggest_addresses, suggest_fms_units
 from .services.driver_licenses import (
