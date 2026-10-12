@@ -55,9 +55,52 @@ class Client(Base):
     vehicle_links: Mapped[list[ClientVehicleLink]] = relationship(
         back_populates="client", cascade="all, delete-orphan"
     )
+    addresses: Mapped[list[ClientAddress]] = relationship(
+        back_populates="client", cascade="all, delete-orphan",
+        order_by="ClientAddress.created_at.desc()"
+    )
     driver_licenses: Mapped[list[DriverLicense]] = relationship(
         back_populates="client", cascade="all, delete-orphan"
     )
+
+
+class ClientAddress(Base):
+    __tablename__ = "client_addresses"
+    __table_args__ = (
+        Index(
+            "uq_client_addresses_current_client",
+            "client_id",
+            unique=True,
+            postgresql_where=text("is_current = true"),
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    client_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
+    )
+    full_address: Mapped[str] = mapped_column(String(500), nullable=False)
+    fias_id: Mapped[str | None] = mapped_column(String(100))
+    kladr_id: Mapped[str | None] = mapped_column(String(100))
+    postal_code: Mapped[str | None] = mapped_column(String(20))
+    region: Mapped[str | None] = mapped_column(String(150))
+    region_fias_id: Mapped[str | None] = mapped_column(String(100))
+    city: Mapped[str | None] = mapped_column(String(150))
+    city_fias_id: Mapped[str | None] = mapped_column(String(100))
+    settlement: Mapped[str | None] = mapped_column(String(150))
+    street: Mapped[str | None] = mapped_column(String(200))
+    house: Mapped[str | None] = mapped_column(String(100))
+    flat: Mapped[str | None] = mapped_column(String(50))
+    geo_lat: Mapped[str | None] = mapped_column(String(30))
+    geo_lon: Mapped[str | None] = mapped_column(String(30))
+    source: Mapped[str] = mapped_column(String(30), nullable=False, default="manual")
+    is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    client: Mapped[Client] = relationship(back_populates="addresses")
 
 
 class DriverLicense(Base):
