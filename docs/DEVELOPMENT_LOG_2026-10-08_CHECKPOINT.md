@@ -121,3 +121,11 @@ Constraints:
 - manual entry remains available.
 
 The first implementation should remain narrowly scoped to client address + passport enrichment. Settings UI for DaData can be added after the provider slice works.
+
+## Implementation update — 2026-10-12
+
+- Added migration 0020_client_addresses and the reusable address-history entity.
+- Added API endpoints for address CRUD and DaData address/FMS-unit suggestions.
+- Added local-only DaData configuration, a server-side provider adapter, client-card address editor, and passport issuer autocomplete.
+- Manual address entry remains available without credentials or when the provider is unavailable.
+- Added initial schema validation tests. Full local verification is still pending; run the standard Windows checklist before treating the slice as complete.
