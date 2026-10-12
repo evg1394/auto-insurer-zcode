@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 from .config import get_settings
 from .db import engine, get_session
 from .schemas import (
+    ClientAddressCreate,
+    ClientAddressRead,
     ClientCreate,
     ClientPhoneMatch,
     ClientRead,
@@ -43,6 +45,13 @@ from .services.clients import (
     search_clients,
     update_client,
 )
+from .services.client_addresses import (
+    create_client_address,
+    delete_client_address,
+    list_client_addresses,
+    update_client_address,
+)
+from .services.dadata import DaDataUnavailable, suggest_addresses, suggest_fms_units
 from .services.driver_licenses import (
     create_driver_license,
     delete_driver_license,
@@ -119,6 +128,82 @@ def client_search(
     session: Session = Depends(get_session),
 ) -> list[ClientSearchResult]:
     return search_clients(session, q, limit=limit)
+
+
+@app.get("/api/clients/{client_id}/addresses", response_model=list[ClientAddressRead])
+def client_addresses(
+    client_id: UUID, session: Session = Depends(get_session)
+) -> list[ClientAddressRead]:
+    if get_client(session, client_id) is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return list_client_addresses(session, client_id)
+
+
+@app.post(
+    "/api/clients/{client_id}/addresses",
+    response_model=ClientAddressRead,
+    status_code=201,
+)
+def create_client_address_endpoint(
+    client_id: UUID, data: ClientAddressCreate, session: Session = Depends(get_session)
+) -> ClientAddressRead:
+    result = create_client_address(session, client_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return result
+
+
+@app.put(
+    "/api/clients/{client_id}/addresses/{address_id}",
+    response_model=ClientAddressRead,
+)
+def update_client_address_endpoint(
+    client_id: UUID, address_id: UUID, data: ClientAddressCreate,
+    session: Session = Depends(get_session),
+) -> ClientAddressRead:
+    result = update_client_address(session, client_id, address_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Address not found")
+    return result
+
+
+@app.delete("/api/clients/{client_id}/addresses/{address_id}")
+def delete_client_address_endpoint(
+    client_id: UUID, address_id: UUID, session: Session = Depends(get_session)
+) -> dict[str, bool]:
+    if not delete_client_address(session, client_id, address_id):
+        raise HTTPException(status_code=404, detail="Address not found")
+    return {"deleted": True}
+
+
+@app.get("/api/integrations/dadata/status")
+def dadata_status() -> dict[str, object]:
+    current = get_settings()
+    return {
+        "enabled": current.dadata_enabled,
+        "configured": bool(current.dadata_api_key),
+        "available": bool(current.dadata_enabled and current.dadata_api_key),
+    }
+
+
+@app.get("/api/integrations/dadata/address")
+def dadata_address_suggestions(q: str = Query(min_length=3, max_length=200)) -> dict:
+    try:
+        suggestions = suggest_addresses(q)
+    except DaDataUnavailable as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    current = get_settings()
+    return {"suggestions": suggestions, "configured": bool(current.dadata_enabled and current.dadata_api_key)}
+
+
+@app.get("/api/integrations/dadata/fms-unit")
+def dadata_fms_suggestions(q: str = Query(min_length=3, max_length=100)) -> dict:
+    try:
+        suggestions = suggest_fms_units(q)
+    except DaDataUnavailable as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    current = get_settings()
+    return {"suggestions": suggestions, "configured": bool(current.dadata_enabled and current.dadata_api_key)}
 
 
 @app.get("/api/clients/{client_id}", response_model=ClientRead)
