@@ -42,6 +42,7 @@ from .services.client_addresses import (
 )
 from .services.clients import (
     add_client_relationship,
+    archive_client,
     create_client,
     delete_client_relationship,
     find_phone_matches,
@@ -229,6 +230,15 @@ def update_client_endpoint(
     if result is None:
         raise HTTPException(status_code=404, detail="Client not found")
     return result
+
+
+@app.delete("/api/clients/{client_id}")
+def archive_client_endpoint(
+    client_id: UUID, session: Session = Depends(get_session)
+) -> dict[str, bool]:
+    if not archive_client(session, client_id):
+        raise HTTPException(status_code=404, detail="Client not found")
+    return {"deleted": True, "archived": True}
 
 
 @app.get(
