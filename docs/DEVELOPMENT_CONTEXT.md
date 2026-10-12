@@ -770,3 +770,23 @@ A dated continuity checkpoint is recorded in `docs/DEVELOPMENT_LOG_2026-10-08_CH
 - Every dynamically added phone contact receives the same separate fixed `+7` prefix as the initial phone field. Switching that row to email removes the prefix; switching back to phone restores it.
 - Added a confirmed client deletion action implemented as soft-archive via `archived_at`, not physical database deletion. This keeps historical request/task and family/vehicle references intact while hiding the client from active lists. The confirmation explains that history and links are retained.
 - Changed the inherited-vehicle action to «Связать с этой карточкой». The vehicle section clarifies that a CRM association does not change the legal owner; ownership is specified separately in an insurance request.
+
+
+## Mandatory chat handoff rule — 2026-10-12
+
+At every significant development milestone, the assistant must proactively recommend moving to a new chat rather than waiting for context limits. Before asking the user to move, the assistant must:
+1. Update this context document with the current implementation state, architecture decisions, known limitations, and next priorities.
+2. Update the development checkpoint/log with completed work, test results reported by the user, relevant commits, and unresolved issues.
+3. Update the roadmap/wishlist when priorities or new ideas change; keep wishlist ideas separate from active tasks.
+4. Prepare one self-contained, copy-ready handoff message for the assistant in the next chat. It must identify the repository and branch, name the context/log files to read, state the latest verified state and last relevant commit, preserve key constraints, and specify the next step.
+5. Tell the user clearly that this is a good point to open a new chat and copy the prepared handoff message.
+
+Do not recommend a handoff on every tiny change; use meaningful milestones, completed vertical slices, substantial context growth, or before switching to a new major development phase. Never claim tests passed unless the user or an actual tool run confirms it. GitHub source and project documents are the durable source of truth; chat memory is supplemental.
+
+## Latest handoff checkpoint — 2026-10-12
+
+- User confirmed the client-form fixes are working.
+- User reported 130 passed in 1.82s and subsequently confirmed ruff check . passes after import ordering was corrected in src/auto_insurer/services/clients.py.
+- Import-order fix commit: d7972dc.
+- Current working branch: crm-foundation; repository: evg1394/auto-insurer.
+- Next chat should reread this document and the checkpoint log, inspect the current branch/working tree, and continue from the documented roadmap instead of assuming a new feature. At a significant milestone, prepare another handoff using the rule above.
