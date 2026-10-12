@@ -314,12 +314,14 @@ const addressFull = document.getElementById('client-address-full');
 const addressSuggestions = document.getElementById('client-address-suggestions');
 const addressError = document.getElementById('client-address-error');
 let editingAddressId = null;
+let editingAddressRecord = null;
 let clientAddresses = [];
 let addressLookupTimer = null;
 let addressLookupQuery = '';
 
 function resetAddressEditor() {
   editingAddressId = null;
+  editingAddressRecord = null;
   window.selectedAddressSuggestion = null;
   addressEditor.hidden = true;
   addressFull.value = '';
@@ -360,6 +362,8 @@ function startAddressEdit(item = null) {
   }
   resetAddressEditor();
   editingAddressId = item?.id || null;
+  editingAddressRecord = item;
+  window.selectedAddressSuggestion = null;
   addressFull.value = item?.full_address || '';
   const fields = {postal:'postal_code',region:'region',city:'city',settlement:'settlement',street:'street',house:'house',flat:'flat'};
   for (const [elementName, fieldName] of Object.entries(fields)) {
@@ -389,12 +393,12 @@ document.getElementById('save-client-address').addEventListener('click', async (
     street: document.getElementById('client-address-street').value.trim() || null,
     house: document.getElementById('client-address-house').value.trim() || null,
     flat: document.getElementById('client-address-flat').value.trim() || null,
-    fias_id: window.selectedAddressSuggestion?.data?.fias_id || null,
-    kladr_id: window.selectedAddressSuggestion?.data?.kladr_id || null,
-    region_fias_id: window.selectedAddressSuggestion?.data?.region_fias_id || null,
-    city_fias_id: window.selectedAddressSuggestion?.data?.city_fias_id || null,
-    geo_lat: window.selectedAddressSuggestion?.data?.geo_lat || null,
-    geo_lon: window.selectedAddressSuggestion?.data?.geo_lon || null,
+    fias_id: window.selectedAddressSuggestion?.data?.fias_id || editingAddressRecord?.fias_id || null,
+    kladr_id: window.selectedAddressSuggestion?.data?.kladr_id || editingAddressRecord?.kladr_id || null,
+    region_fias_id: window.selectedAddressSuggestion?.data?.region_fias_id || editingAddressRecord?.region_fias_id || null,
+    city_fias_id: window.selectedAddressSuggestion?.data?.city_fias_id || editingAddressRecord?.city_fias_id || null,
+    geo_lat: window.selectedAddressSuggestion?.data?.geo_lat || editingAddressRecord?.geo_lat || null,
+    geo_lon: window.selectedAddressSuggestion?.data?.geo_lon || editingAddressRecord?.geo_lon || null,
     source: window.selectedAddressSuggestion ? 'dadata' : 'manual',
     is_current: document.getElementById('client-address-current').checked
   };
