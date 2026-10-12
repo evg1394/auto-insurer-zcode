@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://auto_insurer:change-me@127.0.0.1:5432/auto_insurer"
     api_host: str = "127.0.0.1"
     api_port: int = 8765
+    dadata_api_key: str | None = None
+    dadata_enabled: bool = True
 
     model_config = SettingsConfigDict(
         env_file=".env",
