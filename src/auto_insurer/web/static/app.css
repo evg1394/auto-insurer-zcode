@@ -132,3 +132,5 @@ textarea { resize: vertical; }
 .contact-input-wrap:has(.phone-prefix) { display: flex; align-items: stretch; gap: 8px; }
 .phone-prefix { display: flex; align-items: center; justify-content: center; flex: 0 0 48px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); color: var(--text); }
 .contact-input-wrap:has(.phone-prefix) .contact-value { min-width: 0; }
+
+.field-invalid { border-color: #c83d3d !important; box-shadow: 0 0 0 2px rgba(200,61,61,.12); }
