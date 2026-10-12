@@ -122,6 +122,14 @@ Constraints:
 
 The first implementation should remain narrowly scoped to client address + passport enrichment. Settings UI for DaData can be added after the provider slice works.
 
+## UX refinement — new-client address entry and save feedback — 2026-10-12
+
+- Removed the requirement to save the client before opening the address editor.
+- If the user saves an address while creating a client, the UI validates required client fields and insurance contacts, creates the client first, then saves the address without closing the card.
+- Added a transient toast confirming the address was saved and explicitly clarifying that the bottom save button applies to the client's main fields.
+- Updated template cache-busting for JavaScript and CSS.
+- Local browser verification remains pending after pull.
+
 ## Implementation update — 2026-10-12
 
 - Added migration 0020_client_addresses and the reusable address-history entity.
