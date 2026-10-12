@@ -152,3 +152,11 @@ The first implementation should remain narrowly scoped to client address + passp
 - Updated client form validation so missing both first name and surname highlights both inputs; entering either clears the visual error. Added the corresponding CSS.
 - Confirmed the separate phone mask script already formats a national number without the country code; refreshed its cache key alongside the app.js and CSS assets so browsers load the current implementation.
 - Windows browser tests and backend validation are still pending.
+
+
+## Client deletion and vehicle association UX — 2026-10-12
+
+- Fixed additional phone rows to display a separate `+7` prefix, including rows switched from email to phone.
+- Added a delete-client button with explicit confirmation and a DELETE API endpoint that soft-archives the client rather than physically deleting historical records.
+- Renamed «Связать с моей карточкой» to «Связать с этой карточкой» and clarified that this is a CRM association only; legal vehicle ownership remains a separate role on the insurance request.
+- Local test suite and Windows UI verification are pending.
