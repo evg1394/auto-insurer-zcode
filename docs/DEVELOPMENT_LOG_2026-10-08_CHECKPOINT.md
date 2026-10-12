@@ -144,3 +144,11 @@ The first implementation should remain narrowly scoped to client address + passp
 - Added client-card validation requiring at least one of first name or surname. Middle name remains optional; do not require surname-or-patronymic as a separate rule because it would reject common inbound cases where the person gives only a name.
 - Moved the `+7` country code into a fixed UI prefix outside the phone input. Users enter only ten digits; the national number mask no longer inserts or positions the caret around an editable `+7` string.
 - Updated phone validation wording and cache-busting versions. Browser/API regression verification remains pending.
+
+
+## Follow-up UX bug fixes — 2026-10-12
+
+- Replaced the stale new-client address message with a hint that addresses can be added before saving the client.
+- Updated client form validation so missing both first name and surname highlights both inputs; entering either clears the visual error. Added the corresponding CSS.
+- Confirmed the separate phone mask script already formats a national number without the country code; refreshed its cache key alongside the app.js and CSS assets so browsers load the current implementation.
+- Windows browser tests and backend validation are still pending.
