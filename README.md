@@ -138,7 +138,25 @@ Client API examples:
 GET  /api/clients
 GET  /api/clients/{id}
 POST /api/clients
+GET  /api/clients/{id}/addresses
+POST /api/clients/{id}/addresses
+PUT  /api/clients/{id}/addresses/{address_id}
+DELETE /api/clients/{id}/addresses/{address_id}
+GET  /api/integrations/dadata/status
+GET  /api/integrations/dadata/address?q=...
+GET  /api/integrations/dadata/fms-unit?q=...
 ```
+
+Client addresses are stored as separate historical records, with structured FIAS/KLADR metadata retained when available. Manual entry does not depend on DaData.
+
+Optional local configuration:
+
+```text
+AUTO_INSURER_DADATA_ENABLED=true
+AUTO_INSURER_DADATA_API_KEY=
+```
+
+Keep the DaData key only in the local `.env` file. Never commit real credentials or expose them to browser JavaScript.
 
 Task API examples:
 
