@@ -9,6 +9,47 @@ EMAIL_PATTERN = r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-
 VEHICLE_PLATE_LETTERS = "ABEKMHOPCTYXАВЕКМНОРСТУХ"
 
 
+class ClientAddressCreate(BaseModel):
+    full_address: str = Field(min_length=1, max_length=500)
+    fias_id: str | None = Field(default=None, max_length=100)
+    kladr_id: str | None = Field(default=None, max_length=100)
+    postal_code: str | None = Field(default=None, max_length=20)
+    region: str | None = Field(default=None, max_length=150)
+    region_fias_id: str | None = Field(default=None, max_length=100)
+    city: str | None = Field(default=None, max_length=150)
+    city_fias_id: str | None = Field(default=None, max_length=100)
+    settlement: str | None = Field(default=None, max_length=150)
+    street: str | None = Field(default=None, max_length=200)
+    house: str | None = Field(default=None, max_length=100)
+    flat: str | None = Field(default=None, max_length=50)
+    geo_lat: str | None = Field(default=None, max_length=30)
+    geo_lon: str | None = Field(default=None, max_length=30)
+    source: str = Field(default="manual", pattern=r"^(manual|dadata)$")
+    is_current: bool = True
+
+    @model_validator(mode="after")
+    def normalize_address(self) -> ClientAddressCreate:
+        self.full_address = self.full_address.strip()
+        if not self.full_address:
+            raise ValueError("Укажите адрес.")
+        for name in (
+            "fias_id", "kladr_id", "postal_code", "region", "region_fias_id",
+            "city", "city_fias_id", "settlement", "street", "house", "flat",
+            "geo_lat", "geo_lon",
+        ):
+            value = getattr(self, name)
+            setattr(self, name, value.strip() if value and value.strip() else None)
+        return self
+
+
+class ClientAddressRead(ClientAddressCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    client_id: UUID
+    created_at: datetime
+    updated_at: datetime
+
+
 class ClientContactCreate(BaseModel):
     contact_type: str = Field(min_length=1, max_length=20)
     value: str = Field(min_length=1, max_length=255)
