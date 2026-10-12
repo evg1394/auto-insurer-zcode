@@ -728,6 +728,13 @@ Only after the main domain workflow is stable:
 - Broad multi-user permissions: not needed for the initial one-user installation.
 
 
+## Client card address-first workflow and save feedback — 2026-10-12
+
+- The address editor can now be opened for a new, not-yet-persisted client. Saving the address first validates the required client fields and insurance contacts, creates the client in the API, then saves the address and keeps the modal open.
+- Address saves show a short toast clarifying that the address is persisted independently and the bottom button is still required for later edits to the client's main fields.
+- Added a shared transient toast component/style for visible save feedback.
+- Manual verification still required after pulling; watch for client form validation and duplicate-submit behavior when saving the first address.
+
 ## Client address history and optional DaData adapter — 2026-10-12
 
 - Added a separate ClientAddress entity rather than flattening address fields onto Client. Address records preserve history, and the database permits only one current address per client.
