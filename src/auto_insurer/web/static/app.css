@@ -126,3 +126,9 @@ textarea { resize: vertical; }
 .app-toast{position:fixed;right:24px;top:20px;z-index:3000;max-width:min(420px,calc(100vw - 32px));padding:12px 18px;border:1px solid #b7dec4;border-radius:10px;background:#effaf2;color:#176b35;box-shadow:0 8px 28px rgba(20,40,30,.16);font-weight:600;opacity:1;transform:translateY(0);transition:opacity .2s ease,transform .2s ease}
 .app-toast[hidden]{display:none}
 .app-toast.toast-error{border-color:#f0b9b9;background:#fff1f1;color:#a12626}
+
+
+/* Phone country code is fixed UI, not part of the editable number. */
+.contact-input-wrap:has(.phone-prefix) { display: flex; align-items: stretch; gap: 8px; }
+.phone-prefix { display: flex; align-items: center; justify-content: center; flex: 0 0 48px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); color: var(--text); }
+.contact-input-wrap:has(.phone-prefix) .contact-value { min-width: 0; }
