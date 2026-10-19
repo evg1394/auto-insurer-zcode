@@ -172,3 +172,37 @@ User-approved workflow rule:
 - Avoid needless handoffs after trivial edits. Report test status only as actually verified.
 
 Latest checkpoint: user confirmed pytest -q reports 130 passed in 1.82s, then confirmed Ruff passes after commit d7972dc fixed import ordering in src/auto_insurer/services/clients.py. Client form/address/phone UI fixes are reported working. Repository evg1394/auto-insurer, branch crm-foundation.
+
+
+## Implementation checkpoint — reusable client document registry
+
+A backend foundation was prepared on `feature/client-document-registry`:
+
+- Added `client_documents` model with current/historical metadata.
+- Added Alembic migration `0021_client_documents`, including a backfill of existing passport columns into a current passport document.
+- Added client-scoped list/create/update endpoints. STS/PTS/ePTS records require a linked vehicle; the existing dedicated driver-license history remains unchanged.
+- Current passport updates through the new document API synchronize the legacy passport columns for existing compatibility.
+- Added schema/model tests and updated README/development context.
+
+This checkpoint is **not yet locally verified**. Client-card UI, file bytes/storage, and request snapshots are not included in this backend slice. Next: run migration/tests/Ruff on Windows, correct any failures, then wire document history into the client card before implementing request snapshots.
+
+
+## Client document registry UI implementation — 2026-10-14
+
+Implemented on `feature/client-document-registry` after the user confirmed migration 0021, 134 tests and Ruff passed for the backend foundation.
+
+- Added the client-card «Документы клиента» section and inline editor for reusable document metadata.
+- Added document types for passport, STS, PTS, ePTS, insurance policy, mortgage document, credit agreement, EGRN extract and other.
+- Added vehicle selector for vehicle documents, current/history status, editing existing records and issuer/series/number/dates/notes.
+- Added CSS and cache-busting asset references.
+- Kept passport compatibility: current registry passport populates the legacy form inputs; client create/update service synchronizes legacy passport fields back into the current registry record.
+- Added UI regression tests in `tests/test_client_document_ui.py`.
+- No binary document upload is implemented. Request document selection and snapshots remain pending.
+- New UI and passport synchronization code have **not yet been verified by the user on Windows**. Do not claim tests passed for these latest changes.
+- Next verification commands from PowerShell: `git pull`, `..venv\Scripts\python -m alembic upgrade head`, `..venv\Scripts\python -m pytest -q`, `..venv\Scripts\python -m ruff check .`, then CTRL+F5 and manually test the document editor.
+- Preserve the user's existing local change in `tests/test_ui_regressions.py`.
+
+
+## Passport history removed by user decision — 2026-10-14
+
+The user explicitly rejected passport history as unnecessary and requested a compact client-card experience. Current passport data remains on the client row. New clients see editable passport fields; existing clients see a read-only summary and «Изменить» button. Passport is removed from the reusable document registry, passport sync between Client and ClientDocument is removed, and migration 0022 deletes redundant passport registry rows while preserving current passport columns. Historical driver-license behavior remains as-is. History for STS/PTS/ePTS was not newly agreed as a product requirement; do not expand it without discussion.

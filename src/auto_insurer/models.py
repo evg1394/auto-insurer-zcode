@@ -62,6 +62,51 @@ class Client(Base):
     driver_licenses: Mapped[list[DriverLicense]] = relationship(
         back_populates="client", cascade="all, delete-orphan"
     )
+    documents: Mapped[list[ClientDocument]] = relationship(
+        back_populates="client", cascade="all, delete-orphan"
+    )
+
+
+class ClientDocument(Base):
+    __tablename__ = "client_documents"
+    __table_args__ = (
+        Index(
+            "uq_client_documents_current_personal", "client_id", "document_type",
+            unique=True,
+            postgresql_where=text("is_current = true AND vehicle_id IS NULL"),
+        ),
+        Index(
+            "uq_client_documents_current_vehicle", "client_id", "vehicle_id", "document_type",
+            unique=True,
+            postgresql_where=text("is_current = true AND vehicle_id IS NOT NULL"),
+        ),
+        Index("ix_client_documents_client_id", "client_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    client_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
+    )
+    vehicle_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("vehicles.id", ondelete="CASCADE")
+    )
+    document_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    series: Mapped[str | None] = mapped_column(String(50))
+    number: Mapped[str | None] = mapped_column(String(100))
+    department_code: Mapped[str | None] = mapped_column(String(20))
+    issued_by: Mapped[str | None] = mapped_column(String(500))
+    issue_date: Mapped[date | None] = mapped_column(Date)
+    expiry_date: Mapped[date | None] = mapped_column(Date)
+    notes: Mapped[str | None] = mapped_column(Text)
+    is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    client: Mapped[Client] = relationship(back_populates="documents")
+    vehicle: Mapped[Vehicle | None] = relationship()
 
 
 class ClientAddress(Base):

@@ -11,6 +11,8 @@ from .schemas import (
     ClientAddressCreate,
     ClientAddressRead,
     ClientCreate,
+    ClientDocumentCreate,
+    ClientDocumentRead,
     ClientPhoneMatch,
     ClientRead,
     ClientRelationshipCreate,
@@ -39,6 +41,11 @@ from .services.client_addresses import (
     delete_client_address,
     list_client_addresses,
     update_client_address,
+)
+from .services.client_documents import (
+    create_client_document,
+    list_client_documents,
+    update_client_document,
 )
 from .services.clients import (
     add_client_relationship,
@@ -239,6 +246,51 @@ def archive_client_endpoint(
     if not archive_client(session, client_id):
         raise HTTPException(status_code=404, detail="Client not found")
     return {"deleted": True, "archived": True}
+
+
+@app.get("/api/clients/{client_id}/documents", response_model=list[ClientDocumentRead])
+def client_documents(
+    client_id: UUID, session: Session = Depends(get_session)
+) -> list[ClientDocumentRead]:
+    if get_client(session, client_id) is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return list_client_documents(session, client_id)
+
+
+@app.post(
+    "/api/clients/{client_id}/documents",
+    response_model=ClientDocumentRead,
+    status_code=201,
+)
+def create_client_document_endpoint(
+    client_id: UUID, data: ClientDocumentCreate, session: Session = Depends(get_session)
+) -> ClientDocumentRead:
+    try:
+        result = create_client_document(session, client_id, data)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return result
+
+
+@app.put(
+    "/api/clients/{client_id}/documents/{document_id}",
+    response_model=ClientDocumentRead,
+)
+def update_client_document_endpoint(
+    client_id: UUID,
+    document_id: UUID,
+    data: ClientDocumentCreate,
+    session: Session = Depends(get_session),
+) -> ClientDocumentRead:
+    try:
+        result = update_client_document(session, client_id, document_id, data)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return result
 
 
 @app.get(

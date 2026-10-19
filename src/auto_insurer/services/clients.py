@@ -4,7 +4,13 @@ from uuid import UUID
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from ..models import Client, ClientContact, ClientRelationship, ClientVehicleLink, Vehicle
+from ..models import (
+    Client,
+    ClientContact,
+    ClientRelationship,
+    ClientVehicleLink,
+    Vehicle,
+)
 from ..schemas import (
     ClientCreate,
     ClientPhoneMatch,

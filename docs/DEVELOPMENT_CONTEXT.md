@@ -6,7 +6,7 @@
 
 - Name: Auto Insurer CRM
 - Repository: `evg1394/auto-insurer`
-- Current development branch: `crm-foundation`
+- Current development branch for the active client-document work: `feature/client-document-registry`
 - Target platform: Windows desktop, local-first, one user per installation.
 - Project directory used during development: `D:\AutoInsurer\auto-insurer`
 - Goal: a self-hosted/local CRM for an insurance agent, eventually distributed as a normal Windows installer that installs/checks required components and leaves the user with a ready-to-run application.
@@ -48,7 +48,7 @@ The CRM should reduce repetitive manual work in the insurance-agent workflow:
   - Travel/accident: potentially multiple insured persons.
   - IFL: usually one person.
   - DMS: usually one person.
-- Historical document/data values matter. For example, previous driver's licence details can be useful after replacement.
+- Historical document/data values matter where operationally useful. Previous driver's licence details are retained after replacement; passport history is intentionally not retained because only the current passport is needed.
 - One application instance = one user; no roles/multi-user permissions are required initially.
 
 ### Client contacts — decided model
@@ -99,7 +99,7 @@ The duplicate lookup is exposed as `GET /api/clients/phone-matches`. The service
 - Driver licences support Russian and foreign variants. Foreign current/previous licences make series optional (max 4 chars), allow a number up to 10 characters after whitespace is ignored for validation, and require country of issuance. Foreign formatting itself is preserved in stored values.
 - Previous licence data is optional. When enabled it stores previous series/number, foreign/domestic variant, and previous full name. Issue date and category-specific experience belong only to the current licence. A "name unchanged" flag can auto-copy the client's current name in the UI.
 - Insurance phone/email are copied from the selected policyholder's insurance contacts into the request and remain editable only for that request.
-- Passport and address are required for policyholder/owner request processing but are **not** yet implemented as client identity/address entities. They should be added as reusable, historical client data and snapshotted into the request before provider automation is built.
+- Passport data is stored directly on the client record with only the current values; the client card shows a compact summary for existing clients and an explicit edit action. Passport history is not retained. Addresses remain reusable historical client data. Passport/address snapshots into requests are still planned before provider automation is built.
 - Client is_nonresident is stored on the client card as a person-level flag. Foreign passport/identity document handling belongs to the client document model, not to vehicle or OSAGO registration logic.
 
 ## Request/task lifecycle decision — 2026-10-06
@@ -652,8 +652,8 @@ The project has moved beyond the initial CRM foundation. The following vertical 
 Goal: make a request sufficiently complete to be handed to a calculation provider without re-entering basic data.
 
 Priority:
-- reusable client addresses with history;
-- reusable client document metadata/files;
+- reusable client addresses with history (implemented in migration 0020 and client API/UI);
+- reusable client document metadata for supporting/vehicle documents only (migration 0021 plus migration 0022 removes passport registry rows; current passport remains on Client);
 - identity/document selection and request snapshots;
 - missing request data needed for policyholder/owner processing;
 - document status / missing-document checklist where it directly supports a request.
@@ -790,3 +790,31 @@ Do not recommend a handoff on every tiny change; use meaningful milestones, comp
 - Import-order fix commit: d7972dc.
 - Current working branch: crm-foundation; repository: evg1394/auto-insurer.
 - Next chat should reread this document and the checkpoint log, inspect the current branch/working tree, and continue from the documented roadmap instead of assuming a new feature. At a significant milestone, prepare another handoff using the rule above.
+
+
+## Reusable client documents — implementation checkpoint
+
+- Added `ClientDocument` metadata model and migration `0021_client_documents` on the feature branch `feature/client-document-registry`.
+- Migration backfills legacy client passport fields into a current `passport` document while preserving the original client columns.
+- Supported types: passport, STS, PTS, ePTS, insurance policy, mortgage document, credit agreement, EGRN extract and other supporting documents. Driver licences remain in the dedicated `DriverLicense` model and are intentionally excluded from the generic document types.
+- STS/PTS/ePTS metadata must reference a vehicle linked to that client; current-record uniqueness is scoped per personal document type or per client+vehicle+document type, so multiple vehicles are supported.
+- Added API endpoints to list, create and update metadata for supporting/vehicle documents under a client. Replacing a current supporting document can preserve its former record as history. Passport is not accepted by the registry API.
+- Not included yet: client-card UI, binary upload/file storage, and request document selection/snapshots. Those are the next connected steps; do not describe this backend foundation as a completed user-facing document workflow.
+- The feature branch was authored through GitHub tools and has not been executed against the local Windows/PostgreSQL environment. Run migrations, pytest and Ruff locally before merging.
+
+
+## Client document registry UI — 2026-10-14
+
+- Added a «Документы клиента» section to the client card with current/history labels, add/edit flows, document type selection, vehicle selection for STS/PTS/ePTS, issue/expiry dates, issuer, notes and current-record flag.
+- Added `src/auto_insurer/web/static/client-documents.js`; the client page loads it with a cache-busting key. Styles were appended to `app.css`, with its cache key bumped.
+- The UI uses the existing client-scoped document API. It does not upload binary files; the editor explicitly communicates that only document metadata is stored at this stage.
+- Passport fields are stored directly on Client. Existing client cards show a compact passport summary with an explicit «Изменить» action; new-client cards show the fields immediately. No passport history is stored.
+- Added `tests/test_client_document_ui.py` for template and UI/API wiring. These are authored but **not yet run locally**.
+- Last user-confirmed backend verification before this UI work: migration 0021 applied successfully, `134 passed in 1.20s`, Ruff passed. This does not verify the new UI/service synchronization changes.
+- Next: pull the latest branch on Windows; run Alembic upgrade, pytest and Ruff; then manually verify new-client passport entry, existing-client passport summary/edit/save, and adding/editing STS, PTS/ePTS. Do not test passport history because it is intentionally removed. Preserve the user's local modification to `tests/test_ui_regressions.py`.
+- After this slice is verified, continue to request document selection and immutable request snapshots. File upload/storage remains a separate future slice.
+
+
+## Passport UX simplification — 2026-10-14
+
+User decision: passport history is not needed. Store only current passport fields directly on the Client record; do not create passport rows in `client_documents` or preserve old passport values. New-client form shows passport inputs immediately. Existing-client card shows a compact read-only passport summary and an explicit «Изменить» button that reveals the inputs. Keep the reusable document registry for other supporting and vehicle documents only. Existing legacy passport columns remain the source of truth; migration 0022 removes redundant passport rows created by migration 0021 without changing those columns. Driver-license history remains unchanged. User reported addresses, driver licences, and main client saving were working; preserve those workflows.

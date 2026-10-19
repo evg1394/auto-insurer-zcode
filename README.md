@@ -75,9 +75,13 @@ The long-term renewal design is to bind renewal tasks to the actual policy end d
 - request-specific driver snapshot and derived application driving-experience date;
 - Request ↔ Task relation with renewal-task defaults.
 
-### Client identity and driver history
+### Client identity and document history
 
-- nullable passport data on the client card;
+- current passport data is stored directly on the client record; existing client cards show a compact passport summary with an explicit «Изменить» action, while new clients can enter passport details directly;
+- passport replacements overwrite the current values; passport history and passport rows in the reusable document registry are intentionally not stored;
+- reusable client document metadata with current/historical records remains available for STS, PTS/ePTS, insurance policy, mortgage/credit documents, EGRN extract and other supporting documents;
+- vehicle registration documents are linked to a vehicle already associated with the client;
+- document metadata is stored separately from file bytes; file upload/storage is a later slice;
 - reusable vehicle records with client links;
 - historical driver licenses with one current VU per client;
 - category-specific A/B/C/D experience start dates;
@@ -85,7 +89,7 @@ The long-term renewal design is to bind renewal tasks to the actual policy end d
 
 ### Not yet implemented
 
-The next major domain slices are calculation attempts and quotes, followed by insurer/aggregator connectors. Policies, payments, document storage, reusable addresses and policy-aware renewals come after the calculation/offer foundation.
+The client card now exposes reusable document metadata and current/history records through the client-scoped document API. Vehicle documents are associated with linked client vehicles, and passport data is kept only on the client record. Actual binary file storage, request document selection/snapshots, calculation attempts and quotes remain future work. The UI slice is pending local Windows verification.
 
 ## Local development
 
@@ -138,6 +142,9 @@ Client API examples:
 GET  /api/clients
 GET  /api/clients/{id}
 POST /api/clients
+GET  /api/clients/{id}/documents
+POST /api/clients/{id}/documents
+PUT  /api/clients/{id}/documents/{document_id}
 GET  /api/clients/{id}/addresses
 POST /api/clients/{id}/addresses
 PUT  /api/clients/{id}/addresses/{address_id}

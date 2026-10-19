@@ -50,6 +50,54 @@ class ClientAddressRead(ClientAddressCreate):
     updated_at: datetime
 
 
+
+
+DOCUMENT_TYPES = (
+    "vehicle_registration_certificate",
+    "vehicle_passport",
+    "electronic_vehicle_passport",
+    "insurance_policy",
+    "mortgage_document",
+    "credit_agreement",
+    "egrn_extract",
+    "other",
+)
+
+
+class ClientDocumentCreate(BaseModel):
+    document_type: str = Field(pattern=r"^(vehicle_registration_certificate|vehicle_passport|electronic_vehicle_passport|insurance_policy|mortgage_document|credit_agreement|egrn_extract|other)$")
+    title: str = Field(min_length=1, max_length=255)
+    vehicle_id: UUID | None = None
+    series: str | None = Field(default=None, max_length=50)
+    number: str | None = Field(default=None, max_length=100)
+    department_code: str | None = Field(default=None, max_length=20)
+    issued_by: str | None = Field(default=None, max_length=500)
+    issue_date: date | None = None
+    expiry_date: date | None = None
+    notes: str | None = None
+    is_current: bool = True
+
+    @model_validator(mode="after")
+    def normalize_document(self) -> ClientDocumentCreate:
+        self.title = self.title.strip()
+        if not self.title:
+            raise ValueError("Укажите название документа.")
+        for name in ("series", "number", "department_code", "issued_by", "notes"):
+            value = getattr(self, name)
+            setattr(self, name, value.strip() if value and value.strip() else None)
+        if self.document_type in {"vehicle_registration_certificate", "vehicle_passport", "electronic_vehicle_passport"} and self.vehicle_id is None:
+            raise ValueError("Документ транспортного средства необходимо связать с автомобилем клиента.")
+        return self
+
+
+class ClientDocumentRead(ClientDocumentCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    client_id: UUID
+    created_at: datetime
+    updated_at: datetime
+
+
 class ClientContactCreate(BaseModel):
     contact_type: str = Field(min_length=1, max_length=20)
     value: str = Field(min_length=1, max_length=255)
