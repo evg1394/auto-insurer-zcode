@@ -295,3 +295,8 @@ textarea { resize: vertical; }
 :root[data-theme="gloss"] .request-status[data-status-tone="burgundy"] { color: #ffb1c5; background: rgba(168,77,112,.19); border-color: rgba(220,112,150,.32); }
 :root[data-theme="gloss"] .request-status[data-status-tone="gold"] { color: #f2e2a5; background: rgba(201,172,80,.14); border-color: rgba(233,213,139,.3); }
 :root[data-theme="gloss"] .request-status[data-status-tone="violet"] { color: #d0c2ff; background: rgba(177,154,255,.15); border-color: rgba(177,154,255,.32); }
+
+:root[data-theme="gloss"] .request-history { margin: 10px 0 14px; padding: 10px 12px; border: 1px solid rgba(167,190,231,.15); border-radius: 11px; background: rgba(8,13,25,.24); }
+:root[data-theme="gloss"] .request-history summary { color: #aebbd6; cursor: pointer; font-size: 12px; font-weight: 700; list-style-position: inside; }
+:root[data-theme="gloss"] .request-history[open] summary { margin-bottom: 12px; color: #d1daf0; }
+:root[data-theme="gloss"] .request-history .request-item { margin-top: 8px; opacity: .88; }

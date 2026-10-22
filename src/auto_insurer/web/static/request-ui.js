@@ -981,25 +981,36 @@
           ' · ' + escapeHtml(formatDate((attempt.started_at || '').slice(0, 10))) + '</div></div></div>'
         ).join('')
         : '<div class="request-empty">Расчётов пока нет. Создайте попытку, чтобы начать фиксировать предложения.</div>';
-      const quotesHtml = quotes.length
-        ? '<div class="section-title" style="margin-top:12px">Предложения</div>' + quotes.map(quote =>
+      const quotesHtml = attempts.map(attempt => {
+        const attemptQuotes = quotes.filter(quote => quote.calculation_attempt_id === attempt.id);
+        if (!attemptQuotes.length) return '';
+        const activeQuotes = attemptQuotes.filter(quote => ['offered', 'selected'].includes(quote.status));
+        const archivedQuotes = attemptQuotes.filter(quote => ['rejected', 'expired'].includes(quote.status));
+        const renderQuote = quote =>
           '<div class="request-item"><div class="request-main">' +
           '<div class="request-title">' + escapeHtml(quote.insurer_name) +
           '<span class="request-status">' + escapeHtml(quoteStatusLabels[quote.status] || quote.status) + '</span></div>' +
-          '<div class="request-meta">' + escapeHtml(quote.product_name || 'Страховой продукт') +
-          ' · ' + escapeHtml(Number(quote.premium_amount).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2})) + ' ₽' +
-          (quote.valid_until ? ' · до ' + escapeHtml(new Date(quote.valid_until).toLocaleDateString('ru-RU')) : '') +
-          (quote.refusal_reason ? ' · Причина: ' + escapeHtml(quote.refusal_reason) : '') + '</div></div>' +
+          '<div class="request-meta">' + escapeHtml(quote.product_name || '\u0421\u0442\u0440\u0430\u0445\u043e\u0432\u043e\u0439 \u043f\u0440\u043e\u0434\u0443\u043a\u0442') +
+          ' \u00b7 ' + escapeHtml(Number(quote.premium_amount).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2})) + ' \u20bd' +
+          (quote.valid_until ? ' \u00b7 \u0434\u043e ' + escapeHtml(new Date(quote.valid_until).toLocaleDateString('ru-RU')) : '') +
+          (quote.refusal_reason ? ' \u00b7 \u041f\u0440\u0438\u0447\u0438\u043d\u0430: ' + escapeHtml(quote.refusal_reason) : '') + '</div></div>' +
           '<div class="request-actions">' +
-          (quote.status === 'offered' ? '<button class="button button-secondary" type="button" data-quote-action="selected" data-quote-id="' + quote.id + '">Выбрать</button>' +
-            '<button class="button button-secondary" type="button" data-quote-action="rejected" data-quote-id="' + quote.id + '">Отказать</button>' +
-            '<button class="button button-secondary" type="button" data-quote-action="expired" data-quote-id="' + quote.id + '">Истекло</button>' : '') +
-          '</div></div>'
-        ).join('')
-        : '';
-      list.innerHTML = attemptsHtml + quotesHtml +
+          (quote.status === 'offered' ? '<button class="button button-secondary" type="button" data-quote-action="selected" data-quote-id="' + quote.id + '">\u0412\u044b\u0431\u0440\u0430\u0442\u044c</button>' +
+            '<button class="button button-secondary" type="button" data-quote-action="rejected" data-quote-id="' + quote.id + '">\u041e\u0442\u043a\u0430\u0437\u0430\u0442\u044c</button>' +
+            '<button class="button button-secondary" type="button" data-quote-action="expired" data-quote-id="' + quote.id + '">\u0418\u0441\u0442\u0435\u043a\u043b\u043e</button>' :
+            '<button class="button button-secondary" type="button" data-quote-action="offered" data-quote-id="' + quote.id + '">' +
+              (quote.status === 'selected' ? '\u0421\u043d\u044f\u0442\u044c \u0432\u044b\u0431\u043e\u0440' : '\u0412\u0435\u0440\u043d\u0443\u0442\u044c \u0432 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f') + '</button>') +
+          '</div></div>';
+        return '<div class="section-title" style="margin-top:12px">\u041f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u043a \u0440\u0430\u0441\u0447\u0451\u0442\u0443 \u2116' + attempt.sequence + '</div>' +
+          (activeQuotes.length ? activeQuotes.map(renderQuote).join('') : '<div class="request-empty">\u041d\u0435\u0442 \u0430\u043a\u0442\u0438\u0432\u043d\u044b\u0445 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0439.</div>') +
+          (archivedQuotes.length ? '<details class="request-history"><summary>\u0418\u0441\u0442\u043e\u0440\u0438\u044f: \u043e\u0442\u043a\u043b\u043e\u043d\u0451\u043d\u043d\u044b\u0435 \u0438 \u0438\u0441\u0442\u0435\u043a\u0448\u0438\u0435 (' + archivedQuotes.length + ')</summary>' + archivedQuotes.map(renderQuote).join('') + '</details>' : '');
+      }).join('');
+      list.innerHTML = '<div class="section-hint">' + (latestAttempt ? '\u0422\u0435\u043a\u0443\u0449\u0438\u0439 \u0440\u0430\u0441\u0447\u0451\u0442: \u2116' + latestAttempt.sequence + '. \u041d\u043e\u0432\u0430\u044f \u043f\u043e\u043f\u044b\u0442\u043a\u0430 \u0441\u043e\u0437\u0434\u0430\u0451\u0442\u0441\u044f \u0442\u043e\u043b\u044c\u043a\u043e \u043f\u043e \u043a\u043d\u043e\u043f\u043a\u0435 \u043d\u0438\u0436\u0435.' : '\u041f\u043e\u043a\u0430 \u043d\u0435\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a \u0440\u0430\u0441\u0447\u0451\u0442\u0430.') + '</div>' + attemptsHtml + quotesHtml +
         '<div class="request-actions" style="margin-top:10px"><button class="button button-secondary" type="button" data-create-calculation>+ Новая попытка расчёта</button></div>';
-      list.querySelector('[data-create-calculation]')?.addEventListener('click', async () => {
+      list.querySelector('[data-create-calculation]')?.addEventListener('click', async (event) => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        button.textContent = '\u0421\u043e\u0437\u0434\u0430\u044e \u0440\u0430\u0441\u0447\u0451\u0442\u2026';
         try {
           const response = await fetch('/api/requests/' + requestId + '/calculations', {
             method: 'POST',
@@ -1010,6 +1021,8 @@
           if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось создать расчёт.'));
           await loadRequestCalculations(requestId);
         } catch (err) {
+          button.disabled = false;
+          button.textContent = '+ Новая попытка расчёта';
           showRequestError(err.message || 'Не удалось создать расчёт.');
         }
       });
@@ -1090,13 +1103,13 @@
     ensureRequestSection();
     const list = document.getElementById('request-list');
     if (!list) return;
-    list.innerHTML = '<div class="request-empty">Загружаю заявки…</div>';
+    list.innerHTML = '<div class="request-empty">\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u044e \u0437\u0430\u044f\u0432\u043a\u0438\u2026</div>';
     try {
       const response = await fetch('/api/clients/' + clientId + '/requests');
       const result = await response.json().catch(() => []);
-      if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось загрузить заявки.'));
+      if (!response.ok) throw new Error(apiErrorMessage(result, '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u0437\u0430\u044f\u0432\u043a\u0438.'));
       if (!result.length) {
-        list.innerHTML = '<div class="request-empty">Заявок пока нет.</div>';
+        list.innerHTML = '<div class="request-empty">\u0417\u0430\u044f\u0432\u043e\u043a \u043f\u043e\u043a\u0430 \u043d\u0435\u0442.</div>';
         return;
       }
       const summaries = await Promise.all(result.map(async request => {
@@ -1113,37 +1126,37 @@
           const amount = Number(quote.premium_amount);
           return Number.isFinite(amount) ? Math.min(min, amount) : min;
         }, Number.POSITIVE_INFINITY);
-        const calculationLabels = {pending: '???????????', completed: '????????', failed: '??????'};
+        const calculationLabels = {pending: '\u0432\u044b\u043f\u043e\u043b\u043d\u044f\u0435\u0442\u0441\u044f', completed: '\u0437\u0430\u0432\u0435\u0440\u0448\u0451\u043d', failed: '\u043e\u0448\u0438\u0431\u043a\u0430'};
         const summary = [];
-        if (latestAttempt) summary.push('??????: ' + (calculationLabels[latestAttempt.status] || latestAttempt.status));
+        if (latestAttempt) summary.push('\u0420\u0430\u0441\u0447\u0451\u0442: ' + (calculationLabels[latestAttempt.status] || latestAttempt.status));
         if (selected) {
-          summary.push('??????? ???????????: ' + (selected.insurer_name || '????????? ????????') +
-            (Number.isFinite(Number(selected.premium_amount)) ? ' ? ' + Number(selected.premium_amount).toLocaleString('ru-RU') + ' ?' : ''));
+          summary.push('\u0412\u044b\u0431\u0440\u0430\u043d\u043e \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435: ' + (selected.insurer_name || '\u0441\u0442\u0440\u0430\u0445\u043e\u0432\u0430\u044f \u043a\u043e\u043c\u043f\u0430\u043d\u0438\u044f') +
+            (Number.isFinite(Number(selected.premium_amount)) ? ' \u2014 ' + Number(selected.premium_amount).toLocaleString('ru-RU') + ' \u20bd' : ''));
         } else if (activeQuotes.length) {
-          summary.push('???????????: ' + activeQuotes.length +
-            (Number.isFinite(minPremium) ? ' ? ?? ' + minPremium.toLocaleString('ru-RU') + ' ?' : ''));
+          summary.push('\u041f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0439: ' + activeQuotes.length +
+            (Number.isFinite(minPremium) ? ' \u2014 \u043e\u0442 ' + minPremium.toLocaleString('ru-RU') + ' \u20bd' : ''));
         }
-        if (latestAttempt?.status === 'failed') summary.push('??????? ????????');
+        if (latestAttempt?.status === 'failed') summary.push('\u0422\u0440\u0435\u0431\u0443\u0435\u0442 \u0432\u043d\u0438\u043c\u0430\u043d\u0438\u044f');
         return {request, summary};
       }));
       list.innerHTML = summaries.map(({request, summary}) =>
         '<div class="request-item">' +
         '<div class="request-main">' +
-        '<div class="request-title">' + escapeHtml(request.title) +
+        '<div class="request-title">' + escapeHtml(request.title || '\u0417\u0430\u044f\u0432\u043a\u0430') +
         '<span class="request-status">' + escapeHtml(statusLabels[request.status] || request.status) + '</span></div>' +
-        '<div class="request-meta">' + escapeHtml(request.insurance_type === 'osago' ? '?????' : request.insurance_type) +
-        ' ? ' + formatDate(request.start_date) + ' ? ' + formatDate(request.end_date) + '</div>' +
+        '<div class="request-meta">' + escapeHtml(request.insurance_type === 'osago' ? '\u041e\u0421\u0410\u0413\u041e' : request.insurance_type) +
+        ' \u00b7 ' + formatDate(request.start_date) + ' \u2013 ' + formatDate(request.end_date) + '</div>' +
         (summary.length ? '<div class="request-summary">' + summary.map(item => '<span>' + escapeHtml(item) + '</span>').join('') + '</div>' :
-          '<div class="request-meta">??????? ? ??????????? ???? ?? ?????????.</div>') +
+          '<div class="request-meta">\u0420\u0430\u0441\u0447\u0451\u0442 \u0435\u0449\u0451 \u043d\u0435 \u0432\u044b\u043f\u043e\u043b\u043d\u044f\u043b\u0441\u044f \u0438\u043b\u0438 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u043d\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u044b.</div>') +
         '</div>' +
         '<div class="request-actions">' +
-        '<button class="button button-secondary" type="button" data-open-request="' + request.id + '">???????</button>' +
-        '<button class="button button-secondary" type="button" data-delete-request="' + request.id + '">???????</button>' +
+        '<button class="button button-secondary" type="button" data-open-request="' + request.id + '">\u041e\u0442\u043a\u0440\u044b\u0442\u044c</button>' +
+        '<button class="button button-secondary" type="button" data-delete-request="' + request.id + '">\u0423\u0434\u0430\u043b\u0438\u0442\u044c</button>' +
         '</div>' +
         '</div>'
       ).join('');
     } catch (err) {
-      list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || 'Не удалось загрузить заявки.') + '</div>';
+      list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u0437\u0430\u044f\u0432\u043a\u0438.') + '</div>';
     }
   }
 

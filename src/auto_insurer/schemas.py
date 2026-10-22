@@ -795,7 +795,7 @@ class InsuranceQuoteCreate(BaseModel):
 
 
 class InsuranceQuoteStatusUpdate(BaseModel):
-    status: str = Field(pattern=r"^(selected|rejected|expired)$")
+    status: str = Field(pattern=r"^(offered|selected|rejected|expired)$")
     refusal_reason: str | None = Field(default=None, max_length=2000)
 
     @model_validator(mode="after")

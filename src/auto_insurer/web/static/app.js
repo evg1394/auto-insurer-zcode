@@ -116,7 +116,7 @@ function renderDriverLicenses(licenses) {
     const categories = (license.categories || []).map(item => `${escapeHtml(item.category)} — с ${escapeHtml(item.experience_start_date)}`).join(', ') || 'Категории не указаны';
     const documentNumber = [license.series, license.number].filter(Boolean).join(' ');
     const country = license.is_foreign ? ` · ${escapeHtml(license.license_country || 'иностранное')}` : '';
-    return `<div class="relationship-row"><div><strong>${license.is_current ? 'Действующее' : 'Историческое'} ВУ</strong><div>${escapeHtml(documentNumber || 'Без номера')}${country}</div><div class="field-hint">Выдано: ${escapeHtml(license.issue_date)} · Категории: ${categories}</div></div><div class="button-group"><button class="button button-secondary driver-license-edit" type="button" data-license-id="${license.id}">Изменить</button><button class="button button-secondary driver-license-delete" type="button" data-license-id="${license.id}">Удалить</button></div></div>`;
+    return `<div class="relationship-row"><div><strong>${license.is_current ? 'Текущее' : 'Историческое'} ВУ</strong><div>${escapeHtml(documentNumber || 'Без номера')}${country}</div><div class="field-hint">Выдано: ${escapeHtml(license.issue_date)} · Категории: ${categories}</div></div><div class="button-group"><button class="button button-secondary driver-license-edit" type="button" data-license-id="${license.id}">Изменить</button><button class="button button-secondary driver-license-delete" type="button" data-license-id="${license.id}">Удалить</button></div></div>`;
   }).join('');
 }
 
@@ -138,7 +138,7 @@ function openDriverLicenseEditor(license = null) {
   clearDriverLicenseEditor();
   editingDriverLicenseId = license?.id || null;
   editingDriverLicenseCurrent = license ? Boolean(license.is_current) : true;
-  driverLicenseEditorTitle.textContent = license ? (license.is_current ? 'Изменить действующее ВУ' : 'Изменить историческое ВУ') : 'Новое ВУ';
+  driverLicenseEditorTitle.textContent = license ? (license.is_current ? 'Изменить текущее ВУ' : 'Изменить историческое ВУ') : 'Новое ВУ';
   driverLicenseForeign.checked = Boolean(license?.is_foreign);
   const previous = license ? null : (loadedDriverLicenses.find(item => item.is_current) || loadedDriverLicenses[0] || null);
   const clientLastName = form.elements.last_name.value.trim();

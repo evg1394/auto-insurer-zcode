@@ -143,10 +143,40 @@ def update_quote_status(
             InsuranceQuote.request_id == request_id,
             InsuranceQuote.status == "selected",
             InsuranceQuote.id != quote_id,
-        ).update({InsuranceQuote.status: "offered"}, synchronize_session=False)
+        ).update(
+            {InsuranceQuote.status: "offered", InsuranceQuote.refusal_reason: None},
+            synchronize_session=False,
+        )
+        # Keep competing quotes in history instead of leaving many live offers visible.
+        session.query(InsuranceQuote).filter(
+            InsuranceQuote.request_id == request_id,
+            InsuranceQuote.status == "offered",
+            InsuranceQuote.id != quote_id,
+        ).update(
+            {
+                InsuranceQuote.status: "rejected",
+                InsuranceQuote.refusal_reason: "\u0414\u0440\u0443\u0433\u043e\u0435 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0432\u044b\u0431\u0440\u0430\u043d\u043e",
+            },
+            synchronize_session=False,
+        )
+        quote.refusal_reason = None
+    elif data.status == "offered":
+        # Undo a selection and restore only offers automatically archived by that selection.
+        if quote.status == "selected":
+            session.query(InsuranceQuote).filter(
+                InsuranceQuote.request_id == request_id,
+                InsuranceQuote.status == "rejected",
+                InsuranceQuote.refusal_reason
+                == "\u0414\u0440\u0443\u0433\u043e\u0435 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0432\u044b\u0431\u0440\u0430\u043d\u043e",
+            ).update(
+                {InsuranceQuote.status: "offered", InsuranceQuote.refusal_reason: None},
+                synchronize_session=False,
+            )
         quote.refusal_reason = None
     elif data.status == "rejected":
         quote.refusal_reason = data.refusal_reason
+    elif data.status == "expired":
+        quote.refusal_reason = None
     quote.status = data.status
     session.commit()
     session.refresh(quote)
