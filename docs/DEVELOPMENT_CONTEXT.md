@@ -870,3 +870,10 @@ Next: wire a minimal request UI section to show attempts/offers and allow manual
 - A periodic background worker runs at application startup and every hour. For a request with a policy, it preserves all quotes/calculations until at least one policy effective start date arrives; then removes calculation attempts dated on/before the earliest effective policy date. For a request without a policy, an elapsed request start date triggers the same cleanup and sets the fresh-calculation marker. New attempts created after the cutoff remain intact; creating a new attempt clears the marker.
 - Deleting an attempt cascades to its quotes; issued policy/client/request/vehicle records are not deleted. Scheduled cleanup is retried after errors and logs failures.
 - Regression tests cover future-policy retention, cleanup after policy effective date, and the no-policy recalculation prompt. Local DB migration and browser verification remain pending. Offline Alembic SQL generation is blocked by the older `0021_client_documents` migration's assumption of a live database result, so do not treat offline generation as a migration validation.
+
+
+## Verification update ? 2026-10-22, after PR #18
+
+- The local PostgreSQL database was upgraded successfully from `0025_calc_quotes` through `0026_issued_policies` to `0027_stale_calc_marker` using the isolated `auto-insurer-stale-cleanup` worktree and a temporary copy of the local `.env`. The temporary `.env` was removed afterward; the original project folder was not modified.
+- Post-migration verification on the cleanup branch: `pytest -q` ? 172 passed; `ruff check .` passed; `node --check src/auto_insurer/web/static/request-ui.js` passed. Four FastAPI deprecation warnings remain because the cleanup worker uses `on_event`; converting to a lifespan handler is a small follow-up quality improvement.
+- Browser-level manual verification is still outstanding for the new issued-policy form and the stale-calculation warning/cleanup behavior. The cleanup logic is covered by unit tests for future-policy retention, effective-date cleanup, and recalculation prompting.

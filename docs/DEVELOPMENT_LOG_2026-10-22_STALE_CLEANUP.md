@@ -14,3 +14,12 @@
 - Ruff reported import ordering and timezone-style issues, being corrected before commit.
 - JavaScript syntax check passed.
 - DB migration and browser verification remain pending. Offline Alembic SQL generation currently fails in pre-existing migration `0021_client_documents` because it expects a live result set.
+
+
+## Post-merge verification update
+
+- PR #18 merged into `crm-foundation`.
+- Local database migration succeeded: current revision is `0027_stale_calc_marker`; migrations `0026_issued_policies` and `0027_stale_calc_marker` both applied successfully.
+- Post-migration tests: 172 passed. Ruff and JavaScript syntax checks passed.
+- Four deprecation warnings identify the `FastAPI.on_event` lifecycle hooks; functionality works, but migration to a lifespan context manager is recommended.
+- Manual browser verification remains pending.
