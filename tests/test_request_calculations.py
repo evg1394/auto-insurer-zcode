@@ -82,3 +82,21 @@ def test_calculation_statuses_are_localized_in_request_ui():
     assert "completed: 'Завершён'" in script
     assert "failed: 'Ошибка'" in script
     assert "calculationStatusLabels[attempt.status] || attempt.status" in script
+
+
+def test_client_request_list_shows_calculation_and_quote_summary():
+    script = (ROOT / "src/auto_insurer/web/static/request-ui.js").read_text(encoding="utf-8")
+    assert "fetch('/api/requests/' + request.id + '/calculations')" in script
+    assert "fetch('/api/requests/' + request.id + '/quotes')" in script
+    assert "??????: " in script
+    assert "??????? ???????????: " in script
+    assert "???????????: " in script
+    assert "??????? ????????" in script
+
+
+def test_calculation_service_has_monotonic_request_status_transitions():
+    service = (ROOT / "src/auto_insurer/services/calculations.py").read_text(encoding="utf-8")
+    assert 'REQUEST_CALCULATION_START_STATUSES = {"new", "data_collection"}' in service
+    assert 'REQUEST_OFFER_READY_STATUSES = {"new", "data_collection", "calculation"}' in service
+    assert '_advance_request_status(request, REQUEST_CALCULATION_START_STATUSES, "calculation")' in service
+    assert '_advance_request_status(request, REQUEST_OFFER_READY_STATUSES, "offer_sent")' in service

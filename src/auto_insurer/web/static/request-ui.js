@@ -125,6 +125,7 @@
       '.request-actions{display:flex;gap:6px;flex-wrap:wrap}.request-actions .button{padding:7px 10px}' +
       '.request-empty{color:#718096;padding:8px 0}' +
       '.request-status{display:inline-block;margin-left:7px;padding:3px 7px;border-radius:999px;background:#edf3f8;color:#48657b;font-size:11px;font-weight:600}' +
+      '.request-summary{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:6px;font-size:12px;color:#46596b}.request-summary span{display:inline-block}' +
       '.request-modal .modal{max-width:900px}' +
       '.request-subsection{margin-top:12px}' +
       '.request-vehicle-list{display:grid;gap:7px;margin-top:12px}' +
@@ -1098,17 +1099,46 @@
         list.innerHTML = '<div class="request-empty">Заявок пока нет.</div>';
         return;
       }
-      list.innerHTML = result.map(request =>
+      const summaries = await Promise.all(result.map(async request => {
+        const [attemptsResponse, quotesResponse] = await Promise.all([
+          fetch('/api/requests/' + request.id + '/calculations'),
+          fetch('/api/requests/' + request.id + '/quotes'),
+        ]);
+        const attempts = attemptsResponse.ok ? await attemptsResponse.json().catch(() => []) : [];
+        const quotes = quotesResponse.ok ? await quotesResponse.json().catch(() => []) : [];
+        const latestAttempt = attempts[0] || null;
+        const selected = quotes.find(quote => quote.status === 'selected');
+        const activeQuotes = quotes.filter(quote => ['offered', 'selected'].includes(quote.status));
+        const minPremium = activeQuotes.reduce((min, quote) => {
+          const amount = Number(quote.premium_amount);
+          return Number.isFinite(amount) ? Math.min(min, amount) : min;
+        }, Number.POSITIVE_INFINITY);
+        const calculationLabels = {pending: '???????????', completed: '????????', failed: '??????'};
+        const summary = [];
+        if (latestAttempt) summary.push('??????: ' + (calculationLabels[latestAttempt.status] || latestAttempt.status));
+        if (selected) {
+          summary.push('??????? ???????????: ' + (selected.insurer_name || '????????? ????????') +
+            (Number.isFinite(Number(selected.premium_amount)) ? ' ? ' + Number(selected.premium_amount).toLocaleString('ru-RU') + ' ?' : ''));
+        } else if (activeQuotes.length) {
+          summary.push('???????????: ' + activeQuotes.length +
+            (Number.isFinite(minPremium) ? ' ? ?? ' + minPremium.toLocaleString('ru-RU') + ' ?' : ''));
+        }
+        if (latestAttempt?.status === 'failed') summary.push('??????? ????????');
+        return {request, summary};
+      }));
+      list.innerHTML = summaries.map(({request, summary}) =>
         '<div class="request-item">' +
         '<div class="request-main">' +
         '<div class="request-title">' + escapeHtml(request.title) +
         '<span class="request-status">' + escapeHtml(statusLabels[request.status] || request.status) + '</span></div>' +
-        '<div class="request-meta">' + escapeHtml(request.insurance_type === 'osago' ? 'ОСАГО' : request.insurance_type) +
-        ' · ' + formatDate(request.start_date) + ' → ' + formatDate(request.end_date) + '</div>' +
+        '<div class="request-meta">' + escapeHtml(request.insurance_type === 'osago' ? '?????' : request.insurance_type) +
+        ' ? ' + formatDate(request.start_date) + ' ? ' + formatDate(request.end_date) + '</div>' +
+        (summary.length ? '<div class="request-summary">' + summary.map(item => '<span>' + escapeHtml(item) + '</span>').join('') + '</div>' :
+          '<div class="request-meta">??????? ? ??????????? ???? ?? ?????????.</div>') +
         '</div>' +
         '<div class="request-actions">' +
-        '<button class="button button-secondary" type="button" data-open-request="' + request.id + '">Открыть</button>' +
-        '<button class="button button-secondary" type="button" data-delete-request="' + request.id + '">Удалить</button>' +
+        '<button class="button button-secondary" type="button" data-open-request="' + request.id + '">???????</button>' +
+        '<button class="button button-secondary" type="button" data-delete-request="' + request.id + '">???????</button>' +
         '</div>' +
         '</div>'
       ).join('');
