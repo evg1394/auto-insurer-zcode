@@ -117,3 +117,21 @@ def test_theme_settings_dialog_stays_fixed_and_task_fields_have_contrast():
         template = (ROOT / "src/auto_insurer/web/templates" / name).read_text(encoding="utf-8")
         assert 'data-background-choice' in template
         assert 'data-motion-choice' not in template
+
+
+def test_theme_background_labels_are_utf8_and_only_shown_for_gloss():
+    for name in ("index.html", "clients.html"):
+        template = (ROOT / "src/auto_insurer/web/templates" / name).read_text(encoding="utf-8")
+        assert "\u0421\u0442\u0430\u0442\u0438\u0447\u043d\u044b\u0439 \u0444\u043e\u043d" in template
+        assert "\u0421\u0435\u0432\u0435\u0440\u043d\u043e\u0435 \u0441\u0438\u044f\u043d\u0438\u0435" in template
+        assert "????" not in template
+        assert "20261023-5" in template
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    assert ':root[data-theme="standard"] .theme-setting:has([data-background-choice])' in css
+
+
+def test_gloss_dashboard_attention_tasks_use_contrasting_text_and_surface():
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    assert ':root[data-theme="gloss"] #task-list .task-item' in css
+    assert 'color: #f3f6ff !important' in css
+    assert 'color: #c1cce3 !important' in css

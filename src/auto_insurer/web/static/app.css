@@ -597,3 +597,25 @@ textarea { resize: vertical; }
 :root[data-theme="gloss"] .modal .detail-value,
 :root[data-theme="gloss"] .modal .field-value,
 :root[data-theme="gloss"] .modal .task-detail-value { background: #f4f7ff; border-radius: 6px; }
+/* Only expose accent and background controls when Gloss is active. */
+:root[data-theme="standard"] .theme-setting:has([data-accent-choice]),
+:root[data-theme="standard"] .theme-setting:has([data-background-choice]),
+:root[data-theme="standard"] .theme-note { display: none !important; }
+/* The attention list must never inherit a pale selected-row surface with pale text. */
+:root[data-theme="gloss"] #task-list .task-item,
+:root[data-theme="gloss"] #today-task-list .task-item,
+:root[data-theme="gloss"] #next-task-list .task-item {
+  color: #edf2ff !important;
+  background: rgba(31,39,59,.94) !important;
+  border: 1px solid rgba(167,190,231,.18) !important;
+  border-radius: 11px;
+}
+:root[data-theme="gloss"] #task-list .task-item .task-title,
+:root[data-theme="gloss"] #today-task-list .task-item .task-title,
+:root[data-theme="gloss"] #next-task-list .task-item .task-title { color: #f3f6ff !important; }
+:root[data-theme="gloss"] #task-list .task-item .task-meta,
+:root[data-theme="gloss"] #today-task-list .task-item .task-meta,
+:root[data-theme="gloss"] #next-task-list .task-item .task-meta { color: #c1cce3 !important; }
+:root[data-theme="gloss"] #task-list .task-item .task-complete,
+:root[data-theme="gloss"] #today-task-list .task-item .task-complete,
+:root[data-theme="gloss"] #next-task-list .task-item .task-complete { color: #eaf0ff !important; }
