@@ -1178,7 +1178,7 @@
         '</div>'
       ).join('');
       list.querySelectorAll('[data-open-linked-task]').forEach(button => {
-        button.addEventListener('click', () => { if(typeof window.openTaskDetails === 'function') window.openTaskDetails(task.id); });
+        button.addEventListener('click', () => { if(typeof window.openTaskDetails === 'function') window.openTaskDetails(button.dataset.openLinkedTask); });
       });
     }catch(err){
       list.innerHTML='<div class="form-error">'+escapeHtml(err.message||'Не удалось загрузить задачи заявки.')+'</div>';

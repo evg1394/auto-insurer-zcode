@@ -24,3 +24,9 @@ def test_client_save_assigns_passport_fields():
         "passport_department_code",
     ):
         assert f"client.{field} = data.{field}" in source
+
+
+def test_request_linked_task_button_uses_its_own_task_id():
+    source = (ROOT / "src/auto_insurer/web/static/request-ui.js").read_text(encoding="utf-8")
+    assert "window.openTaskDetails(button.dataset.openLinkedTask);" in source
+    assert "window.openTaskDetails(task.id);" not in source
