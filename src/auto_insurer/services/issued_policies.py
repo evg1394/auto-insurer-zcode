@@ -55,6 +55,7 @@ def create_issued_policy(
     # Creating a policy is the explicit issuance event. Quote selection alone never does this.
     if data.status in {"issued", "active"}:
         request.status = "issued"
+        request.needs_fresh_calculation = False
     session.commit()
     session.refresh(policy)
     return IssuedPolicyRead.model_validate(policy)

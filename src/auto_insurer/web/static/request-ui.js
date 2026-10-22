@@ -975,6 +975,7 @@
       if (!attemptResponse.ok) throw new Error(apiErrorMessage(attempts, 'Не удалось загрузить расчёты.'));
       if (!quoteResponse.ok) throw new Error(apiErrorMessage(quotes, 'Не удалось загрузить предложения.'));
       const latestAttempt = attempts[0] || null;
+      const staleWarning = currentRequest?.needs_fresh_calculation ? '<div class="form-error" role="status">\u0421\u0440\u043e\u043a \u043d\u0430\u0447\u0430\u043b\u0430 \u0441\u0442\u0440\u0430\u0445\u043e\u0432\u0430\u043d\u0438\u044f \u043f\u0440\u043e\u0448\u0451\u043b. \u0421\u043e\u0437\u0434\u0430\u0439\u0442\u0435 \u0441\u0432\u0435\u0436\u0438\u0439 \u0440\u0430\u0441\u0447\u0451\u0442.</div>' : '';
       quoteEntry.hidden = !latestAttempt;
       const attemptsHtml = attempts.length
         ? attempts.map(attempt =>
@@ -1009,7 +1010,7 @@
           (activeQuotes.length ? activeQuotes.map(renderQuote).join('') : '<div class="request-empty">\u041d\u0435\u0442 \u0430\u043a\u0442\u0438\u0432\u043d\u044b\u0445 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0439.</div>') +
           (archivedQuotes.length ? '<details class="request-history"><summary>\u0418\u0441\u0442\u043e\u0440\u0438\u044f: \u043e\u0442\u043a\u043b\u043e\u043d\u0451\u043d\u043d\u044b\u0435 \u0438 \u0438\u0441\u0442\u0435\u043a\u0448\u0438\u0435 (' + archivedQuotes.length + ')</summary>' + archivedQuotes.map(renderQuote).join('') + '</details>' : '');
       }).join('');
-      list.innerHTML = '<div class="section-hint">' + (latestAttempt ? '\u0422\u0435\u043a\u0443\u0449\u0438\u0439 \u0440\u0430\u0441\u0447\u0451\u0442: \u2116' + latestAttempt.sequence + '. \u041d\u043e\u0432\u0430\u044f \u043f\u043e\u043f\u044b\u0442\u043a\u0430 \u0441\u043e\u0437\u0434\u0430\u0451\u0442\u0441\u044f \u0442\u043e\u043b\u044c\u043a\u043e \u043f\u043e \u043a\u043d\u043e\u043f\u043a\u0435 \u043d\u0438\u0436\u0435.' : '\u041f\u043e\u043a\u0430 \u043d\u0435\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a \u0440\u0430\u0441\u0447\u0451\u0442\u0430.') + '</div>' + attemptsHtml + quotesHtml +
+      list.innerHTML = staleWarning + '<div class="section-hint">' + (latestAttempt ? '\u0422\u0435\u043a\u0443\u0449\u0438\u0439 \u0440\u0430\u0441\u0447\u0451\u0442: \u2116' + latestAttempt.sequence + '. \u041d\u043e\u0432\u0430\u044f \u043f\u043e\u043f\u044b\u0442\u043a\u0430 \u0441\u043e\u0437\u0434\u0430\u0451\u0442\u0441\u044f \u0442\u043e\u043b\u044c\u043a\u043e \u043f\u043e \u043a\u043d\u043e\u043f\u043a\u0435 \u043d\u0438\u0436\u0435.' : '\u041f\u043e\u043a\u0430 \u043d\u0435\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a \u0440\u0430\u0441\u0447\u0451\u0442\u0430.') + '</div>' + attemptsHtml + quotesHtml +
         '<div class="request-actions" style="margin-top:10px"><button class="button button-secondary" type="button" data-create-calculation>+ Новая попытка расчёта</button></div>';
       list.querySelector('[data-create-calculation]')?.addEventListener('click', async (event) => {
         const button = event.currentTarget;
@@ -1023,6 +1024,7 @@
           });
           const result = await response.json().catch(() => null);
           if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось создать расчёт.'));
+          if (currentRequest) currentRequest.needs_fresh_calculation = false;
           await loadRequestCalculations(requestId);
         } catch (err) {
           button.disabled = false;

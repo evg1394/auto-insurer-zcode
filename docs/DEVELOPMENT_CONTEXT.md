@@ -861,3 +861,12 @@ Next: wire a minimal request UI section to show attempts/offers and allow manual
 - Policy records retain their client reference and survive request/vehicle/quote deletion with nullable historical links where appropriate. Client deletion is restricted while policy records refer to it. The schema captures policy number, insurer/product, premium/payment state, issue date and effective start/end dates.
 - Initial verification against the branch source: 168 tests passed; Ruff passed. The shared local virtualenv is editable-installed against the original project, so tests for this worktree must set `PYTHONPATH=D:\AutoInsurer\auto-insurer-policy\src` to ensure they import the worktree source. Database migration/browser verification is still pending.
 - Next: add a request-card UI for listing and manually recording policies, then implement scheduled stale calculation/quote cleanup based on policy effective start dates. Preserve the business rule: future-start policies do not invalidate quotes early; on/after effective start, stale calculations/quotes for that request are deleted automatically regardless of payment status, while client, vehicle, request and issued-policy records remain.
+
+
+## Automatic stale calculation cleanup ? 2026-10-22
+
+- Branch `feature/stale-calculation-cleanup` builds on merged policy foundation and UI (PRs #16?#17).
+- Adds `requests.needs_fresh_calculation` and migration `0027_stale_calc_marker`.
+- A periodic background worker runs at application startup and every hour. For a request with a policy, it preserves all quotes/calculations until at least one policy effective start date arrives; then removes calculation attempts dated on/before the earliest effective policy date. For a request without a policy, an elapsed request start date triggers the same cleanup and sets the fresh-calculation marker. New attempts created after the cutoff remain intact; creating a new attempt clears the marker.
+- Deleting an attempt cascades to its quotes; issued policy/client/request/vehicle records are not deleted. Scheduled cleanup is retried after errors and logs failures.
+- Regression tests cover future-policy retention, cleanup after policy effective date, and the no-policy recalculation prompt. Local DB migration and browser verification remain pending. Offline Alembic SQL generation is blocked by the older `0021_client_documents` migration's assumption of a live database result, so do not treat offline generation as a migration validation.

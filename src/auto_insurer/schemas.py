@@ -655,6 +655,7 @@ class InsuranceRequestRead(BaseModel):
     comment: str | None
     product_data_json: dict[str, object] | None
     closed_at: datetime | None
+    needs_fresh_calculation: bool = False
     created_at: datetime
     updated_at: datetime
     participants: list[RequestParticipantRead]

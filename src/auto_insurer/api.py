@@ -1,3 +1,5 @@
+import asyncio
+import logging
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, Query
@@ -6,7 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from .config import get_settings
-from .db import engine, get_session
+from .db import SessionLocal, engine, get_session
 from .schemas import (
     CalculationAttemptCreate,
     CalculationAttemptRead,
@@ -102,6 +104,7 @@ from .services.requests import (
     remove_request_participant,
     update_request,
 )
+from .services.stale_calculations import cleanup_stale_calculations
 from .services.tasks import (
     complete_task,
     create_task,
@@ -127,6 +130,46 @@ settings = get_settings()
 app = FastAPI(title=settings.app_name, version="0.1.0")
 app.mount("/static", StaticFiles(directory=str(WEB_DIR / "static")), name="static")
 app.include_router(web_router)
+
+logger = logging.getLogger(__name__)
+_stale_cleanup_task: asyncio.Task | None = None
+
+
+async def _stale_calculation_cleanup_loop() -> None:
+    while True:
+        try:
+            with SessionLocal() as session:
+                result = cleanup_stale_calculations(session)
+            if result["deleted_attempts"]:
+                logger.info(
+                    "Removed %s stale calculation attempts; marked %s requests for recalculation",
+                    result["deleted_attempts"],
+                    result["marked_for_recalculation"],
+                )
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Automatic stale calculation cleanup failed; it will retry in one hour")
+        await asyncio.sleep(3600)
+
+
+@app.on_event("startup")
+async def start_stale_calculation_cleanup() -> None:
+    global _stale_cleanup_task
+    if _stale_cleanup_task is None or _stale_cleanup_task.done():
+        _stale_cleanup_task = asyncio.create_task(_stale_calculation_cleanup_loop())
+
+
+@app.on_event("shutdown")
+async def stop_stale_calculation_cleanup() -> None:
+    global _stale_cleanup_task
+    if _stale_cleanup_task is not None:
+        _stale_cleanup_task.cancel()
+        try:
+            await _stale_cleanup_task
+        except asyncio.CancelledError:
+            pass
+        _stale_cleanup_task = None
 
 
 @app.get("/api/health")

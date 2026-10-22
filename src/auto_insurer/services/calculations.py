@@ -58,6 +58,7 @@ def create_calculation_attempt(
         )
     ) or 0
     _advance_request_status(request, REQUEST_CALCULATION_START_STATUSES, "calculation")
+    request.needs_fresh_calculation = False
     attempt = CalculationAttempt(
         id=uuid4(),
         request_id=request_id,
