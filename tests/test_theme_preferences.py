@@ -27,3 +27,12 @@ def test_gloss_theme_has_dark_glass_surfaces_and_static_motion_option():
     assert "backdrop-filter:blur(18px)" in css
     assert "@media(prefers-reduced-motion:reduce)" in css
     assert ':root[data-theme="gloss"][data-accent="mint"]' in css
+
+
+def test_gloss_theme_uses_semantic_status_colors_without_relying_on_color_alone():
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    script = (ROOT / "src/auto_insurer/web/static/theme.js").read_text(encoding="utf-8")
+    for tone in ("blue", "mint", "burgundy", "gold", "violet"):
+        assert f'data-status-tone="{tone}"' in css
+    assert "statusTones" in script
+    assert "MutationObserver" in script
