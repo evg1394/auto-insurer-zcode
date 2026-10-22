@@ -712,6 +712,28 @@ class TaskCompleteResult(BaseModel):
     message: str | None = None
 
 
+class RequestDocumentSelectionUpdate(BaseModel):
+    selected_document_ids: list[UUID] = Field(default_factory=list)
+
+
+class RequestDocumentOptionRead(BaseModel):
+    id: UUID
+    client_id: UUID
+    client_name: str
+    vehicle_id: UUID | None
+    document_type: str
+    title: str
+    series: str | None
+    number: str | None
+    department_code: str | None
+    issued_by: str | None
+    issue_date: date | None
+    expiry_date: date | None
+    notes: str | None
+    is_current: bool
+    selected: bool = False
+
+
 class RequestDataSnapshotRead(BaseModel):
     id: UUID
     request_id: UUID

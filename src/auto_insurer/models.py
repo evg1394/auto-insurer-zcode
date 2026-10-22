@@ -433,3 +433,25 @@ class RequestDataSnapshot(Base):
     snapshot_type: Mapped[str] = mapped_column(String(40), nullable=False, default="application")
     data_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class RequestDocumentSelection(Base):
+    __tablename__ = "request_document_selections"
+    __table_args__ = (
+        UniqueConstraint(
+            "request_id", "client_document_id",
+            name="uq_request_document_selections_request_document",
+        ),
+        Index("ix_request_document_selections_request_id", "request_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    request_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False
+    )
+    client_document_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("client_documents.id", ondelete="RESTRICT"), nullable=False
+    )
+    selected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    document: Mapped[ClientDocument] = relationship()

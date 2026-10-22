@@ -5,6 +5,9 @@
   let currentRequest = null;
   let allClients = null;
   let lastAutoEndDate = null;
+  let selectedRequestDocumentIds = new Set();
+  let requestDocumentsLoadFailed = false;
+  let requestDocumentsLoading = false;
 
   const roleLabels = {
     owner: 'Собственник',
@@ -131,6 +134,10 @@
       '.request-vehicle-option input{grid-column:2;grid-row:1;justify-self:end;margin-top:3px}' +
       '.request-vehicle-title{display:block;font-weight:600}.request-vehicle-meta{display:block;font-size:12px;color:#718096;margin-top:3px}' +
       '.request-participants{display:grid;gap:8px;margin-top:12px}' +
+      '.request-document-list{display:grid;gap:7px;margin-top:10px}' +
+      '.request-document-option{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border:1px solid #e1e7ef;border-radius:8px;background:#fff}' +
+      '.request-document-option input{margin-top:3px}' +
+      '.request-document-title{display:block;font-weight:600}.request-document-meta{display:block;font-size:12px;color:#718096;margin-top:3px}' +
       '.request-participant-row{display:grid;grid-template-columns:minmax(0,1fr) 190px 34px;gap:8px;align-items:start}' +
       '.request-participant-row .remove-request-participant{font-size:20px}' +
       '.request-participant-data{grid-column:1 / -1;padding:10px 12px;border:1px solid #e5eaf0;border-radius:8px;background:#f8fafc}' +
@@ -229,6 +236,89 @@
       '</label>'
     ).join('');
     syncVehicleDependentFields();
+  }
+
+
+  const documentTypeLabels = {
+    vehicle_registration_certificate: 'СТС',
+    vehicle_passport: 'ПТС',
+    electronic_vehicle_passport: 'ЭПТС',
+    insurance_policy: 'Страховой полис',
+    mortgage_document: 'Документ по ипотеке',
+    credit_agreement: 'Кредитный договор',
+    egrn_extract: 'Выписка ЕГРН',
+    other: 'Другой документ',
+  };
+
+  function selectedDocumentIdsFromUi() {
+    return new Set(
+      [...document.getElementById('request-documents-list').querySelectorAll('input[name="request_document_id"]:checked')]
+        .map(input => input.value)
+    );
+  }
+
+  async function renderRequestDocuments(explicitSelectedIds = null) {
+    const list = document.getElementById('request-documents-list');
+    if (!list) return;
+    requestDocumentsLoadFailed = false;
+    const priorSelected = explicitSelectedIds === null ? selectedDocumentIdsFromUi() : new Set(explicitSelectedIds);
+    const clientIds = [
+      policyholderSelect.value,
+      ownerSelect.value,
+      ...[...participants.querySelectorAll('.request-participant-row')]
+        .map(row => row.querySelector('.request-client-select')?.value),
+    ].filter(Boolean);
+    const uniqueClientIds = [...new Set(clientIds)];
+    const vehicle = getSelectedVehicle();
+    if (!uniqueClientIds.length) {
+      selectedRequestDocumentIds = new Set();
+      list.innerHTML = '<div class="request-empty">Сначала выберите страхователя и собственника.</div>';
+      return;
+    }
+
+    requestDocumentsLoading = true;
+    try {
+      const documentLists = await Promise.all(uniqueClientIds.map(async clientId => {
+        const response = await fetch('/api/clients/' + clientId + '/documents');
+        const result = await response.json().catch(() => []);
+        if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось загрузить документы клиента.'));
+        return result.map(item => ({
+          ...item,
+          client_name: clientName((allClients || []).find(client => client.id === clientId)),
+        }));
+      }));
+      const applicable = documentLists.flat().filter(item =>
+        !item.vehicle_id || (vehicle && item.vehicle_id === vehicle.id)
+      );
+      const applicableIds = new Set(applicable.map(item => item.id));
+      selectedRequestDocumentIds = new Set([...priorSelected].filter(id => applicableIds.has(id)));
+      if (!applicable.length) {
+        list.innerHTML = '<div class="request-empty">У выбранных участников и транспортного средства пока нет документов. Заявку можно сохранить без документов.</div>';
+        requestDocumentsLoading = false;
+        return;
+      }
+      list.innerHTML = applicable.map(item => {
+        const detail = [item.series, item.number].filter(Boolean).join(' ');
+        const metadata = [
+          item.client_name,
+          item.vehicle_id ? 'документ выбранного ТС' : 'документ клиента',
+          detail,
+          item.is_current ? 'текущий' : 'исторический',
+        ].filter(Boolean).join(' · ');
+        return '<label class="request-document-option">' +
+          '<input type="checkbox" name="request_document_id" value="' + item.id + '" ' +
+          (selectedRequestDocumentIds.has(item.id) ? 'checked' : '') + '>' +
+          '<span><span class="request-document-title">' + escapeHtml(item.title || documentTypeLabels[item.document_type] || item.document_type) +
+          '</span><span class="request-document-meta">' + escapeHtml(metadata) + '</span></span></label>';
+      }).join('');
+      requestDocumentsLoading = false;
+    } catch (err) {
+      requestDocumentsLoading = false;
+      requestDocumentsLoadFailed = true;
+      list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || 'Не удалось загрузить документы.') +
+        ' Выбор документов не изменён. Повторите загрузку перед сохранением заявки. ' +
+        '<button type="button" class="button button-secondary" id="request-documents-retry">Повторить загрузку</button></div>';
+    }
   }
 
   function renderPurposeOptions(selected) {
@@ -543,6 +633,7 @@
     syncInsuranceContactsFromPolicyholder(true);
     syncVehicleDependentFields();
     syncParticipantsVisibility();
+    await renderRequestDocuments([]);
   }
 
   function fillClientSelectors(policyholderId = '', ownerId = '') {
@@ -552,6 +643,8 @@
 
   function resetForm() {
     form.reset();
+    requestDocumentsLoadFailed = false;
+    requestDocumentsLoading = false;
     currentRequest = null;
     requestContextClientId = null;
     lastAutoEndDate = null;
@@ -563,6 +656,8 @@
     currentClientId = null;
     requestContextClientId = null;
     currentVehicles = [];
+    selectedRequestDocumentIds = new Set();
+    document.getElementById('request-documents-list').innerHTML = '<div class="request-empty">Выберите участников заявки.</div>';
     form.elements.insurance_type.value = 'osago';
     form.elements.source.value = 'manual';
     form.elements.start_date.value = todayIso();
@@ -600,6 +695,7 @@
       currentClientId = clientId;
       fillClientSelectors(clientId, clientId);
       await prepareNewRequestForClient(clientId);
+      await renderRequestDocuments([]);
     }
     document.getElementById('request-modal-title').textContent = 'Новая заявка';
     document.getElementById('request-modal-subtitle').textContent = 'ОСАГО — страховой кейс клиента';
@@ -623,6 +719,11 @@
       const ownerId = request.participants.find(item => item.role === 'owner')?.client_id || request.client_id;
       fillClientSelectors(policyholderId, ownerId);
       await loadVehicles(ownerId);
+      const documentsResponse = await fetch('/api/requests/' + request.id + '/documents');
+      const documentOptions = await documentsResponse.json().catch(() => []);
+      if (!documentsResponse.ok) throw new Error(apiErrorMessage(documentOptions, 'Не удалось загрузить выбранные документы.'));
+      const selectedDocumentIds = documentOptions.filter(item => item.selected).map(item => item.id);
+      selectedRequestDocumentIds = new Set(selectedDocumentIds);
       form.elements.insurance_type.value = request.insurance_type;
       form.elements.source.value = request.source;
       form.elements.start_date.value = request.start_date || '';
@@ -646,6 +747,7 @@
       syncRegistrationMode();
       syncParticipantsVisibility();
       syncVehicleDependentFields();
+      await renderRequestDocuments(selectedDocumentIds);
       document.getElementById('request-modal-title').textContent = 'Заявка на страхование';
       document.getElementById('request-modal-subtitle').textContent =
         (request.insurance_type === 'osago' ? 'ОСАГО' : request.insurance_type) +
@@ -686,6 +788,9 @@
   async function saveRequest(event) {
     event.preventDefault();
     error.hidden = true;
+    if (requestDocumentsLoading || requestDocumentsLoadFailed) {
+      return showRequestError('Дождитесь успешной загрузки документов или повторите загрузку перед сохранением заявки, чтобы случайно не потерять сохранённый выбор.');
+    }
 
     const policyholderId = policyholderSelect.value;
     const ownerId = ownerSelect.value;
@@ -795,6 +900,17 @@
       });
       const objectResult = await objectResponse.json().catch(() => null);
       if (!objectResponse.ok) throw new Error(apiErrorMessage(objectResult, 'Не удалось привязать транспорт к заявке.'));
+
+      const selectedDocumentIds = [...selectedDocumentIdsFromUi()];
+      const documentSelectionResponse = await fetch('/api/requests/' + requestId + '/documents', {
+        method: 'PUT',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({selected_document_ids: selectedDocumentIds}),
+      });
+      const documentSelectionResult = await documentSelectionResponse.json().catch(() => null);
+      if (!documentSelectionResponse.ok) {
+        throw new Error(apiErrorMessage(documentSelectionResult, 'Не удалось сохранить выбор документов заявки.'));
+      }
 
       const snapshotResponse = await fetch('/api/requests/' + requestId + '/snapshots', {method:'POST'});
       const snapshotResult = await snapshotResponse.json().catch(() => null);
@@ -951,6 +1067,7 @@
       await prepareNewRequestForClient(clientId);
       fillClientSelectors(clientId, clientId);
       syncInsuranceContactsFromPolicyholder(true);
+      await renderRequestDocuments([]);
     } catch (err) {
       showRequestError(err.message || 'Не удалось подготовить заявку.');
     }
@@ -984,6 +1101,7 @@
     try {
       if (!currentRequest) currentClientId = currentClientId || ownerSelect.value;
       await loadVehicles(ownerSelect.value);
+      await renderRequestDocuments();
       const currentVehicleId = getSelectedVehicle()?.id || '';
       renderVehicleChoices(currentVehicleId);
       syncVehicleDependentFields();
@@ -1065,6 +1183,25 @@
       remove.closest('.request-participant-row')?.remove();
       return;
     }
+  });
+
+  document.getElementById('request-documents-list').addEventListener('change', event => {
+    if (event.target.name === 'request_document_id') {
+      selectedRequestDocumentIds = selectedDocumentIdsFromUi();
+    }
+  });
+  policyholderSelect.addEventListener('change', () => renderRequestDocuments());
+  ownerSelect.addEventListener('change', () => renderRequestDocuments());
+  vehicleList.addEventListener('change', event => {
+    if (event.target.name === 'vehicle_id') renderRequestDocuments();
+  });
+  participants.addEventListener('change', event => {
+    if (event.target.classList.contains('request-client-select')) renderRequestDocuments();
+  });
+
+  document.getElementById('request-documents-list')?.addEventListener('click', event => {
+    if (!event.target.closest('#request-documents-retry')) return;
+    renderRequestDocuments([...selectedRequestDocumentIds]);
   });
 
   form.addEventListener('submit', saveRequest);

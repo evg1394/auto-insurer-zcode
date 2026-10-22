@@ -15,6 +15,7 @@ from ..models import (
     InsuranceRequest,
     InsuredObject,
     RequestDataSnapshot,
+    RequestDocumentSelection,
     RequestObject,
     RequestParticipant,
     Vehicle,
@@ -450,6 +451,19 @@ def create_request_snapshot(
     def iso(value):
         return value.isoformat() if value is not None else None
 
+    selected_documents = session.scalars(
+        select(ClientDocument)
+        .join(
+            RequestDocumentSelection,
+            RequestDocumentSelection.client_document_id == ClientDocument.id,
+        )
+        .where(RequestDocumentSelection.request_id == request_id)
+        .order_by(ClientDocument.document_type, ClientDocument.title)
+    ).all()
+    selected_ids_by_client: dict[UUID, set[UUID]] = {}
+    for document in selected_documents:
+        selected_ids_by_client.setdefault(document.client_id, set()).add(document.id)
+
     def client_payload(client: Client) -> dict:
         addresses = session.scalars(
             select(ClientAddress).where(ClientAddress.client_id == client.id)
@@ -459,9 +473,12 @@ def create_request_snapshot(
             select(DriverLicense).where(DriverLicense.client_id == client.id)
             .order_by(DriverLicense.is_current.desc(), DriverLicense.created_at.desc())
         ).all()
+        document_ids = selected_ids_by_client.get(client.id, set())
         documents = session.scalars(
-            select(ClientDocument).where(ClientDocument.client_id == client.id)
-            .order_by(ClientDocument.is_current.desc(), ClientDocument.created_at.desc())
+            select(ClientDocument).where(
+                ClientDocument.client_id == client.id,
+                ClientDocument.id.in_(document_ids),
+            ).order_by(ClientDocument.is_current.desc(), ClientDocument.created_at.desc())
         ).all()
         contacts = session.scalars(
             select(ClientContact).where(
@@ -535,6 +552,31 @@ def create_request_snapshot(
         "primary_client": client_payload(request.client),
         "participants": participants,
         "insured_objects": objects,
+        "selected_documents": [
+            {
+                "id": str(document.id),
+                "client_id": str(document.client_id),
+                "client_name": " ".join(
+                    part for part in (
+                        document.client.last_name,
+                        document.client.first_name,
+                        document.client.middle_name,
+                    ) if part
+                ).strip() or "Без имени",
+                "vehicle_id": str(document.vehicle_id) if document.vehicle_id else None,
+                "document_type": document.document_type,
+                "title": document.title,
+                "series": document.series,
+                "number": document.number,
+                "department_code": document.department_code,
+                "issued_by": document.issued_by,
+                "issue_date": iso(document.issue_date),
+                "expiry_date": iso(document.expiry_date),
+                "is_current": document.is_current,
+                "notes": document.notes,
+            }
+            for document in selected_documents
+        ],
     }
     latest = session.scalar(select(RequestDataSnapshot.version)
                             .where(RequestDataSnapshot.request_id == request_id)

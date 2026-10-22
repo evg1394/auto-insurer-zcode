@@ -36,4 +36,47 @@ def test_request_form_creates_snapshot_after_saving_participants_and_vehicle():
     snapshot_save = script.index("/api/requests/' + requestId + '/snapshots")
     modal_close = script.index("modal.hidden = true;", snapshot_save)
     assert vehicle_save < snapshot_save < modal_close
-    assert "path='/request-ui.js') }}?v=20261019-1" in template
+    assert "path='/request-ui.js') }}?v=20261019-2" in template
+
+
+def test_request_document_selection_model_and_migration_are_request_scoped():
+    from auto_insurer.models import RequestDocumentSelection
+
+    table = RequestDocumentSelection.__table__
+    assert table.name == "request_document_selections"
+    assert {"id", "request_id", "client_document_id", "selected_at"} <= set(table.columns.keys())
+    assert any(
+        constraint.name == "uq_request_document_selections_request_document"
+        for constraint in table.constraints
+    )
+    migration = (ROOT / "alembic/versions/0024_request_document_selections.py").read_text(encoding="utf-8")
+    assert 'down_revision = "0023_request_data_snapshots"' in migration
+    assert 'ForeignKey("client_documents.id", ondelete="RESTRICT")' in migration
+
+
+def test_request_document_selection_api_and_snapshot_use_selected_documents():
+    api = (ROOT / "src/auto_insurer/api.py").read_text(encoding="utf-8")
+    service = (ROOT / "src/auto_insurer/services/request_documents.py").read_text(encoding="utf-8")
+    snapshots = (ROOT / "src/auto_insurer/services/requests.py").read_text(encoding="utf-8")
+    assert '"/api/requests/{request_id}/documents"' in api
+    assert "def replace_request_document_selections(" in service
+    assert "selected_documents" in snapshots
+    assert "RequestDocumentSelection" in snapshots
+    assert "document_ids = selected_ids_by_client.get(client.id, set())" in snapshots
+
+
+def test_request_form_saves_document_selection_before_creating_snapshot():
+    script = (ROOT / "src/auto_insurer/web/static/request-ui.js").read_text(encoding="utf-8")
+    template = (ROOT / "src/auto_insurer/web/templates/request_modal.html").read_text(encoding="utf-8")
+    selection_save = script.index("selected_document_ids: selectedDocumentIds")
+    snapshot_save = script.index("/api/requests/' + requestId + '/snapshots")
+    assert selection_save < snapshot_save
+    assert 'id="request-documents-list"' in template
+
+
+def test_request_document_load_failure_does_not_silently_clear_selection():
+    script = (ROOT / "src/auto_insurer/web/static/request-ui.js").read_text(encoding="utf-8")
+    assert "let requestDocumentsLoadFailed = false;" in script
+    assert "if (requestDocumentsLoading || requestDocumentsLoadFailed)" in script
+    assert "Повторить загрузку" in script
+    assert "чтобы случайно не потерять сохранённый выбор" in script

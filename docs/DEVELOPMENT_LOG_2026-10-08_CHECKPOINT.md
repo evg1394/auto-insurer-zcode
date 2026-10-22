@@ -233,3 +233,21 @@ The user explicitly rejected passport history as unnecessary and requested a com
 - Request snapshot milestone is manually verified across API, client-address edits, and browser request save/edit flows. The PR remains a draft and is not merged.
 - Important scope note: append-only behavior is enforced by application design; the schema has a unique `(request_id, version)` constraint but does not prevent a privileged direct SQL update. Do not claim database-level immutability.
 - Recommended next slice from Stage 2: select applicable client/vehicle document metadata for an insurance request and capture the selected document references/data in the request snapshot. Keep binary file upload/storage separate until its storage and lifecycle are designed.
+
+
+## Implementation milestone — request document selection (2026-10-19)
+
+- Started a separate stacked branch, `feature/request-document-selection`, from `feature/request-data-snapshots`. Draft PRs #3 and #4 remain open and unmerged.
+- Added `request_document_selections`, a request-scoped relation to reusable client document metadata. Duplicate selections are prevented by a unique constraint; selected documents are protected from deletion while referenced by a request.
+- Added request-document API endpoints to list applicable document metadata and replace a request's selected document set. The service restricts choices to documents belonging to the request client/active participants and, for vehicle-specific documents, the vehicle linked to the request.
+- Added a document picker to the request form. It lists client documents and documents for the selected vehicle, remembers selection while the form is open, and allows saving with no documents.
+- New snapshots now include a top-level `selected_documents` list and expose only selected documents in each client payload. Existing snapshot JSON is not rewritten.
+- Binary file storage remains explicitly out of scope.
+- Automated tests and documentation were updated. Runtime verification against the local Windows/PostgreSQL environment and browser testing still need to be run after pulling the branch.
+
+
+## 2026-10-19 — Request document selection regression hardening
+
+- Fixed a data-loss edge case: if the request document list failed to load (or was still loading), the form could otherwise submit an empty checkbox list and clear a previously saved selection.
+- Added a retry action and a save guard while document options are loading or failed; a regression assertion was added to `tests/test_request_snapshots.py`.
+- JavaScript syntax check passed. Python tests, Ruff, Alembic migration, and browser verification remain pending because the local Windows/PostgreSQL environment is not available through this session.

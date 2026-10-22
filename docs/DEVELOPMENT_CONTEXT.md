@@ -6,7 +6,7 @@
 
 - Name: Auto Insurer CRM
 - Repository: `evg1394/auto-insurer`
-- Current development branch: `feature/request-data-snapshots`, based on `crm-foundation` after PR #3 was merged.
+- Current development branch: `feature/request-data-snapshots` (based on `feature/client-document-registry`; PR #3 remains open and unmerged).
 - Target platform: Windows desktop, local-first, one user per installation.
 - Project directory used during development: `D:\AutoInsurer\auto-insurer`
 - Goal: a self-hosted/local CRM for an insurance agent, eventually distributed as a normal Windows installer that installs/checks required components and leaves the user with a ready-to-run application.
@@ -831,4 +831,11 @@ User decision: passport history is not needed. Store only current passport field
 - Manual Swagger verification passed: POST creates a new version, GET returns versions in order, and changing the client's address afterward leaves prior snapshots unchanged. The user verified the current address via `/api/clients/{client_id}/addresses`; it differed from the address frozen into versions 1 and 2.
 - User has now verified through the browser that saving the request created versions 3 and 4 and that versions 1 and 2 retained their original data. This confirms the UI save flow creates sequential snapshots without overwriting prior versions.
 - Remaining limitation: the database enforces uniqueness of `(request_id, version)`, but append-only immutability is enforced by application behavior rather than a database trigger/permission boundary. The app currently exposes only list/create snapshot operations; do not claim protection against privileged direct SQL edits.
-- Recommended next slice: select applicable client/vehicle document metadata for an insurance request and include the selected document references/data in its snapshot. Binary file upload/storage remains separate and requires a deliberate design.
+- Completed on branch `feature/request-document-selection`: request-level document selection and inclusion of selected document metadata in future request snapshots. Selection is optional; binary file storage remains separate. See the 2026-10-19 development log for implementation details and verification status.
+- Next recommended slice: define calculation attempts and quote/offer records on top of the normalized request snapshot, before connecting any insurer API.
+
+
+## Request document selection — regression hardening (2026-10-19)
+
+- Prevented a failed or still-pending document-list request from silently submitting an empty selection and clearing previously saved request-document links. The request form now blocks submission until document loading succeeds and provides a retry action.
+- Added a regression assertion to `tests/test_request_snapshots.py`. JavaScript syntax was checked through the repository connector. Python tests, Ruff, Alembic migration, and browser checks remain unverified until run in the local Windows/PostgreSQL environment.

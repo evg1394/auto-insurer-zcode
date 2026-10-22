@@ -25,6 +25,8 @@ from .schemas import (
     InsuranceRequestRead,
     InsuranceRequestUpdate,
     RequestDataSnapshotRead,
+    RequestDocumentOptionRead,
+    RequestDocumentSelectionUpdate,
     RequestObjectCreate,
     RequestObjectRead,
     RequestParticipantCreate,
@@ -67,6 +69,10 @@ from .services.driver_licenses import (
     get_driver_license,
     list_driver_licenses,
     update_driver_license,
+)
+from .services.request_documents import (
+    list_request_document_options,
+    replace_request_document_selections,
 )
 from .services.requests import (
     add_request_object,
@@ -674,6 +680,39 @@ def complete_task_endpoint(
         requires_confirmation=requires_confirmation,
         message=message,
     )
+
+
+@app.get(
+    "/api/requests/{request_id}/documents",
+    response_model=list[RequestDocumentOptionRead],
+)
+def request_document_options_endpoint(
+    request_id: UUID, session: Session = Depends(get_session)
+) -> list[RequestDocumentOptionRead]:
+    result = list_request_document_options(session, request_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return result
+
+
+@app.put(
+    "/api/requests/{request_id}/documents",
+    response_model=list[RequestDocumentOptionRead],
+)
+def update_request_document_selections_endpoint(
+    request_id: UUID,
+    data: RequestDocumentSelectionUpdate,
+    session: Session = Depends(get_session),
+) -> list[RequestDocumentOptionRead]:
+    try:
+        result = replace_request_document_selections(
+            session, request_id, data.selected_document_ids
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return result
 
 
 @app.get("/api/requests/{request_id}/snapshots", response_model=list[RequestDataSnapshotRead])

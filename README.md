@@ -87,9 +87,14 @@ The long-term renewal design is to bind renewal tasks to the actual policy end d
 - category-specific A/B/C/D experience start dates;
 - replacement creates a new current VU and preserves the previous record as historical.
 
-### Not yet implemented
+### Request document selection and snapshots
 
-The client card exposes reusable document metadata and current/history records through the client-scoped document API. Vehicle documents are associated with linked client vehicles, and passport data is kept only on the client record. Request data snapshots are versioned and created automatically when the request form is saved; existing snapshots preserve the data captured at that save. Binary file upload/storage, selecting specific client/vehicle documents for a request, calculation attempts and quotes remain future work.
+- request form can select reusable documents belonging to the request participants and the selected vehicle;
+- selection is stored separately for each request and can be empty, so missing documents do not block manual work;
+- request snapshot versions include the selected document metadata, and later edits to client document records do not rewrite previous snapshots;
+- API endpoints: `GET /api/requests/{id}/documents` and `PUT /api/requests/{id}/documents`.
+
+Binary file upload/storage, calculation attempts and quotes remain future work.
 
 ## Local development
 
@@ -145,6 +150,8 @@ POST /api/clients
 GET  /api/clients/{id}/documents
 POST /api/clients/{id}/documents
 PUT  /api/clients/{id}/documents/{document_id}
+GET  /api/requests/{id}/documents
+PUT  /api/requests/{id}/documents
 GET  /api/clients/{id}/addresses
 POST /api/clients/{id}/addresses
 PUT  /api/clients/{id}/addresses/{address_id}
