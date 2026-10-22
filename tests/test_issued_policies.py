@@ -55,3 +55,12 @@ def test_issued_policy_routes_are_registered():
 
     paths = set(app.openapi()["paths"])
     assert "/api/requests/{request_id}/policies" in paths
+
+
+def test_request_policy_ui_lists_and_creates_policy_records():
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[1] / "src/auto_insurer/web/static/request-ui.js").read_text(encoding="utf-8")
+    assert "ensureRequestPoliciesSection();" in source
+    assert "'/api/requests/' + currentRequest.id + '/policies'" in source
+    assert "'/api/requests/' + requestId + '/policies'" in source
