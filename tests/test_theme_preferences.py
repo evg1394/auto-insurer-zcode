@@ -78,3 +78,19 @@ def test_gloss_theme_has_high_contrast_placeholders_and_focus_states():
     assert "outline: 2px solid rgba(102, 140, 255, .75)" in css
     assert "input::selection" in css
     assert "select option" in css
+
+
+def test_gloss_final_overrides_keep_fields_contrasted_and_motion_layer_visible():
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    assert ':root[data-theme="gloss"] body::before { z-index: 0; }' in css
+    assert ".modal .form-grid input:not([type=\"checkbox\"])" in css
+    assert "-webkit-text-fill-color: #182238 !important" in css
+    assert ".pipeline-search:focus-within" in css
+    assert "#f3f6ff !important" in css
+
+
+def test_pipeline_search_has_real_search_glyph_and_current_asset_version():
+    template = (ROOT / "src/auto_insurer/web/templates/pipeline.html").read_text(encoding="utf-8")
+    assert 'class="pipeline-search-icon"' in template
+    assert '<span aria-hidden="true">?</span>' not in template
+    assert "20261023-2" in template
