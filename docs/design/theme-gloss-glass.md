@@ -26,7 +26,7 @@ Gloss / Glass starts from graphite `#111522`, navy surfaces, blue `#668CFF`, min
 - Keep all controls functional when animation is disabled or unsupported.
 - Prefer short, subtle transitions; honor reduced-motion preferences.
 - Do not show logos for integrations until those integrations actually exist and are configured.
-- The first visual polish increment also refines dashboard metrics, task panels, client table rows, forms, focus states, and semantic status chips, and introduces responsive layouts for tablet/mobile widths. Messaging, true draggable pipeline cards, and deeper client-card redesign remain follow-up milestones.
+- The first visual polish increment also refines dashboard metrics, task panels, client table rows, forms, focus states, and semantic status chips, and introduces responsive layouts for tablet/mobile widths. The client directory additionally offers a persistent table/card view switch so agents can choose a dense list or spacious client tiles. Messaging, true draggable pipeline cards, and deeper client-card redesign remain follow-up milestones.
 
 ## Implementation scope
 

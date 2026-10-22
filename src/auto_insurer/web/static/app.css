@@ -300,3 +300,44 @@ textarea { resize: vertical; }
 :root[data-theme="gloss"] .request-history summary { color: #aebbd6; cursor: pointer; font-size: 12px; font-weight: 700; list-style-position: inside; }
 :root[data-theme="gloss"] .request-history[open] summary { margin-bottom: 12px; color: #d1daf0; }
 :root[data-theme="gloss"] .request-history .request-item { margin-top: 8px; opacity: .88; }
+
+
+/* Client directory can switch between a dense table and spacious profile cards. */
+.client-view-toggle { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-soft); }
+.client-view-toggle .button { padding: 7px 11px; border-color: transparent; box-shadow: none; }
+.client-view-toggle .button[aria-pressed="true"] { color: var(--accent); border-color: var(--border); background: var(--surface); }
+:root[data-theme="gloss"] .client-view-toggle { border-color: rgba(167,190,231,.16); background: rgba(9,14,26,.35); }
+:root[data-theme="gloss"] .client-view-toggle .button[aria-pressed="true"] { color: #eaf0ff; border-color: rgba(var(--accent-rgb),.38); background: rgba(var(--accent-rgb),.17); }
+:root[data-client-view="cards"] #clients-table { border-collapse: separate; border-spacing: 0 10px; }
+:root[data-client-view="cards"] #clients-table thead { display: none; }
+:root[data-client-view="cards"] #clients-table tbody { display: grid; gap: 10px; }
+:root[data-client-view="cards"] #clients-table tbody tr.client-row { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 13px 18px; margin: 0; padding: 18px 20px; border: 1px solid var(--border); border-radius: 15px; background: var(--surface); box-shadow: 0 5px 20px rgba(20,30,50,.045); transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+:root[data-client-view="cards"] #clients-table tbody tr.client-row:hover { border-color: rgba(var(--accent-rgb),.38); transform: translateY(-1px); box-shadow: var(--shadow); }
+:root[data-client-view="cards"] #clients-table tbody tr.client-row td { min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+:root[data-client-view="cards"] #clients-table tbody tr.client-row td:first-child { grid-column: 1 / -1; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+:root[data-client-view="cards"] #clients-table tbody tr.client-row td:first-child .client-name { font-size: 17px; font-weight: 750; }
+:root[data-client-view="cards"] #clients-table tbody tr.client-row td:nth-child(2)::before { content: "Дата рождения"; }
+:root[data-client-view="cards"] #clients-table tbody tr.client-row td:nth-child(3)::before { content: "Телефон"; }
+:root[data-client-view="cards"] #clients-table tbody tr.client-row td:nth-child(4)::before { content: "Email"; }
+:root[data-client-view="cards"] #clients-table tbody tr.client-row td:nth-child(5)::before { content: "Каналы связи"; }
+:root[data-client-view="cards"] #clients-table tbody tr.client-row td:nth-child(n+2):nth-child(-n+5)::before { display: block; margin-bottom: 6px; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
+:root[data-client-view="cards"] #clients-table tbody tr.client-row td:last-child { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--border); }
+:root[data-client-view="cards"] #clients-table .client-actions { grid-template-columns: repeat(6, minmax(0,1fr)); min-width: 0; }
+:root[data-client-view="cards"] #clients-table .action-button { white-space: normal; }
+:root[data-client-view="cards"] #clients-table tbody tr:not(.client-row) { display: block; }
+:root[data-client-view="cards"] #clients-table .empty-state { display: block; }
+@media (max-width: 900px) {
+  .list-toolbar { flex-wrap: wrap; }
+  .client-view-toggle { order: 3; }
+  :root[data-client-view="cards"] #clients-table tbody tr.client-row { grid-template-columns: repeat(2, minmax(0,1fr)); padding: 15px; }
+  :root[data-client-view="cards"] #clients-table .client-actions { grid-template-columns: repeat(3, minmax(0,1fr)); }
+}
+@media (max-width: 560px) {
+  .client-view-toggle { flex: 1 1 auto; }
+  .client-view-toggle .button { flex: 1 1 0; }
+  :root[data-client-view="cards"] #clients-table tbody tr.client-row { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  :root[data-client-view="cards"] #clients-table tbody tr.client-row td:first-child,
+  :root[data-client-view="cards"] #clients-table tbody tr.client-row td:last-child { grid-column: 1; }
+  :root[data-client-view="cards"] #clients-table tbody tr.client-row td:first-child { padding-bottom: 10px; }
+  :root[data-client-view="cards"] #clients-table tbody tr.client-row td:last-child { padding-top: 10px; }
+}

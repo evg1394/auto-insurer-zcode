@@ -36,3 +36,14 @@ def test_gloss_theme_uses_semantic_status_colors_without_relying_on_color_alone(
         assert f'data-status-tone="{tone}"' in css
     assert "statusTones" in script
     assert "MutationObserver" in script
+
+
+def test_client_directory_supports_persistent_table_and_card_views():
+    template = (ROOT / "src/auto_insurer/web/templates/clients.html").read_text(encoding="utf-8")
+    script = (ROOT / "src/auto_insurer/web/static/theme.js").read_text(encoding="utf-8")
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    assert 'data-client-view="table"' in template
+    assert 'data-client-view="cards"' in template
+    assert "auto-insurer-client-view" in script
+    assert ':root[data-client-view="cards"] #clients-table' in css
+    assert 'aria-pressed' in script
