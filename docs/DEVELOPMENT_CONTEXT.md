@@ -877,3 +877,11 @@ Next: wire a minimal request UI section to show attempts/offers and allow manual
 - The local PostgreSQL database was upgraded successfully from `0025_calc_quotes` through `0026_issued_policies` to `0027_stale_calc_marker` using the isolated `auto-insurer-stale-cleanup` worktree and a temporary copy of the local `.env`. The temporary `.env` was removed afterward; the original project folder was not modified.
 - Post-migration verification on the cleanup branch: `pytest -q` ? 172 passed; `ruff check .` passed; `node --check src/auto_insurer/web/static/request-ui.js` passed. Four FastAPI deprecation warnings remain because the cleanup worker uses `on_event`; converting to a lifespan handler is a small follow-up quality improvement.
 - Browser-level manual verification is still outstanding for the new issued-policy form and the stale-calculation warning/cleanup behavior. The cleanup logic is covered by unit tests for future-policy retention, effective-date cleanup, and recalculation prompting.
+
+
+## UI checkpoint ? 2026-10-23
+
+- Dashboard (`/`), clients (`/clients`) and pipeline (`/pipeline`) are the current working UI baseline. Shared theme controls are available on all three pages; Gloss / Glass uses static selectable gradients only, with no animated background.
+- Known unfinished item: the `????????` toggle on the clients page is visible but not wired to a card-layout implementation. Table view remains the working view. Add card layout and toggle behavior to the next UI polish stage.
+- Theme settings labels and gear icon have been normalized across pages; theme asset cache version is bumped to `20261023-8`.
+- Latest theme settings/icon work merged in PR #29 (`bed2a2c`). Last full verification: 182 tests passed, Ruff passed, `node --check src/auto_insurer/web/static/theme.js` passed, and `git diff --check` passed.

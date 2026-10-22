@@ -138,7 +138,7 @@ Run the application:
 auto-insurer
 ```
 
-The application opens the local web UI. The main dashboard is available at `/`, and the client workspace at `/clients`.
+The application opens the local web UI. The main dashboard is available at `/`, the client workspace at `/clients`, and the sales pipeline at `/pipeline`. Theme preferences are shared across all three pages; the Gloss / Glass theme supports selectable static gradients (no animated background).
 
 Run tests:
 
@@ -201,3 +201,10 @@ POST /api/tasks/{id}/complete
 ```
 
 The local API remains the intended integration boundary for n8n and future automation/AI features.
+
+## UI status and next steps
+
+- The dashboard, client workspace, and sales pipeline are usable as the current UI baseline. Theme selection, accent colors, and static background presets are shared across these pages.
+- The **????????** view toggle on `/clients` is currently a known unfinished control: the table view works, but the card-layout view has not yet been implemented/wired up. Treat this as a follow-up UI task, not as a completed feature.
+- Continue visual polish incrementally after the current baseline is accepted; keep static backgrounds lightweight and maintain readable contrast in both themes.
+- Before testing or continuing development, fetch the latest changes, run `pytest -q`, `python -m ruff check .`, check the relevant JavaScript with `node --check`, and run `git diff --check`. Use an isolated Git worktree for changes; preserve unrelated local edits in the original working directory.
