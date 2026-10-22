@@ -34,3 +34,8 @@ def clients_page(request: Request):
     with SessionLocal() as session:
         clients = list_clients(session)
     return render_with_task_ui(request, "clients.html", {"clients": clients})
+
+
+@router.get("/pipeline", name="web_pipeline")
+def pipeline_page(request: Request):
+    return render_with_task_ui(request, "pipeline.html", {})

@@ -47,3 +47,16 @@ def test_client_directory_supports_persistent_table_and_card_views():
     assert "auto-insurer-client-view" in script
     assert ':root[data-client-view="cards"] #clients-table' in css
     assert 'aria-pressed' in script
+
+
+def test_pipeline_page_and_drag_drop_status_updates_are_wired():
+    web = (ROOT / "src/auto_insurer/web.py").read_text(encoding="utf-8")
+    template = (ROOT / "src/auto_insurer/web/templates/pipeline.html").read_text(encoding="utf-8")
+    script = (ROOT / "src/auto_insurer/web/static/pipeline.js").read_text(encoding="utf-8")
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    assert '@router.get("/pipeline"' in web
+    assert 'data-pipeline-status' in template or 'pipeline-board' in template
+    assert "dataTransfer" in script
+    assert "method:'PUT'" in script
+    assert "awaiting_decision" in script
+    assert "pipeline-board" in css
