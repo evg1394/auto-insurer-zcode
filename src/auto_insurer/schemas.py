@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from decimal import Decimal
 from re import fullmatch, sub
 from uuid import UUID
 
@@ -741,3 +742,85 @@ class RequestDataSnapshotRead(BaseModel):
     snapshot_type: str
     data_json: dict[str, object]
     created_at: datetime
+
+
+class CalculationAttemptCreate(BaseModel):
+    provider_code: str = Field(default="manual", min_length=1, max_length=100)
+    provider_type: str = Field(default="manual", pattern=r"^(manual|insurer|aggregator)$")
+
+    @model_validator(mode="after")
+    def normalize_provider(self) -> CalculationAttemptCreate:
+        self.provider_code = self.provider_code.strip().lower()
+        if not self.provider_code:
+            raise ValueError("\u0423\u043a\u0430\u0436\u0438\u0442\u0435 \u043a\u043e\u0434 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a\u0430 \u0440\u0430\u0441\u0447\u0451\u0442\u0430.")
+        return self
+
+
+class CalculationAttemptRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    request_id: UUID
+    snapshot_id: UUID | None
+    sequence: int
+    provider_code: str
+    provider_type: str
+    status: str
+    request_snapshot_json: dict[str, object]
+    result_metadata_json: dict[str, object] | None
+    error_code: str | None
+    error_message: str | None
+    started_at: datetime
+    finished_at: datetime | None
+
+
+class InsuranceQuoteCreate(BaseModel):
+    insurer_code: str | None = Field(default=None, max_length=100)
+    insurer_name: str = Field(min_length=1, max_length=255)
+    product_name: str | None = Field(default=None, max_length=255)
+    external_quote_id: str | None = Field(default=None, max_length=255)
+    premium_amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    currency: str = Field(default="RUB", min_length=3, max_length=3)
+    valid_until: datetime | None = None
+    details_json: dict[str, object] | None = None
+
+    @model_validator(mode="after")
+    def normalize_quote(self) -> InsuranceQuoteCreate:
+        self.insurer_name = self.insurer_name.strip()
+        self.currency = self.currency.upper()
+        if not self.insurer_name:
+            raise ValueError("\u0423\u043a\u0430\u0436\u0438\u0442\u0435 \u0441\u0442\u0440\u0430\u0445\u043e\u0432\u0443\u044e \u043a\u043e\u043c\u043f\u0430\u043d\u0438\u044e.")
+        if self.currency != "RUB":
+            raise ValueError("\u041d\u0430 \u043f\u0435\u0440\u0432\u043e\u043c \u044d\u0442\u0430\u043f\u0435 \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u044e\u0442\u0441\u044f \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u0432 RUB.")
+        return self
+
+
+class InsuranceQuoteStatusUpdate(BaseModel):
+    status: str = Field(pattern=r"^(selected|rejected|expired)$")
+    refusal_reason: str | None = Field(default=None, max_length=2000)
+
+    @model_validator(mode="after")
+    def validate_reason(self) -> InsuranceQuoteStatusUpdate:
+        if self.status == "rejected" and not (self.refusal_reason or "").strip():
+            raise ValueError("\u0414\u043b\u044f \u043e\u0442\u043a\u043b\u043e\u043d\u0451\u043d\u043d\u043e\u0433\u043e \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u0443\u043a\u0430\u0436\u0438\u0442\u0435 \u043f\u0440\u0438\u0447\u0438\u043d\u0443 \u043e\u0442\u043a\u0430\u0437\u0430.")
+        if self.refusal_reason:
+            self.refusal_reason = self.refusal_reason.strip() or None
+        return self
+
+
+class InsuranceQuoteRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    request_id: UUID
+    calculation_attempt_id: UUID
+    insurer_code: str | None
+    insurer_name: str
+    product_name: str | None
+    external_quote_id: str | None
+    premium_amount: Decimal
+    currency: str
+    status: str
+    valid_until: datetime | None
+    details_json: dict[str, object] | None
+    refusal_reason: str | None
+    created_at: datetime
+    updated_at: datetime

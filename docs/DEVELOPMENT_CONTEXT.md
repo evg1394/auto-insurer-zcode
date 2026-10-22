@@ -839,3 +839,17 @@ User decision: passport history is not needed. Store only current passport field
 
 - Prevented a failed or still-pending document-list request from silently submitting an empty selection and clearing previously saved request-document links. The request form now blocks submission until document loading succeeds and provides a retry action.
 - Added a regression assertion to `tests/test_request_snapshots.py`. JavaScript syntax was checked through the repository connector. Python tests, Ruff, Alembic migration, and browser checks remain unverified until run in the local Windows/PostgreSQL environment.
+
+
+## 2026-10-19 ? Calculation and quote model started
+
+- New branch `feature/request-calculations-quotes` is based on `origin/feature/request-document-selection`; earlier Draft PRs remain unmerged.
+- Added migration `0025_calc_quotes` for provider-neutral `calculation_attempts` and `insurance_quotes` tables.
+- A calculation attempt requires a saved request snapshot and copies its JSON payload so later edits do not change the data used for that attempt.
+- Multiple quotes can be recorded against one attempt. Quotes keep insurer/product identifiers, premium/currency, validity, provider details and status.
+- Added API for listing/creating attempts, listing/creating quotes, and selecting/rejecting/expiring quotes. Rejection requires a reason; selecting an offer clears any previous selection for the request.
+- This is the backend foundation only: no insurer/aggregator API connector and no quote UI yet.
+- Local migration currently applied at `0025_calc_quotes`. At the completed backend checkpoint, 149 tests passed and Ruff passed; the Alembic head is `0025_calc_quotes`.
+- Preserve the user's pre-existing local formatting-only change in `tests/test_ui_regressions.py`.
+
+Next: wire a minimal request UI section to show attempts/offers and allow manual quote entry and decision, then verify the workflow in the browser. Do not merge Draft PRs without explicit user permission.

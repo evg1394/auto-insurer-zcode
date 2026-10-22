@@ -681,6 +681,7 @@
 
   async function openNewRequest(clientId = null) {
     document.getElementById('request-tasks-section')?.remove();
+    document.getElementById('request-calculations-section').hidden = true;
     resetForm();
     await loadClients();
     requestContextClientId = clientId || null;
@@ -756,6 +757,7 @@
       submitButton.disabled = false;
       ensureRequestTasksSection();
       loadRequestTasks(request.id);
+      loadRequestCalculations(request.id);
       deleteRequestButton.hidden = false;
       modal.hidden = false;
     } catch (err) {
@@ -933,6 +935,153 @@
     error.textContent = message;
     error.hidden = false;
   }
+
+
+  const calculationStatusLabels = {
+    pending: 'Ожидает выполнения',
+    completed: 'Завершён',
+    failed: 'Ошибка',
+  };
+
+  const quoteStatusLabels = {
+    offered: 'Предложение',
+    selected: 'Выбрано',
+    rejected: 'Отклонено',
+    expired: 'Истекло',
+  };
+
+  async function loadRequestCalculations(requestId) {
+    const section = document.getElementById('request-calculations-section');
+    const list = document.getElementById('request-calculation-list');
+    const quoteEntry = document.getElementById('request-quote-entry');
+    if (!section || !list || !quoteEntry) return;
+    section.hidden = false;
+    list.innerHTML = '<div class="request-empty">Загружаю историю расчётов…</div>';
+    quoteEntry.hidden = true;
+    try {
+      const [attemptResponse, quoteResponse] = await Promise.all([
+        fetch('/api/requests/' + requestId + '/calculations'),
+        fetch('/api/requests/' + requestId + '/quotes'),
+      ]);
+      const [attempts, quotes] = await Promise.all([
+        attemptResponse.json().catch(() => null),
+        quoteResponse.json().catch(() => null),
+      ]);
+      if (!attemptResponse.ok) throw new Error(apiErrorMessage(attempts, 'Не удалось загрузить расчёты.'));
+      if (!quoteResponse.ok) throw new Error(apiErrorMessage(quotes, 'Не удалось загрузить предложения.'));
+      const latestAttempt = attempts[0] || null;
+      quoteEntry.hidden = !latestAttempt;
+      const attemptsHtml = attempts.length
+        ? attempts.map(attempt =>
+          '<div class="request-item"><div class="request-main">' +
+          '<div class="request-title">Расчёт №' + attempt.sequence + '</div>' +
+          '<div class="request-meta">Источник: ' + escapeHtml(attempt.provider_code) +
+          ' · Статус: ' + escapeHtml(calculationStatusLabels[attempt.status] || attempt.status) +
+          ' · ' + escapeHtml(formatDate((attempt.started_at || '').slice(0, 10))) + '</div></div></div>'
+        ).join('')
+        : '<div class="request-empty">Расчётов пока нет. Создайте попытку, чтобы начать фиксировать предложения.</div>';
+      const quotesHtml = quotes.length
+        ? '<div class="section-title" style="margin-top:12px">Предложения</div>' + quotes.map(quote =>
+          '<div class="request-item"><div class="request-main">' +
+          '<div class="request-title">' + escapeHtml(quote.insurer_name) +
+          '<span class="request-status">' + escapeHtml(quoteStatusLabels[quote.status] || quote.status) + '</span></div>' +
+          '<div class="request-meta">' + escapeHtml(quote.product_name || 'Страховой продукт') +
+          ' · ' + escapeHtml(Number(quote.premium_amount).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2})) + ' ₽' +
+          (quote.valid_until ? ' · до ' + escapeHtml(new Date(quote.valid_until).toLocaleDateString('ru-RU')) : '') +
+          (quote.refusal_reason ? ' · Причина: ' + escapeHtml(quote.refusal_reason) : '') + '</div></div>' +
+          '<div class="request-actions">' +
+          (quote.status === 'offered' ? '<button class="button button-secondary" type="button" data-quote-action="selected" data-quote-id="' + quote.id + '">Выбрать</button>' +
+            '<button class="button button-secondary" type="button" data-quote-action="rejected" data-quote-id="' + quote.id + '">Отказать</button>' +
+            '<button class="button button-secondary" type="button" data-quote-action="expired" data-quote-id="' + quote.id + '">Истекло</button>' : '') +
+          '</div></div>'
+        ).join('')
+        : '';
+      list.innerHTML = attemptsHtml + quotesHtml +
+        '<div class="request-actions" style="margin-top:10px"><button class="button button-secondary" type="button" data-create-calculation>+ Новая попытка расчёта</button></div>';
+      list.querySelector('[data-create-calculation]')?.addEventListener('click', async () => {
+        try {
+          const response = await fetch('/api/requests/' + requestId + '/calculations', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({provider_code:'manual', provider_type:'manual'}),
+          });
+          const result = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось создать расчёт.'));
+          await loadRequestCalculations(requestId);
+        } catch (err) {
+          showRequestError(err.message || 'Не удалось создать расчёт.');
+        }
+      });
+      list.querySelectorAll('[data-quote-action]').forEach(button => {
+        button.addEventListener('click', async () => {
+          const status = button.dataset.quoteAction;
+          const payload = {status};
+          if (status === 'rejected') {
+            const reason = window.prompt('Укажи причину отказа:');
+            if (!reason || !reason.trim()) return;
+            payload.refusal_reason = reason.trim();
+          }
+          try {
+            const response = await fetch('/api/requests/' + requestId + '/quotes/' + button.dataset.quoteId, {
+              method: 'PATCH',
+              headers: {'Content-Type':'application/json'},
+              body: JSON.stringify(payload),
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось обновить предложение.'));
+            await loadRequestCalculations(requestId);
+          } catch (err) {
+            showRequestError(err.message || 'Не удалось обновить предложение.');
+          }
+        });
+      });
+    } catch (err) {
+      list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || 'Не удалось загрузить расчёты.') + '</div>';
+    }
+  }
+
+  document.getElementById('request-add-quote')?.addEventListener('click', async () => {
+    if (!currentRequest?.id) return;
+    const insurerField = document.getElementById('request-quote-insurer');
+    const productField = document.getElementById('request-quote-product');
+    const premiumField = document.getElementById('request-quote-premium');
+    const validUntilField = document.getElementById('request-quote-valid-until');
+    const insurerName = insurerField.value.trim();
+    const premiumAmount = Number(premiumField.value);
+    if (!insurerName || !Number.isFinite(premiumAmount) || premiumAmount <= 0) {
+      showRequestError('Укажи страховую компанию и положительную стоимость предложения.');
+      return;
+    }
+    try {
+      const attemptsResponse = await fetch('/api/requests/' + currentRequest.id + '/calculations');
+      const attempts = await attemptsResponse.json().catch(() => []);
+      if (!attemptsResponse.ok || !attempts.length) {
+        throw new Error('Сначала создай попытку расчёта.');
+      }
+      const payload = {
+        insurer_name: insurerName,
+        product_name: productField.value.trim() || null,
+        premium_amount: premiumAmount,
+        currency: 'RUB',
+        valid_until: validUntilField.value ? new Date(validUntilField.value).toISOString() : null,
+      };
+      const response = await fetch('/api/requests/' + currentRequest.id + '/calculations/' + attempts[0].id + '/quotes', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось сохранить предложение.'));
+      insurerField.value = '';
+      productField.value = '';
+      premiumField.value = '';
+      validUntilField.value = '';
+      error.hidden = true;
+      await loadRequestCalculations(currentRequest.id);
+    } catch (err) {
+      showRequestError(err.message || 'Не удалось сохранить предложение.');
+    }
+  });
 
   async function loadRequests(clientId) {
     currentClientId = clientId;

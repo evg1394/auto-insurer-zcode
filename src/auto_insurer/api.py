@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 from .config import get_settings
 from .db import engine, get_session
 from .schemas import (
+    CalculationAttemptCreate,
+    CalculationAttemptRead,
     ClientAddressCreate,
     ClientAddressRead,
     ClientCreate,
@@ -21,6 +23,9 @@ from .schemas import (
     ClientUpdate,
     DriverLicenseCreate,
     DriverLicenseRead,
+    InsuranceQuoteCreate,
+    InsuranceQuoteRead,
+    InsuranceQuoteStatusUpdate,
     InsuranceRequestCreate,
     InsuranceRequestRead,
     InsuranceRequestUpdate,
@@ -38,6 +43,13 @@ from .schemas import (
     VehicleCreate,
     VehicleRead,
     VehicleSearchResult,
+)
+from .services.calculations import (
+    create_calculation_attempt,
+    create_quote,
+    list_calculation_attempts,
+    list_request_quotes,
+    update_quote_status,
 )
 from .services.client_addresses import (
     create_client_address,
@@ -712,6 +724,80 @@ def update_request_document_selections_endpoint(
         raise HTTPException(status_code=400, detail=str(error)) from error
     if result is None:
         raise HTTPException(status_code=404, detail="Request not found")
+    return result
+
+
+@app.get(
+    "/api/requests/{request_id}/calculations",
+    response_model=list[CalculationAttemptRead],
+)
+def calculation_attempts_endpoint(
+    request_id: UUID, session: Session = Depends(get_session)
+) -> list[CalculationAttemptRead]:
+    result = list_calculation_attempts(session, request_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return result
+
+
+@app.post(
+    "/api/requests/{request_id}/calculations",
+    response_model=CalculationAttemptRead,
+    status_code=201,
+)
+def create_calculation_attempt_endpoint(
+    request_id: UUID,
+    data: CalculationAttemptCreate,
+    session: Session = Depends(get_session),
+) -> CalculationAttemptRead:
+    try:
+        result = create_calculation_attempt(session, request_id, data)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return result
+
+
+@app.get("/api/requests/{request_id}/quotes", response_model=list[InsuranceQuoteRead])
+def request_quotes_endpoint(
+    request_id: UUID, session: Session = Depends(get_session)
+) -> list[InsuranceQuoteRead]:
+    result = list_request_quotes(session, request_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return result
+
+
+@app.post(
+    "/api/requests/{request_id}/calculations/{attempt_id}/quotes",
+    response_model=InsuranceQuoteRead,
+    status_code=201,
+)
+def create_quote_endpoint(
+    request_id: UUID,
+    attempt_id: UUID,
+    data: InsuranceQuoteCreate,
+    session: Session = Depends(get_session),
+) -> InsuranceQuoteRead:
+    result = create_quote(session, request_id, attempt_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Calculation attempt not found")
+    return result
+
+
+@app.patch(
+    "/api/requests/{request_id}/quotes/{quote_id}", response_model=InsuranceQuoteRead
+)
+def update_quote_status_endpoint(
+    request_id: UUID,
+    quote_id: UUID,
+    data: InsuranceQuoteStatusUpdate,
+    session: Session = Depends(get_session),
+) -> InsuranceQuoteRead:
+    result = update_quote_status(session, request_id, quote_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Quote not found")
     return result
 
 

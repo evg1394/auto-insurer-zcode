@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from decimal import Decimal
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
@@ -10,6 +11,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -433,6 +435,70 @@ class RequestDataSnapshot(Base):
     snapshot_type: Mapped[str] = mapped_column(String(40), nullable=False, default="application")
     data_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CalculationAttempt(Base):
+    """A provider-neutral attempt to calculate insurance for a request snapshot."""
+    __tablename__ = "calculation_attempts"
+    __table_args__ = (
+        UniqueConstraint("request_id", "sequence", name="uq_calculation_attempts_request_sequence"),
+        Index("ix_calculation_attempts_request_id", "request_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    request_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False
+    )
+    snapshot_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("request_data_snapshots.id", ondelete="SET NULL")
+    )
+    sequence: Mapped[int] = mapped_column(Integer, nullable=False)
+    provider_code: Mapped[str] = mapped_column(String(100), nullable=False, default="manual")
+    provider_type: Mapped[str] = mapped_column(String(30), nullable=False, default="manual")
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending")
+    request_snapshot_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    result_metadata_json: Mapped[dict | None] = mapped_column(JSONB)
+    error_code: Mapped[str | None] = mapped_column(String(100))
+    error_message: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    quotes: Mapped[list[InsuranceQuote]] = relationship(
+        back_populates="attempt", cascade="all, delete-orphan", order_by="InsuranceQuote.created_at"
+    )
+
+
+class InsuranceQuote(Base):
+    """An insurer offer returned by or manually recorded for a calculation attempt."""
+    __tablename__ = "insurance_quotes"
+    __table_args__ = (
+        Index("ix_insurance_quotes_attempt_id", "calculation_attempt_id"),
+        Index("ix_insurance_quotes_request_id", "request_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    request_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False
+    )
+    calculation_attempt_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("calculation_attempts.id", ondelete="CASCADE"), nullable=False
+    )
+    insurer_code: Mapped[str | None] = mapped_column(String(100))
+    insurer_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    product_name: Mapped[str | None] = mapped_column(String(255))
+    external_quote_id: Mapped[str | None] = mapped_column(String(255))
+    premium_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="RUB")
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="offered")
+    valid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    details_json: Mapped[dict | None] = mapped_column(JSONB)
+    refusal_reason: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    attempt: Mapped[CalculationAttempt] = relationship(back_populates="quotes")
 
 
 class RequestDocumentSelection(Base):

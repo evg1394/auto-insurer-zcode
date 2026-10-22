@@ -62,6 +62,22 @@
 <div id="request-documents-list" class="request-document-list"><div class="request-empty">Выберите участников заявки.</div></div>
 </section>
 
+<section class="form-section" id="request-calculations-section" hidden>
+<div class="section-title">Расчёты и страховые предложения</div>
+<div class="section-hint">Фиксируйте попытки расчёта и вручную добавляйте предложения страховщиков. Интеграции подключим отдельным этапом.</div>
+<div id="request-calculation-list" class="request-list"><div class="request-empty">Загрузка истории расчётов…</div></div>
+<div id="request-quote-entry" class="request-subsection" hidden>
+<div class="section-title">Добавить предложение к последнему расчёту</div>
+<div class="form-grid two-columns">
+<label>Страховая компания<input id="request-quote-insurer" maxlength="255" required placeholder="Название страховщика"></label>
+<label>Продукт<input id="request-quote-product" maxlength="255" placeholder="ОСАГО"></label>
+<label>Премия, ₽<input id="request-quote-premium" type="number" min="0.01" step="0.01" required></label>
+<label>Действительно до<input id="request-quote-valid-until" type="datetime-local"></label>
+</div>
+<button class="button button-secondary" type="button" id="request-add-quote" style="margin-top:10px">Сохранить предложение</button>
+</div>
+</section>
+
 <section class="form-section">
 <div class="section-title">Комментарий</div>
 <textarea name="comment" rows="3" placeholder="Что важно учесть по заявке..."></textarea>

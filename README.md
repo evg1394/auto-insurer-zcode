@@ -94,7 +94,24 @@ The long-term renewal design is to bind renewal tasks to the actual policy end d
 - request snapshot versions include the selected document metadata, and later edits to client document records do not rewrite previous snapshots;
 - API endpoints: `GET /api/requests/{id}/documents` and `PUT /api/requests/{id}/documents`.
 
-Binary file upload/storage, calculation attempts and quotes remain future work.
+Binary file upload/storage remains future work.
+
+### Calculation attempts and quotes
+
+- provider-neutral calculation attempts tied to a saved request-data snapshot;
+- multiple insurer quotes per attempt, with premium, validity and provider metadata;
+- manual recording of offers and selecting/rejecting an offer with a refusal reason;
+- no live insurer or aggregator integration yet; the connector layer remains a later step.
+
+API endpoints:
+
+```text
+GET   /api/requests/{request_id}/calculations
+POST  /api/requests/{request_id}/calculations
+GET   /api/requests/{request_id}/quotes
+POST  /api/requests/{request_id}/calculations/{attempt_id}/quotes
+PATCH /api/requests/{request_id}/quotes/{quote_id}
+```
 
 ## Local development
 
