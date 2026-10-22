@@ -573,3 +573,27 @@ textarea { resize: vertical; }
 @media (max-width: 760px) {
   :root[data-theme="gloss"] .pipeline-search { min-width: 100%; width: 100%; }
 }
+/* Static backgrounds only: no animated pseudo-elements, filters, or GPU transforms. */
+:root[data-theme="gloss"] body::before { content: none !important; animation: none !important; filter: none !important; will-change: auto !important; }
+:root[data-theme="gloss"][data-background="midnight"] body { background-image: radial-gradient(ellipse at 82% 8%, rgba(91,112,220,.27), transparent 42%), radial-gradient(ellipse at 15% 72%, rgba(37,174,168,.17), transparent 38%), linear-gradient(135deg,#0d1220 0%,#151c2e 52%,#101a26 100%); }
+:root[data-theme="gloss"][data-background="aurora"] body { background-image: radial-gradient(ellipse at 12% 15%,rgba(35,191,178,.25),transparent 40%),radial-gradient(ellipse at 90% 80%,rgba(49,112,198,.25),transparent 43%),linear-gradient(135deg,#0b1923,#142b37 55%,#111827); }
+:root[data-theme="gloss"][data-background="royal"] body { background-image: radial-gradient(ellipse at 88% 14%,rgba(117,94,230,.3),transparent 43%),radial-gradient(ellipse at 18% 84%,rgba(66,91,180,.22),transparent 40%),linear-gradient(135deg,#101225,#1b2040 55%,#111827); }
+:root[data-theme="gloss"][data-background="ember"] body { background-image: radial-gradient(ellipse at 85% 12%,rgba(168,77,112,.24),transparent 42%),radial-gradient(ellipse at 8% 82%,rgba(190,117,68,.17),transparent 38%),linear-gradient(135deg,#17121d,#2a1c2b 52%,#171923); }
+:root[data-theme="gloss"][data-background="slate"] body { background-image: linear-gradient(145deg,#111827,#202b3b 52%,#131b28); }
+/* Settings must be a viewport-level dialog, not a footer element in the page flow. */
+:root[data-theme="gloss"] .theme-backdrop { position: fixed !important; inset: 0 !important; z-index: 3000 !important; display: grid; place-items: center; overflow-y: auto; }
+:root[data-theme="gloss"] .theme-backdrop[hidden] { display: none !important; }
+:root[data-theme="gloss"] .theme-panel { position: relative; z-index: 1; width: min(100%,480px); max-height: calc(100vh - 40px); overflow-y: auto; }
+/* Hard-pair foreground/background for all fields and values in the task detail modal. */
+:root[data-theme="gloss"] .modal input:not([type="checkbox"]),
+:root[data-theme="gloss"] .modal select,
+:root[data-theme="gloss"] .modal textarea,
+:root[data-theme="gloss"] .modal .detail-value,
+:root[data-theme="gloss"] .modal .field-value,
+:root[data-theme="gloss"] .modal .task-detail-value { color: #182238 !important; -webkit-text-fill-color: #182238 !important; }
+:root[data-theme="gloss"] .modal input:not([type="checkbox"]),
+:root[data-theme="gloss"] .modal select,
+:root[data-theme="gloss"] .modal textarea { background: #f4f7ff !important; border-color: #a9b8d4 !important; }
+:root[data-theme="gloss"] .modal .detail-value,
+:root[data-theme="gloss"] .modal .field-value,
+:root[data-theme="gloss"] .modal .task-detail-value { background: #f4f7ff; border-radius: 6px; }

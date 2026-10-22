@@ -12,13 +12,13 @@ def test_theme_switcher_is_available_on_dashboard_and_clients():
         assert '/theme.js' in template
 
 
-def test_theme_preferences_persist_and_respect_reduced_motion():
+def test_theme_preferences_persist_with_static_background_choices():
     script = (ROOT / "src/auto_insurer/web/static/theme.js").read_text(encoding="utf-8")
     assert "auto-insurer-theme" in script
     assert "auto-insurer-accent" in script
-    assert "auto-insurer-motion" in script
-    assert "prefers-reduced-motion: reduce" in script
-    assert "data-motion" in script
+    assert "auto-insurer-background" in script
+    assert "data-background" in script
+    assert "data-motion-choice" not in script
 
 
 def test_gloss_theme_has_dark_glass_surfaces_and_static_motion_option():
@@ -94,3 +94,26 @@ def test_pipeline_search_has_real_search_glyph_and_current_asset_version():
     assert 'class="pipeline-search-icon"' in template
     assert '<span aria-hidden="true">?</span>' not in template
     assert "20261023-2" in template
+
+
+def test_gloss_uses_static_selectable_backgrounds_without_animation():
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    script = (ROOT / "src/auto_insurer/web/static/theme.js").read_text(encoding="utf-8")
+    for background in ("midnight", "aurora", "royal", "ember", "slate"):
+        assert f'data-background="{background}"' in css
+    assert "content: none !important" in css
+    assert "animation: none !important" in css
+    assert "auto-insurer-background" in script
+    assert "data-motion-choice" not in script
+
+
+def test_theme_settings_dialog_stays_fixed_and_task_fields_have_contrast():
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    assert ".theme-backdrop { position: fixed !important" in css
+    assert '.theme-backdrop[hidden] { display: none !important; }' in css
+    assert ".modal .detail-value" in css
+    assert "-webkit-text-fill-color: #182238 !important" in css
+    for name in ("index.html", "clients.html"):
+        template = (ROOT / "src/auto_insurer/web/templates" / name).read_text(encoding="utf-8")
+        assert 'data-background-choice' in template
+        assert 'data-motion-choice' not in template
