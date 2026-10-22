@@ -853,3 +853,11 @@ User decision: passport history is not needed. Store only current passport field
 - Preserve the user's pre-existing local formatting-only change in `tests/test_ui_regressions.py`.
 
 Next: wire a minimal request UI section to show attempts/offers and allow manual quote entry and decision, then verify the workflow in the browser. Do not merge Draft PRs without explicit user permission.
+
+## Issued policy foundation ? 2026-10-22
+
+- Branch `feature/issued-policies` starts from `origin/crm-foundation` at `555455d` (PR #15 already merged).
+- Added migration `0026_issued_policies`, an `IssuedPolicy` model, validation/read schemas, service and request-scoped list/create API endpoints. A policy record is intentionally separate from a quote: selecting a quote does not mark a request as issued; recording an issued/active policy is the explicit issuance event.
+- Policy records retain their client reference and survive request/vehicle/quote deletion with nullable historical links where appropriate. Client deletion is restricted while policy records refer to it. The schema captures policy number, insurer/product, premium/payment state, issue date and effective start/end dates.
+- Initial verification against the branch source: 168 tests passed; Ruff passed. The shared local virtualenv is editable-installed against the original project, so tests for this worktree must set `PYTHONPATH=D:\AutoInsurer\auto-insurer-policy\src` to ensure they import the worktree source. Database migration/browser verification is still pending.
+- Next: add a request-card UI for listing and manually recording policies, then implement scheduled stale calculation/quote cleanup based on policy effective start dates. Preserve the business rule: future-start policies do not invalidate quotes early; on/after effective start, stale calculations/quotes for that request are deleted automatically regardless of payment status, while client, vehicle, request and issued-policy records remain.

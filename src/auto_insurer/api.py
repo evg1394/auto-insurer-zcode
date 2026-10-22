@@ -29,6 +29,8 @@ from .schemas import (
     InsuranceRequestCreate,
     InsuranceRequestRead,
     InsuranceRequestUpdate,
+    IssuedPolicyCreate,
+    IssuedPolicyRead,
     RequestDataSnapshotRead,
     RequestDocumentOptionRead,
     RequestDocumentSelectionUpdate,
@@ -82,6 +84,7 @@ from .services.driver_licenses import (
     list_driver_licenses,
     update_driver_license,
 )
+from .services.issued_policies import create_issued_policy, list_request_policies
 from .services.request_documents import (
     list_request_document_options,
     replace_request_document_selections,
@@ -820,6 +823,30 @@ def create_request_snapshot_endpoint(
     request_id: UUID, session: Session = Depends(get_session)
 ) -> RequestDataSnapshotRead:
     result = create_request_snapshot(session, request_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return result
+
+@app.get("/api/requests/{request_id}/policies", response_model=list[IssuedPolicyRead])
+def request_policies_endpoint(
+    request_id: UUID, session: Session = Depends(get_session)
+) -> list[IssuedPolicyRead]:
+    result = list_request_policies(session, request_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return result
+
+
+@app.post(
+    "/api/requests/{request_id}/policies", response_model=IssuedPolicyRead, status_code=201
+)
+def create_issued_policy_endpoint(
+    request_id: UUID, data: IssuedPolicyCreate, session: Session = Depends(get_session)
+) -> IssuedPolicyRead:
+    try:
+        result = create_issued_policy(session, request_id, data)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     if result is None:
         raise HTTPException(status_code=404, detail="Request not found")
     return result

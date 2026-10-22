@@ -824,3 +824,54 @@ class InsuranceQuoteRead(BaseModel):
     refusal_reason: str | None
     created_at: datetime
     updated_at: datetime
+
+class IssuedPolicyCreate(BaseModel):
+    client_id: UUID | None = None
+    vehicle_id: UUID | None = None
+    quote_id: UUID | None = None
+    insurer_name: str = Field(min_length=1, max_length=255)
+    product_name: str | None = Field(default=None, max_length=255)
+    policy_number: str = Field(min_length=1, max_length=100)
+    status: str = Field(default="issued", pattern=r"^(issued|active|expired|cancelled)$")
+    payment_status: str = Field(default="unpaid", pattern=r"^(unpaid|partial|paid|refunded)$")
+    premium_amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    currency: str = Field(default="RUB", min_length=3, max_length=3)
+    issued_at: date
+    start_date: date
+    end_date: date
+    notes: str | None = Field(default=None, max_length=10000)
+
+    @model_validator(mode="after")
+    def normalize_policy(self) -> IssuedPolicyCreate:
+        self.insurer_name = self.insurer_name.strip()
+        self.policy_number = self.policy_number.strip()
+        self.currency = self.currency.upper()
+        if not self.insurer_name or not self.policy_number:
+            raise ValueError("??????? ????????? ???????? ? ????? ??????.")
+        if self.end_date < self.start_date:
+            raise ValueError("???? ????????? ?????? ?? ????? ???? ?????? ???? ??????.")
+        if self.currency != "RUB":
+            raise ValueError("?? ?????? ????? ?????????????? ?????? ? RUB.")
+        return self
+
+
+class IssuedPolicyRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    request_id: UUID | None
+    client_id: UUID
+    vehicle_id: UUID | None
+    quote_id: UUID | None
+    insurer_name: str
+    product_name: str | None
+    policy_number: str
+    status: str
+    payment_status: str
+    premium_amount: Decimal
+    currency: str
+    issued_at: date
+    start_date: date
+    end_date: date
+    notes: str | None
+    created_at: datetime
+    updated_at: datetime

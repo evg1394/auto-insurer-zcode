@@ -521,3 +521,42 @@ class RequestDocumentSelection(Base):
     selected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     document: Mapped[ClientDocument] = relationship()
+
+class IssuedPolicy(Base):
+    """A policy actually issued for a CRM request; distinct from a selected quote."""
+    __tablename__ = "issued_policies"
+    __table_args__ = (
+        UniqueConstraint("insurer_name", "policy_number", name="uq_issued_policies_insurer_number"),
+        Index("ix_issued_policies_request_id", "request_id"),
+        Index("ix_issued_policies_client_id", "client_id"),
+        Index("ix_issued_policies_effective_dates", "start_date", "end_date"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    request_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="SET NULL")
+    )
+    client_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="RESTRICT"), nullable=False
+    )
+    vehicle_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("vehicles.id", ondelete="SET NULL")
+    )
+    quote_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("insurance_quotes.id", ondelete="SET NULL")
+    )
+    insurer_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    product_name: Mapped[str | None] = mapped_column(String(255))
+    policy_number: Mapped[str] = mapped_column(String(100), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="issued")
+    payment_status: Mapped[str] = mapped_column(String(20), nullable=False, default="unpaid")
+    premium_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="RUB")
+    issued_at: Mapped[date] = mapped_column(Date, nullable=False)
+    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    end_date: Mapped[date] = mapped_column(Date, nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
