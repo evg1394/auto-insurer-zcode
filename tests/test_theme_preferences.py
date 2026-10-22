@@ -60,3 +60,21 @@ def test_pipeline_page_and_drag_drop_status_updates_are_wired():
     assert "method:'PUT'" in script
     assert "awaiting_decision" in script
     assert "pipeline-board" in css
+
+
+def test_gloss_theme_keeps_form_text_readable_and_animated_background_visible():
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    assert "--field-bg: #f4f7ff" in css
+    assert "--field-text: #182238" in css
+    assert "-webkit-text-fill-color: var(--field-text)" in css
+    assert "gloss-drift-visible" in css
+    assert "z-index: -1" in css
+    assert "will-change: transform" in css
+
+
+def test_gloss_theme_has_high_contrast_placeholders_and_focus_states():
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    assert "--field-muted: #53627d" in css
+    assert "outline: 2px solid rgba(102, 140, 255, .75)" in css
+    assert "input::selection" in css
+    assert "select option" in css
