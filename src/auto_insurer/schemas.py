@@ -710,3 +710,12 @@ class TaskCompleteResult(BaseModel):
     next_task: TaskRead | None = None
     requires_confirmation: bool = False
     message: str | None = None
+
+
+class RequestDataSnapshotRead(BaseModel):
+    id: UUID
+    request_id: UUID
+    version: int
+    snapshot_type: str
+    data_json: dict[str, object]
+    created_at: datetime

@@ -24,6 +24,7 @@ from .schemas import (
     InsuranceRequestCreate,
     InsuranceRequestRead,
     InsuranceRequestUpdate,
+    RequestDataSnapshotRead,
     RequestObjectCreate,
     RequestObjectRead,
     RequestParticipantCreate,
@@ -71,8 +72,10 @@ from .services.requests import (
     add_request_object,
     add_request_participant,
     create_request,
+    create_request_snapshot,
     delete_request,
     get_request,
+    list_request_snapshots,
     list_requests,
     remove_request_object,
     remove_request_participant,
@@ -671,3 +674,27 @@ def complete_task_endpoint(
         requires_confirmation=requires_confirmation,
         message=message,
     )
+
+
+@app.get("/api/requests/{request_id}/snapshots", response_model=list[RequestDataSnapshotRead])
+def request_snapshots_endpoint(
+    request_id: UUID, session: Session = Depends(get_session)
+) -> list[RequestDataSnapshotRead]:
+    result = list_request_snapshots(session, request_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return result
+
+
+@app.post(
+    "/api/requests/{request_id}/snapshots",
+    response_model=RequestDataSnapshotRead,
+    status_code=201,
+)
+def create_request_snapshot_endpoint(
+    request_id: UUID, session: Session = Depends(get_session)
+) -> RequestDataSnapshotRead:
+    result = create_request_snapshot(session, request_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return result

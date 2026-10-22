@@ -796,6 +796,12 @@
       const objectResult = await objectResponse.json().catch(() => null);
       if (!objectResponse.ok) throw new Error(apiErrorMessage(objectResult, 'Не удалось привязать транспорт к заявке.'));
 
+      const snapshotResponse = await fetch('/api/requests/' + requestId + '/snapshots', {method:'POST'});
+      const snapshotResult = await snapshotResponse.json().catch(() => null);
+      if (!snapshotResponse.ok) {
+        throw new Error(apiErrorMessage(snapshotResult, 'Не удалось зафиксировать снимок данных заявки.'));
+      }
+
       modal.hidden = true;
       if (typeof window.openClient === 'function') {
         await window.openClient(requestClientId);

@@ -8,8 +8,13 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..models import (
     Client,
+    ClientAddress,
+    ClientContact,
+    ClientDocument,
+    DriverLicense,
     InsuranceRequest,
     InsuredObject,
+    RequestDataSnapshot,
     RequestObject,
     RequestParticipant,
     Vehicle,
@@ -18,6 +23,7 @@ from ..schemas import (
     InsuranceRequestCreate,
     InsuranceRequestRead,
     InsuranceRequestUpdate,
+    RequestDataSnapshotRead,
     RequestObjectCreate,
     RequestObjectRead,
     RequestParticipantCreate,
@@ -416,3 +422,126 @@ def remove_request_object(
     session.delete(link)
     session.commit()
     return True
+
+
+
+def list_request_snapshots(
+    session: Session, request_id: UUID
+) -> list[RequestDataSnapshotRead] | None:
+    if session.get(InsuranceRequest, request_id) is None:
+        return None
+    rows = session.scalars(
+        select(RequestDataSnapshot)
+        .where(RequestDataSnapshot.request_id == request_id)
+        .order_by(RequestDataSnapshot.version)
+    ).all()
+    return [RequestDataSnapshotRead.model_validate(row, from_attributes=True) for row in rows]
+
+
+def create_request_snapshot(
+    session: Session, request_id: UUID
+) -> RequestDataSnapshotRead | None:
+    request = session.scalar(
+        _request_query().where(InsuranceRequest.id == request_id)
+    )
+    if request is None:
+        return None
+
+    def iso(value):
+        return value.isoformat() if value is not None else None
+
+    def client_payload(client: Client) -> dict:
+        addresses = session.scalars(
+            select(ClientAddress).where(ClientAddress.client_id == client.id)
+            .order_by(ClientAddress.is_current.desc(), ClientAddress.created_at.desc())
+        ).all()
+        licenses = session.scalars(
+            select(DriverLicense).where(DriverLicense.client_id == client.id)
+            .order_by(DriverLicense.is_current.desc(), DriverLicense.created_at.desc())
+        ).all()
+        documents = session.scalars(
+            select(ClientDocument).where(ClientDocument.client_id == client.id)
+            .order_by(ClientDocument.is_current.desc(), ClientDocument.created_at.desc())
+        ).all()
+        contacts = session.scalars(
+            select(ClientContact).where(
+                ClientContact.client_id == client.id, ClientContact.archived_at.is_(None)
+            ).order_by(ClientContact.is_primary.desc(), ClientContact.created_at)
+        ).all()
+        return {
+            "client_id": str(client.id),
+            "client_type": client.client_type,
+            "name": {"last_name": client.last_name, "first_name": client.first_name,
+                     "middle_name": client.middle_name, "birth_date": iso(client.birth_date),
+                     "gender": client.gender},
+            "identity": {"passport_series": client.passport_series,
+                         "passport_number": client.passport_number,
+                         "passport_issue_date": iso(client.passport_issue_date),
+                         "passport_issued_by": client.passport_issued_by,
+                         "passport_department_code": client.passport_department_code,
+                         "is_nonresident": client.is_nonresident},
+            "organization": {"name": client.organization_name, "tax_id": client.tax_id},
+            "contacts": [{"type": contact.contact_type, "value": contact.value,
+                          "purpose": contact.purpose, "is_primary": contact.is_primary}
+                         for contact in contacts],
+            "addresses": [{"id": str(a.id), "full_address": a.full_address,
+                           "postal_code": a.postal_code, "region": a.region, "city": a.city,
+                           "settlement": a.settlement, "street": a.street, "house": a.house,
+                           "flat": a.flat, "is_current": a.is_current,
+                           "source": a.source} for a in addresses],
+            "driver_licenses": [{"id": str(d.id), "is_current": d.is_current,
+                                 "is_foreign": d.is_foreign, "license_country": d.license_country,
+                                 "series": d.series, "number": d.number,
+                                 "issue_date": iso(d.issue_date), "expiry_date": iso(d.expiry_date),
+                                 "issued_by": d.issued_by, "categories": [
+                                     {"category": cat.category, "experience_start_date": iso(cat.experience_start_date)}
+                                     for cat in d.categories]} for d in licenses],
+            "documents": [{"id": str(d.id), "vehicle_id": str(d.vehicle_id) if d.vehicle_id else None,
+                           "document_type": d.document_type, "title": d.title, "series": d.series,
+                           "number": d.number, "department_code": d.department_code,
+                           "issued_by": d.issued_by, "issue_date": iso(d.issue_date),
+                           "expiry_date": iso(d.expiry_date), "is_current": d.is_current,
+                           "notes": d.notes} for d in documents],
+        }
+
+    participants = []
+    for participant in request.participants:
+        if participant.ended_at is None and participant.client is not None:
+            participants.append({"role": participant.role,
+                                 "role_data_json": participant.role_data_json,
+                                 "client": client_payload(participant.client)})
+    objects = []
+    for link in request.objects:
+        vehicle = link.insured_object.vehicle
+        if link.insured_object.archived_at is None and vehicle is not None:
+            objects.append({"role": link.role, "vehicle_id": str(vehicle.id),
+                            "vehicle": {"make": vehicle.make, "model": vehicle.model,
+                                        "year": vehicle.year, "vehicle_category": vehicle.vehicle_category,
+                                        "is_foreign_registered": vehicle.is_foreign_registered,
+                                        "registration_number": vehicle.registration_number, "vin": vehicle.vin,
+                                        "body_number": vehicle.body_number, "chassis_number": vehicle.chassis_number,
+                                        "pts_type": vehicle.pts_type, "special_document_mode": vehicle.special_document_mode,
+                                        "special_document_type": vehicle.special_document_type,
+                                        "pts_series": vehicle.pts_series, "pts_number": vehicle.pts_number,
+                                        "pts_issue_date": iso(vehicle.pts_issue_date), "sts_series": vehicle.sts_series,
+                                        "sts_number": vehicle.sts_number, "sts_issue_date": iso(vehicle.sts_issue_date)}})
+
+    payload = {
+        "request": {"id": str(request.id), "client_id": str(request.client_id),
+                    "insurance_type": request.insurance_type, "status": request.status,
+                    "source": request.source, "title": request.title,
+                    "start_date": iso(request.start_date), "end_date": iso(request.end_date),
+                    "product_data_json": request.product_data_json},
+        "primary_client": client_payload(request.client),
+        "participants": participants,
+        "insured_objects": objects,
+    }
+    latest = session.scalar(select(RequestDataSnapshot.version)
+                            .where(RequestDataSnapshot.request_id == request_id)
+                            .order_by(RequestDataSnapshot.version.desc()).limit(1))
+    row = RequestDataSnapshot(request_id=request_id, version=(latest or 0) + 1,
+                              snapshot_type="application", data_json=payload)
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    return RequestDataSnapshotRead.model_validate(row, from_attributes=True)

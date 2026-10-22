@@ -418,3 +418,18 @@ class Task(Base):
         PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="SET NULL")
     )
     request: Mapped[InsuranceRequest | None] = relationship(back_populates="tasks")
+
+
+class RequestDataSnapshot(Base):
+    """Immutable, versioned snapshot of data selected for an insurance request."""
+    __tablename__ = "request_data_snapshots"
+    __table_args__ = (UniqueConstraint("request_id", "version", name="uq_request_data_snapshots_request_version"),)
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    request_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    snapshot_type: Mapped[str] = mapped_column(String(40), nullable=False, default="application")
+    data_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

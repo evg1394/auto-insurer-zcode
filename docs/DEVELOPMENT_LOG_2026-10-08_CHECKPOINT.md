@@ -206,3 +206,30 @@ Implemented on `feature/client-document-registry` after the user confirmed migra
 ## Passport history removed by user decision — 2026-10-14
 
 The user explicitly rejected passport history as unnecessary and requested a compact client-card experience. Current passport data remains on the client row. New clients see editable passport fields; existing clients see a read-only summary and «Изменить» button. Passport is removed from the reusable document registry, passport sync between Client and ClientDocument is removed, and migration 0022 deletes redundant passport registry rows while preserving current passport columns. Historical driver-license behavior remains as-is. History for STS/PTS/ePTS was not newly agreed as a product requirement; do not expand it without discussion.
+
+
+## 2026-10-19 — Request snapshot foundation
+
+- Began Stage 2 on `feature/request-data-snapshots`, based on the locally verified client-document registry feature.
+- Added migration `0023_request_data_snapshots`, immutable versioned `RequestDataSnapshot` records, and API endpoints to create/list snapshots for a request.
+- Snapshot payload currently captures primary client identity/passport, active contacts, address history, driver-license history/categories, supporting document metadata, active request participants and linked vehicle details alongside request/product data.
+- Added initial regression tests. No claim of local test success yet; Windows/PostgreSQL migration, pytest, Ruff, and browser verification remain pending.
+- Next slice: connect snapshot creation to the request save flow only after participants and insured objects have been saved, then verify that later client/vehicle edits do not mutate older snapshots.
+
+
+## 2026-10-19 — Request snapshots: local and API verification
+
+- User confirmed the local Windows/PostgreSQL workflow is green: Alembic migration applied, `pytest -q` passed, and `ruff check .` passed after the import-only lint correction. The user also launched the application successfully.
+- Swagger manual test passed: create snapshot via `POST /api/requests/{request_id}/snapshots`, then retrieve ordered versions with `GET /api/requests/{request_id}/snapshots`. Versions 1 and 2 persisted as separate records.
+- After version 2 was created, the client address was updated. `GET /api/clients/{client_id}/addresses` confirmed the current address was updated at 10:52, while both snapshots still contained the previous address from before 10:52. This verifies that later client-address edits do not mutate existing snapshot JSON.
+- Request form code calls snapshot creation after saving participants and the linked vehicle; this is present in source, but a browser-driven create/edit test has not yet been reported. Next: manually save a request through the UI, verify a snapshot version is added, edit/save again, and confirm a new version is added while the earlier one remains unchanged.
+- PR #4 remains a draft and unmerged, based on PR #3's feature branch. Do not merge either PR without explicit user consent.
+
+
+## 2026-10-19 — Request snapshot UI verification complete
+
+- User verified through the browser that saving the request created snapshot versions 3 and 4.
+- Versions 1 and 2 retained their earlier data, confirming that the UI save flow appends snapshots rather than overwriting prior versions.
+- Request snapshot milestone is manually verified across API, client-address edits, and browser request save/edit flows. The PR remains a draft and is not merged.
+- Important scope note: append-only behavior is enforced by application design; the schema has a unique `(request_id, version)` constraint but does not prevent a privileged direct SQL update. Do not claim database-level immutability.
+- Recommended next slice from Stage 2: select applicable client/vehicle document metadata for an insurance request and capture the selected document references/data in the request snapshot. Keep binary file upload/storage separate until its storage and lifecycle are designed.

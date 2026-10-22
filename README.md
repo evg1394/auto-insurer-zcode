@@ -89,7 +89,7 @@ The long-term renewal design is to bind renewal tasks to the actual policy end d
 
 ### Not yet implemented
 
-The client card now exposes reusable document metadata and current/history records through the client-scoped document API. Vehicle documents are associated with linked client vehicles, and passport data is kept only on the client record. Actual binary file storage, request document selection/snapshots, calculation attempts and quotes remain future work. The UI slice is pending local Windows verification.
+The client card exposes reusable document metadata and current/history records through the client-scoped document API. Vehicle documents are associated with linked client vehicles, and passport data is kept only on the client record. Request data snapshots are versioned and created automatically when the request form is saved; existing snapshots preserve the data captured at that save. Binary file upload/storage, selecting specific client/vehicle documents for a request, calculation attempts and quotes remain future work.
 
 ## Local development
 
