@@ -25,11 +25,12 @@ def cleanup_stale_calculations(session: Session, today: date | None = None) -> d
             select(IssuedPolicy).where(IssuedPolicy.request_id == request.id)
         ).all()
         if policies:
-            effective_policies = [policy for policy in policies if policy.start_date <= today]
-            # A future-dated policy means its quote set may still be useful.
-            if not effective_policies:
+            # Preserve history while any linked policy has not reached its effective date.
+            # A request may have multiple policies; an older policy must not invalidate
+            # calculations that are still relevant to a future-dated policy.
+            if any(policy.start_date > today for policy in policies):
                 continue
-            cutoff = min(policy.start_date for policy in effective_policies)
+            cutoff = min(policy.start_date for policy in policies)
             needs_recalculation = False
         else:
             if request.start_date is None or request.start_date > today:
