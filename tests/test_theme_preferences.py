@@ -1,0 +1,29 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_theme_switcher_is_available_on_dashboard_and_clients():
+    for name in ("index.html", "clients.html"):
+        template = (ROOT / "src/auto_insurer/web/templates" / name).read_text(encoding="utf-8")
+        assert 'data-theme-open' in template
+        assert 'data-theme-panel' in template
+        assert 'value="gloss"' in template
+        assert '/theme.js' in template
+
+
+def test_theme_preferences_persist_and_respect_reduced_motion():
+    script = (ROOT / "src/auto_insurer/web/static/theme.js").read_text(encoding="utf-8")
+    assert "auto-insurer-theme" in script
+    assert "auto-insurer-accent" in script
+    assert "auto-insurer-motion" in script
+    assert "prefers-reduced-motion: reduce" in script
+    assert "data-motion" in script
+
+
+def test_gloss_theme_has_dark_glass_surfaces_and_static_motion_option():
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    assert ':root[data-theme="gloss"]' in css
+    assert "backdrop-filter:blur(18px)" in css
+    assert "@media(prefers-reduced-motion:reduce)" in css
+    assert ':root[data-theme="gloss"][data-accent="mint"]' in css
