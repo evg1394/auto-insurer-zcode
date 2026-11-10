@@ -28,3 +28,10 @@
 ## Step 2 — CI (2026-11-10)
 
 - Added `.github/workflows/ci.yml`: pytest, Ruff, `node --check` for all JS, on push to `crm-foundation`/`main` and on every PR. PySide6 is intentionally not installed (legacy desktop UI only; tests do not import it).
+
+## Step 3 — Request status rules (stage 2, 2026-11-10)
+
+- Audit: statuses could be set to anything via `PUT /api/requests/{id}` (request form and pipeline drag-and-drop); no transition checks. Quote selection correctly does NOT move a request to `awaiting_decision`; recording a policy sets `issued`.
+- Added `validate_status_change` (services/requests.py): `issued` only when an issued/active policy exists for the request; an `issued` request can only go to `cancelled`. Other moves stay free (reopening refused/cancelled, reordering stages). Violations return HTTP 409 with a Russian message, which the pipeline board already shows.
+- Tests: `tests/test_request_status_rules.py`. Full suite 194 passed, Ruff clean.
+- **Open gaps (next steps):** (1) no field records that an offer was actually delivered to the client, so `awaiting_decision` cannot yet be validated (needs migration + UI); (2) no status-change history table (rule: keep history of important changes) — needs migration; (3) Task ↔ Request, snapshots and documents scenarios still to be reviewed.

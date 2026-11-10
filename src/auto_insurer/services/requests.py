@@ -14,6 +14,7 @@ from ..models import (
     DriverLicense,
     InsuranceRequest,
     InsuredObject,
+    IssuedPolicy,
     RequestDataSnapshot,
     RequestDocumentSelection,
     RequestObject,
@@ -44,6 +45,29 @@ INSURANCE_TYPE_LABELS = {
     "other": "Страхование",
 }
 TERMINAL_STATUSES = {"issued", "refused", "cancelled"}
+
+
+class RequestStatusError(ValueError):
+    """A manual request status change violates a business rule."""
+
+
+def validate_status_change(current: str, new: str, *, has_issued_policy: bool) -> None:
+    """Reject manual status changes that contradict the request lifecycle rules.
+
+    - `issued` means a policy was actually issued: it is set by recording a policy, never by hand.
+    - An issued request is a closed deal; it can only be cancelled, not silently reopened.
+    All other moves stay free so the agent can reopen refused/cancelled requests or reorder stages.
+    """
+    if new == current:
+        return
+    if new == "issued" and not has_issued_policy:
+        raise RequestStatusError(
+            "Статус «Оформлена» ставится только после записи оформленного полиса по заявке."
+        )
+    if current == "issued" and new != "cancelled":
+        raise RequestStatusError(
+            "Оформленную заявку нельзя вернуть на другой этап; её можно только отменить."
+        )
 
 
 def _client_name(client: Client | None) -> str:
@@ -215,6 +239,19 @@ def update_request(
     request.end_date = data.end_date
     request.comment = data.comment
     request.product_data_json = data.product_data_json
+    if data.status != request.status:
+        has_policy = (
+            session.scalar(
+                select(IssuedPolicy.id)
+                .where(
+                    IssuedPolicy.request_id == request_id,
+                    IssuedPolicy.status.in_(("issued", "active")),
+                )
+                .limit(1)
+            )
+            is not None
+        )
+        validate_status_change(request.status, data.status, has_issued_policy=has_policy)
     request.status = data.status
     request.closed_at = datetime.now(UTC) if data.status in TERMINAL_STATUSES else None
     session.commit()
