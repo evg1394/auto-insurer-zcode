@@ -312,6 +312,7 @@ textarea { resize: vertical; }
 :root[data-client-view="cards"] #clients-table thead { display: none; }
 :root[data-client-view="cards"] #clients-table tbody { display: grid; gap: 10px; }
 :root[data-client-view="cards"] #clients-table tbody tr.client-row { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 13px 18px; margin: 0; padding: 18px 20px; border: 1px solid var(--border); border-radius: 15px; background: var(--surface); box-shadow: 0 5px 20px rgba(20,30,50,.045); transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+:root[data-client-view="cards"] #clients-table tbody tr.client-row[hidden] { display: none; }
 :root[data-client-view="cards"] #clients-table tbody tr.client-row:hover { border-color: rgba(var(--accent-rgb),.38); transform: translateY(-1px); box-shadow: var(--shadow); }
 :root[data-client-view="cards"] #clients-table tbody tr.client-row td { min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
 :root[data-client-view="cards"] #clients-table tbody tr.client-row td:first-child { grid-column: 1 / -1; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
@@ -325,6 +326,7 @@ textarea { resize: vertical; }
 :root[data-client-view="cards"] #clients-table .client-actions { grid-template-columns: repeat(6, minmax(0,1fr)); min-width: 0; }
 :root[data-client-view="cards"] #clients-table .action-button { white-space: normal; }
 :root[data-client-view="cards"] #clients-table tbody tr:not(.client-row) { display: block; }
+:root[data-client-view="cards"] #clients-table tbody tr[hidden] { display: none; }
 :root[data-client-view="cards"] #clients-table .empty-state { display: block; }
 @media (max-width: 900px) {
   .list-toolbar { flex-wrap: wrap; }

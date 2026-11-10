@@ -2,11 +2,11 @@
   const clientViewButtons = [...document.querySelectorAll('[data-client-view]')];
   if (clientViewButtons.length) {
     const viewKey = 'auto-insurer-client-view';
-    const savedView = storage.get(viewKey, 'table');
+    const savedView = store.get(viewKey, 'table');
     function applyClientView(view) {
       root.dataset.clientView = view === 'cards' ? 'cards' : 'table';
       clientViewButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.clientView === root.dataset.clientView)));
-      storage.set(viewKey, root.dataset.clientView);
+      store.set(viewKey, root.dataset.clientView);
     }
     applyClientView(savedView);
     clientViewButtons.forEach(button => button.addEventListener('click', () => applyClientView(button.dataset.clientView)));

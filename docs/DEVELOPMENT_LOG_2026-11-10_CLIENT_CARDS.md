@@ -1,0 +1,26 @@
+# Client cards view fix — 2026-11-10
+
+## Audit baseline (stage 0)
+
+- Branch `crm-foundation` @ `c7ad5c6`: 182 tests passed, Ruff clean, all static JS passes `node --check`, `git diff --check` clean. Tests do not need PostgreSQL.
+- The «Карточки» toggle was not "missing": the card layout CSS and toggle existed (commit `940b60a`) but did not work.
+
+## Defects found and fixed
+
+1. `theme.js` called an undefined `storage.get/set` (the helper is named `store`). The script threw a `ReferenceError` while initialising the toggle, so clicking «Карточки» did nothing.
+2. Client search sets `row.hidden`, but the cards layout sets `display: grid` on `tr.client-row`, which overrides `hidden`. Search therefore did not filter in the cards layout. Added `[hidden]` overrides.
+3. Added a «Ничего не найдено» row (`#client-search-empty`) shown when search matches nobody, in both layouts.
+
+## Tests
+
+- New `tests/test_client_cards_view.py` + `tests/js/client_view_harness.js`: run the real `theme.js` and the real search handler against a minimal fake DOM (Node only). The old test only checked that strings were present, which is why the bugs were not caught. All new tests fail on the previous code.
+- Also verified manually in headless Chrome against the real template, CSS and scripts: toggle, persistence, search in both layouts, empty result.
+- Final: `pytest -q` 189 passed, Ruff clean, `node --check` clean, `git diff --check` clean.
+
+## Known remaining
+
+- Gloss (dark) theme and phone width were not visually reviewed for the cards layout.
+- Stale `?` characters in older docs are corrupted non-ASCII text from earlier edits; not rewritten here.
+- No CI in the repository yet.
+- Next: Stage 2 audit of request status transitions (no explicit transition matrix found in `schemas.py`/services), then CI.
+- Theme/static asset cache version bumped to `20261110-1` so browsers load the fixed `theme.js`.

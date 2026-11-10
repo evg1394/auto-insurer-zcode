@@ -882,6 +882,6 @@ Next: wire a minimal request UI section to show attempts/offers and allow manual
 ## UI checkpoint ? 2026-10-23
 
 - Dashboard (`/`), clients (`/clients`) and pipeline (`/pipeline`) are the current working UI baseline. Shared theme controls are available on all three pages; Gloss / Glass uses static selectable gradients only, with no animated background.
-- Known unfinished item: the `????????` toggle on the clients page is visible but not wired to a card-layout implementation. Table view remains the working view. Add card layout and toggle behavior to the next UI polish stage.
+- Cards toggle on the clients page: fixed on 2026-11-10, see `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`.
 - Theme settings labels and gear icon have been normalized across pages; theme asset cache version is bumped to `20261023-8`.
 - Latest theme settings/icon work merged in PR #29 (`bed2a2c`). Last full verification: 182 tests passed, Ruff passed, `node --check src/auto_insurer/web/static/theme.js` passed, and `git diff --check` passed.

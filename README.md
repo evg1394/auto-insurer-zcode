@@ -205,6 +205,6 @@ The local API remains the intended integration boundary for n8n and future autom
 ## UI status and next steps
 
 - The dashboard, client workspace, and sales pipeline are usable as the current UI baseline. Theme selection, accent colors, and static background presets are shared across these pages.
-- The **????????** view toggle on `/clients` is currently a known unfinished control: the table view works, but the card-layout view has not yet been implemented/wired up. Treat this as a follow-up UI task, not as a completed feature.
+- The «Карточки» / «Таблица» view toggle on `/clients` works: the choice is remembered in the browser, and search filters both layouts (an empty result shows «Ничего не найдено»). Behaviour is covered by `tests/test_client_cards_view.py` (needs Node; it runs `tests/js/client_view_harness.js`).
 - Continue visual polish incrementally after the current baseline is accepted; keep static backgrounds lightweight and maintain readable contrast in both themes.
 - Before testing or continuing development, fetch the latest changes, run `pytest -q`, `python -m ruff check .`, check the relevant JavaScript with `node --check`, and run `git diff --check`. Use an isolated Git worktree for changes; preserve unrelated local edits in the original working directory.
