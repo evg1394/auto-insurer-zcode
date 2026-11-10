@@ -24,3 +24,7 @@
 - No CI in the repository yet.
 - Next: Stage 2 audit of request status transitions (no explicit transition matrix found in `schemas.py`/services), then CI.
 - Theme/static asset cache version bumped to `20261110-1` so browsers load the fixed `theme.js`.
+
+## Step 2 — CI (2026-11-10)
+
+- Added `.github/workflows/ci.yml`: pytest, Ruff, `node --check` for all JS, on push to `crm-foundation`/`main` and on every PR. PySide6 is intentionally not installed (legacy desktop UI only; tests do not import it).
