@@ -93,6 +93,7 @@ from .services.request_documents import (
     replace_request_document_selections,
 )
 from .services.requests import (
+    RequestStatusError,
     add_request_object,
     add_request_participant,
     create_request,
@@ -602,7 +603,10 @@ def update_request_endpoint(
     data: InsuranceRequestUpdate,
     session: Session = Depends(get_session),
 ) -> InsuranceRequestRead:
-    result = update_request(session, request_id, data)
+    try:
+        result = update_request(session, request_id, data)
+    except RequestStatusError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
     if result is None:
         raise HTTPException(status_code=404, detail="Request not found")
     return result
