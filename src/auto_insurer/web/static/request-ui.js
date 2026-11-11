@@ -683,6 +683,7 @@
   async function openNewRequest(clientId = null) {
     document.getElementById('request-tasks-section')?.remove();
     document.getElementById('request-policies-section')?.remove();
+    document.getElementById('request-status-history')?.remove();
     document.getElementById('request-calculations-section').hidden = true;
     resetForm();
     await loadClients();
@@ -762,6 +763,7 @@
       loadRequestCalculations(request.id);
       ensureRequestPoliciesSection();
       loadRequestPolicies(request.id);
+      loadRequestStatusHistory(request.id);
       deleteRequestButton.hidden = false;
       modal.hidden = false;
     } catch (err) {
@@ -774,6 +776,7 @@
     resetForm();
     document.getElementById('request-tasks-section')?.remove();
     document.getElementById('request-policies-section')?.remove();
+    document.getElementById('request-status-history')?.remove();
   }
 
   async function deleteRequest(requestId = currentRequest?.id) {
@@ -1080,6 +1083,7 @@
           }
         });
       });
+      loadRequestStatusHistory(requestId);
     } catch (err) {
       list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || 'Не удалось загрузить расчёты.') + '</div>';
     }
@@ -1236,7 +1240,7 @@
         const response = await fetch('/api/requests/' + currentRequest.id + '/quotes');
         if (response.ok) {
           const quotes = await response.json();
-          quoteSelect.innerHTML += quotes.map(q => '<option value="' + q.id + '">' + escapeHtml(q.insurer_name + ' ? ' + q.premium_amount + ' ? (' + q.status + ')') + '</option>').join('');
+          quoteSelect.innerHTML += quotes.map(q => '<option value="' + q.id + '">' + escapeHtml(q.insurer_name + ' \u00b7 ' + q.premium_amount + ' \u20bd (' + q.status + ')') + '</option>').join('');
         }
       } catch (_) {}
       form.elements.insurer_name.focus();
@@ -1271,6 +1275,45 @@
     });
   }
 
+  const statusSourceLabels = {
+    manual: '\u0432\u0440\u0443\u0447\u043d\u0443\u044e',
+    calculation: '\u0440\u0430\u0441\u0447\u0451\u0442',
+    policy: '\u043e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u043f\u043e\u043b\u0438\u0441\u0430',
+    quote_sent: '\u043f\u0435\u0440\u0435\u0434\u0430\u043d\u043e \u043a\u043b\u0438\u0435\u043d\u0442\u0443',
+  };
+
+  function renderStatusHistory(rows) {
+    if (!rows.length) return '<div class="request-empty">\u0421\u043c\u0435\u043d\u044b \u0441\u0442\u0430\u0442\u0443\u0441\u0430 \u043f\u043e\u043a\u0430 \u043d\u0435 \u0437\u0430\u0444\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u043d\u044b.</div>';
+    return rows.map(row => '<div class="request-item"><div class="request-main"><div class="request-meta">' +
+      escapeHtml(new Date(row.changed_at).toLocaleString('ru-RU', {dateStyle: 'short', timeStyle: 'short'})) +
+      ' \u00b7 ' + escapeHtml(row.from_status ? (statusLabels[row.from_status] || row.from_status) : '\u2014') +
+      ' \u2192 <strong>' + escapeHtml(statusLabels[row.to_status] || row.to_status) + '</strong>' +
+      ' \u00b7 ' + escapeHtml(statusSourceLabels[row.source] || row.source) + '</div></div></div>').join('');
+  }
+
+  async function loadRequestStatusHistory(requestId) {
+    const anchor = document.getElementById('request-calculations-section');
+    if (!anchor) return;
+    let section = document.getElementById('request-status-history');
+    if (!section) {
+      section = document.createElement('details');
+      section.id = 'request-status-history';
+      section.className = 'request-history';
+      section.innerHTML = '<summary>\u0418\u0441\u0442\u043e\u0440\u0438\u044f \u0441\u0442\u0430\u0442\u0443\u0441\u043e\u0432</summary><div data-status-history-list></div>';
+      anchor.parentNode.insertBefore(section, anchor.nextSibling);
+    }
+    const list = section.querySelector('[data-status-history-list]');
+    try {
+      const response = await fetch('/api/requests/' + requestId + '/status-history');
+      const rows = await response.json().catch(() => null);
+      if (!response.ok || !Array.isArray(rows)) throw new Error('\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u0438\u0441\u0442\u043e\u0440\u0438\u044e \u0441\u0442\u0430\u0442\u0443\u0441\u043e\u0432.');
+      section.querySelector('summary').textContent = '\u0418\u0441\u0442\u043e\u0440\u0438\u044f \u0441\u0442\u0430\u0442\u0443\u0441\u043e\u0432 (' + rows.length + ')';
+      list.innerHTML = renderStatusHistory(rows);
+    } catch (err) {
+      list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u0438\u0441\u0442\u043e\u0440\u0438\u044e \u0441\u0442\u0430\u0442\u0443\u0441\u043e\u0432.') + '</div>';
+    }
+  }
+
   async function loadRequestPolicies(requestId) {
     ensureRequestPoliciesSection();
     const section = document.getElementById('request-policies-section');
@@ -1286,11 +1329,11 @@
       const paymentLabels = {unpaid:'\u043d\u0435 \u043e\u043f\u043b\u0430\u0447\u0435\u043d',partial:'\u0447\u0430\u0441\u0442\u0438\u0447\u043d\u043e \u043e\u043f\u043b\u0430\u0447\u0435\u043d',paid:'\u043e\u043f\u043b\u0430\u0447\u0435\u043d',refunded:'\u0432\u043e\u0437\u0432\u0440\u0430\u0442'};
       if (!result.length) { list.innerHTML = '<div class="request-empty">\u041f\u043e\u043b\u0438\u0441\u044b \u043f\u043e\u043a\u0430 \u043d\u0435 \u0437\u0430\u0444\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u043d\u044b.</div>'; return; }
       list.innerHTML = result.map(policy => '<div class="request-item"><div class="request-main">' +
-        '<div class="request-title">' + escapeHtml(policy.insurer_name) + ' ? ' + escapeHtml(policy.policy_number) +
+        '<div class="request-title">' + escapeHtml(policy.insurer_name) + ' \u00b7 ' + escapeHtml(policy.policy_number) +
         '<span class="request-status">' + escapeHtml(statusLabels[policy.status] || policy.status) + '</span></div>' +
         '<div class="request-meta">' + escapeHtml(policy.product_name || '\u0421\u0442\u0440\u0430\u0445\u043e\u0432\u043e\u0439 \u043f\u0440\u043e\u0434\u0443\u043a\u0442') +
-        ' ? ' + escapeHtml(Number(policy.premium_amount).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2})) + ' ? ? ' +
-        escapeHtml(policy.start_date) + ' ? ' + escapeHtml(policy.end_date) + ' ? ' + escapeHtml(paymentLabels[policy.payment_status] || policy.payment_status) + '</div>' +
+        ' \u00b7 ' + escapeHtml(Number(policy.premium_amount).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2})) + ' \u20bd \u00b7 ' +
+        escapeHtml(policy.start_date) + ' \u00b7 ' + escapeHtml(policy.end_date) + ' \u00b7 ' + escapeHtml(paymentLabels[policy.payment_status] || policy.payment_status) + '</div>' +
         (policy.notes ? '<div class="request-meta">' + escapeHtml(policy.notes) + '</div>' : '') + '</div></div>').join('');
     } catch (err) {
       list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u043f\u043e\u043b\u0438\u0441\u044b.') + '</div>';

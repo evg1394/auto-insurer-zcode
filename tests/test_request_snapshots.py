@@ -36,7 +36,7 @@ def test_request_form_creates_snapshot_after_saving_participants_and_vehicle():
     snapshot_save = script.index("/api/requests/' + requestId + '/snapshots")
     modal_close = script.index("modal.hidden = true;", snapshot_save)
     assert vehicle_save < snapshot_save < modal_close
-    assert "path='/request-ui.js') }}?v=20261111-1" in template
+    assert "path='/request-ui.js') }}?v=20261111-2" in template
 
 
 def test_request_document_selection_model_and_migration_are_request_scoped():
