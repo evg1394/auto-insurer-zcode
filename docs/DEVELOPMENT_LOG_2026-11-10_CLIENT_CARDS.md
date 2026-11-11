@@ -86,3 +86,12 @@
 - **Defect found:** completing an annual task twice (double click, or confirming the "manually edited dates" dialog twice) created duplicate follow-up tasks, against the rule that repeated processing must not repeat side effects.
 - **Fix:** `create_next_task_from_current` first looks for an open task with the same client, request, title and dates and returns it instead of creating another. Tests: `tests/test_task_completion_idempotency.py` (fail on the previous code); 220 passed, Ruff clean.
 - Still to review in stage 2: snapshots and document-selection scenarios. Stage 7 will add automatic tasks from business events (not present today).
+
+## Step 5b — Snapshots and documents audit; stage 2 closed (2026-11-11)
+
+- Snapshots: versioned, append-only (only GET/POST routes, no update/delete code), and every calculation attempt stores a copy of the latest snapshot, so later client edits do not rewrite past data. Created by the request form after saving participants, vehicle and documents.
+- Stale-calculation cleanup deletes only `CalculationAttempt` rows (offers go with them); no client, vehicle, request, policy or snapshot is deleted.
+- Documents: the form blocks saving while documents are loading or failed to load, so a load error cannot silently wipe the saved selection; the server accepts only documents of the request's participants and chosen vehicle, and rejects duplicates.
+- No defects found. Added `tests/test_stage2_guarantees.py` (5 structural guards); 225 passed, Ruff clean.
+- Known minor risk (left as is, single-user app): two simultaneous snapshot creations for one request would hit the unique `(request_id, version)` constraint and return an error instead of retrying.
+- Stage 2 is complete. Next: stage 3 — dashboard and work processes (task display and deadlines, filters, task→request navigation, indicators, quick actions; settings and logout are not present).
