@@ -998,6 +998,7 @@
           '<div class="request-meta">' + escapeHtml(quote.product_name || '\u0421\u0442\u0440\u0430\u0445\u043e\u0432\u043e\u0439 \u043f\u0440\u043e\u0434\u0443\u043a\u0442') +
           ' \u00b7 ' + escapeHtml(Number(quote.premium_amount).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2})) + ' \u20bd' +
           (quote.valid_until ? ' \u00b7 \u0434\u043e ' + escapeHtml(new Date(quote.valid_until).toLocaleDateString('ru-RU')) : '') +
+          (quote.sent_to_client_at ? ' \u00b7 \u041f\u0435\u0440\u0435\u0434\u0430\u043d\u043e \u043a\u043b\u0438\u0435\u043d\u0442\u0443: ' + escapeHtml(new Date(quote.sent_to_client_at).toLocaleDateString('ru-RU')) : '') +
           (quote.refusal_reason ? ' \u00b7 \u041f\u0440\u0438\u0447\u0438\u043d\u0430: ' + escapeHtml(quote.refusal_reason) : '') + '</div></div>' +
           '<div class="request-actions">' +
           (quote.status === 'offered' ? '<button class="button button-secondary" type="button" data-quote-action="selected" data-quote-id="' + quote.id + '">\u0412\u044b\u0431\u0440\u0430\u0442\u044c</button>' +
@@ -1005,6 +1006,9 @@
             '<button class="button button-secondary" type="button" data-quote-action="expired" data-quote-id="' + quote.id + '">\u0418\u0441\u0442\u0435\u043a\u043b\u043e</button>' :
             '<button class="button button-secondary" type="button" data-quote-action="offered" data-quote-id="' + quote.id + '">' +
               (quote.status === 'selected' ? '\u0421\u043d\u044f\u0442\u044c \u0432\u044b\u0431\u043e\u0440' : '\u0412\u0435\u0440\u043d\u0443\u0442\u044c \u0432 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f') + '</button>') +
+          (['offered', 'selected'].includes(quote.status) ?
+            '<button class="button button-secondary" type="button" data-quote-sent="' + (quote.sent_to_client_at ? 'false' : 'true') + '" data-quote-id="' + quote.id + '">' +
+              (quote.sent_to_client_at ? '\u041e\u0442\u043c\u0435\u043d\u0438\u0442\u044c \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0443' : '\u041f\u0435\u0440\u0435\u0434\u0430\u043d\u043e \u043a\u043b\u0438\u0435\u043d\u0442\u0443') + '</button>' : '') +
           '</div></div>';
         return '<div class="section-title" style="margin-top:12px">\u041f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u043a \u0440\u0430\u0441\u0447\u0451\u0442\u0443 \u2116' + attempt.sequence + '</div>' +
           (activeQuotes.length ? activeQuotes.map(renderQuote).join('') : '<div class="request-empty">\u041d\u0435\u0442 \u0430\u043a\u0442\u0438\u0432\u043d\u044b\u0445 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0439.</div>') +
@@ -1031,6 +1035,27 @@
           button.textContent = '+ Новая попытка расчёта';
           showRequestError(err.message || 'Не удалось создать расчёт.');
         }
+      });
+      list.querySelectorAll('[data-quote-sent]').forEach(button => {
+        button.addEventListener('click', async () => {
+          try {
+            const response = await fetch('/api/requests/' + requestId + '/quotes/' + button.dataset.quoteId + '/sent', {
+              method: 'POST',
+              headers: {'Content-Type':'application/json'},
+              body: JSON.stringify({sent: button.dataset.quoteSent === 'true'}),
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(apiErrorMessage(result, '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043c\u0435\u0442\u0438\u0442\u044c \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0443 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f.'));
+            // The request stage may have moved to "awaiting decision"; keep the open form in sync
+            // so saving it does not write the old stage back.
+            const fresh = await fetch('/api/requests/' + requestId).then(r => r.ok ? r.json() : null).catch(() => null);
+            if (fresh && currentRequest && currentRequest.id === fresh.id) currentRequest.status = fresh.status;
+            await loadRequestCalculations(requestId);
+            if (typeof loadRequests === 'function' && currentClientId) loadRequests(currentClientId);
+          } catch (err) {
+            showRequestError(err.message || '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043c\u0435\u0442\u0438\u0442\u044c \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0443 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f.');
+          }
+        });
       });
       list.querySelectorAll('[data-quote-action]').forEach(button => {
         button.addEventListener('click', async () => {

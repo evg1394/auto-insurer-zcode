@@ -52,3 +52,12 @@
 - Tests: `tests/test_quote_sent_to_client.py`, updated `tests/test_request_status_rules.py`; 208 passed, Ruff clean. Migration verified only as offline SQL; owner must run `alembic upgrade head`.
 - **No UI yet:** until step 4c adds a «Передано клиенту» button on the offer row, the only way to reach `awaiting_decision` is this API call.
 - Note: the user's local branch `fix/russian-encoding-and-vu-label` was reviewed; everything except removing `required` from the quote insurer/premium inputs is already in `crm-foundation` (left unmerged, intent unknown).
+
+## Step 4c — «Передано клиенту» button (2026-11-11)
+
+- Migrations 0028 and 0029 were applied by the owner on the real PostgreSQL without errors (confirmed from his console output).
+- Offer rows in the request card now have a «Передано клиенту» / «Отменить передачу» button (active offers only) and show «Передано клиенту: <date>». Uses `POST /api/requests/{id}/quotes/{quote_id}/sent`.
+- After marking, the open request form's remembered status is refreshed; otherwise saving the form would write the old stage back over `awaiting_decision`.
+- `request-ui.js` cache version bumped to `20261111-1`. Tests: `tests/js/render_quote_check.js` runs the real row renderer in Node; 210 passed, Ruff clean.
+- **Not verified:** the full click flow in a real browser against the real server (no database available here).
+- Next: Step 4d — show the status history in the request card; then stage 2 leftovers (Task ↔ Request, snapshots, documents scenarios).

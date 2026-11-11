@@ -91,3 +91,38 @@ def test_route_is_registered():
     from auto_insurer.api import app
 
     assert "/api/requests/{request_id}/quotes/{quote_id}/sent" in app.openapi()["paths"]
+
+
+def test_quote_row_shows_sent_button_only_for_active_quotes():
+    import json
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    root = Path(__file__).resolve().parents[1]
+    completed = subprocess.run(
+        [node, str(root / "tests/js/render_quote_check.js"),
+         str(root / "src/auto_insurer/web/static/request-ui.js")],
+        capture_output=True, text=True, timeout=60, check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    result = json.loads(completed.stdout)
+    assert result["offeredNotSent"]["sentButton"] == "true"
+    assert result["offeredNotSent"]["hasSentText"] is False
+    assert result["offeredSent"]["sentButton"] == "false"
+    assert result["offeredSent"]["hasSentText"] is True
+    assert result["selectedNotSent"]["sentButton"] == "true"
+    assert result["rejected"]["sentButton"] is None
+
+
+def test_request_form_keeps_stage_in_sync_after_marking_sent():
+    from pathlib import Path
+
+    script = (Path(__file__).resolve().parents[1] / "src/auto_insurer/web/static/request-ui.js").read_text(
+        encoding="utf-8"
+    )
+    assert "/sent'" in script
+    assert "currentRequest.status = fresh.status" in script
