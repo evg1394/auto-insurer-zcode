@@ -141,6 +141,21 @@ def create_next_task_from_current(session: Session, task: Task, mode: str) -> di
     if task.recurrence != "annually":
         raise ValueError("Для этой задачи ежегодное повторение не включено.")
     start_date, due_date = _next_dates(task, mode)
+    # Idempotent: a double click or a retry must not create the same follow-up task twice.
+    existing = session.scalar(
+        select(Task)
+        .where(
+            Task.client_id == task.client_id,
+            Task.request_id == task.request_id,
+            Task.title == task.title,
+            Task.start_date == start_date,
+            Task.due_date == due_date,
+            Task.status == "open",
+        )
+        .limit(1)
+    )
+    if existing is not None:
+        return _task_read(existing)
     next_task = Task(
         id=uuid4(),
         client_id=task.client_id,

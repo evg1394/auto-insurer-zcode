@@ -78,3 +78,11 @@
 - `request-ui.js` cache version `20261111-2`. Tests: `tests/test_status_history_ui.py`, `tests/js/render_status_history_check.js`; 215 passed, Ruff clean.
 - **Not verified:** real browser against the real server. History only contains changes made after migration 0028 (earlier ones were not recorded).
 - Next: stage 2 leftovers — Task ↔ Request scenarios, snapshots, documents; then stage 3 (dashboard).
+
+## Step 5a — Task ↔ Request audit and idempotent follow-up tasks (2026-11-11)
+
+- Owner confirmed the status history is visible in the card.
+- Audit of tasks: the link is optional, `ON DELETE SET NULL`, validated against the client on create/update; the edit forms always send `request_id` so editing keeps the link; follow-up tasks copy `request_id`.
+- **Defect found:** completing an annual task twice (double click, or confirming the "manually edited dates" dialog twice) created duplicate follow-up tasks, against the rule that repeated processing must not repeat side effects.
+- **Fix:** `create_next_task_from_current` first looks for an open task with the same client, request, title and dates and returns it instead of creating another. Tests: `tests/test_task_completion_idempotency.py` (fail on the previous code); 220 passed, Ruff clean.
+- Still to review in stage 2: snapshots and document-selection scenarios. Stage 7 will add automatic tasks from business events (not present today).
