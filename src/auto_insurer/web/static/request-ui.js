@@ -1597,5 +1597,21 @@
     }
     const params = new URLSearchParams(location.search);
     if (params.get('newRequest') === '1') openNewRequest(params.get('clientId') || null);
+    const requestToOpen = params.get('request');
+    if (requestToOpen) {
+      // Deep link from a task or the pipeline: open the client first (so closing the request returns
+      // to the client card), then the request itself.
+      const clean = new URL(location.href);
+      clean.searchParams.delete('request');
+      history.replaceState(null, '', clean.pathname + clean.search + clean.hash);
+      (async () => {
+        try {
+          if (typeof window.openClient === 'function' && params.get('open')) await window.openClient(params.get('open'));
+          await openRequestEditor(requestToOpen);
+        } catch (err) {
+          showRequestError(err.message || '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u0437\u0430\u044f\u0432\u043a\u0443.');
+        }
+      })();
+    }
   });
 })();
