@@ -1,0 +1,66 @@
+import subprocess
+import sys
+from types import SimpleNamespace
+
+from auto_insurer.models import RequestStatusHistory
+from auto_insurer.services.status_history import change_request_status
+
+
+class FakeSession:
+    def __init__(self):
+        self.added = []
+
+    def add(self, obj):
+        self.added.append(obj)
+
+
+def _request(status="new"):
+    return SimpleNamespace(id="req-1", status=status)
+
+
+def test_status_change_is_logged_with_source():
+    session, request = FakeSession(), _request("new")
+    assert change_request_status(session, request, "data_collection", "manual") is True
+    assert request.status == "data_collection"
+    (row,) = session.added
+    assert isinstance(row, RequestStatusHistory)
+    assert (row.from_status, row.to_status, row.source) == ("new", "data_collection", "manual")
+
+
+def test_unchanged_status_writes_nothing():
+    session, request = FakeSession(), _request("calculation")
+    assert change_request_status(session, request, "calculation", "manual") is False
+    assert session.added == [] and request.status == "calculation"
+
+
+def test_history_route_and_model_are_registered():
+    from auto_insurer.api import app
+
+    assert "/api/requests/{request_id}/status-history" in app.openapi()["paths"]
+    assert RequestStatusHistory.__tablename__ == "request_status_history"
+    fk = next(iter(RequestStatusHistory.__table__.foreign_keys))
+    assert fk.ondelete == "CASCADE"
+
+
+def test_every_status_writer_goes_through_the_history_helper():
+    import inspect
+
+    from auto_insurer.services import calculations, issued_policies, requests
+
+    for module in (calculations, issued_policies, requests):
+        source = inspect.getsource(module)
+        assert "change_request_status" in source
+        assert ".status = " not in source.replace("quote.status", "").replace("attempt.status", "").replace(
+            "policy.status", ""
+        ).replace("task.status", ""), module.__name__
+
+
+def test_migration_chain_renders_offline_sql():
+    # Offline mode needs no database; it proves the revision chain and the new DDL are valid.
+    result = subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "0027_stale_calc_marker:head", "--sql"],
+        capture_output=True, text=True, timeout=120, check=False,
+        env={"DATABASE_URL": "postgresql+psycopg://u:p@localhost/db", "PATH": ""},
+    )
+    assert result.returncode == 0, result.stderr[-800:]
+    assert "CREATE TABLE request_status_history" in result.stdout

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from ..models import ClientVehicleLink, InsuranceQuote, InsuranceRequest, IssuedPolicy
 from ..schemas import IssuedPolicyCreate, IssuedPolicyRead
+from .status_history import change_request_status
 
 
 def list_request_policies(session: Session, request_id: UUID) -> list[IssuedPolicyRead] | None:
@@ -54,7 +55,7 @@ def create_issued_policy(
     session.add(policy)
     # Creating a policy is the explicit issuance event. Quote selection alone never does this.
     if data.status in {"issued", "active"}:
-        request.status = "issued"
+        change_request_status(session, request, "issued", "policy")
         request.needs_fresh_calculation = False
     session.commit()
     session.refresh(policy)

@@ -333,6 +333,21 @@ class InsuranceRequest(Base):
     tasks: Mapped[list[Task]] = relationship(back_populates="request")
 
 
+class RequestStatusHistory(Base):
+    """Append-only log of request status changes (who/what moved the request and when)."""
+
+    __tablename__ = "request_status_history"
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    request_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    from_status: Mapped[str | None] = mapped_column(String(30))
+    to_status: Mapped[str] = mapped_column(String(30), nullable=False)
+    source: Mapped[str] = mapped_column(String(30), nullable=False, default="manual")
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class RequestParticipant(Base):
     __tablename__ = "request_participants"
 
