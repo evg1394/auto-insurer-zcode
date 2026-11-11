@@ -21,9 +21,9 @@ class _Scan(HTMLParser):
         hidden = "hidden" in attributes
         if tag == "form":
             self.in_form += 1
-        if tag in ("input", "select", "textarea") and self.in_form and "required" in attributes:
-            if hidden or any(self.stack):
-                self.offenders.append(attributes.get("id") or attributes.get("name") or tag)
+        is_field = tag in ("input", "select", "textarea")
+        if is_field and self.in_form and "required" in attributes and (hidden or any(self.stack)):
+            self.offenders.append(attributes.get("id") or attributes.get("name") or tag)
         if tag not in VOID:
             self.stack.append(hidden)
 
