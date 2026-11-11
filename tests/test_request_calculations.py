@@ -98,8 +98,8 @@ def test_calculation_service_has_monotonic_request_status_transitions():
     service = (ROOT / "src/auto_insurer/services/calculations.py").read_text(encoding="utf-8")
     assert 'REQUEST_CALCULATION_START_STATUSES = {"new", "data_collection"}' in service
     assert 'REQUEST_OFFER_READY_STATUSES = {"new", "data_collection", "calculation"}' in service
-    assert '_advance_request_status(request, REQUEST_CALCULATION_START_STATUSES, "calculation")' in service
-    assert '_advance_request_status(request, REQUEST_OFFER_READY_STATUSES, "offer_sent")' in service
+    assert '_advance_request_status(session, request, REQUEST_CALCULATION_START_STATUSES, "calculation")' in service
+    assert '_advance_request_status(session, request, REQUEST_OFFER_READY_STATUSES, "offer_sent")' in service
 
 
 def test_quote_status_can_be_undone_and_competing_offers_are_archived():

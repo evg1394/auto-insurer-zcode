@@ -642,6 +642,17 @@ class InsuranceRequestUpdate(InsuranceRequestCreate):
     status: str = Field(default="new", pattern=REQUEST_STATUS_PATTERN)
 
 
+class RequestStatusHistoryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    request_id: UUID
+    from_status: str | None
+    to_status: str
+    source: str
+    changed_at: datetime
+
+
 class InsuranceRequestRead(BaseModel):
     id: UUID
     client_id: UUID

@@ -31,6 +31,7 @@ from ..schemas import (
     RequestParticipantCreate,
     RequestParticipantRead,
 )
+from .status_history import change_request_status
 
 INSURANCE_TYPE_LABELS = {
     "osago": "ОСАГО",
@@ -44,6 +45,7 @@ INSURANCE_TYPE_LABELS = {
     "vzr": "ВЗР",
     "other": "Страхование",
 }
+
 TERMINAL_STATUSES = {"issued", "refused", "cancelled"}
 
 
@@ -252,7 +254,7 @@ def update_request(
             is not None
         )
         validate_status_change(request.status, data.status, has_issued_policy=has_policy)
-    request.status = data.status
+    change_request_status(session, request, data.status, "manual")
     request.closed_at = datetime.now(UTC) if data.status in TERMINAL_STATUSES else None
     session.commit()
     return get_request(session, request_id)

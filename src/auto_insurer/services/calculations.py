@@ -14,15 +14,18 @@ from ..schemas import (
     InsuranceQuoteRead,
     InsuranceQuoteStatusUpdate,
 )
+from .status_history import change_request_status
 
 REQUEST_CALCULATION_START_STATUSES = {"new", "data_collection"}
 REQUEST_OFFER_READY_STATUSES = {"new", "data_collection", "calculation"}
 
 
-def _advance_request_status(request: InsuranceRequest, allowed_current: set[str], next_status: str) -> None:
+def _advance_request_status(
+    session: Session, request: InsuranceRequest, allowed_current: set[str], next_status: str
+) -> None:
     """Advance workflow status only from expected earlier stages; never regress later stages."""
     if request.status in allowed_current:
-        request.status = next_status
+        change_request_status(session, request, next_status, "calculation")
 
 
 def list_calculation_attempts(
@@ -57,7 +60,7 @@ def create_calculation_attempt(
             CalculationAttempt.request_id == request_id
         )
     ) or 0
-    _advance_request_status(request, REQUEST_CALCULATION_START_STATUSES, "calculation")
+    _advance_request_status(session, request, REQUEST_CALCULATION_START_STATUSES, "calculation")
     request.needs_fresh_calculation = False
     attempt = CalculationAttempt(
         id=uuid4(),
@@ -103,7 +106,7 @@ def create_quote(
     request = session.get(InsuranceRequest, request_id)
     if request is None:
         return None
-    _advance_request_status(request, REQUEST_OFFER_READY_STATUSES, "offer_sent")
+    _advance_request_status(session, request, REQUEST_OFFER_READY_STATUSES, "offer_sent")
     quote = InsuranceQuote(
         id=uuid4(),
         request_id=request_id,

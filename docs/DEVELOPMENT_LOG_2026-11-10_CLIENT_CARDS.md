@@ -35,3 +35,11 @@
 - Added `validate_status_change` (services/requests.py): `issued` only when an issued/active policy exists for the request; an `issued` request can only go to `cancelled`. Other moves stay free (reopening refused/cancelled, reordering stages). Violations return HTTP 409 with a Russian message, which the pipeline board already shows.
 - Tests: `tests/test_request_status_rules.py`. Full suite 194 passed, Ruff clean.
 - **Open gaps (next steps):** (1) no field records that an offer was actually delivered to the client, so `awaiting_decision` cannot yet be validated (needs migration + UI); (2) no status-change history table (rule: keep history of important changes) — needs migration; (3) Task ↔ Request, snapshots and documents scenarios still to be reviewed.
+
+## Step 4a — Request status history (2026-11-11)
+
+- New table `request_status_history` (migration `0028_request_status_history`, append-only: from/to status, source `manual|calculation|policy`, timestamp; cascades with the request).
+- All status writers (manual edit, calculation/offer progress, policy issuance) now go through `services/status_history.change_request_status`, which logs and is a no-op when unchanged. Read API: `GET /api/requests/{id}/status-history`.
+- Tests: `tests/test_request_status_history.py` (incl. offline `alembic upgrade --sql` of the new revision). 199 passed, Ruff clean. `tests/test_request_calculations.py` string assertions updated for the new `session` argument (behaviour unchanged).
+- **Not verified here:** applying the migration to a real PostgreSQL. Owner must run `alembic upgrade head` locally (`.venv\Scripts\python -m alembic upgrade head`). History starts from now; request creation is not logged yet; no UI for the history yet.
+- Next: Step 4b — "offer delivered to client" field + validation for `awaiting_decision`.

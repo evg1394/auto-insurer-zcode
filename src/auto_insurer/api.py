@@ -41,6 +41,7 @@ from .schemas import (
     RequestObjectRead,
     RequestParticipantCreate,
     RequestParticipantRead,
+    RequestStatusHistoryRead,
     TaskCompleteResult,
     TaskCreate,
     TaskRead,
@@ -107,6 +108,7 @@ from .services.requests import (
     update_request,
 )
 from .services.stale_calculations import cleanup_stale_calculations
+from .services.status_history import list_status_history
 from .services.tasks import (
     complete_task,
     create_task,
@@ -610,6 +612,17 @@ def update_request_endpoint(
     if result is None:
         raise HTTPException(status_code=404, detail="Request not found")
     return result
+
+
+@app.get(
+    "/api/requests/{request_id}/status-history", response_model=list[RequestStatusHistoryRead]
+)
+def request_status_history_endpoint(
+    request_id: UUID, session: Session = Depends(get_session)
+) -> list[RequestStatusHistoryRead]:
+    if get_request(session, request_id) is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return [RequestStatusHistoryRead.model_validate(item) for item in list_status_history(session, request_id)]
 
 
 @app.post(
