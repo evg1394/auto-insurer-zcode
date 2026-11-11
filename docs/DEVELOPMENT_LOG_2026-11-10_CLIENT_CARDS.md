@@ -95,3 +95,12 @@
 - No defects found. Added `tests/test_stage2_guarantees.py` (5 structural guards); 225 passed, Ruff clean.
 - Known minor risk (left as is, single-user app): two simultaneous snapshot creations for one request would hit the unique `(request_id, version)` constraint and return an error instead of retrying.
 - Stage 2 is complete. Next: stage 3 — dashboard and work processes (task display and deadlines, filters, task→request navigation, indicators, quick actions; settings and logout are not present).
+
+## Step 6a — Dashboard: correct day windows and task/pipeline → request navigation (2026-11-11)
+
+- Stage 3 audit: the dashboard is task-only (counters Просрочено / На сегодня / 7 дней / Открытые; lists «Требует внимания», «На сегодня», «Следующие 7 дней»). No sales indicators yet; no settings page or logout (single-user app).
+- **Defect:** the "next 7 days" window and the metric filters took dates via `Date.toISOString().slice(0,10)` (UTC). In Russian time zones this shifted the window by one day: "next 7 days" showed 6 days and included today's tasks. Fixed with a local-date helper in `index.html` and `task-ui.js`. Verified with the real `updateDashboard()` in Node under Moscow, Vladivostok, Los Angeles and UTC; the old code fails in Moscow (6 instead of 7).
+- **Navigation gap:** a task could not lead to its request, and a pipeline card opened only the client. Now a task with a request shows «Заявка: …» linking to `/clients?open=<client>&request=<request>`, the pipeline card uses the same link, and `request-ui.js` opens the client first and then the request (closing returns to the client card); the URL is cleaned so a reload does not reopen it. `app.js` skips its plain client open when `request` is present.
+- Versions bumped: `app.js`, `task-ui.js`, `pipeline.js` → `20261111-1`; `request-ui.js` → `20261111-3`. Tests: `tests/test_dashboard_navigation.py`, `tests/js/dashboard_dates_harness.js`; 234 passed, Ruff clean.
+- **Not verified:** the deep link and pipeline click in a real browser against the real server.
+- Next (6b): useful sales indicators on the dashboard (requests by stage, offers awaiting decision, policies expiring soon) from real data only.

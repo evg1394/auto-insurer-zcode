@@ -44,7 +44,7 @@
       zone.addEventListener('drop', async event => { event.preventDefault(); zone.classList.remove('is-drop-target'); const id=event.dataTransfer?.getData('text/plain')||draggedId; if(id)await moveRequest(id,zone.dataset.pipelineStatus); });
     });
     board.querySelectorAll('[data-pipeline-move]').forEach(select=>select.addEventListener('change',()=>moveRequest(select.dataset.requestId,select.value)));
-    board.querySelectorAll('[data-pipeline-open]').forEach(button=>button.addEventListener('click',()=>{const item=requests.find(r=>r.id===button.dataset.pipelineOpen);if(item)location.href='/clients?open='+encodeURIComponent(item.client_id);}));
+    board.querySelectorAll('[data-pipeline-open]').forEach(button=>button.addEventListener('click',()=>{const item=requests.find(r=>r.id===button.dataset.pipelineOpen);if(item)location.href='/clients?open='+encodeURIComponent(item.client_id)+'&request='+encodeURIComponent(item.id);}));
   }
   function renderCard(r) {
     const stage = stages.find(item=>item.id===r.status)||stages[0];

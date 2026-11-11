@@ -160,7 +160,7 @@ async function loadTaskClients(selectedId) {
     const list=document.getElementById('task-list'); if(!list)return; const heading=document.querySelector('#tasks h2');
     const metrics=[['.metric-danger','overdue','Просрочено'],['.metric:nth-child(2)','today','На сегодня'],['.metric:nth-child(3)','week','Ближайшие 7 дней'],['.metric:nth-child(4)','open','Открытые задачи']];
     metrics.forEach(([selector,mode,label])=>{const card=document.querySelector(selector);if(!card||card.dataset.filterBound==='true')return;card.dataset.filterBound='true';card.style.cursor='pointer';card.addEventListener('click',()=>{
-      const items=[...list.querySelectorAll('.task-item[data-task-id][data-due]')]; const today=new Date();today.setHours(0,0,0,0);const todayIso=today.toISOString().slice(0,10);const week=new Date(today);week.setDate(week.getDate()+7);const weekIso=week.toISOString().slice(0,10);
+      const items=[...list.querySelectorAll('.task-item[data-task-id][data-due]')]; const today=new Date();today.setHours(0,0,0,0);const isoLocal=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);const todayIso=isoLocal(today);const week=new Date(today);week.setDate(week.getDate()+7);const weekIso=isoLocal(week);
       items.forEach(item=>{const due=item.dataset.due;let show=true;if(mode==='overdue')show=due<todayIso;if(mode==='today')show=due===todayIso;if(mode==='week')show=due>=todayIso&&due<=weekIso;if(mode==='open')show=true;item.hidden=!show;});
       document.querySelectorAll('.metric').forEach(x=>x.classList.remove('task-filter-active'));card.classList.add('task-filter-active');if(heading)heading.textContent=`${label} — задачи`;document.getElementById('tasks')?.scrollIntoView({behavior:'smooth',block:'start'});
     });});

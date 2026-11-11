@@ -76,7 +76,7 @@ document.getElementById('delete-client-button')?.addEventListener('click',async(
 
 const clientOpenParams = new URLSearchParams(window.location.search);
 const clientIdToOpen = clientOpenParams.get('open');
-if (clientIdToOpen) {
+if (clientIdToOpen && !clientOpenParams.get('request')) {
   openClient(clientIdToOpen);
 }
 document.querySelectorAll('.client-row[data-client-id]').forEach(row=>row.addEventListener('dblclick',()=>openClient(row.dataset.clientId)));
