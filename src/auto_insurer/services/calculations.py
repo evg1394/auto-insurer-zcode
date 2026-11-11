@@ -21,11 +21,15 @@ REQUEST_OFFER_READY_STATUSES = {"new", "data_collection", "calculation"}
 
 
 def _advance_request_status(
-    session: Session, request: InsuranceRequest, allowed_current: set[str], next_status: str
+    session: Session,
+    request: InsuranceRequest,
+    allowed_current: set[str],
+    next_status: str,
+    source: str = "calculation",
 ) -> None:
     """Advance workflow status only from expected earlier stages; never regress later stages."""
     if request.status in allowed_current:
-        change_request_status(session, request, next_status, "calculation")
+        change_request_status(session, request, next_status, source)
 
 
 def list_calculation_attempts(
@@ -182,6 +186,44 @@ def update_quote_status(
     elif data.status == "expired":
         quote.refusal_reason = None
     quote.status = data.status
+    session.commit()
+    session.refresh(quote)
+    return InsuranceQuoteRead.model_validate(quote)
+
+REQUEST_AWAITING_DECISION_FROM = {"new", "data_collection", "calculation", "offer_sent"}
+
+
+class QuoteStateError(ValueError):
+    """The requested quote operation is not allowed in the quote's current state."""
+
+
+def mark_quote_sent(
+    session: Session, request_id: UUID, quote_id: UUID, sent: bool
+) -> InsuranceQuoteRead | None:
+    """Record (or undo) that the offer was handed to the client.
+
+    Recording moves the request to `awaiting_decision` from earlier stages; selecting a quote
+    never does. Undoing only clears the fact and does not roll the request status back.
+    """
+    quote = session.scalar(
+        select(InsuranceQuote).where(
+            InsuranceQuote.id == quote_id, InsuranceQuote.request_id == request_id
+        )
+    )
+    if quote is None:
+        return None
+    if sent:
+        if quote.status not in {"offered", "selected"}:
+            raise QuoteStateError("Нельзя передать клиенту отклонённое или просроченное предложение.")
+        if quote.sent_to_client_at is None:
+            quote.sent_to_client_at = datetime.now(UTC)
+        request = session.get(InsuranceRequest, request_id)
+        if request is not None:
+            _advance_request_status(
+                session, request, REQUEST_AWAITING_DECISION_FROM, "awaiting_decision", "quote_sent"
+            )
+    else:
+        quote.sent_to_client_at = None
     session.commit()
     session.refresh(quote)
     return InsuranceQuoteRead.model_validate(quote)

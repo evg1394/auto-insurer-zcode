@@ -12,6 +12,7 @@ from ..models import (
     ClientContact,
     ClientDocument,
     DriverLicense,
+    InsuranceQuote,
     InsuranceRequest,
     InsuredObject,
     IssuedPolicy,
@@ -53,10 +54,13 @@ class RequestStatusError(ValueError):
     """A manual request status change violates a business rule."""
 
 
-def validate_status_change(current: str, new: str, *, has_issued_policy: bool) -> None:
+def validate_status_change(
+    current: str, new: str, *, has_issued_policy: bool, has_sent_quote: bool
+) -> None:
     """Reject manual status changes that contradict the request lifecycle rules.
 
     - `issued` means a policy was actually issued: it is set by recording a policy, never by hand.
+    - `awaiting_decision` needs a recorded fact that an offer was handed to the client.
     - An issued request is a closed deal; it can only be cancelled, not silently reopened.
     All other moves stay free so the agent can reopen refused/cancelled requests or reorder stages.
     """
@@ -65,6 +69,11 @@ def validate_status_change(current: str, new: str, *, has_issued_policy: bool) -
     if new == "issued" and not has_issued_policy:
         raise RequestStatusError(
             "Статус «Оформлена» ставится только после записи оформленного полиса по заявке."
+        )
+    if new == "awaiting_decision" and not has_sent_quote:
+        raise RequestStatusError(
+            "Статус «Ожидает решения» ставится после того, как предложение передано клиенту: "
+            "отметьте передачу у предложения."
         )
     if current == "issued" and new != "cancelled":
         raise RequestStatusError(
@@ -253,7 +262,21 @@ def update_request(
             )
             is not None
         )
-        validate_status_change(request.status, data.status, has_issued_policy=has_policy)
+        has_sent_quote = (
+            session.scalar(
+                select(InsuranceQuote.id)
+                .where(
+                    InsuranceQuote.request_id == request_id,
+                    InsuranceQuote.sent_to_client_at.is_not(None),
+                    InsuranceQuote.status.in_(("offered", "selected")),
+                )
+                .limit(1)
+            )
+            is not None
+        )
+        validate_status_change(
+            request.status, data.status, has_issued_policy=has_policy, has_sent_quote=has_sent_quote
+        )
     change_request_status(session, request, data.status, "manual")
     request.closed_at = datetime.now(UTC) if data.status in TERMINAL_STATUSES else None
     session.commit()

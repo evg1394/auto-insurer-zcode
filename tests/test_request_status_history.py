@@ -64,3 +64,4 @@ def test_migration_chain_renders_offline_sql():
     )
     assert result.returncode == 0, result.stderr[-800:]
     assert "CREATE TABLE request_status_history" in result.stdout
+    assert "ADD COLUMN sent_to_client_at" in result.stdout

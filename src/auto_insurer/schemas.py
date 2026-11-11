@@ -834,8 +834,14 @@ class InsuranceQuoteRead(BaseModel):
     valid_until: datetime | None
     details_json: dict[str, object] | None
     refusal_reason: str | None
+    sent_to_client_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class InsuranceQuoteSentUpdate(BaseModel):
+    sent: bool = True
+
 
 class IssuedPolicyCreate(BaseModel):
     client_id: UUID | None = None
