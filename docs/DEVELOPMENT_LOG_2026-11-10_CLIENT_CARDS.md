@@ -104,3 +104,14 @@
 - Versions bumped: `app.js`, `task-ui.js`, `pipeline.js` → `20261111-1`; `request-ui.js` → `20261111-3`. Tests: `tests/test_dashboard_navigation.py`, `tests/js/dashboard_dates_harness.js`; 234 passed, Ruff clean.
 - **Not verified:** the deep link and pipeline click in a real browser against the real server.
 - Next (6b): useful sales indicators on the dashboard (requests by stage, offers awaiting decision, policies expiring soon) from real data only.
+
+## Step 6b — Dashboard sales indicators (2026-11-11)
+
+- New `services/dashboard.py` (pure `build_sales_overview` + thin `get_sales_overview`) and a «Продажи в работе» section on the home page, from real data only:
+  - request counts for the six active stages (links to the pipeline); closed requests (issued/refused/cancelled) are excluded;
+  - «Ожидают решения клиента»: requests in `awaiting_decision`, longest waiting first, days counted from the earliest `sent_to_client_at` of an active offer (requests without that date are listed last as «дата передачи не указана»);
+  - «Полисы заканчиваются в ближайшие 30 дн.»: issued/active policies ending today … +30 days, soonest first; each row links to the client and request. Lists show at most 5 rows, counts show the full number.
+- The home route catches failures of this block (logged, page still opens without it).
+- Tests: `tests/test_dashboard_sales.py` (aggregation rules, empty data, rendering, all 4 SQL statements compile for PostgreSQL, failure guard); 242 passed, Ruff clean. Layout checked in headless Chrome with sample data (light theme) — this caught the block being placed outside `<main>`.
+- `app.css` version `20261111-1`. **Not verified:** real data on the owner's database; Gloss theme appearance; no "policy already renewed" logic (an expiring policy stays listed until it ends even if a new one was issued).
+- Stage 3 remaining: settings page and logout (single-user local app: decide later); then stage 4 (integrations centre).
