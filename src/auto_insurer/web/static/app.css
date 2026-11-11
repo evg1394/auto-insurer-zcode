@@ -621,3 +621,13 @@ textarea { resize: vertical; }
 :root[data-theme="gloss"] #task-list .task-item .task-complete,
 :root[data-theme="gloss"] #today-task-list .task-item .task-complete,
 :root[data-theme="gloss"] #next-task-list .task-item .task-complete { color: #eaf0ff !important; }
+
+/* Dashboard: sales overview */
+.sales-overview { margin-top: 22px; }
+.sales-title { font-size: 18px; margin: 0 0 12px; }
+.sales-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.sales-stage { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 16px; text-decoration: none; color: inherit; border: 1px solid rgba(120, 140, 180, 0.32); background: rgba(255, 255, 255, 0.06); }
+.sales-stage:hover, .sales-stage:focus-visible { border-color: rgba(120, 140, 180, 0.8); outline: none; }
+.sales-stage .metric-value { font-size: 28px; font-weight: 700; }
+.task-request-link { color: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: rgba(120, 140, 180, 0.6); text-underline-offset: 2px; }
+.task-request-link:hover, .task-request-link:focus-visible { text-decoration-color: currentColor; outline: none; }

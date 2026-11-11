@@ -1,0 +1,156 @@
+"""Sales indicators for the dashboard, built only from real stored data."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..models import Client, InsuranceQuote, InsuranceRequest, IssuedPolicy
+
+ACTIVE_STAGES = (
+    ("new", "Новые"),
+    ("data_collection", "Сбор данных"),
+    ("calculation", "Расчёт"),
+    ("offer_sent", "Предложено"),
+    ("awaiting_decision", "Ожидают решения"),
+    ("issuance", "Оформление"),
+)
+EXPIRING_WITHIN_DAYS = 30
+LIST_LIMIT = 5
+
+
+def build_sales_overview(
+    requests: list[dict[str, Any]],
+    sent_dates: dict[Any, date],
+    policies: list[dict[str, Any]],
+    today: date,
+) -> dict[str, Any]:
+    """Pure aggregation: easy to test without a database.
+
+    requests: dicts with id, client_id, status, title.
+    sent_dates: request id -> earliest date an active offer was handed to the client.
+    policies: dicts for issued/active policies with end_date and identifiers.
+    """
+    counts = {status: 0 for status, _ in ACTIVE_STAGES}
+    for request in requests:
+        if request["status"] in counts:
+            counts[request["status"]] += 1
+    stages = [
+        {"status": status, "label": label, "count": counts[status]} for status, label in ACTIVE_STAGES
+    ]
+
+    waiting = []
+    for request in requests:
+        if request["status"] != "awaiting_decision":
+            continue
+        sent = sent_dates.get(request["id"])
+        waiting.append(
+            {
+                "request_id": request["id"],
+                "client_id": request["client_id"],
+                "title": request["title"],
+                "days_waiting": max((today - sent).days, 0) if sent else None,
+            }
+        )
+    # Longest waiting first; requests without a recorded hand-over date go last.
+    waiting.sort(key=lambda item: (item["days_waiting"] is None, -(item["days_waiting"] or 0)))
+
+    horizon = today + timedelta(days=EXPIRING_WITHIN_DAYS)
+    expiring = [
+        {
+            "policy_number": policy["policy_number"],
+            "insurer_name": policy["insurer_name"],
+            "end_date": policy["end_date"],
+            "days_left": (policy["end_date"] - today).days,
+            "client_id": policy["client_id"],
+            "request_id": policy["request_id"],
+        }
+        for policy in policies
+        if today <= policy["end_date"] <= horizon
+    ]
+    expiring.sort(key=lambda item: item["days_left"])
+
+    return {
+        "stages": stages,
+        "active_total": sum(counts.values()),
+        "awaiting": {"count": len(waiting), "items": waiting[:LIST_LIMIT]},
+        "expiring": {
+            "count": len(expiring),
+            "items": expiring[:LIST_LIMIT],
+            "within_days": EXPIRING_WITHIN_DAYS,
+        },
+    }
+
+
+def get_sales_overview(session: Session, today: date | None = None) -> dict[str, Any]:
+    today = today or date.today()
+    request_rows = session.execute(
+        select(
+            InsuranceRequest.id,
+            InsuranceRequest.client_id,
+            InsuranceRequest.status,
+            InsuranceRequest.title,
+        ).where(InsuranceRequest.status.in_([status for status, _ in ACTIVE_STAGES]))
+    ).all()
+    requests = [
+        {"id": r.id, "client_id": r.client_id, "status": r.status, "title": r.title}
+        for r in request_rows
+    ]
+
+    sent_dates: dict[Any, date] = {}
+    awaiting_ids = [r["id"] for r in requests if r["status"] == "awaiting_decision"]
+    if awaiting_ids:
+        for request_id, sent_at in session.execute(
+            select(InsuranceQuote.request_id, InsuranceQuote.sent_to_client_at).where(
+                InsuranceQuote.request_id.in_(awaiting_ids),
+                InsuranceQuote.sent_to_client_at.is_not(None),
+                InsuranceQuote.status.in_(("offered", "selected")),
+            )
+        ):
+            sent_day = sent_at.date()
+            if request_id not in sent_dates or sent_day < sent_dates[request_id]:
+                sent_dates[request_id] = sent_day
+
+    policy_rows = session.execute(
+        select(
+            IssuedPolicy.policy_number,
+            IssuedPolicy.insurer_name,
+            IssuedPolicy.end_date,
+            IssuedPolicy.client_id,
+            IssuedPolicy.request_id,
+        ).where(
+            IssuedPolicy.status.in_(("issued", "active")),
+            IssuedPolicy.end_date >= today,
+            IssuedPolicy.end_date <= today + timedelta(days=EXPIRING_WITHIN_DAYS),
+        )
+    ).all()
+    policies = [
+        {
+            "policy_number": p.policy_number,
+            "insurer_name": p.insurer_name,
+            "end_date": p.end_date,
+            "client_id": p.client_id,
+            "request_id": p.request_id,
+        }
+        for p in policy_rows
+    ]
+
+    overview = build_sales_overview(requests, sent_dates, policies, today)
+
+    client_ids = {item["client_id"] for key in ("awaiting", "expiring") for item in overview[key]["items"]}
+    names: dict[Any, str] = {}
+    if client_ids:
+        for client in session.scalars(select(Client).where(Client.id.in_(client_ids))):
+            names[client.id] = (
+                " ".join(
+                    part for part in (client.last_name, client.first_name, client.middle_name) if part
+                )
+                or "Без имени"
+            )
+    for key in ("awaiting", "expiring"):
+        for item in overview[key]["items"]:
+            item["client_name"] = names.get(item["client_id"], "Без имени")
+    return overview
