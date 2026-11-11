@@ -69,3 +69,12 @@
 - Reproduced in headless Chrome (submit event never fires on `crm-foundation`, fires after the fix). Removed `required` from both inputs (same change the owner had made on his local branch, which I had wrongly left out as "intent unknown").
 - Guard: `tests/test_form_submit_not_blocked.py` fails if any `required` field sits inside a hidden block of a form in `request_modal.html`.
 - Lesson: the earlier claim "everything except `required` is already merged" should have been tested; unmerged differences in a user's branch are likely fixes for bugs he already saw.
+
+## Step 4d — Status history in the request card (2026-11-11)
+
+- Owner confirmed after the hotfix that saving requests works again.
+- The request card has a collapsible «История статусов (N)» under the calculations section: date/time, `from → to`, source (вручную / расчёт / оформление полиса / передано клиенту). Loaded on open and refreshed with the calculations (so it updates after «Передано клиенту»). Empty state: «Смены статуса пока не зафиксированы.»
+- Fixed literal «?» separators (corrupted text) in the policy row and in the offer dropdown of the policy form; now «·» and «₽».
+- `request-ui.js` cache version `20261111-2`. Tests: `tests/test_status_history_ui.py`, `tests/js/render_status_history_check.js`; 215 passed, Ruff clean.
+- **Not verified:** real browser against the real server. History only contains changes made after migration 0028 (earlier ones were not recorded).
+- Next: stage 2 leftovers — Task ↔ Request scenarios, snapshots, documents; then stage 3 (dashboard).
