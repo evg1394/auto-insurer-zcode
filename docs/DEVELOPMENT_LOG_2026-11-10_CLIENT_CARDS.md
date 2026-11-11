@@ -61,3 +61,11 @@
 - `request-ui.js` cache version bumped to `20261111-1`. Tests: `tests/js/render_quote_check.js` runs the real row renderer in Node; 210 passed, Ruff clean.
 - **Not verified:** the full click flow in a real browser against the real server (no database available here).
 - Next: Step 4d — show the status history in the request card; then stage 2 leftovers (Task ↔ Request, snapshots, documents scenarios).
+
+## Hotfix — request form did not save (2026-11-11)
+
+- Symptom (reported by owner): «Сохранить изменения» / «Создать заявку» did nothing.
+- Cause: the hidden block «Добавить предложение» lives inside `#request-form`, and its inputs `request-quote-insurer` / `request-quote-premium` had `required`. A required empty field inside a hidden block makes the browser silently refuse to submit the form. The add-quote button already validates these fields in JS.
+- Reproduced in headless Chrome (submit event never fires on `crm-foundation`, fires after the fix). Removed `required` from both inputs (same change the owner had made on his local branch, which I had wrongly left out as "intent unknown").
+- Guard: `tests/test_form_submit_not_blocked.py` fails if any `required` field sits inside a hidden block of a form in `request_modal.html`.
+- Lesson: the earlier claim "everything except `required` is already merged" should have been tested; unmerged differences in a user's branch are likely fixes for bugs he already saw.
