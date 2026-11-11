@@ -28,6 +28,7 @@ from .schemas import (
     DriverLicenseRead,
     InsuranceQuoteCreate,
     InsuranceQuoteRead,
+    InsuranceQuoteSentUpdate,
     InsuranceQuoteStatusUpdate,
     InsuranceRequestCreate,
     InsuranceRequestRead,
@@ -51,10 +52,12 @@ from .schemas import (
     VehicleSearchResult,
 )
 from .services.calculations import (
+    QuoteStateError,
     create_calculation_attempt,
     create_quote,
     list_calculation_attempts,
     list_request_quotes,
+    mark_quote_sent,
     update_quote_status,
 )
 from .services.client_addresses import (
@@ -860,6 +863,24 @@ def update_quote_status_endpoint(
     session: Session = Depends(get_session),
 ) -> InsuranceQuoteRead:
     result = update_quote_status(session, request_id, quote_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Quote not found")
+    return result
+
+
+@app.post(
+    "/api/requests/{request_id}/quotes/{quote_id}/sent", response_model=InsuranceQuoteRead
+)
+def mark_quote_sent_endpoint(
+    request_id: UUID,
+    quote_id: UUID,
+    data: InsuranceQuoteSentUpdate,
+    session: Session = Depends(get_session),
+) -> InsuranceQuoteRead:
+    try:
+        result = mark_quote_sent(session, request_id, quote_id, data.sent)
+    except QuoteStateError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
     if result is None:
         raise HTTPException(status_code=404, detail="Quote not found")
     return result

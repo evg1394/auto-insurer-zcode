@@ -8,30 +8,30 @@ ALL = ["new", "data_collection", "calculation", "offer_sent", "awaiting_decision
 
 def test_same_status_is_always_allowed():
     for status in ALL:
-        validate_status_change(status, status, has_issued_policy=False)
+        validate_status_change(status, status, has_issued_policy=False, has_sent_quote=True)
 
 
 def test_issued_requires_a_recorded_policy():
     for current in ("new", "issuance", "awaiting_decision", "refused"):
         with pytest.raises(RequestStatusError):
-            validate_status_change(current, "issued", has_issued_policy=False)
-        validate_status_change(current, "issued", has_issued_policy=True)
+            validate_status_change(current, "issued", has_issued_policy=False, has_sent_quote=True)
+        validate_status_change(current, "issued", has_issued_policy=True, has_sent_quote=True)
 
 
 def test_issued_request_can_only_be_cancelled():
-    validate_status_change("issued", "cancelled", has_issued_policy=True)
+    validate_status_change("issued", "cancelled", has_issued_policy=True, has_sent_quote=True)
     for new in ALL:
         if new in ("issued", "cancelled"):
             continue
         with pytest.raises(RequestStatusError):
-            validate_status_change("issued", new, has_issued_policy=True)
+            validate_status_change("issued", new, has_issued_policy=True, has_sent_quote=True)
 
 
 def test_refused_and_cancelled_requests_can_be_reopened_and_stages_reordered():
     for current in ("refused", "cancelled"):
-        validate_status_change(current, "data_collection", has_issued_policy=False)
-    validate_status_change("offer_sent", "calculation", has_issued_policy=False)
-    validate_status_change("awaiting_decision", "refused", has_issued_policy=False)
+        validate_status_change(current, "data_collection", has_issued_policy=False, has_sent_quote=True)
+    validate_status_change("offer_sent", "calculation", has_issued_policy=False, has_sent_quote=True)
+    validate_status_change("awaiting_decision", "refused", has_issued_policy=False, has_sent_quote=True)
 
 
 def test_update_endpoint_maps_rule_violation_to_conflict():
@@ -41,3 +41,14 @@ def test_update_endpoint_maps_rule_violation_to_conflict():
 
     assert "RequestStatusError" in inspect.getsource(api.update_request_endpoint)
     assert "409" in inspect.getsource(api.update_request_endpoint)
+
+
+def test_awaiting_decision_requires_an_offer_handed_to_the_client():
+    for current in ("new", "calculation", "offer_sent"):
+        with pytest.raises(RequestStatusError):
+            validate_status_change(
+                current, "awaiting_decision", has_issued_policy=False, has_sent_quote=False
+            )
+        validate_status_change(
+            current, "awaiting_decision", has_issued_policy=False, has_sent_quote=True
+        )

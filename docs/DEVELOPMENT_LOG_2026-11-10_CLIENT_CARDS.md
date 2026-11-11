@@ -43,3 +43,12 @@
 - Tests: `tests/test_request_status_history.py` (incl. offline `alembic upgrade --sql` of the new revision). 199 passed, Ruff clean. `tests/test_request_calculations.py` string assertions updated for the new `session` argument (behaviour unchanged).
 - **Not verified here:** applying the migration to a real PostgreSQL. Owner must run `alembic upgrade head` locally (`.venv\Scripts\python -m alembic upgrade head`). History starts from now; request creation is not logged yet; no UI for the history yet.
 - Next: Step 4b — "offer delivered to client" field + validation for `awaiting_decision`.
+
+## Step 4b — Offer handed to client (2026-11-11)
+
+- New column `insurance_quotes.sent_to_client_at` (migration `0029_quote_sent_to_client`) = the fact that an offer was actually delivered to the client.
+- `POST /api/requests/{id}/quotes/{quote_id}/sent` body `{"sent": true|false}`: records/undoes the fact. Recording moves the request to `awaiting_decision` from new/data_collection/calculation/offer_sent (history source `quote_sent`); never regresses later stages. Rejected/expired quotes cannot be sent (HTTP 409).
+- Rule: a manual change to `awaiting_decision` is rejected (HTTP 409) unless some offered/selected quote has `sent_to_client_at`. Selecting a quote still does not change the request status.
+- Tests: `tests/test_quote_sent_to_client.py`, updated `tests/test_request_status_rules.py`; 208 passed, Ruff clean. Migration verified only as offline SQL; owner must run `alembic upgrade head`.
+- **No UI yet:** until step 4c adds a «Передано клиенту» button on the offer row, the only way to reach `awaiting_decision` is this API call.
+- Note: the user's local branch `fix/russian-encoding-and-vu-label` was reviewed; everything except removing `required` from the quote insurer/premium inputs is already in `crm-foundation` (left unmerged, intent unknown).
