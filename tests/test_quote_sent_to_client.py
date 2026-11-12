@@ -28,6 +28,17 @@ class FakeSession:
         pass
 
 
+FOLLOW_UPS = []
+
+
+@pytest.fixture(autouse=True)
+def _follow_up_recorder(monkeypatch):
+    FOLLOW_UPS.clear()
+    monkeypatch.setattr(
+        calculations, "safe_ensure_follow_up_task", lambda session, request: FOLLOW_UPS.append(request)
+    )
+
+
 @pytest.fixture(autouse=True)
 def _plain_read(monkeypatch):
     # The real read schema needs every column; only the fields under test matter here.
@@ -126,3 +137,14 @@ def test_request_form_keeps_stage_in_sync_after_marking_sent():
     )
     assert "/sent'" in script
     assert "currentRequest.status = fresh.status" in script
+
+
+def test_follow_up_task_only_on_first_send_never_on_repeat_or_undo():
+    quote, request = _quote(), _request("quoted")
+    session = FakeSession(quote, request)
+    mark_quote_sent(session, "r1", "q1", True)
+    assert FOLLOW_UPS == [request]
+    mark_quote_sent(session, "r1", "q1", True)  # already sent: no second task
+    assert FOLLOW_UPS == [request]
+    mark_quote_sent(session, "r1", "q1", False)
+    assert FOLLOW_UPS == [request]
