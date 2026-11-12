@@ -977,6 +977,10 @@
       ]);
       if (!attemptResponse.ok) throw new Error(apiErrorMessage(attempts, 'Не удалось загрузить расчёты.'));
       if (!quoteResponse.ok) throw new Error(apiErrorMessage(quotes, 'Не удалось загрузить предложения.'));
+      const connectors = await fetch('/api/connectors')
+        .then(r => (r.ok ? r.json() : []))
+        .catch(() => []);
+      const runnable = connectors.filter(item => item.available);
       const latestAttempt = attempts[0] || null;
       const staleWarning = currentRequest?.needs_fresh_calculation ? '<div class="form-error" role="status">\u0421\u0440\u043e\u043a \u043d\u0430\u0447\u0430\u043b\u0430 \u0441\u0442\u0440\u0430\u0445\u043e\u0432\u0430\u043d\u0438\u044f \u043f\u0440\u043e\u0448\u0451\u043b. \u0421\u043e\u0437\u0434\u0430\u0439\u0442\u0435 \u0441\u0432\u0435\u0436\u0438\u0439 \u0440\u0430\u0441\u0447\u0451\u0442.</div>' : '';
       quoteEntry.hidden = !latestAttempt;
@@ -986,7 +990,8 @@
           '<div class="request-title">Расчёт №' + attempt.sequence + '</div>' +
           '<div class="request-meta">Источник: ' + escapeHtml(attempt.provider_code) +
           ' · Статус: ' + escapeHtml(calculationStatusLabels[attempt.status] || attempt.status) +
-          ' · ' + escapeHtml(formatDate((attempt.started_at || '').slice(0, 10))) + '</div></div></div>'
+          ' · ' + escapeHtml(formatDate((attempt.started_at || '').slice(0, 10))) +
+          (attempt.status === 'failed' && attempt.error_message ? ' · ' + escapeHtml(attempt.error_message) : '') + '</div></div></div>'
         ).join('')
         : '<div class="request-empty">Расчётов пока нет. Создайте попытку, чтобы начать фиксировать предложения.</div>';
       const quotesHtml = attempts.map(attempt => {
@@ -1018,7 +1023,36 @@
           (archivedQuotes.length ? '<details class="request-history"><summary>\u0418\u0441\u0442\u043e\u0440\u0438\u044f: \u043e\u0442\u043a\u043b\u043e\u043d\u0451\u043d\u043d\u044b\u0435 \u0438 \u0438\u0441\u0442\u0435\u043a\u0448\u0438\u0435 (' + archivedQuotes.length + ')</summary>' + archivedQuotes.map(renderQuote).join('') + '</details>' : '');
       }).join('');
       list.innerHTML = staleWarning + '<div class="section-hint">' + (latestAttempt ? '\u0422\u0435\u043a\u0443\u0449\u0438\u0439 \u0440\u0430\u0441\u0447\u0451\u0442: \u2116' + latestAttempt.sequence + '. \u041d\u043e\u0432\u0430\u044f \u043f\u043e\u043f\u044b\u0442\u043a\u0430 \u0441\u043e\u0437\u0434\u0430\u0451\u0442\u0441\u044f \u0442\u043e\u043b\u044c\u043a\u043e \u043f\u043e \u043a\u043d\u043e\u043f\u043a\u0435 \u043d\u0438\u0436\u0435.' : '\u041f\u043e\u043a\u0430 \u043d\u0435\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a \u0440\u0430\u0441\u0447\u0451\u0442\u0430.') + '</div>' + attemptsHtml + quotesHtml +
-        '<div class="request-actions" style="margin-top:10px"><button class="button button-secondary" type="button" data-create-calculation>+ Новая попытка расчёта</button></div>';
+        '<div class="request-actions" style="margin-top:10px"><button class="button button-secondary" type="button" data-create-calculation>+ Новая попытка расчёта</button>' +
+        runnable.map(item => '<button class="button button-secondary" type="button" data-run-connector="' + escapeHtml(item.code) + '" style="margin-left:8px">Рассчитать: ' + escapeHtml(item.title) + '</button>').join('') + '</div>';
+      list.querySelectorAll('[data-run-connector]').forEach(button => {
+        button.addEventListener('click', async () => {
+          const label = button.textContent;
+          button.disabled = true;
+          button.textContent = 'Считаю…';
+          try {
+            const response = await fetch('/api/requests/' + requestId + '/calculations/run', {
+              method: 'POST',
+              headers: {'Content-Type':'application/json'},
+              body: JSON.stringify({provider_code: button.dataset.runConnector}),
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось выполнить расчёт.'));
+            if (currentRequest) currentRequest.needs_fresh_calculation = false;
+            await loadRequestCalculations(requestId);
+            if (typeof loadRequests === 'function' && currentClientId) loadRequests(currentClientId);
+            if (result.attempt.status === 'failed') {
+              showRequestError((result.attempt.error_message || 'Расчёт не выполнен.') + ' Предложения можно внести вручную.');
+            } else if (result.reused) {
+              showRequestError('Для этих данных расчёт уже был выполнен недавно — показан он.');
+            }
+          } catch (err) {
+            button.disabled = false;
+            button.textContent = label;
+            showRequestError(err.message || 'Не удалось выполнить расчёт.');
+          }
+        });
+      });
       list.querySelector('[data-create-calculation]')?.addEventListener('click', async (event) => {
         const button = event.currentTarget;
         button.disabled = true;

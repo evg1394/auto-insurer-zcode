@@ -167,3 +167,10 @@
 - API: `GET /api/connectors` (code, title, type, available), `POST /api/requests/{id}/calculations/run` `{provider_code}` → `{attempt, quotes, reused}`; unknown connector 404, switched off 409, no saved snapshot 409, unknown request 404. Manual attempts/offers are untouched.
 - Tests: `tests/test_calculation_runner.py` (fake session; real SQL compiled for PostgreSQL); 279 passed, Ruff clean. **Not verified against a database or browser.**
 - Next (9c): «Рассчитать (демо)» button in the request form showing the result.
+
+## Step 9c — «Рассчитать» button in the request form (2026-11-12)
+
+- The request form loads `/api/connectors` (failure → no buttons) and shows «Рассчитать: <источник>» for every available connector next to the manual «+ Новая попытка расчёта». The result appears in the attempt/offer lists; a failed attempt shows its reason both in the list and in a message («Предложения можно внести вручную»); a reused result says so. Texts are escaped. `request-ui.js` → `20261112-1`.
+- To try it: Интеграции → switch on «Демо-страховая» → open a saved request → «Рассчитать: Демо-страховая». Offers are invented and labelled «(демо)».
+- Tests: `tests/test_connector_ui.py` (structural); 283 passed, Ruff clean. **Not verified in a real browser** (needs the database).
+- Stage 6 status: platform ready; real insurers/aggregators are blocked on contracts and credentials from the owner.
