@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -51,6 +52,7 @@ from .schemas import (
     VehicleRead,
     VehicleSearchResult,
 )
+from .services import integrations as integrations_service
 from .services.calculations import (
     QuoteStateError,
     create_calculation_attempt,
@@ -258,34 +260,73 @@ def delete_client_address_endpoint(
     return {"deleted": True}
 
 
+class IntegrationUpdate(BaseModel):
+    enabled: bool | None = None
+    secret: str | None = Field(default=None, max_length=500)
+
+
+def _provider_or_404(call, *args, **kwargs) -> dict[str, object]:
+    try:
+        return call(*args, **kwargs)
+    except integrations_service.UnknownProvider as error:
+        raise HTTPException(status_code=404, detail="Integration not found") from error
+
+
+@app.get("/api/integrations")
+def integrations_list(session: Session = Depends(get_session)) -> list[dict[str, object]]:
+    return integrations_service.list_integrations(session)
+
+
+@app.put("/api/integrations/{provider}")
+def integration_update(
+    provider: str, data: IntegrationUpdate, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    return _provider_or_404(
+        integrations_service.update_integration,
+        session, provider, enabled=data.enabled, secret=data.secret,
+    )
+
+
+@app.delete("/api/integrations/{provider}/secret")
+def integration_clear_secret(
+    provider: str, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    return _provider_or_404(integrations_service.clear_secret, session, provider)
+
+
+@app.post("/api/integrations/{provider}/check")
+def integration_check(provider: str, session: Session = Depends(get_session)) -> dict[str, object]:
+    return _provider_or_404(integrations_service.run_check, session, provider)
+
+
 @app.get("/api/integrations/dadata/status")
-def dadata_status() -> dict[str, object]:
-    current = get_settings()
-    return {
-        "enabled": current.dadata_enabled,
-        "configured": bool(current.dadata_api_key),
-        "available": bool(current.dadata_enabled and current.dadata_api_key),
-    }
+def dadata_status(session: Session = Depends(get_session)) -> dict[str, object]:
+    creds = integrations_service.resolve_credentials(session, "dadata")
+    return {"enabled": creds.enabled, "configured": bool(creds.secret), "available": creds.available}
 
 
 @app.get("/api/integrations/dadata/address")
-def dadata_address_suggestions(q: str = Query(min_length=3, max_length=200)) -> dict:
+def dadata_address_suggestions(
+    q: str = Query(min_length=3, max_length=200), session: Session = Depends(get_session)
+) -> dict:
+    creds = integrations_service.resolve_credentials(session, "dadata")
     try:
-        suggestions = suggest_addresses(q)
+        suggestions = suggest_addresses(q, credentials=creds)
     except DaDataUnavailable as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
-    current = get_settings()
-    return {"suggestions": suggestions, "configured": bool(current.dadata_enabled and current.dadata_api_key)}
+    return {"suggestions": suggestions, "configured": creds.available}
 
 
 @app.get("/api/integrations/dadata/fms-unit")
-def dadata_fms_suggestions(q: str = Query(min_length=3, max_length=100)) -> dict:
+def dadata_fms_suggestions(
+    q: str = Query(min_length=3, max_length=100), session: Session = Depends(get_session)
+) -> dict:
+    creds = integrations_service.resolve_credentials(session, "dadata")
     try:
-        suggestions = suggest_fms_units(q)
+        suggestions = suggest_fms_units(q, credentials=creds)
     except DaDataUnavailable as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
-    current = get_settings()
-    return {"suggestions": suggestions, "configured": bool(current.dadata_enabled and current.dadata_api_key)}
+    return {"suggestions": suggestions, "configured": creds.available}
 
 
 @app.get("/api/clients/{client_id}", response_model=ClientRead)

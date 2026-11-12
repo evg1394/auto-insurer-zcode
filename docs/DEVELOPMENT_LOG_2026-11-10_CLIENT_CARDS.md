@@ -123,3 +123,10 @@
 - Nothing in the UI/API changes yet; DaData still works as before. Tests: `tests/test_integration_settings.py`; 252 passed, Ruff clean (checked on Python 3.14).
 - **Owner action later:** after merge run `git pull origin crm-foundation` and `.venv\Scripts\python -m alembic upgrade head` (and `pip install -e ".[dev]"` for the new dependency).
 - Next (7c): API for the integrations centre.
+
+## Step 7c — Integrations API (2026-11-12)
+
+- New routes: `GET /api/integrations`, `PUT /api/integrations/{provider}` (`enabled`, `secret`; empty secret keeps the stored key), `DELETE /api/integrations/{provider}/secret`, `POST /api/integrations/{provider}/check` (diagnostic, result stored; message never contains the key). Unknown provider → 404. Responses never contain a secret.
+- DaData adapter and the three existing `/api/integrations/dadata/*` routes now use the effective credentials (database over `.env`); `.env` still works. Timeout 4 s, errors → 503 as before; manual entry unaffected.
+- Tests: `tests/test_integrations_api.py`; 257 passed, Ruff clean. Not verified against the real DaData service (no key).
+- Next (7d): Settings → Integrations page.

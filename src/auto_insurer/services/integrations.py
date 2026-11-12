@@ -119,3 +119,13 @@ def record_check(session: Session, provider: str, ok: bool, message: str) -> dic
     row.last_check_message = message[:300]
     session.commit()
     return _public_view(session, provider)
+
+
+def run_check(session: Session, provider: str) -> dict[str, object]:
+    """Run the provider diagnostic and store its result."""
+    _check_provider(provider)
+    from . import dadata  # local import: the adapter imports this module for `Credentials`
+
+    creds = resolve_credentials(session, provider)
+    ok, message = dadata.check_connection(creds)
+    return record_check(session, provider, ok, message)
