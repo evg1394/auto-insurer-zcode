@@ -160,3 +160,10 @@
 - Integrations registry generalised: providers without a key (`needs_secret=False`) and a default on/off state; `demo_insurer` is **off by default** and appears on the Интеграции page. DaData behaviour unchanged.
 - Tests: `tests/test_connectors.py`; 270 passed, Ruff clean. Nothing visible to the user yet except the new switch.
 - Next (9b): runner that creates a calculation attempt, calls the connector, stores offers or the error (never blocking manual entry, no duplicate calls for the same snapshot within 15 minutes) and the API; (9c) a «Рассчитать» button in the request form.
+
+## Step 9b — Calculation runner and API (2026-11-12)
+
+- `services/calculation_runner.py`: `run_connector_calculation` creates an attempt from the latest saved snapshot, calls the connector, stores offers (status moves through the existing rules) — or saves the attempt as `failed` with a readable message. Connector errors and unexpected bugs never reach the caller (only the error class is logged, no snapshot/keys). The same snapshot is not sent to the same provider twice within 15 minutes: the earlier completed result is returned with `reused: true`.
+- API: `GET /api/connectors` (code, title, type, available), `POST /api/requests/{id}/calculations/run` `{provider_code}` → `{attempt, quotes, reused}`; unknown connector 404, switched off 409, no saved snapshot 409, unknown request 404. Manual attempts/offers are untouched.
+- Tests: `tests/test_calculation_runner.py` (fake session; real SQL compiled for PostgreSQL); 279 passed, Ruff clean. **Not verified against a database or browser.**
+- Next (9c): «Рассчитать (демо)» button in the request form showing the result.
