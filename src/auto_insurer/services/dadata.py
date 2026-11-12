@@ -1,11 +1,13 @@
 """Optional server-side DaData adapter; CRM remains usable without credentials."""
 import json
+import logging
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from ..config import get_settings
 from .integrations import Credentials
 
+logger = logging.getLogger(__name__)
 BASE_URL = "https://suggestions.dadata.ru/suggestions/api/4_1/rs/suggest"
 
 
@@ -36,6 +38,8 @@ def _suggest(
         with urlopen(request, timeout=4) as response:
             body = json.loads(response.read().decode("utf-8"))
     except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError) as error:
+        # Log only the error class: never the query (personal data) or the key.
+        logger.warning("DaData request failed: %s", type(error).__name__)
         raise DaDataUnavailable("Сервис подсказок временно недоступен.") from error
     return body.get("suggestions", [])
 
