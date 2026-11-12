@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     api_port: int = 8765
     dadata_api_key: str | None = None
     dadata_enabled: bool = True
+    secret_key: str | None = None
+    secret_key_file: str = "data/secret.key"
 
     model_config = SettingsConfigDict(
         env_file=".env",

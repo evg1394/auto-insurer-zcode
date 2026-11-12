@@ -1,0 +1,121 @@
+"""Integrations centre: registry of external services, switches and stored credentials."""
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from sqlalchemy.orm import Session
+
+from ..config import get_settings
+from ..models import IntegrationSetting
+from .secrets import SecretError, decrypt_secret, encrypt_secret
+
+PROVIDERS: dict[str, str] = {"dadata": "DaData — подсказки адресов и подразделений"}
+
+
+class UnknownProvider(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class Credentials:
+    enabled: bool
+    secret: str | None
+
+    @property
+    def available(self) -> bool:
+        return bool(self.enabled and self.secret)
+
+
+def _check_provider(provider: str) -> None:
+    if provider not in PROVIDERS:
+        raise UnknownProvider(provider)
+
+
+def _env_credentials(provider: str) -> Credentials:
+    settings = get_settings()
+    if provider == "dadata":
+        return Credentials(settings.dadata_enabled, settings.dadata_api_key or None)
+    return Credentials(False, None)
+
+
+def resolve_credentials(session: Session, provider: str) -> Credentials:
+    """Database value wins over `.env`; a broken secret falls back to `.env`, never raises."""
+    _check_provider(provider)
+    env = _env_credentials(provider)
+    row = session.get(IntegrationSetting, provider)
+    if row is None:
+        return env
+    secret = env.secret
+    if row.secret_encrypted:
+        try:
+            secret = decrypt_secret(row.secret_encrypted) or env.secret
+        except SecretError:
+            secret = env.secret
+    return Credentials(row.enabled, secret)
+
+
+def _public_view(session: Session, provider: str) -> dict[str, object]:
+    row = session.get(IntegrationSetting, provider)
+    creds = resolve_credentials(session, provider)
+    return {
+        "provider": provider,
+        "title": PROVIDERS[provider],
+        "enabled": creds.enabled,
+        "configured": bool(creds.secret),
+        "available": creds.available,
+        "secret_source": "database" if row and row.secret_encrypted else ("env" if creds.secret else None),
+        "last_check_at": row.last_check_at.isoformat() if row and row.last_check_at else None,
+        "last_check_ok": row.last_check_ok if row else None,
+        "last_check_message": row.last_check_message if row else None,
+    }
+
+
+def list_integrations(session: Session) -> list[dict[str, object]]:
+    return [_public_view(session, provider) for provider in PROVIDERS]
+
+
+def get_integration(session: Session, provider: str) -> dict[str, object]:
+    _check_provider(provider)
+    return _public_view(session, provider)
+
+
+def _row(session: Session, provider: str) -> IntegrationSetting:
+    row = session.get(IntegrationSetting, provider)
+    if row is None:
+        row = IntegrationSetting(provider=provider, enabled=_env_credentials(provider).enabled, config={})
+        session.add(row)
+    return row
+
+
+def update_integration(
+    session: Session, provider: str, *, enabled: bool | None = None, secret: str | None = None
+) -> dict[str, object]:
+    """Empty/None secret keeps the stored one; use `clear_secret` to remove it."""
+    _check_provider(provider)
+    row = _row(session, provider)
+    if enabled is not None:
+        row.enabled = enabled
+    cleaned = (secret or "").strip()
+    if cleaned:
+        row.secret_encrypted = encrypt_secret(cleaned)
+    row.updated_at = datetime.now(UTC)
+    session.commit()
+    return _public_view(session, provider)
+
+
+def clear_secret(session: Session, provider: str) -> dict[str, object]:
+    _check_provider(provider)
+    row = _row(session, provider)
+    row.secret_encrypted = None
+    row.updated_at = datetime.now(UTC)
+    session.commit()
+    return _public_view(session, provider)
+
+
+def record_check(session: Session, provider: str, ok: bool, message: str) -> dict[str, object]:
+    _check_provider(provider)
+    row = _row(session, provider)
+    row.last_check_at = datetime.now(UTC)
+    row.last_check_ok = ok
+    row.last_check_message = message[:300]
+    session.commit()
+    return _public_view(session, provider)
