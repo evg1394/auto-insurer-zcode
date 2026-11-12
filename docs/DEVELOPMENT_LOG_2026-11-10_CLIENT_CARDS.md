@@ -115,3 +115,11 @@
 - Tests: `tests/test_dashboard_sales.py` (aggregation rules, empty data, rendering, all 4 SQL statements compile for PostgreSQL, failure guard); 242 passed, Ruff clean. Layout checked in headless Chrome with sample data (light theme) — this caught the block being placed outside `<main>`.
 - `app.css` version `20261111-1`. **Not verified:** real data on the owner's database; Gloss theme appearance; no "policy already renewed" logic (an expiring policy stays listed until it ends even if a new one was issued).
 - Stage 3 remaining: settings page and logout (single-user local app: decide later); then stage 4 (integrations centre).
+
+## Step 7a/7b — Integrations centre: design, storage, service (2026-11-12)
+
+- Stage 3 closed (settings page and logout moved to `docs/WISHLIST.md`, new file). Design of stage 4 in `docs/INTEGRATIONS_DESIGN.md`.
+- New table `integration_settings` (migration `0030_integration_settings`), model `IntegrationSetting`, `services/secrets.py` (Fernet encryption; key from `AUTO_INSURER_SECRET_KEY` or auto-created `data/secret.key`, git-ignored, mode 0600), `services/integrations.py` (provider registry, database-over-`.env` resolution, enable/disable, set/clear key, check result record; the secret is never returned). New dependency `cryptography` (also in CI).
+- Nothing in the UI/API changes yet; DaData still works as before. Tests: `tests/test_integration_settings.py`; 252 passed, Ruff clean (checked on Python 3.14).
+- **Owner action later:** after merge run `git pull origin crm-foundation` and `.venv\Scripts\python -m alembic upgrade head` (and `pip install -e ".[dev]"` for the new dependency).
+- Next (7c): API for the integrations centre.
