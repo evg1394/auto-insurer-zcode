@@ -4,6 +4,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from ..config import get_settings
+from .integrations import Credentials
 
 BASE_URL = "https://suggestions.dadata.ru/suggestions/api/4_1/rs/suggest"
 
@@ -12,16 +13,20 @@ class DaDataUnavailable(RuntimeError):
     pass
 
 
-def _suggest(endpoint: str, query: str, count: int = 5) -> list[dict]:
-    settings = get_settings()
-    if not settings.dadata_enabled or not settings.dadata_api_key:
+def _suggest(
+    endpoint: str, query: str, count: int = 5, credentials: Credentials | None = None
+) -> list[dict]:
+    if credentials is None:
+        settings = get_settings()
+        credentials = Credentials(settings.dadata_enabled, settings.dadata_api_key or None)
+    if not credentials.available:
         return []
     payload = json.dumps({"query": query, "count": count}).encode("utf-8")
     request = Request(
         f"{BASE_URL}/{endpoint}",
         data=payload,
         headers={
-            "Authorization": f"Token {settings.dadata_api_key}",
+            "Authorization": f"Token {credentials.secret}",
             "Content-Type": "application/json",
             "Accept": "application/json",
         },
@@ -35,9 +40,26 @@ def _suggest(endpoint: str, query: str, count: int = 5) -> list[dict]:
     return body.get("suggestions", [])
 
 
-def suggest_addresses(query: str, count: int = 5) -> list[dict]:
-    return _suggest("address", query, count)
+def suggest_addresses(
+    query: str, count: int = 5, credentials: Credentials | None = None
+) -> list[dict]:
+    return _suggest("address", query, count, credentials)
 
 
-def suggest_fms_units(query: str, count: int = 5) -> list[dict]:
-    return _suggest("fms_unit", query, count)
+def suggest_fms_units(
+    query: str, count: int = 5, credentials: Credentials | None = None
+) -> list[dict]:
+    return _suggest("fms_unit", query, count, credentials)
+
+
+def check_connection(credentials: Credentials) -> tuple[bool, str]:
+    """Cheap diagnostic call; never raises and never includes the key in the message."""
+    if not credentials.enabled:
+        return False, "Интеграция выключена."
+    if not credentials.secret:
+        return False, "Ключ не задан."
+    try:
+        _suggest("address", "Москва", 1, credentials)
+    except DaDataUnavailable:
+        return False, "Сервис недоступен или ключ не принят."
+    return True, "Соединение работает."
