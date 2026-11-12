@@ -137,3 +137,11 @@
 - Checked in headless Chrome against the real app with a fake session: switch, save key (key not present in page), check (shows «Сервис недоступен…» because the sandbox has no DaData access), no JS errors; this caught a stale-screenshot mistake, not a defect. **Not verified:** a real DaData key, Gloss theme, mobile width.
 - Tests: `tests/test_integrations_page.py`; 261 passed, Ruff clean.
 - Next (7e): outage indication where DaData hints are used and a final audit of stage 4 (logs without personal data, manual entry unaffected).
+
+## Step 7e — Outage indication and logging; stage 4 closed (2026-11-12)
+
+- Client address field: when the suggestions service fails (HTTP error/timeout) a note «Подсказки адресов временно недоступны — введите адрес вручную.» appears; it hides on the next keystroke. An unconfigured/disabled integration stays silent (empty list), saving an address never depends on DaData. `app.js` → `20261112-1`.
+- DaData adapter logs only the error class on failure — never the query (personal data) or the key. Tests: `tests/test_dadata_outage.py`; 263 passed, Ruff clean.
+- **Not verified in a browser:** the outage note (needs the clients page with a database).
+- Stage 4 done: unified settings page, enable/disable, encrypted keys, diagnostics, outage indication, manual entry unaffected. Not covered: retry/cache of repeated calls (no paid provider yet; revisit with stage 6).
+- Next: stage 5 — DaData: audit what hints exist (address, issuing authority), add document/passport hints only where free of risk, test without key and when unavailable.

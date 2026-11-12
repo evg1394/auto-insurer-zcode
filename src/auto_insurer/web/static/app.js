@@ -328,6 +328,11 @@ const addressList = document.getElementById('client-addresses-list');
 const addressEditor = document.getElementById('client-address-editor');
 const addressFull = document.getElementById('client-address-full');
 const addressSuggestions = document.getElementById('client-address-suggestions');
+const addressOutageNote = document.createElement('p');
+addressOutageNote.className = 'integration-hint address-outage';
+addressOutageNote.textContent = 'Подсказки адресов временно недоступны — введите адрес вручную.';
+addressOutageNote.hidden = true;
+addressSuggestions.insertAdjacentElement('afterend', addressOutageNote);
 const addressError = document.getElementById('client-address-error');
 let editingAddressId = null;
 let editingAddressRecord = null;
@@ -511,6 +516,7 @@ addressList.addEventListener('click', async event => {
 addressFull.addEventListener('input', () => {
   window.selectedAddressSuggestion = null;
   const query = addressFull.value.trim();
+  addressOutageNote.hidden = true;
   if (addressLookupTimer) clearTimeout(addressLookupTimer);
   if (query.length < 3) {
     addressSuggestions.hidden = true;
@@ -534,6 +540,7 @@ addressFull.addEventListener('input', () => {
     } catch (error) {
       addressSuggestions.hidden = true;
       addressSuggestions.innerHTML = '';
+      addressOutageNote.hidden = false;
     }
   }, 350);
 });
