@@ -29,14 +29,14 @@ def create_issued_policy(
         return None
     client_id = data.client_id or request.client_id
     if client_id != request.client_id:
-        raise ValueError("?????? ?????? ?????? ????????? ? ???????? ??????.")
+        raise ValueError("Клиент полиса должен совпадать с клиентом заявки.")
     if data.vehicle_id is not None and session.scalar(
         select(ClientVehicleLink.id).where(
             ClientVehicleLink.client_id == client_id,
             ClientVehicleLink.vehicle_id == data.vehicle_id,
         )
     ) is None:
-        raise ValueError("????????? ?????????? ?? ?????? ? ???????? ??????.")
+        raise ValueError("Выбранный автомобиль не связан с клиентом заявки.")
     if data.quote_id is not None:
         quote = session.scalar(
             select(InsuranceQuote).where(
@@ -44,7 +44,7 @@ def create_issued_policy(
             )
         )
         if quote is None:
-            raise ValueError("????????? ??????????? ?? ????????? ? ???? ??????.")
+            raise ValueError("Выбранное предложение не относится к этой заявке.")
     policy = IssuedPolicy(
         id=uuid4(), request_id=request_id, client_id=client_id, vehicle_id=data.vehicle_id,
         quote_id=data.quote_id, insurer_name=data.insurer_name, product_name=data.product_name,
