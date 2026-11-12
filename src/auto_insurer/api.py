@@ -53,6 +53,11 @@ from .schemas import (
     VehicleSearchResult,
 )
 from .services import integrations as integrations_service
+from .services.calculation_runner import (
+    ConnectorNotFound,
+    ConnectorUnavailable,
+    run_connector_calculation,
+)
 from .services.calculations import (
     QuoteStateError,
     create_calculation_attempt,
@@ -85,6 +90,7 @@ from .services.clients import (
     search_clients,
     update_client,
 )
+from .services.connectors import CONNECTORS
 from .services.dadata import DaDataUnavailable, suggest_addresses, suggest_fms_units
 from .services.driver_licenses import (
     create_driver_license,
@@ -865,6 +871,45 @@ def create_calculation_attempt_endpoint(
     if result is None:
         raise HTTPException(status_code=404, detail="Request not found")
     return result
+
+
+class CalculationRunRequest(BaseModel):
+    provider_code: str = Field(min_length=1, max_length=100)
+
+
+@app.get("/api/connectors")
+def connectors_list(session: Session = Depends(get_session)) -> list[dict[str, object]]:
+    result = []
+    for code, connector in CONNECTORS.items():
+        creds = integrations_service.resolve_credentials(session, code)
+        result.append(
+            {
+                "code": code,
+                "title": connector.info.title,
+                "provider_type": connector.info.provider_type,
+                "available": creds.available,
+            }
+        )
+    return result
+
+
+@app.post("/api/requests/{request_id}/calculations/run")
+def run_calculation_endpoint(
+    request_id: UUID, data: CalculationRunRequest, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    try:
+        result = run_connector_calculation(session, request_id, data.provider_code.strip().lower())
+    except ConnectorNotFound as error:
+        raise HTTPException(status_code=404, detail="Connector not found") from error
+    except (ConnectorUnavailable, ValueError) as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return {
+        "attempt": CalculationAttemptRead.model_validate(result["attempt"]).model_dump(mode="json"),
+        "quotes": [InsuranceQuoteRead.model_validate(q).model_dump(mode="json") for q in result["quotes"]],
+        "reused": result["reused"],
+    }
 
 
 @app.get("/api/requests/{request_id}/quotes", response_model=list[InsuranceQuoteRead])
