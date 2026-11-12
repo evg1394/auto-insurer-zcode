@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from ..models import ClientVehicleLink, InsuranceQuote, InsuranceRequest, IssuedPolicy
 from ..schemas import IssuedPolicyCreate, IssuedPolicyRead
+from .automation import safe_ensure_renewal_task
 from .status_history import change_request_status
 
 
@@ -57,6 +58,7 @@ def create_issued_policy(
     if data.status in {"issued", "active"}:
         change_request_status(session, request, "issued", "policy")
         request.needs_fresh_calculation = False
+    safe_ensure_renewal_task(session, request, policy)
     session.commit()
     session.refresh(policy)
     return IssuedPolicyRead.model_validate(policy)

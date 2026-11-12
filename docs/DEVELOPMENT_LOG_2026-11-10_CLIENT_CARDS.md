@@ -179,3 +179,10 @@
 
 - Audit: no task is created from events today (see `docs/AUTOMATION_PLAN.md` for the plan and rules).
 - Defect found: six validation messages (policy creation: wrong client/vehicle/offer, missing insurer or number, end before start, non-RUB currency) had been stored as `????` in the source, so users would have seen question marks. Restored in Russian; guard `tests/test_no_corrupted_text.py` now fails on any run of 4+ question marks in source files. 284 passed, Ruff clean.
+
+## Step 10b — Automatic renewal task (2026-11-12)
+
+- Recording a policy with status issued/active now creates one open task «Продление полиса <страховая> №<номер>» (type `renewal`, linked to client and request): due 30 days before the policy end date, starting 14 days earlier, never in the past; no task for ended or cancelled policies; repeating the event never creates a second open task with the same title. The task creation runs in a savepoint: if it fails, the policy is still saved (error class logged only). Code: `services/automation.py`.
+- Test fake sessions cover dates, idempotency, containment; 291 passed, Ruff clean. **Not verified on a real database/browser.**
+- Existing policies are not back-filled (only new ones). The renewal task is not linked to a specific policy row; deduplication is by title.
+- Next (10c): «Узнать решение клиента» task when an offer is marked as sent to the client.
