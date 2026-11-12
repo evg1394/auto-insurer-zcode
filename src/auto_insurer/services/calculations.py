@@ -14,6 +14,7 @@ from ..schemas import (
     InsuranceQuoteRead,
     InsuranceQuoteStatusUpdate,
 )
+from .automation import safe_ensure_follow_up_task
 from .status_history import change_request_status
 
 REQUEST_CALCULATION_START_STATUSES = {"new", "data_collection"}
@@ -215,10 +216,13 @@ def mark_quote_sent(
     if sent:
         if quote.status not in {"offered", "selected"}:
             raise QuoteStateError("Нельзя передать клиенту отклонённое или просроченное предложение.")
-        if quote.sent_to_client_at is None:
+        newly_sent = quote.sent_to_client_at is None
+        if newly_sent:
             quote.sent_to_client_at = datetime.now(UTC)
         request = session.get(InsuranceRequest, request_id)
         if request is not None:
+            if newly_sent:
+                safe_ensure_follow_up_task(session, request)
             _advance_request_status(
                 session, request, REQUEST_AWAITING_DECISION_FROM, "awaiting_decision", "quote_sent"
             )

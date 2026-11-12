@@ -14,6 +14,8 @@ from ..models import InsuranceRequest, IssuedPolicy, Task
 logger = logging.getLogger(__name__)
 RENEWAL_LEAD_DAYS = 30
 RENEWAL_WINDOW_DAYS = 14
+FOLLOW_UP_DAYS = 2
+FOLLOW_UP_TITLE = "Узнать решение клиента"
 
 
 def renewal_task_dates(end_date: date, today: date) -> tuple[date, date] | None:
@@ -70,3 +72,38 @@ def safe_ensure_renewal_task(
             ensure_renewal_task(session, request, policy, today)
     except SQLAlchemyError as error:
         logger.warning("Renewal task was not created: %s", type(error).__name__)
+
+
+def ensure_follow_up_task(
+    session: Session, request: InsuranceRequest, today: date | None = None
+) -> Task | None:
+    """One open «find out the client's decision» task per request, due in two days."""
+    existing = session.scalar(
+        select(Task.id).where(
+            Task.request_id == request.id,
+            Task.task_type == "follow_up",
+            Task.status == "open",
+        )
+    )
+    if existing is not None:
+        return None
+    start = today or date.today()
+    due = start + timedelta(days=FOLLOW_UP_DAYS)
+    task = Task(
+        id=uuid4(), client_id=request.client_id, request_id=request.id, title=FOLLOW_UP_TITLE,
+        description="Предложение передано клиенту. Создано автоматически.",
+        task_type="follow_up", start_date=start, due_date=due, base_start_date=start,
+        base_due_date=due, recurrence="none", recurrence_years=1,
+    )
+    session.add(task)
+    return task
+
+
+def safe_ensure_follow_up_task(
+    session: Session, request: InsuranceRequest, today: date | None = None
+) -> None:
+    try:
+        with session.begin_nested():
+            ensure_follow_up_task(session, request, today)
+    except SQLAlchemyError as error:
+        logger.warning("Follow-up task was not created: %s", type(error).__name__)

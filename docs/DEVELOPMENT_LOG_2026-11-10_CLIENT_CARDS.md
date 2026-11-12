@@ -186,3 +186,9 @@
 - Test fake sessions cover dates, idempotency, containment; 291 passed, Ruff clean. **Not verified on a real database/browser.**
 - Existing policies are not back-filled (only new ones). The renewal task is not linked to a specific policy row; deduplication is by title.
 - Next (10c): «Узнать решение клиента» task when an offer is marked as sent to the client.
+
+## Step 10c — Automatic follow-up task (2026-11-12)
+
+- The first time an offer is marked «Передано клиенту», one open task «Узнать решение клиента» (type `follow_up`, linked to client and request) is created, due in two days. Repeating the button or undoing does not create more; if the previous such task is still open, none is added. Failure of the automation never blocks the offer update (savepoint, error class logged).
+- Tests: `tests/test_quote_sent_to_client.py`, `tests/test_auto_renewal_task.py`; 294 passed, Ruff clean. **Not verified in a real browser/database.**
+- Stage 7 status: renewal and follow-up tasks automated; background jobs, per-automation switches and analytics remain (see `docs/AUTOMATION_PLAN.md`, `docs/WISHLIST.md`).
