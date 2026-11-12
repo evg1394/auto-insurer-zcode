@@ -174,3 +174,8 @@
 - To try it: Интеграции → switch on «Демо-страховая» → open a saved request → «Рассчитать: Демо-страховая». Offers are invented and labelled «(демо)».
 - Tests: `tests/test_connector_ui.py` (structural); 283 passed, Ruff clean. **Not verified in a real browser** (needs the database).
 - Stage 6 status: platform ready; real insurers/aggregators are blocked on contracts and credentials from the owner.
+
+## Step 10a — Stage 7 audit and an encoding defect (2026-11-12)
+
+- Audit: no task is created from events today (see `docs/AUTOMATION_PLAN.md` for the plan and rules).
+- Defect found: six validation messages (policy creation: wrong client/vehicle/offer, missing insurer or number, end before start, non-RUB currency) had been stored as `????` in the source, so users would have seen question marks. Restored in Russian; guard `tests/test_no_corrupted_text.py` now fails on any run of 4+ question marks in source files. 284 passed, Ruff clean.
