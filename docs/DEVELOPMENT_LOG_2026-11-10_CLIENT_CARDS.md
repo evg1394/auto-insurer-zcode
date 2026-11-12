@@ -153,3 +153,10 @@
 - Gap fixed: the passport lookup had no outage message; it now shows «Подсказки по коду подразделения временно недоступны — заполните поле «Кем выдан» вручную.» `app.js` → `20261112-2`. Tests extended; Ruff clean.
 - **Not verified:** the passport outage note in a browser; the passport lookup with a real key.
 - Stage 5 closed. Next: stage 6 (insurer APIs) needs real provider contracts/credentials — preparing a provider-neutral connector layer on top of the integrations centre.
+
+## Step 9a — Insurer connector layer (stage 6 preparation) (2026-11-12)
+
+- Real insurer/aggregator APIs need contracts and credentials that do not exist yet, so a provider-neutral layer is built first: `services/connectors/` with the `Connector` contract (`calculate(snapshot, credentials) -> list[InsuranceQuoteCreate]`, errors as `ConnectorError(code, message)`), a registry, and an offline **demo connector** (`demo_insurer`) whose offers are invented and always labelled «(демо)» with `details_json.demo = true`.
+- Integrations registry generalised: providers without a key (`needs_secret=False`) and a default on/off state; `demo_insurer` is **off by default** and appears on the Интеграции page. DaData behaviour unchanged.
+- Tests: `tests/test_connectors.py`; 270 passed, Ruff clean. Nothing visible to the user yet except the new switch.
+- Next (9b): runner that creates a calculation attempt, calls the connector, stores offers or the error (never blocking manual entry, no duplicate calls for the same snapshot within 15 minutes) and the API; (9c) a «Рассчитать» button in the request form.

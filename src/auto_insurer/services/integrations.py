@@ -8,7 +8,23 @@ from ..config import get_settings
 from ..models import IntegrationSetting
 from .secrets import SecretError, decrypt_secret, encrypt_secret
 
-PROVIDERS: dict[str, str] = {"dadata": "DaData — подсказки адресов и подразделений"}
+
+@dataclass(frozen=True)
+class ProviderSpec:
+    title: str
+    needs_secret: bool = True
+    default_enabled: bool = True
+
+
+SPECS: dict[str, ProviderSpec] = {
+    "dadata": ProviderSpec("DaData — подсказки адресов и подразделений"),
+    "demo_insurer": ProviderSpec(
+        "Демо-страховая — тестовые расчёты (вымышленные цены, ничего не отправляется наружу)",
+        needs_secret=False,
+        default_enabled=False,
+    ),
+}
+PROVIDERS: dict[str, str] = {code: spec.title for code, spec in SPECS.items()}
 
 
 class UnknownProvider(ValueError):
@@ -19,10 +35,15 @@ class UnknownProvider(ValueError):
 class Credentials:
     enabled: bool
     secret: str | None
+    needs_secret: bool = True
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.secret) or not self.needs_secret
 
     @property
     def available(self) -> bool:
-        return bool(self.enabled and self.secret)
+        return bool(self.enabled and self.configured)
 
 
 def _check_provider(provider: str) -> None:
@@ -33,8 +54,9 @@ def _check_provider(provider: str) -> None:
 def _env_credentials(provider: str) -> Credentials:
     settings = get_settings()
     if provider == "dadata":
-        return Credentials(settings.dadata_enabled, settings.dadata_api_key or None)
-    return Credentials(False, None)
+        return Credentials(settings.dadata_enabled, settings.dadata_api_key or None, True)
+    spec = SPECS[provider]
+    return Credentials(spec.default_enabled, None, spec.needs_secret)
 
 
 def resolve_credentials(session: Session, provider: str) -> Credentials:
@@ -50,7 +72,7 @@ def resolve_credentials(session: Session, provider: str) -> Credentials:
             secret = decrypt_secret(row.secret_encrypted) or env.secret
         except SecretError:
             secret = env.secret
-    return Credentials(row.enabled, secret)
+    return Credentials(row.enabled, secret, env.needs_secret)
 
 
 def _public_view(session: Session, provider: str) -> dict[str, object]:
@@ -60,7 +82,8 @@ def _public_view(session: Session, provider: str) -> dict[str, object]:
         "provider": provider,
         "title": PROVIDERS[provider],
         "enabled": creds.enabled,
-        "configured": bool(creds.secret),
+        "configured": creds.configured,
+        "needs_secret": creds.needs_secret,
         "available": creds.available,
         "secret_source": "database" if row and row.secret_encrypted else ("env" if creds.secret else None),
         "last_check_at": row.last_check_at.isoformat() if row and row.last_check_at else None,
@@ -127,5 +150,8 @@ def run_check(session: Session, provider: str) -> dict[str, object]:
     from . import dadata  # local import: the adapter imports this module for `Credentials`
 
     creds = resolve_credentials(session, provider)
-    ok, message = dadata.check_connection(creds)
+    if provider == "dadata":
+        ok, message = dadata.check_connection(creds)
+    else:
+        ok, message = (True, "Готово к работе.") if creds.available else (False, "Интеграция выключена.")
     return record_check(session, provider, ok, message)
