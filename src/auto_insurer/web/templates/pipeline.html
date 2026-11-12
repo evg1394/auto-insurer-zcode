@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Воронка заявок — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261111-1">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261112-1">
 </head>
 <body>
 <div class="app-shell">
-<aside class="sidebar"><div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM</div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item active" href="/pipeline">Воронка</a><a class="nav-item" href="/#tasks">Задачи</a><a class="nav-item" href="#policies">Полисы</a><a class="nav-item" href="#documents">Документы</a></nav><div class="sidebar-footer theme-entry"><span>Локальная CRM</span><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Оформление</button></div></aside>
+<aside class="sidebar"><div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM</div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item active" href="/pipeline">Воронка</a><a class="nav-item" href="/#tasks">Задачи</a><a class="nav-item" href="#policies">Полисы</a><a class="nav-item" href="#documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a></nav><div class="sidebar-footer theme-entry"><span>Локальная CRM</span><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Оформление</button></div></aside>
 <main class="main-content pipeline-page">
 <header class="topbar"><div><p class="pipeline-eyebrow">РАБОЧИЙ ПРОЦЕСС</p><h1>Воронка заявок</h1><p>Перемещайте заявки по этапам. Изменение статуса сохраняется в CRM.</p></div><div class="pipeline-tools"><label class="pipeline-search"><span class="pipeline-search-icon" aria-hidden="true">&#x2315;</span><input id="pipeline-search" type="search" placeholder="Клиент или заявка…" autocomplete="off"></label><button class="button button-secondary" id="pipeline-refresh" type="button">Обновить</button><a class="button button-primary" href="/clients">+ Клиент / заявка</a></div></header>
 <div id="pipeline-message" class="pipeline-message" role="status" aria-live="polite" hidden></div>

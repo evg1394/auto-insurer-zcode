@@ -1,0 +1,33 @@
+"""Integrations page: renders without a database, linked from every page, JS is safe."""
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from auto_insurer import api
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "src/auto_insurer/web"
+
+
+def test_page_renders_and_loads_script():
+    response = TestClient(api.app).get("/settings/integrations")
+    assert response.status_code == 200
+    assert "Интеграции" in response.text and "/static/integrations.js?v=" in response.text
+    assert 'id="integrations-list"' in response.text
+
+
+def test_every_page_links_to_integrations():
+    for name in ("index.html", "clients.html", "pipeline.html", "integrations.html"):
+        assert 'href="/settings/integrations"' in (WEB / "templates" / name).read_text(encoding="utf-8")
+
+
+def test_script_never_renders_html_from_server_data_or_logs_keys():
+    script = (WEB / "static/integrations.js").read_text(encoding="utf-8")
+    assert "innerHTML" not in script and "console.log" not in script
+    assert "localStorage" not in script
+    assert "type = 'password'" in script
+
+
+def test_each_card_saves_to_its_own_provider():
+    script = (WEB / "static/integrations.js").read_text(encoding="utf-8")
+    assert "save(item.provider," in script and "querySelector('.integration-card')" not in script

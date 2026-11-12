@@ -1,0 +1,128 @@
+(function () {
+  'use strict';
+  const list = document.getElementById('integrations-list');
+  const message = document.getElementById('integrations-message');
+
+  function say(text, isError) {
+    message.textContent = text;
+    message.hidden = !text;
+    message.classList.toggle('is-error', Boolean(isError));
+  }
+
+  async function api(method, url, body) {
+    const response = await fetch(url, {
+      method,
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!response.ok) throw new Error('Ошибка ' + response.status);
+    return response.json();
+  }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function statusText(item) {
+    if (!item.enabled) return 'Выключено';
+    if (!item.configured) return 'Включено, ключ не задан';
+    return 'Готово к работе';
+  }
+
+  function checkText(item) {
+    if (!item.last_check_at) return 'Проверка ещё не выполнялась.';
+    const when = new Date(item.last_check_at).toLocaleString('ru-RU');
+    return (item.last_check_ok ? '✓ ' : '✗ ') + item.last_check_message + ' (' + when + ')';
+  }
+
+  function render(items) {
+    list.replaceChildren();
+    items.forEach((item) => list.appendChild(card(item)));
+  }
+
+  function card(item) {
+    const box = el('section', 'integration-card');
+    box.dataset.provider = item.provider;
+    box.appendChild(el('h2', '', item.title));
+    box.appendChild(el('p', 'integration-status', statusText(item)));
+
+    const toggleLabel = el('label', 'integration-toggle');
+    const toggle = document.createElement('input');
+    toggle.type = 'checkbox';
+    toggle.checked = item.enabled;
+    toggleLabel.append(toggle, document.createTextNode('Включена'));
+    toggle.addEventListener('change', () => save(item.provider, { enabled: toggle.checked }, 'Настройка сохранена.'));
+    box.appendChild(toggleLabel);
+
+    const keyLabel = el('label', 'integration-key', 'Ключ (API-токен)');
+    const key = document.createElement('input');
+    key.type = 'password';
+    key.autocomplete = 'off';
+    key.placeholder = item.configured ? 'Ключ сохранён — введите новый, чтобы заменить' : 'Вставьте ключ';
+    keyLabel.appendChild(key);
+    box.appendChild(keyLabel);
+    if (item.secret_source === 'env') {
+      box.appendChild(el('p', 'integration-hint', 'Сейчас используется ключ из файла .env.'));
+    }
+
+    const actions = el('div', 'integration-actions');
+    const saveButton = el('button', 'button button-primary', 'Сохранить ключ');
+    saveButton.type = 'button';
+    saveButton.addEventListener('click', () => {
+      if (!key.value.trim()) return say('Введите ключ.', true);
+      save(item.provider, { secret: key.value }, 'Ключ сохранён.');
+    });
+    const checkButton = el('button', 'button button-secondary', 'Проверить');
+    checkButton.type = 'button';
+    checkButton.addEventListener('click', async () => {
+      checkButton.disabled = true;
+      try {
+        await api('POST', '/api/integrations/' + item.provider + '/check');
+        await load();
+        say('Проверка выполнена.');
+      } catch (error) {
+        say('Не удалось выполнить проверку.', true);
+      } finally {
+        checkButton.disabled = false;
+      }
+    });
+    const clearButton = el('button', 'button button-secondary', 'Удалить сохранённый ключ');
+    clearButton.type = 'button';
+    clearButton.addEventListener('click', async () => {
+      try {
+        await api('DELETE', '/api/integrations/' + item.provider + '/secret');
+        await load();
+        say('Сохранённый ключ удалён.');
+      } catch (error) {
+        say('Не удалось удалить ключ.', true);
+      }
+    });
+    actions.append(saveButton, checkButton, clearButton);
+    box.appendChild(actions);
+    box.appendChild(el('p', 'integration-check', checkText(item)));
+    return box;
+  }
+
+  async function save(provider, body, okText) {
+    try {
+      await api('PUT', '/api/integrations/' + provider, body);
+      await load();
+      say(okText);
+    } catch (error) {
+      say('Не удалось сохранить. Повторите попытку.', true);
+    }
+  }
+
+  async function load() {
+    try {
+      render(await api('GET', '/api/integrations'));
+    } catch (error) {
+      list.replaceChildren(el('p', 'integration-hint', 'Не удалось загрузить список интеграций.'));
+    }
+  }
+
+  load();
+})();
