@@ -145,3 +145,11 @@
 - **Not verified in a browser:** the outage note (needs the clients page with a database).
 - Stage 4 done: unified settings page, enable/disable, encrypted keys, diagnostics, outage indication, manual entry unaffected. Not covered: retry/cache of repeated calls (no paid provider yet; revisit with stage 6).
 - Next: stage 5 — DaData: audit what hints exist (address, issuing authority), add document/passport hints only where free of risk, test without key and when unavailable.
+
+## Step 8 — DaData audit (stage 5) (2026-11-12)
+
+- Owner confirmed DaData address hints work with a real key.
+- Audit: DaData is used for (1) client addresses (`address`), (2) passport «Код подразделения» → «Кем выдан» (`fms_unit`). Both go through the server (key never reaches the browser), return an empty list without a key / when switched off, time out after 4 s, and never block manual entry. Other documents (STS, PTS, policies) have no DaData source, so no hints are added there.
+- Gap fixed: the passport lookup had no outage message; it now shows «Подсказки по коду подразделения временно недоступны — заполните поле «Кем выдан» вручную.» `app.js` → `20261112-2`. Tests extended; Ruff clean.
+- **Not verified:** the passport outage note in a browser; the passport lookup with a real key.
+- Stage 5 closed. Next: stage 6 (insurer APIs) needs real provider contracts/credentials — preparing a provider-neutral connector layer on top of the integrations centre.

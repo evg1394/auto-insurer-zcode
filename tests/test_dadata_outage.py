@@ -31,3 +31,13 @@ def test_address_input_shows_outage_note_and_resets_it():
     catch_block = script.split("} catch (error) {", 1)
     assert "addressOutageNote.hidden = false" in script[script.index("address?q="):]
     assert len(catch_block) >= 2
+
+
+def test_passport_issuer_lookup_shows_outage_note_and_manual_fill_stays_possible():
+    script = APP_JS.read_text(encoding="utf-8")
+    assert "passport-outage" in script
+    part = script[script.index("dadata/fms-unit?q="):]
+    assert "passportOutageNote.hidden = false;" in part
+    assert "passportOutageNote.hidden = true;" in script
+    # suggestions only fill fields on click; the field itself is never made read-only
+    assert "passport_issued_by.readOnly" not in script

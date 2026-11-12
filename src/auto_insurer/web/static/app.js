@@ -564,11 +564,17 @@ addressSuggestions.addEventListener('click', event => {
 
 const passportCodeInput = form.elements.passport_department_code;
 const passportIssuerSuggestions = document.getElementById('passport-issuer-suggestions');
+const passportOutageNote = document.createElement('p');
+passportOutageNote.className = 'integration-hint passport-outage';
+passportOutageNote.textContent = 'Подсказки по коду подразделения временно недоступны — заполните поле «Кем выдан» вручную.';
+passportOutageNote.hidden = true;
+passportIssuerSuggestions.insertAdjacentElement('afterend', passportOutageNote);
 let passportLookupTimer = null;
 let passportLookupQuery = '';
 passportCodeInput.addEventListener('input', () => {
   if (passportLookupTimer) clearTimeout(passportLookupTimer);
   const query = passportCodeInput.value.trim();
+  passportOutageNote.hidden = true;
   if (query.length < 3) {
     passportIssuerSuggestions.hidden = true;
     passportIssuerSuggestions.innerHTML = '';
@@ -591,6 +597,7 @@ passportCodeInput.addEventListener('input', () => {
     } catch (error) {
       passportIssuerSuggestions.hidden = true;
       passportIssuerSuggestions.innerHTML = '';
+      passportOutageNote.hidden = false;
     }
   }, 350);
 });
