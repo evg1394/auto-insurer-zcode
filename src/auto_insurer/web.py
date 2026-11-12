@@ -49,3 +49,8 @@ def clients_page(request: Request):
 @router.get("/pipeline", name="web_pipeline")
 def pipeline_page(request: Request):
     return render_with_task_ui(request, "pipeline.html", {})
+
+
+@router.get("/settings/integrations", name="web_integrations")
+def integrations_page(request: Request):
+    return templates.TemplateResponse(request=request, name="integrations.html", context={})

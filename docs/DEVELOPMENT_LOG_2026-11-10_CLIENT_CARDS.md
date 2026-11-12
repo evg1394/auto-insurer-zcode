@@ -130,3 +130,10 @@
 - DaData adapter and the three existing `/api/integrations/dadata/*` routes now use the effective credentials (database over `.env`); `.env` still works. Timeout 4 s, errors → 503 as before; manual entry unaffected.
 - Tests: `tests/test_integrations_api.py`; 257 passed, Ruff clean. Not verified against the real DaData service (no key).
 - Next (7d): Settings → Integrations page.
+
+## Step 7d — Settings → Integrations page (2026-11-12)
+
+- New page `/settings/integrations` (sidebar link «Интеграции» on every page): per provider an on/off switch, write-only key field, «Сохранить ключ», «Проверить», «Удалить сохранённый ключ», last check result. Key is never shown after saving; DOM built with `textContent` only. `app.css` → `20261112-1`.
+- Checked in headless Chrome against the real app with a fake session: switch, save key (key not present in page), check (shows «Сервис недоступен…» because the sandbox has no DaData access), no JS errors; this caught a stale-screenshot mistake, not a defect. **Not verified:** a real DaData key, Gloss theme, mobile width.
+- Tests: `tests/test_integrations_page.py`; 261 passed, Ruff clean.
+- Next (7e): outage indication where DaData hints are used and a final audit of stage 4 (logs without personal data, manual entry unaffected).
