@@ -1,0 +1,92 @@
+"""Automatic renewal task: dates, idempotency, no task for ended/cancelled policies, safe failure."""
+from contextlib import contextmanager
+from datetime import date
+from pathlib import Path
+from types import SimpleNamespace
+from uuid import uuid4
+
+from sqlalchemy.exc import OperationalError
+
+from auto_insurer.services import automation
+
+TODAY = date(2026, 11, 12)
+
+
+class FakeSession:
+    def __init__(self, existing=None, fail=False):
+        self.existing, self.fail, self.added, self.rolled_back = existing, fail, [], False
+
+    def scalar(self, statement):
+        return self.existing
+
+    def add(self, obj):
+        self.added.append(obj)
+
+    @contextmanager
+    def begin_nested(self):
+        try:
+            yield
+        except Exception:
+            self.rolled_back = True
+            raise
+
+    def lookup(self):
+        return None
+
+
+def _policy(end=date(2027, 3, 1), status="issued"):
+    return SimpleNamespace(
+        insurer_name="Демо", policy_number="123", status=status, end_date=end
+    )
+
+
+REQUEST = SimpleNamespace(id=uuid4(), client_id=uuid4())
+
+
+def test_dates_30_days_before_end_with_two_week_window():
+    assert automation.renewal_task_dates(date(2027, 3, 1), TODAY) == (date(2027, 1, 16), date(2027, 1, 30))
+
+
+def test_dates_never_in_the_past_and_none_for_ended_policy():
+    assert automation.renewal_task_dates(date(2026, 11, 20), TODAY) == (TODAY, TODAY)
+    assert automation.renewal_task_dates(date(2026, 11, 11), TODAY) is None
+
+
+def test_creates_linked_untyped_free_renewal_task():
+    session = FakeSession()
+    task = automation.ensure_renewal_task(session, REQUEST, _policy(), TODAY)
+    assert session.added == [task]
+    assert task.task_type == "renewal" and task.request_id == REQUEST.id
+    assert task.client_id == REQUEST.client_id and task.recurrence == "none"
+    assert task.due_date == date(2027, 1, 30) and "№123" in task.title
+
+
+def test_second_call_does_not_duplicate():
+    session = FakeSession(existing=uuid4())
+    assert automation.ensure_renewal_task(session, REQUEST, _policy(), TODAY) is None
+    assert session.added == []
+
+
+def test_cancelled_or_ended_policy_gets_no_task():
+    session = FakeSession()
+    assert automation.ensure_renewal_task(session, REQUEST, _policy(status="cancelled"), TODAY) is None
+    assert automation.ensure_renewal_task(session, REQUEST, _policy(end=date(2026, 1, 1)), TODAY) is None
+    assert session.added == []
+
+
+def test_database_failure_is_contained(monkeypatch):
+    session = FakeSession()
+
+    def boom(*args, **kwargs):
+        raise OperationalError("insert", {}, Exception("secret detail"))
+
+    monkeypatch.setattr(automation, "ensure_renewal_task", boom)
+    automation.safe_ensure_renewal_task(session, REQUEST, _policy(), TODAY)
+    assert session.rolled_back is True
+
+
+def test_policy_service_calls_automation_before_commit():
+    source = (Path(automation.__file__).parent / "issued_policies.py").read_text(encoding="utf-8")
+    assert source.index("safe_ensure_renewal_task(session, request, policy)") < source.index(
+        "session.commit()", source.index("session.add(policy)")
+    )

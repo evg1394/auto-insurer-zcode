@@ -1,0 +1,72 @@
+"""Event-driven tasks (stage 7). Every function is idempotent and must never block the caller."""
+from __future__ import annotations
+
+import logging
+from datetime import date, timedelta
+from uuid import uuid4
+
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from ..models import InsuranceRequest, IssuedPolicy, Task
+
+logger = logging.getLogger(__name__)
+RENEWAL_LEAD_DAYS = 30
+RENEWAL_WINDOW_DAYS = 14
+
+
+def renewal_task_dates(end_date: date, today: date) -> tuple[date, date] | None:
+    """(start, due) for a renewal task, or None when the policy has already ended."""
+    if end_date < today:
+        return None
+    due = max(end_date - timedelta(days=RENEWAL_LEAD_DAYS), today)
+    start = max(due - timedelta(days=RENEWAL_WINDOW_DAYS), today)
+    return start, due
+
+
+def _renewal_title(policy: IssuedPolicy) -> str:
+    return f"Продление полиса {policy.insurer_name} №{policy.policy_number}"
+
+
+def ensure_renewal_task(
+    session: Session, request: InsuranceRequest, policy: IssuedPolicy, today: date | None = None
+) -> Task | None:
+    """Create one open renewal task for an active policy; returns it, or None if not needed."""
+    if policy.status not in {"issued", "active"}:
+        return None
+    dates = renewal_task_dates(policy.end_date, today or date.today())
+    if dates is None:
+        return None
+    title = _renewal_title(policy)
+    existing = session.scalar(
+        select(Task.id).where(
+            Task.request_id == request.id,
+            Task.task_type == "renewal",
+            Task.status == "open",
+            Task.title == title,
+        )
+    )
+    if existing is not None:
+        return None
+    start, due = dates
+    task = Task(
+        id=uuid4(), client_id=request.client_id, request_id=request.id, title=title,
+        description=f"Полис действует до {policy.end_date.strftime('%d.%m.%Y')}. "
+        "Создано автоматически при оформлении полиса.",
+        task_type="renewal", start_date=start, due_date=due, base_start_date=start,
+        base_due_date=due, recurrence="none", recurrence_years=1,
+    )
+    session.add(task)
+    return task
+
+
+def safe_ensure_renewal_task(
+    session: Session, request: InsuranceRequest, policy: IssuedPolicy, today: date | None = None
+) -> None:
+    """Never raises: a failed automation must not lose the policy the user just saved."""
+    try:
+        with session.begin_nested():
+            ensure_renewal_task(session, request, policy, today)
+    except SQLAlchemyError as error:
+        logger.warning("Renewal task was not created: %s", type(error).__name__)
