@@ -11,7 +11,12 @@ Ideas live here until they are promoted to a roadmap stage.
 - Dark (Gloss) theme and narrow-screen review of the policy form and the integrations page.
 - Policy-aware renewal: link the renewal task to the policy row (today it is matched by title).
 
+- From the СекретарЪ feature list: document recognition from photo, import of renewals from insurer cabinets, Excel export of calculations, text commercial offer from a template, comments/attachments on a calculation, sales-contract template, kanban/calendar, configurable refusal reasons, portfolio analytics.
+- Extension: automatic update/packaging, store publication, per-site health check («адаптер сломался»).
+
 ## Waiting for the owner (blocked, not forgotten)
+
+- The 2–3 insurer/aggregator sites used most often (and a «page structure» dump from each calculation page) — needed to write real extension adapters.
 
 - Real insurer / aggregator access (contracts, personal-account logins or API keys) — needed before any real calculation connector.
 - Decision whether and which external LLM may ever receive client data (the design will default to «off» and anonymised).

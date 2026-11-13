@@ -806,6 +806,22 @@ class InsuranceQuoteCreate(BaseModel):
         return self
 
 
+class ExtensionResultsIn(BaseModel):
+    """What the browser extension reports after working with one insurer / aggregator site."""
+
+    provider_code: str = Field(min_length=1, max_length=100, pattern=r"^[a-z0-9_.-]+$")
+    provider_type: str = Field(default="insurer", pattern=r"^(insurer|aggregator)$")
+    offers: list[InsuranceQuoteCreate] = Field(default_factory=list, max_length=50)
+    error: str | None = Field(default=None, max_length=300)
+
+    @model_validator(mode="after")
+    def limit_details(self) -> ExtensionResultsIn:
+        for offer in self.offers:
+            if offer.details_json is not None and len(str(offer.details_json)) > 4000:
+                raise ValueError("Слишком большие дополнительные данные предложения.")
+        return self
+
+
 class InsuranceQuoteStatusUpdate(BaseModel):
     status: str = Field(pattern=r"^(offered|selected|rejected|expired)$")
     refusal_reason: str | None = Field(default=None, max_length=2000)

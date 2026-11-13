@@ -36,3 +36,9 @@ def test_each_card_saves_to_its_own_provider():
 def test_keyless_providers_get_no_key_field():
     script = (WEB / "static/integrations.js").read_text(encoding="utf-8")
     assert "item.needs_secret === false" in script
+
+
+def test_pairing_code_is_created_on_click_and_never_logged():
+    script = (WEB / "static/integrations.js").read_text(encoding="utf-8")
+    assert "item.generated_secret" in script and "/token'" in script
+    assert "field.readOnly = true" in script and "console." not in script

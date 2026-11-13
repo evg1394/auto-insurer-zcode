@@ -61,6 +61,31 @@
       box.appendChild(el('p', 'integration-check', checkText(item)));
       return box;
     }
+    if (item.generated_secret) {
+      box.appendChild(el('p', 'integration-hint', item.configured
+        ? 'Код сопряжения создан. Новый код отключит расширение, пока вы не введёте его там.'
+        : 'Код сопряжения ещё не создан.'));
+      const codeBox = el('div', 'integration-code');
+      codeBox.hidden = true;
+      const makeButton = el('button', 'button button-primary', item.configured ? 'Создать новый код' : 'Создать код сопряжения');
+      makeButton.type = 'button';
+      makeButton.addEventListener('click', async () => {
+        try {
+          const result = await api('POST', '/api/integrations/' + item.provider + '/token');
+          codeBox.replaceChildren(el('p', 'integration-hint', 'Скопируйте код и вставьте его в расширение. Он показывается один раз:'));
+          const field = document.createElement('input');
+          field.readOnly = true; field.value = result.token; field.size = 48;
+          field.addEventListener('focus', () => field.select());
+          codeBox.appendChild(field);
+          codeBox.hidden = false;
+        } catch (error) {
+          say('Не удалось создать код.', true);
+        }
+      });
+      box.append(makeButton, codeBox);
+      box.appendChild(el('p', 'integration-check', checkText(item)));
+      return box;
+    }
     const keyLabel = el('label', 'integration-key', 'Ключ (API-токен)');
     const key = document.createElement('input');
     key.type = 'password';

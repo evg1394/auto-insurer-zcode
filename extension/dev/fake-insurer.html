@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Учебная страховая (демо)</title></head>
+<body>
+<h1>Учебная страховая — калькулятор ОСАГО (демо)</h1>
+<p>Страница для проверки расширения. Настоящей страховой это не касается.</p>
+<form id="calc" onsubmit="return false">
+  <label>Фамилия <input id="last-name"></label><br>
+  <label>Имя <input id="first-name"></label><br>
+  <label>Дата рождения <input id="birth-date"></label><br>
+  <label>Паспорт <input id="passport"></label><br>
+  <button id="calculate" type="button">Рассчитать</button>
+</form>
+<div id="results"></div>
+<script>
+  document.getElementById('calculate').addEventListener('click', () => {
+    const last = document.getElementById('last-name').value.trim();
+    const box = document.getElementById('results');
+    box.replaceChildren();
+    if (!last) { box.textContent = 'Заполните фамилию.'; return; }
+    setTimeout(() => {
+      [['Демо-Альфа', 8450.5], ['Демо-Бета', 9100]].forEach(([name, price]) => {
+        const row = document.createElement('div');
+        row.dataset.offer = '1'; row.dataset.insurer = name; row.dataset.product = 'ОСАГО'; row.dataset.premium = price;
+        row.textContent = name + ' — ' + price + ' ₽';
+        box.append(row);
+      });
+    }, 400);
+  });
+</script>
+</body></html>
