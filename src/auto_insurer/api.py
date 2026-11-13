@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import text
@@ -109,6 +110,7 @@ from .services.issued_policies import (
     list_request_policies,
     update_issued_policy,
 )
+from .services.offers_export import get_request_offers_csv
 from .services.request_documents import (
     list_request_document_options,
     replace_request_document_selections,
@@ -1043,6 +1045,18 @@ def update_issued_policy_endpoint(
     if result is None:
         raise HTTPException(status_code=404, detail="Policy not found")
     return result
+
+
+@app.get("/api/requests/{request_id}/offers.csv")
+def request_offers_csv_endpoint(request_id: UUID, session: Session = Depends(get_session)) -> Response:
+    content = get_request_offers_csv(session, request_id)
+    if content is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return Response(
+        content=content.encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="offers.csv"'},
+    )
 
 
 @app.post("/api/automation/renewal-backfill")

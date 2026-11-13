@@ -239,3 +239,7 @@ Owner's key reference: https://секретарь.рф (extension that fills ins
 - Dashboard: `is_renewed` hides an expiring policy when the same client has a later policy for the same vehicle (or the same product when neither has a vehicle). Conservative: another car never hides it.
 - `backfill_renewal_tasks` + `POST /api/automation/renewal-backfill` (409 when the switch is off) + button on the Интеграции page (`integrations.js` → `20261113-3`). Skips policies whose renewal task existed in any status.
 - 356 passed, Ruff clean. **Not verified:** in the owner's browser/database.
+
+## Step 22 — Offers to Excel (2026-11-13)
+
+- `services/offers_export.py`, `GET /api/requests/{id}/offers.csv`, button «Скачать в Excel» in the offers block; `request-ui.js` → `20261113-3` (pinned in templates and `tests/test_request_snapshots.py`). Tests: `tests/test_offers_export.py`. 360 passed, Ruff clean. **Not verified:** opening the file in the owner's Excel.

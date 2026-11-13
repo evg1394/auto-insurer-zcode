@@ -147,6 +147,11 @@ request data from the CRM, fills forms in the agent's own logged-in insurer cabi
 Other sites need adapters written against their pages (the popup can describe a page's fields without any values).
 Install and use: `extension/README.md`; design and limits: `docs/BROWSER_ASSISTANT_DESIGN.md`.
 
+### Offers in Excel
+
+In an open request the button «Скачать в Excel» downloads the request's offers as `offers.csv` (UTF-8 with BOM,
+«;» delimiter, Russian decimal comma) — Excel opens it directly. Cells that start with `= + - @` are neutralised.
+
 ### Insurer connectors
 
 `services/connectors/` holds a provider-neutral contract and registry. The only connector today is an
