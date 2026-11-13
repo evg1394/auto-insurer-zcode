@@ -3,10 +3,11 @@ from __future__ import annotations
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..models import ClientVehicleLink, InsuranceQuote, InsuranceRequest, IssuedPolicy
-from ..schemas import IssuedPolicyCreate, IssuedPolicyRead
+from ..schemas import IssuedPolicyCreate, IssuedPolicyRead, IssuedPolicyUpdate
 from .automation import safe_ensure_renewal_task
 from .status_history import change_request_status
 
@@ -59,6 +60,44 @@ def create_issued_policy(
         change_request_status(session, request, "issued", "policy")
         request.needs_fresh_calculation = False
     safe_ensure_renewal_task(session, request, policy)
-    session.commit()
+    _commit_policy(session)
+    session.refresh(policy)
+    return IssuedPolicyRead.model_validate(policy)
+
+
+def _commit_policy(session: Session) -> None:
+    try:
+        session.commit()
+    except IntegrityError as error:
+        session.rollback()
+        raise ValueError("Полис этой страховой компании с таким номером уже записан.") from error
+
+
+def update_issued_policy(
+    session: Session, request_id: UUID, policy_id: UUID, data: IssuedPolicyUpdate
+) -> IssuedPolicyRead | None:
+    """Fill in what becomes known later (number after payment, payment status, notes)."""
+    policy = session.scalar(
+        select(IssuedPolicy).where(IssuedPolicy.id == policy_id, IssuedPolicy.request_id == request_id)
+    )
+    if policy is None:
+        return None
+    fields = data.model_fields_set
+    if "policy_number" in fields:
+        policy.policy_number = (data.policy_number or "").strip() or None
+    if data.payment_status is not None:
+        policy.payment_status = data.payment_status
+    if data.status is not None:
+        policy.status = data.status
+    if "notes" in fields:
+        policy.notes = (data.notes or "").strip() or None
+    if policy.policy_number is None and policy.payment_status != "unpaid":
+        session.rollback()
+        raise ValueError("Укажите номер полиса: без номера можно сохранить только неоплаченный полис.")
+    request = session.get(InsuranceRequest, request_id)
+    if request is not None and policy.status in {"issued", "active"}:
+        change_request_status(session, request, "issued", "policy")
+        request.needs_fresh_calculation = False
+    _commit_policy(session)
     session.refresh(policy)
     return IssuedPolicyRead.model_validate(policy)

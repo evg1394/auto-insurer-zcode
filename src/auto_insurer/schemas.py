@@ -849,7 +849,7 @@ class IssuedPolicyCreate(BaseModel):
     quote_id: UUID | None = None
     insurer_name: str = Field(min_length=1, max_length=255)
     product_name: str | None = Field(default=None, max_length=255)
-    policy_number: str = Field(min_length=1, max_length=100)
+    policy_number: str | None = Field(default=None, max_length=100)
     status: str = Field(default="issued", pattern=r"^(issued|active|expired|cancelled)$")
     payment_status: str = Field(default="unpaid", pattern=r"^(unpaid|partial|paid|refunded)$")
     premium_amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
@@ -862,15 +862,25 @@ class IssuedPolicyCreate(BaseModel):
     @model_validator(mode="after")
     def normalize_policy(self) -> IssuedPolicyCreate:
         self.insurer_name = self.insurer_name.strip()
-        self.policy_number = self.policy_number.strip()
-        self.currency = self.currency.upper()
-        if not self.insurer_name or not self.policy_number:
-            raise ValueError("Укажите страховую компанию и номер полиса.")
+        self.policy_number = (self.policy_number or "").strip() or None
+        if not self.insurer_name:
+            raise ValueError("Укажите страховую компанию.")
+        if self.policy_number is None and self.payment_status != "unpaid":
+            raise ValueError("Укажите номер полиса: без номера можно сохранить только неоплаченный полис.")
         if self.end_date < self.start_date:
             raise ValueError("Дата окончания полиса не может быть раньше даты начала.")
         if self.currency != "RUB":
             raise ValueError("Сейчас поддерживаются только полисы в рублях (RUB).")
         return self
+
+
+class IssuedPolicyUpdate(BaseModel):
+    """Fields that usually become known after the policy was first recorded."""
+
+    policy_number: str | None = Field(default=None, max_length=100)
+    payment_status: str | None = Field(default=None, pattern=r"^(unpaid|partial|paid|refunded)$")
+    status: str | None = Field(default=None, pattern=r"^(issued|active|expired|cancelled)$")
+    notes: str | None = Field(default=None, max_length=10000)
 
 
 class IssuedPolicyRead(BaseModel):
@@ -882,7 +892,7 @@ class IssuedPolicyRead(BaseModel):
     quote_id: UUID | None
     insurer_name: str
     product_name: str | None
-    policy_number: str
+    policy_number: str | None
     status: str
     payment_status: str
     premium_amount: Decimal

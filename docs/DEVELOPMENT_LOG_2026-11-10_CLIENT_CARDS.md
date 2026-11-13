@@ -192,3 +192,13 @@
 - The first time an offer is marked «Передано клиенту», one open task «Узнать решение клиента» (type `follow_up`, linked to client and request) is created, due in two days. Repeating the button or undoing does not create more; if the previous such task is still open, none is added. Failure of the automation never blocks the offer update (savepoint, error class logged).
 - Tests: `tests/test_quote_sent_to_client.py`, `tests/test_auto_renewal_task.py`; 294 passed, Ruff clean. **Not verified in a real browser/database.**
 - Stage 7 status: renewal and follow-up tasks automated; background jobs, per-automation switches and analytics remain (see `docs/AUTOMATION_PLAN.md`, `docs/WISHLIST.md`).
+
+## Step 11 — Policy form: number after payment, autofill from the offer (2026-11-13)
+
+Owner feedback: the number is usually unknown until payment, yet the form demanded it, and picking an offer did not fill anything.
+- **Rule now:** the policy number is optional for an unpaid policy; it is required for partial/paid/refunded. A policy without a number shows «номер не указан» (list and dashboard). Migration `0031_policy_number_optional` makes the column nullable (several unnumbered policies are allowed; numbered ones stay unique per insurer).
+- **Add the number later:** new `PUT /api/requests/{id}/policies/{policy_id}` (number, payment status, policy status, notes) and an «Изменить» button on each policy; in edit mode only these fields are editable. Duplicate number → readable 400; «paid» without a number is refused.
+- **Autofill:** choosing an offer fills insurer, product and premium; the offer marked as selected is preselected; only active offers (offered/selected) are listed, with Russian status names.
+- Renewal task title no longer contains the number (`Продление полиса <страховая> до <дата>`), so adding the number later cannot create a duplicate task.
+- Side effect fixed: policy API missing import was caught by Ruff before merge. Tests: `tests/test_policy_number_optional.py`; 308 passed, Ruff clean. **Not verified in a real browser/database** (form behaviour is covered by structural tests only).
+- **Owner action:** `git pull origin crm-foundation`, `.venv\Scripts\python -m alembic upgrade head`, restart, Ctrl+F5.

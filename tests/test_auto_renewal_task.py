@@ -58,7 +58,7 @@ def test_creates_linked_untyped_free_renewal_task():
     assert session.added == [task]
     assert task.task_type == "renewal" and task.request_id == REQUEST.id
     assert task.client_id == REQUEST.client_id and task.recurrence == "none"
-    assert task.due_date == date(2027, 1, 30) and "№123" in task.title
+    assert task.due_date == date(2027, 1, 30) and "до 01.03.2027" in task.title and "№" not in task.title
 
 
 def test_second_call_does_not_duplicate():

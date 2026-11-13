@@ -36,6 +36,7 @@ from .schemas import (
     InsuranceRequestUpdate,
     IssuedPolicyCreate,
     IssuedPolicyRead,
+    IssuedPolicyUpdate,
     RequestDataSnapshotRead,
     RequestDocumentOptionRead,
     RequestDocumentSelectionUpdate,
@@ -99,7 +100,11 @@ from .services.driver_licenses import (
     list_driver_licenses,
     update_driver_license,
 )
-from .services.issued_policies import create_issued_policy, list_request_policies
+from .services.issued_policies import (
+    create_issued_policy,
+    list_request_policies,
+    update_issued_policy,
+)
 from .services.request_documents import (
     list_request_document_options,
     replace_request_document_selections,
@@ -1017,4 +1022,20 @@ def create_issued_policy_endpoint(
         raise HTTPException(status_code=400, detail=str(error)) from error
     if result is None:
         raise HTTPException(status_code=404, detail="Request not found")
+    return result
+
+
+@app.put("/api/requests/{request_id}/policies/{policy_id}", response_model=IssuedPolicyRead)
+def update_issued_policy_endpoint(
+    request_id: UUID,
+    policy_id: UUID,
+    data: IssuedPolicyUpdate,
+    session: Session = Depends(get_session),
+) -> IssuedPolicyRead:
+    try:
+        result = update_issued_policy(session, request_id, policy_id, data)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="Policy not found")
     return result
