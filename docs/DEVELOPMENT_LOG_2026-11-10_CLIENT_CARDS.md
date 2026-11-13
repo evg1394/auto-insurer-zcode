@@ -202,3 +202,9 @@ Owner feedback: the number is usually unknown until payment, yet the form demand
 - Renewal task title no longer contains the number (`Продление полиса <страховая> до <дата>`), so adding the number later cannot create a duplicate task.
 - Side effect fixed: policy API missing import was caught by Ruff before merge. Tests: `tests/test_policy_number_optional.py`; 308 passed, Ruff clean. **Not verified in a real browser/database** (form behaviour is covered by structural tests only).
 - **Owner action:** `git pull origin crm-foundation`, `.venv\Scripts\python -m alembic upgrade head`, restart, Ctrl+F5.
+
+## Step 12 — Handoff specification and docs refresh (2026-11-13)
+
+- New `docs/AGENT_HANDOFF.md`: self-contained specification for any agent/developer to continue the project (owner profile and autonomy rules, batched work, environment and process, security limits, business rules, test techniques, roadmap status, next steps, known gaps, definition of done).
+- README: sections for issued policies, integrations centre, connectors, automatic tasks, pointer for other agents, reminder to reinstall dependencies. `docs/DEVELOPMENT_CONTEXT.md` header now points to the handoff file; `docs/WISHLIST.md` got a «Waiting for the owner» section.
+- Working agreement from the owner: small usage limit → work in batches of several steps, one report per batch.

@@ -113,6 +113,48 @@ POST  /api/requests/{request_id}/calculations/{attempt_id}/quotes
 PATCH /api/requests/{request_id}/quotes/{quote_id}
 ```
 
+### Issued policies
+
+- a policy is recorded separately from the selected offer; picking an offer fills insurer, product and premium;
+- the policy number may stay empty while the policy is unpaid and can be added later with «Изменить»
+  (`PUT /api/requests/{request_id}/policies/{policy_id}`); it is required once payment is partial/paid;
+- recording a policy (status issued/active) moves the request to «issued» and creates a renewal task.
+
+### Integrations centre
+
+Page `/settings/integrations`: per provider an on/off switch, a write-only key field, a «Проверить» button
+and the last check result. Keys are stored encrypted in the database (Fernet; the key comes from
+`AUTO_INSURER_SECRET_KEY` or the auto-created, git-ignored `data/secret.key`) and are never returned by
+the API or written to logs. A key in `.env` still works when nothing is stored in the database.
+Design: `docs/INTEGRATIONS_DESIGN.md`.
+
+```text
+GET    /api/integrations
+PUT    /api/integrations/{provider}
+DELETE /api/integrations/{provider}/secret
+POST   /api/integrations/{provider}/check
+GET    /api/connectors
+POST   /api/requests/{request_id}/calculations/run
+```
+
+### Insurer connectors
+
+`services/connectors/` holds a provider-neutral contract and registry. The only connector today is an
+offline **demo** one (off by default, invented prices labelled «(демо)»). Real insurers/aggregators need
+the owner's contracts and credentials. A failed calculation is saved as a failed attempt; manual entry of
+offers always works. The same saved snapshot is not sent to the same provider twice within 15 minutes.
+
+### Automatic tasks
+
+- policy recorded → «Продление полиса … до …» (30 days before the end date);
+- offer handed to the client → «Узнать решение клиента» (due in two days).
+Both are ordinary tasks, idempotent, and never block the action that triggered them (`docs/AUTOMATION_PLAN.md`).
+
+## For another developer or AI agent
+
+Start with `docs/AGENT_HANDOFF.md`: owner profile and rules of work, environment, process, business rules,
+roadmap status and the next steps. Ideas and open expectations are kept in `docs/WISHLIST.md`.
+
 ## Local development
 
 Create a virtual environment and install the project in editable mode:
@@ -123,6 +165,8 @@ py -3.14 -m venv .venv
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
 ```
+
+After pulling new versions run `pip install -e ".[dev]"` again (new dependencies such as `cryptography`).
 
 Create a local `.env` from `.env.example` and set the PostgreSQL connection string.
 
