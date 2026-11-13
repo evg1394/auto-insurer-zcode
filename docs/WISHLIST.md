@@ -12,6 +12,7 @@ Ideas live here until they are promoted to a roadmap stage.
 - Policy-aware renewal: link the renewal task to the policy row (today it is matched by title).
 
 - From the СекретарЪ feature list: document recognition from photo, import of renewals from insurer cabinets, Excel export of calculations, text commercial offer from a template, comments/attachments on a calculation, sales-contract template, kanban/calendar, configurable refusal reasons, portfolio analytics.
+- **Pampadu adapter bug (owner report 2026-11-13, low priority):** the yellow banner «форма заполнена… Не удалось заполнить: цель использования; дата начала действия; марка; модель; год выпуска; VIN; серия и номер СТС; дата выдачи СТС; телефон» appeared on `https://agents.pampadu.ru/app/dashboard`, although the owner started from `/app/insurance/osago/form`. Likely causes: the site redirects the form URL to the dashboard (or the SPA renders the form later), and the adapter ran on a page that was not the form (it only waited for a «Фамилия» field, which can match elsewhere). Fix idea: fill only when the URL is the form AND the vehicle fields exist; otherwise keep waiting and say «откройте форму». Needs a fresh structure dump taken on the real form page.
 - Pampadu adapter: collect prices from the results page (needs a structure dump of that page), fill engine power / previous policy / policy term, verify on the live site with the owner.
 - Extension: automatic update/packaging, store publication, per-site health check («адаптер сломался»).
 
