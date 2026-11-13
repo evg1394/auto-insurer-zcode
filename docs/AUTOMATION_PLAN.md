@@ -13,4 +13,5 @@ completed task. No task is created from a business event. Reminders are the dash
 1. Policy recorded (status issued/active) → task «Продление полиса …» with the due date 30 days before the policy end date (never earlier than today); one per policy.
 2. Offer marked «передано клиенту» → task «Узнать решение клиента» due in 2 days; one open per request.
 3. Overview of automatic tasks on the dashboard («Требует внимания» already lists overdue tasks) — only if needed after use.
-4. Later: switch per automation in Интеграции/Настройки, background jobs, analytics.
+4. Per-automation switches: done (providers `auto_renewal_task`, `auto_follow_up_task` on the Интеграции page).
+5. Later: background jobs, analytics.

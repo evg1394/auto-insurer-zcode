@@ -15,6 +15,7 @@ TODAY = date(2026, 11, 12)
 class FakeSession:
     def __init__(self, existing=None, fail=False):
         self.existing, self.fail, self.added, self.rolled_back = existing, fail, [], False
+        self.settings = {}
 
     def scalar(self, statement):
         return self.existing
@@ -30,8 +31,8 @@ class FakeSession:
             self.rolled_back = True
             raise
 
-    def lookup(self):
-        return None
+    def get(self, model, key):
+        return self.settings.get(key)
 
 
 def _policy(end=date(2027, 3, 1), status="issued"):
@@ -108,3 +109,21 @@ def test_follow_up_failure_is_contained(monkeypatch):
     session = FakeSession()
     automation.safe_ensure_follow_up_task(session, REQUEST, TODAY)
     assert session.rolled_back is True
+
+
+def test_automation_can_be_switched_off_in_settings():
+    for code, call in (
+        ("auto_renewal_task", lambda s: automation.safe_ensure_renewal_task(s, REQUEST, _policy(), TODAY)),
+        ("auto_follow_up_task", lambda s: automation.safe_ensure_follow_up_task(s, REQUEST, TODAY)),
+    ):
+        session = FakeSession()
+        session.settings[code] = SimpleNamespace(provider=code, enabled=False, secret_encrypted=None)
+        call(session)
+        assert session.added == [], code
+
+
+def test_automation_is_on_by_default():
+    from auto_insurer.services.integrations import resolve_credentials
+
+    for code in ("auto_renewal_task", "auto_follow_up_task"):
+        assert resolve_credentials(FakeSession(), code).available is True

@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from ..models import InsuranceRequest, IssuedPolicy, Task
+from .integrations import resolve_credentials
 
 logger = logging.getLogger(__name__)
 RENEWAL_LEAD_DAYS = 30
@@ -68,6 +69,8 @@ def safe_ensure_renewal_task(
     session: Session, request: InsuranceRequest, policy: IssuedPolicy, today: date | None = None
 ) -> None:
     """Never raises: a failed automation must not lose the policy the user just saved."""
+    if not resolve_credentials(session, "auto_renewal_task").available:
+        return
     try:
         with session.begin_nested():
             ensure_renewal_task(session, request, policy, today)
@@ -103,6 +106,8 @@ def ensure_follow_up_task(
 def safe_ensure_follow_up_task(
     session: Session, request: InsuranceRequest, today: date | None = None
 ) -> None:
+    if not resolve_credentials(session, "auto_follow_up_task").available:
+        return
     try:
         with session.begin_nested():
             ensure_follow_up_task(session, request, today)

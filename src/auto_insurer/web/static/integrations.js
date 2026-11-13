@@ -57,6 +57,10 @@
     toggle.addEventListener('change', () => save(item.provider, { enabled: toggle.checked }, 'Настройка сохранена.'));
     box.appendChild(toggleLabel);
 
+    if (item.needs_secret === false) {
+      box.appendChild(el('p', 'integration-check', checkText(item)));
+      return box;
+    }
     const keyLabel = el('label', 'integration-key', 'Ключ (API-токен)');
     const key = document.createElement('input');
     key.type = 'password';
