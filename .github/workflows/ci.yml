@@ -29,6 +29,6 @@ jobs:
         run: python -m ruff check .
       - name: JavaScript syntax
         run: |
-          for f in src/auto_insurer/web/static/*.js tests/js/*.js; do node --check "$f"; done
+          for f in src/auto_insurer/web/static/*.js tests/js/*.js extension/*.js extension/adapters/*.js; do node --check "$f"; done
       - name: Whitespace check
         run: git diff --check HEAD~1 HEAD || true

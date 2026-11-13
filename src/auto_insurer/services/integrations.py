@@ -14,6 +14,7 @@ class ProviderSpec:
     title: str
     needs_secret: bool = True
     default_enabled: bool = True
+    generated: bool = False  # the secret is a pairing code created by the CRM, not typed in
 
 
 SPECS: dict[str, ProviderSpec] = {
@@ -22,6 +23,10 @@ SPECS: dict[str, ProviderSpec] = {
         "Демо-страховая — тестовые расчёты (вымышленные цены, ничего не отправляется наружу)",
         needs_secret=False,
         default_enabled=False,
+    ),
+    "browser_extension": ProviderSpec(
+        "Браузерное расширение — расчёты в личных кабинетах страховых (код сопряжения)",
+        generated=True,
     ),
     "auto_renewal_task": ProviderSpec(
         "Автозадача: продление полиса (создаётся при записи полиса)",
@@ -92,6 +97,7 @@ def _public_view(session: Session, provider: str) -> dict[str, object]:
         "enabled": creds.enabled,
         "configured": creds.configured,
         "needs_secret": creds.needs_secret,
+        "generated_secret": SPECS[provider].generated,
         "available": creds.available,
         "secret_source": "database" if row and row.secret_encrypted else ("env" if creds.secret else None),
         "last_check_at": row.last_check_at.isoformat() if row and row.last_check_at else None,
@@ -131,6 +137,11 @@ def update_integration(
     row.updated_at = datetime.now(UTC)
     session.commit()
     return _public_view(session, provider)
+
+
+def is_generated(provider: str) -> bool:
+    _check_provider(provider)
+    return SPECS[provider].generated
 
 
 def clear_secret(session: Session, provider: str) -> dict[str, object]:

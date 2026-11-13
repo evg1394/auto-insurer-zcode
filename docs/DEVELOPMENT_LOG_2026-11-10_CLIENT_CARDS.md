@@ -215,3 +215,13 @@ Owner feedback: the number is usually unknown until payment, yet the form demand
 - **14 (client message):** «Сообщение клиенту» button in the request form (shown when active offers exist) → `GET /api/requests/{id}/client-message` → read-only text + «Скопировать». Local template, cheapest offer first, period and validity included. `request-ui.js` → `20261113-2`. Tests: `tests/test_client_message.py`.
 - **15 (switches):** automatic tasks are now providers `auto_renewal_task` / `auto_follow_up_task` (on by default, no key) with switches on `/settings/integrations`; key field hidden for key-less items. Checked in headless Chrome (4 cards, 1 key field, switch works, no JS errors). `integrations.js` → `20261113-1`.
 - 322 passed, Ruff clean. **Not verified:** the message button against a real database/browser; copy-to-clipboard in the owner's browser.
+
+## Steps 16–19 (batch) — Browser assistant, СекретарЪ-like (2026-11-13)
+
+Owner's key reference: https://секретарь.рф (extension that fills insurer cabinets and compares prices).
+- **16 design:** `docs/BROWSER_ASSISTANT_DESIGN.md` (flow, safety rules, adapter contract, honest limits).
+- **17 server side:** pairing code (provider `browser_extension`, generated, encrypted, shown once, new code invalidates the old), `GET /api/extension/ping|requests|requests/{id}/job`, `POST /api/extension/requests/{id}/results` — all behind `X-Extension-Token`; results become a calculation attempt with offers or a failed attempt. Integrations page: «Создать код сопряжения». Tests: `tests/test_browser_extension_api.py`.
+- **18 extension:** `extension/` (MV3): background worker (only CRM client), popup (pairing, request list, site choice, «Рассчитать»), content script + adapter registry, demo adapter + local practice page, «снять структуру страницы» (field list without values). Tests: `tests/test_extension_package.py`; CI now runs `node --check` on extension files.
+- **19 end-to-end:** `tests/e2e/test_extension_flow.py` loads the real extension in real Chromium: lists requests, opens the practice page, fills it, reads two prices, delivers them to the CRM API; plus the structure tool test. Local only (skipped without Playwright).
+- 342 tests (+2 e2e), Ruff clean. **Not verified:** any real insurer site (none yet), the owner's Chrome/Yandex, the CRM against a real database for the new routes.
+- **Owner actions:** `git pull origin crm-foundation`, restart the app, Ctrl+F5; install the extension (`extension/README.md`); send the names of 2–3 most used sites.

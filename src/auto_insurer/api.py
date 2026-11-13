@@ -3,7 +3,7 @@ import logging
 from contextlib import asynccontextmanager
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import text
@@ -27,6 +27,7 @@ from .schemas import (
     ClientUpdate,
     DriverLicenseCreate,
     DriverLicenseRead,
+    ExtensionResultsIn,
     InsuranceQuoteCreate,
     InsuranceQuoteRead,
     InsuranceQuoteSentUpdate,
@@ -53,6 +54,7 @@ from .schemas import (
     VehicleRead,
     VehicleSearchResult,
 )
+from .services import browser_extension as extension_service
 from .services import integrations as integrations_service
 from .services.calculation_runner import (
     ConnectorNotFound,
@@ -1051,4 +1053,56 @@ def request_client_message_endpoint(
         raise HTTPException(status_code=404, detail="Request not found")
     if not result["offers"]:
         raise HTTPException(status_code=409, detail="Нет актуальных предложений для сообщения.")
+    return result
+
+
+def require_extension_token(
+    x_extension_token: str | None = Header(default=None),
+    session: Session = Depends(get_session),
+) -> None:
+    if not extension_service.verify_token(session, x_extension_token):
+        raise HTTPException(status_code=401, detail="Нужен код сопряжения расширения.")
+
+
+@app.post("/api/integrations/{provider}/token")
+def integration_generate_token(
+    provider: str, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    """Create a new pairing code for providers that use one. The code is returned only here."""
+    try:
+        if not integrations_service.is_generated(provider):
+            raise HTTPException(status_code=400, detail="Этот источник не использует код сопряжения.")
+    except integrations_service.UnknownProvider as error:
+        raise HTTPException(status_code=404, detail="Integration not found") from error
+    return {"token": extension_service.generate_pairing_token(session)}
+
+
+@app.get("/api/extension/ping", dependencies=[Depends(require_extension_token)])
+def extension_ping() -> dict[str, object]:
+    return {"ok": True, "api": 1}
+
+
+@app.get("/api/extension/requests", dependencies=[Depends(require_extension_token)])
+def extension_requests(session: Session = Depends(get_session)) -> list[dict[str, object]]:
+    return extension_service.list_open_requests(session)
+
+
+@app.get("/api/extension/requests/{request_id}/job", dependencies=[Depends(require_extension_token)])
+def extension_job(request_id: UUID, session: Session = Depends(get_session)) -> dict[str, object]:
+    result = extension_service.get_job(session, request_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return result
+
+
+@app.post("/api/extension/requests/{request_id}/results", dependencies=[Depends(require_extension_token)])
+def extension_results(
+    request_id: UUID, data: ExtensionResultsIn, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    try:
+        result = extension_service.submit_results(session, request_id, data)
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
     return result
