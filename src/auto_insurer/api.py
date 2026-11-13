@@ -79,6 +79,7 @@ from .services.client_documents import (
     list_client_documents,
     update_client_document,
 )
+from .services.client_messages import get_request_client_message
 from .services.clients import (
     add_client_relationship,
     archive_client,
@@ -1038,4 +1039,16 @@ def update_issued_policy_endpoint(
         raise HTTPException(status_code=400, detail=str(error)) from error
     if result is None:
         raise HTTPException(status_code=404, detail="Policy not found")
+    return result
+
+
+@app.get("/api/requests/{request_id}/client-message")
+def request_client_message_endpoint(
+    request_id: UUID, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    result = get_request_client_message(session, request_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    if not result["offers"]:
+        raise HTTPException(status_code=409, detail="Нет актуальных предложений для сообщения.")
     return result

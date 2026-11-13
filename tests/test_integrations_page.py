@@ -31,3 +31,8 @@ def test_script_never_renders_html_from_server_data_or_logs_keys():
 def test_each_card_saves_to_its_own_provider():
     script = (WEB / "static/integrations.js").read_text(encoding="utf-8")
     assert "save(item.provider," in script and "querySelector('.integration-card')" not in script
+
+
+def test_keyless_providers_get_no_key_field():
+    script = (WEB / "static/integrations.js").read_text(encoding="utf-8")
+    assert "item.needs_secret === false" in script

@@ -23,6 +23,14 @@ SPECS: dict[str, ProviderSpec] = {
         needs_secret=False,
         default_enabled=False,
     ),
+    "auto_renewal_task": ProviderSpec(
+        "Автозадача: продление полиса (создаётся при записи полиса)",
+        needs_secret=False,
+    ),
+    "auto_follow_up_task": ProviderSpec(
+        "Автозадача: узнать решение клиента (после передачи предложения)",
+        needs_secret=False,
+    ),
 }
 PROVIDERS: dict[str, str] = {code: spec.title for code, spec in SPECS.items()}
 

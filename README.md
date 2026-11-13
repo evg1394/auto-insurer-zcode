@@ -148,7 +148,12 @@ offers always works. The same saved snapshot is not sent to the same provider tw
 
 - policy recorded → «Продление полиса … до …» (30 days before the end date);
 - offer handed to the client → «Узнать решение клиента» (due in two days).
-Both are ordinary tasks, idempotent, and never block the action that triggered them (`docs/AUTOMATION_PLAN.md`).
+Both are ordinary tasks, idempotent, and never block the action that triggered them (`docs/AUTOMATION_PLAN.md`). Each can be switched off on the Интеграции page.
+
+### Message to the client and AI foundation
+
+- «Сообщение клиенту» in the request form builds a ready text with the current offers (cheapest first) to copy into a messenger: `GET /api/requests/{request_id}/client-message`. It is a local template: no AI, nothing is sent anywhere.
+- `services/anonymizer.py` replaces personal data with labels (reversible) — the safety layer for any future external model. Design and rules: `docs/LLM_DESIGN.md`. No external LLM is connected.
 
 ## For another developer or AI agent
 

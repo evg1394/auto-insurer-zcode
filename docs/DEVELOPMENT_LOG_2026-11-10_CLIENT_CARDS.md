@@ -208,3 +208,10 @@ Owner feedback: the number is usually unknown until payment, yet the form demand
 - New `docs/AGENT_HANDOFF.md`: self-contained specification for any agent/developer to continue the project (owner profile and autonomy rules, batched work, environment and process, security limits, business rules, test techniques, roadmap status, next steps, known gaps, definition of done).
 - README: sections for issued policies, integrations centre, connectors, automatic tasks, pointer for other agents, reminder to reinstall dependencies. `docs/DEVELOPMENT_CONTEXT.md` header now points to the handoff file; `docs/WISHLIST.md` got a «Waiting for the owner» section.
 - Working agreement from the owner: small usage limit → work in batches of several steps, one report per batch.
+
+## Steps 13–15 (batch) — AI foundation, client message, automation switches (2026-11-13)
+
+- **13 (AI foundation):** `docs/LLM_DESIGN.md` (nothing leaves the PC unless switched on; anonymised; preview; drafts only); `services/anonymizer.py` — reversible replacement of known values (name incl. parts, phone, e-mail, passport, address, VIN, plate) and stray patterns; tests in `tests/test_anonymizer.py`. No external model connected.
+- **14 (client message):** «Сообщение клиенту» button in the request form (shown when active offers exist) → `GET /api/requests/{id}/client-message` → read-only text + «Скопировать». Local template, cheapest offer first, period and validity included. `request-ui.js` → `20261113-2`. Tests: `tests/test_client_message.py`.
+- **15 (switches):** automatic tasks are now providers `auto_renewal_task` / `auto_follow_up_task` (on by default, no key) with switches on `/settings/integrations`; key field hidden for key-less items. Checked in headless Chrome (4 cards, 1 key field, switch works, no JS errors). `integrations.js` → `20261113-1`.
+- 322 passed, Ruff clean. **Not verified:** the message button against a real database/browser; copy-to-clipboard in the owner's browser.
