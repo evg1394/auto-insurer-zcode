@@ -141,3 +141,34 @@ def test_dashboard_page_survives_a_failing_overview():
     source = inspect.getsource(web.home)
     assert "except Exception" in source and "sales = None" in source
     assert "Продажи в работе" not in _render(None)
+
+
+def _p(pid, end, client="c1", vehicle=None, product=None):
+    return {"id": pid, "client_id": client, "vehicle_id": vehicle, "product_name": product, "end_date": end}
+
+
+def test_renewed_policy_is_recognised_conservatively():
+    from datetime import date
+
+    from auto_insurer.services.dashboard import is_renewed
+
+    old = _p("a", date(2026, 12, 1), vehicle="v1")
+    assert is_renewed(old, [_p("b", date(2027, 12, 1), vehicle="v1")]) is True
+    assert is_renewed(old, [_p("b", date(2027, 12, 1), vehicle="v2")]) is False  # other car
+    assert is_renewed(old, [_p("b", date(2027, 12, 1), client="c2", vehicle="v1")]) is False  # other client
+    assert is_renewed(old, [_p("b", date(2026, 11, 20), vehicle="v1")]) is False  # not later
+    assert is_renewed(old, [_p("a", date(2027, 12, 1), vehicle="v1")]) is False  # itself
+    no_car = _p("a", date(2026, 12, 1), product="Квартира")
+    assert is_renewed(no_car, [_p("b", date(2027, 12, 1), product="Квартира")]) is True
+    assert is_renewed(no_car, [_p("b", date(2027, 12, 1), product="ОСАГО")]) is False
+
+
+def test_renewed_policy_leaves_the_expiring_list():
+    from datetime import date
+
+    today = date(2026, 11, 13)
+    base = {"policy_number": "1", "insurer_name": "X", "client_id": "c", "request_id": None}
+    overview = build_sales_overview(
+        [], {}, [dict(base, end_date=date(2026, 12, 1), renewed=True),
+                 dict(base, end_date=date(2026, 12, 2))], today)
+    assert overview["expiring"]["count"] == 1

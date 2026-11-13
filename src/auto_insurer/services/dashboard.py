@@ -22,6 +22,30 @@ EXPIRING_WITHIN_DAYS = 30
 LIST_LIMIT = 5
 
 
+def is_renewed(policy: dict[str, Any], others: list[dict[str, Any]]) -> bool:
+    """True when the same client already has a later policy for the same car (or product).
+
+    Matching is deliberately conservative: a different car never hides an expiring policy, and a
+    policy without a car is only matched by an identical product name.
+    """
+    for other in others:
+        if other["id"] == policy["id"] or other["client_id"] != policy["client_id"]:
+            continue
+        if other["end_date"] <= policy["end_date"]:
+            continue
+        if policy.get("vehicle_id") and other.get("vehicle_id"):
+            if policy["vehicle_id"] == other["vehicle_id"]:
+                return True
+        elif (
+            not policy.get("vehicle_id")
+            and not other.get("vehicle_id")
+            and policy.get("product_name")
+            and policy.get("product_name") == other.get("product_name")
+        ):
+            return True
+    return False
+
+
 def build_sales_overview(
     requests: list[dict[str, Any]],
     sent_dates: dict[Any, date],
@@ -69,7 +93,7 @@ def build_sales_overview(
             "request_id": policy["request_id"],
         }
         for policy in policies
-        if today <= policy["end_date"] <= horizon
+        if today <= policy["end_date"] <= horizon and not policy.get("renewed")
     ]
     expiring.sort(key=lambda item: item["days_left"])
 
@@ -116,6 +140,9 @@ def get_sales_overview(session: Session, today: date | None = None) -> dict[str,
 
     policy_rows = session.execute(
         select(
+            IssuedPolicy.id,
+            IssuedPolicy.vehicle_id,
+            IssuedPolicy.product_name,
             IssuedPolicy.policy_number,
             IssuedPolicy.insurer_name,
             IssuedPolicy.end_date,
@@ -127,8 +154,36 @@ def get_sales_overview(session: Session, today: date | None = None) -> dict[str,
             IssuedPolicy.end_date <= today + timedelta(days=EXPIRING_WITHIN_DAYS),
         )
     ).all()
+    later_rows = []
+    if policy_rows:
+        later_rows = session.execute(
+            select(
+                IssuedPolicy.id,
+                IssuedPolicy.vehicle_id,
+                IssuedPolicy.product_name,
+                IssuedPolicy.client_id,
+                IssuedPolicy.end_date,
+            ).where(
+                IssuedPolicy.status.in_(("issued", "active")),
+                IssuedPolicy.client_id.in_({p.client_id for p in policy_rows}),
+                IssuedPolicy.end_date > today,
+            )
+        ).all()
+    later = [
+        {"id": r.id, "vehicle_id": r.vehicle_id, "product_name": r.product_name,
+         "client_id": r.client_id, "end_date": r.end_date}
+        for r in later_rows
+    ]
     policies = [
         {
+            "id": p.id,
+            "vehicle_id": p.vehicle_id,
+            "product_name": p.product_name,
+            "renewed": is_renewed(
+                {"id": p.id, "vehicle_id": p.vehicle_id, "product_name": p.product_name,
+                 "client_id": p.client_id, "end_date": p.end_date},
+                later,
+            ),
             "policy_number": p.policy_number,
             "insurer_name": p.insurer_name,
             "end_date": p.end_date,
