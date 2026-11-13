@@ -565,7 +565,7 @@ class IssuedPolicy(Base):
     )
     insurer_name: Mapped[str] = mapped_column(String(255), nullable=False)
     product_name: Mapped[str | None] = mapped_column(String(255))
-    policy_number: Mapped[str] = mapped_column(String(100), nullable=False)
+    policy_number: Mapped[str | None] = mapped_column(String(100))
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="issued")
     payment_status: Mapped[str] = mapped_column(String(20), nullable=False, default="unpaid")
     premium_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)

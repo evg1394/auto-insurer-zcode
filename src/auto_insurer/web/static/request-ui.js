@@ -1239,13 +1239,13 @@
     section.hidden = true;
     section.innerHTML =
       '<div class="section-title-row"><div><div class="section-title">\u0412\u044b\u0434\u0430\u043d\u043d\u044b\u0435 \u043f\u043e\u043b\u0438\u0441\u044b</div>' +
-      '<div class="section-hint">\u041f\u043e\u043b\u0438\u0441 \u0444\u0438\u043a\u0441\u0438\u0440\u0443\u0435\u0442\u0441\u044f \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u043e \u043e\u0442 \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u043e\u0433\u043e \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f.</div></div>' +
+      '<div class="section-hint">Выберите предложение — данные подставятся сами. Номер полиса можно добавить позже, после оплаты: нажмите «Изменить» у полиса.</div></div>' +
       '<button class="button button-secondary" type="button" data-new-policy>+ \u0417\u0430\u0444\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043f\u043e\u043b\u0438\u0441</button></div>' +
       '<div class="request-list" data-policy-list><div class="request-empty">\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u044e \u043f\u043e\u043b\u0438\u0441\u044b\u2026</div></div>' +
       '<form class="request-policy-form" data-policy-form hidden>' +
       '<div class="form-grid two-columns">' +
       '<label>\u0421\u0442\u0440\u0430\u0445\u043e\u0432\u0430\u044f \u043a\u043e\u043c\u043f\u0430\u043d\u0438\u044f<input name="insurer_name" maxlength="255" required></label>' +
-      '<label>\u041d\u043e\u043c\u0435\u0440 \u043f\u043e\u043b\u0438\u0441\u0430<input name="policy_number" maxlength="100" required></label>' +
+      '<label>Номер полиса (если уже известен)<input name="policy_number" maxlength="100" placeholder="можно указать позже, после оплаты"></label>' +
       '<label>\u041f\u0440\u043e\u0434\u0443\u043a\u0442<input name="product_name" maxlength="255"></label>' +
       '<label>\u0421\u0443\u043c\u043c\u0430, \u20bd<input name="premium_amount" type="number" min="0.01" step="0.01" required></label>' +
       '<label>\u0414\u0430\u0442\u0430 \u0432\u044b\u0434\u0430\u0447\u0438<input name="issued_at" type="date" required></label>' +
@@ -1259,9 +1259,51 @@
       '<button class="button button-secondary" type="button" data-cancel-policy>\u041e\u0442\u043c\u0435\u043d\u0430</button><button class="button button-primary" type="submit">\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u043e\u043b\u0438\u0441</button></div></form>';
     calculations.insertAdjacentElement('afterend', section);
     const form = section.querySelector('[data-policy-form]');
+    let policyQuotes = [];
+    const lockedWhenEditing = ['insurer_name', 'product_name', 'premium_amount', 'issued_at', 'start_date', 'end_date', 'quote_id'];
+    function setEditMode(policy) {
+      form.dataset.editId = policy ? policy.id : '';
+      lockedWhenEditing.forEach(name => { form.elements[name].disabled = Boolean(policy); });
+      form.querySelector('[type="submit"]').textContent = policy ? 'Сохранить изменения' : 'Сохранить полис';
+    }
+    function fillFromQuote(quoteId) {
+      const quote = policyQuotes.find(item => item.id === quoteId);
+      if (!quote) return;
+      form.elements.insurer_name.value = quote.insurer_name || '';
+      form.elements.product_name.value = quote.product_name || '';
+      form.elements.premium_amount.value = quote.premium_amount || '';
+    }
+    form.elements.quote_id.addEventListener('change', () => fillFromQuote(form.elements.quote_id.value));
+    section.querySelector('[data-policy-list]').addEventListener('click', event => {
+      const button = event.target.closest('[data-edit-policy]');
+      if (!button) return;
+      const policy = (window.__policiesById || {})[button.dataset.editPolicy];
+      if (!policy) return;
+      form.reset();
+      setEditMode(policy);
+      form.hidden = false;
+      form.elements.insurer_name.value = policy.insurer_name || '';
+      form.elements.product_name.value = policy.product_name || '';
+      form.elements.premium_amount.value = policy.premium_amount || '';
+      form.elements.issued_at.value = policy.issued_at || '';
+      form.elements.start_date.value = policy.start_date || '';
+      form.elements.end_date.value = policy.end_date || '';
+      form.elements.policy_number.value = policy.policy_number || '';
+      form.elements.payment_status.value = policy.payment_status;
+      form.elements.status.value = policy.status;
+      form.elements.notes.value = policy.notes || '';
+      form.querySelector('[data-policy-error]').hidden = true;
+      form.elements.policy_number.focus();
+    });
     section.querySelector('[data-new-policy]').addEventListener('click', async () => {
+      if (form.dataset.editId) {
+        form.reset();
+        setEditMode(null);
+        form.hidden = true;
+      }
       form.hidden = !form.hidden;
       if (form.hidden) return;
+      setEditMode(null);
       const today = new Date();
       const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
       form.elements.issued_at.value = iso(today);
@@ -1274,19 +1316,45 @@
         const response = await fetch('/api/requests/' + currentRequest.id + '/quotes');
         if (response.ok) {
           const quotes = await response.json();
-          quoteSelect.innerHTML += quotes.map(q => '<option value="' + q.id + '">' + escapeHtml(q.insurer_name + ' \u00b7 ' + q.premium_amount + ' \u20bd (' + q.status + ')') + '</option>').join('');
+          policyQuotes = quotes.filter(q => q.status === 'offered' || q.status === 'selected');
+          quoteSelect.innerHTML += policyQuotes.map(q => '<option value="' + q.id + '">' + escapeHtml(q.insurer_name + ' \u00b7 ' + q.premium_amount + ' \u20bd (' + (quoteStatusLabels[q.status] || q.status) + ')') + '</option>').join('');
+          const chosen = policyQuotes.find(q => q.status === 'selected');
+          if (chosen) { quoteSelect.value = chosen.id; fillFromQuote(chosen.id); }
         }
       } catch (_) {}
       form.elements.insurer_name.focus();
     });
-    section.querySelector('[data-cancel-policy]').addEventListener('click', () => { form.hidden = true; });
+    section.querySelector('[data-cancel-policy]').addEventListener('click', () => { form.hidden = true; setEditMode(null); });
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const error = form.querySelector('[data-policy-error]'); error.hidden = true;
-      const data = new FormData(form);
+      const editId = form.dataset.editId;
+      const submitData = new FormData(form);
+      if (editId) {
+        const update = {
+          policy_number: String(form.elements.policy_number.value || '').trim() || null,
+          payment_status: form.elements.payment_status.value,
+          status: form.elements.status.value,
+          notes: String(form.elements.notes.value || '').trim() || null,
+        };
+        const saveButton = form.querySelector('[type="submit"]'); saveButton.disabled = true;
+        try {
+          const response = await fetch('/api/requests/' + currentRequest.id + '/policies/' + editId, {
+            method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(update),
+          });
+          const result = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось сохранить изменения полиса.'));
+          form.reset(); setEditMode(null); form.hidden = true;
+          await loadRequestPolicies(currentRequest.id);
+        } catch (err) {
+          error.textContent = err.message || 'Не удалось сохранить изменения полиса.'; error.hidden = false;
+        } finally { saveButton.disabled = false; }
+        return;
+      }
+      const data = submitData;
       const payload = {
         insurer_name: String(data.get('insurer_name') || '').trim(),
-        policy_number: String(data.get('policy_number') || '').trim(),
+        policy_number: String(data.get('policy_number') || '').trim() || null,
         product_name: String(data.get('product_name') || '').trim() || null,
         premium_amount: data.get('premium_amount'),
         issued_at: data.get('issued_at'), start_date: data.get('start_date'), end_date: data.get('end_date'),
@@ -1361,14 +1429,16 @@
       if (!response.ok) throw new Error(apiErrorMessage(result, '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u043f\u043e\u043b\u0438\u0441\u044b.'));
       const statusLabels = {issued:'\u0412\u044b\u0434\u0430\u043d',active:'\u0414\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442',expired:'\u0418\u0441\u0442\u0451\u043a',cancelled:'\u0410\u043d\u043d\u0443\u043b\u0438\u0440\u043e\u0432\u0430\u043d'};
       const paymentLabels = {unpaid:'\u043d\u0435 \u043e\u043f\u043b\u0430\u0447\u0435\u043d',partial:'\u0447\u0430\u0441\u0442\u0438\u0447\u043d\u043e \u043e\u043f\u043b\u0430\u0447\u0435\u043d',paid:'\u043e\u043f\u043b\u0430\u0447\u0435\u043d',refunded:'\u0432\u043e\u0437\u0432\u0440\u0430\u0442'};
+      window.__policiesById = Object.fromEntries(result.map(item => [item.id, item]));
       if (!result.length) { list.innerHTML = '<div class="request-empty">\u041f\u043e\u043b\u0438\u0441\u044b \u043f\u043e\u043a\u0430 \u043d\u0435 \u0437\u0430\u0444\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u043d\u044b.</div>'; return; }
       list.innerHTML = result.map(policy => '<div class="request-item"><div class="request-main">' +
-        '<div class="request-title">' + escapeHtml(policy.insurer_name) + ' \u00b7 ' + escapeHtml(policy.policy_number) +
+        '<div class="request-title">' + escapeHtml(policy.insurer_name) + ' \u00b7 ' + escapeHtml(policy.policy_number || 'номер не указан') +
         '<span class="request-status">' + escapeHtml(statusLabels[policy.status] || policy.status) + '</span></div>' +
         '<div class="request-meta">' + escapeHtml(policy.product_name || '\u0421\u0442\u0440\u0430\u0445\u043e\u0432\u043e\u0439 \u043f\u0440\u043e\u0434\u0443\u043a\u0442') +
         ' \u00b7 ' + escapeHtml(Number(policy.premium_amount).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2})) + ' \u20bd \u00b7 ' +
         escapeHtml(policy.start_date) + ' \u00b7 ' + escapeHtml(policy.end_date) + ' \u00b7 ' + escapeHtml(paymentLabels[policy.payment_status] || policy.payment_status) + '</div>' +
-        (policy.notes ? '<div class="request-meta">' + escapeHtml(policy.notes) + '</div>' : '') + '</div></div>').join('');
+        (policy.notes ? '<div class="request-meta">' + escapeHtml(policy.notes) + '</div>' : '') + '</div>' +
+        '<div class="request-actions"><button class="button button-secondary" type="button" data-edit-policy="' + escapeHtml(policy.id) + '">Изменить</button></div></div>').join('');
     } catch (err) {
       list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u043f\u043e\u043b\u0438\u0441\u044b.') + '</div>';
     }

@@ -28,7 +28,8 @@ def renewal_task_dates(end_date: date, today: date) -> tuple[date, date] | None:
 
 
 def _renewal_title(policy: IssuedPolicy) -> str:
-    return f"Продление полиса {policy.insurer_name} №{policy.policy_number}"
+    # Number-free on purpose: the number is often entered only after payment.
+    return f"Продление полиса {policy.insurer_name} до {policy.end_date.strftime('%d.%m.%Y')}"
 
 
 def ensure_renewal_task(
