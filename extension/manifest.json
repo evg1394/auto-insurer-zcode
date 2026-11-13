@@ -31,6 +31,17 @@
         "content.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://agents.pampadu.ru/*"
+      ],
+      "js": [
+        "adapters/registry.js",
+        "adapters/pampadu.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
     }
   ]
 }

@@ -1,5 +1,5 @@
 // Service worker: the only part that talks to the CRM. Keeps the pairing code in extension storage.
-importScripts('adapters/registry.js', 'adapters/demo.js');
+importScripts('adapters/registry.js', 'adapters/demo.js', 'adapters/pampadu.js');
 
 const DEFAULT_CRM_URL = 'http://127.0.0.1:8765';
 
@@ -18,7 +18,7 @@ async function crm(path, options) {
       headers: { 'Content-Type': 'application/json', 'X-Extension-Token': token },
     });
   } catch (error) {
-    throw new Error('CRM не отвечает. Запущено ли приложение?');
+    throw new Error('CRM не отвечает по адресу ' + crmUrl + '. Запущено ли приложение и совпадает ли адрес?');
   }
   if (response.status === 401) throw new Error('Код сопряжения не подошёл. Создайте новый в CRM («Интеграции»).');
   const body = await response.json().catch(() => null);
@@ -59,6 +59,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       } else if (message.type === 'getJob') {
         const all = await jobs();
         sendResponse((sender.tab && all[sender.tab.id]) || null);
+      } else if (message.type === 'clearJob') {
+        if (sender.tab) {
+          const all = await jobs();
+          delete all[sender.tab.id];
+          await chrome.storage.session.set({ jobs: all });
+        }
+        sendResponse({ ok: true });
       } else if (message.type === 'submitResults') {
         const body = {
           provider_code: message.providerCode,

@@ -142,8 +142,9 @@ POST   /api/requests/{request_id}/calculations/run
 The `extension/` folder is a Chrome/Yandex/Edge extension in the spirit of «СекретарЪ»: it takes the saved
 request data from the CRM, fills forms in the agent's own logged-in insurer cabinets (through per-site
 *adapters*) and returns the prices to the request. Pairing uses a code created on the Интеграции page;
-`/api/extension/*` routes require it. Only a demo adapter (a local practice page) exists so far; real sites
-need adapters written against their pages (the popup can describe a page's fields without any values).
+`/api/extension/*` routes require it. Adapters exist for a local practice page and for the Pampadu OSAGO form (**fill-only**: it never presses
+«Рассчитать»; written from a field list, not yet verified on the live site; results are not collected yet).
+Other sites need adapters written against their pages (the popup can describe a page's fields without any values).
 Install and use: `extension/README.md`; design and limits: `docs/BROWSER_ASSISTANT_DESIGN.md`.
 
 ### Insurer connectors

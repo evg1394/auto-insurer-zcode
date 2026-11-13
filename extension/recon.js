@@ -2,6 +2,10 @@
 // can write an adapter for a site. Password fields, hidden fields and typed text are never included.
 function describePage(doc) {
   const textOf = node => (node && node.textContent ? node.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : '');
+  // Button/menu texts can contain the agent's own name, e-mail or id: never copy those.
+  function safe(text) {
+    return /@|\d{4,}/.test(text) || text.length > 60 ? '[скрыто]' : text;
+  }
   function labelFor(field) {
     if (field.id) {
       const explicit = doc.querySelector('label[for="' + field.id.replace(/"/g, '') + '"]');
@@ -20,7 +24,7 @@ function describePage(doc) {
       type,
       id: field.id || null,
       name: field.getAttribute('name') || null,
-      label: labelFor(field) || (field.tagName === 'BUTTON' ? textOf(field) : ''),
+      label: safe(labelFor(field) || (field.tagName === 'BUTTON' ? textOf(field) : '')),
       placeholder: field.getAttribute('placeholder') || null,
       required: field.required === true,
     };

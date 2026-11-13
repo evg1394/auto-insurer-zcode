@@ -3,6 +3,8 @@
 //   code          short id sent to the CRM as provider_code ([a-z0-9_.-])
 //   title         name shown to the agent
 //   providerType  'insurer' | 'aggregator'
+//   origin        site origin (the content script waits here for matches(url) to become true)
+//   collectsResults  false = fill-only adapter (the agent presses «Рассчитать» themselves)
 //   startUrl      page opened in a new tab
 //   matches(url)  true when the page belongs to this adapter
 //   fill(data)    async: fill the site form from the CRM snapshot `data`
