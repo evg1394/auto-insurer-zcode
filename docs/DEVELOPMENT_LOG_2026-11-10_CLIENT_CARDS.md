@@ -225,3 +225,5 @@ Owner's key reference: https://секретарь.рф (extension that fills ins
 - **19 end-to-end:** `tests/e2e/test_extension_flow.py` loads the real extension in real Chromium: lists requests, opens the practice page, fills it, reads two prices, delivers them to the CRM API; plus the structure tool test. Local only (skipped without Playwright).
 - 342 tests (+2 e2e), Ruff clean. **Not verified:** any real insurer site (none yet), the owner's Chrome/Yandex, the CRM against a real database for the new routes.
 - **Owner actions:** `git pull origin crm-foundation`, restart the app, Ctrl+F5; install the extension (`extension/README.md`); send the names of 2–3 most used sites.
+
+- Owner clarification (2026-11-13): the project folder on the owner PC is `D:\AutoInsurer\auto-insurer` (one level deeper than assumed); instructions now say «папка с pyproject.toml».

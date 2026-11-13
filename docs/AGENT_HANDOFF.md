@@ -72,7 +72,7 @@
    `git fetch --depth=50 origin crm-foundation && git checkout crm-foundation && git merge --ff-only FETCH_HEAD`.
 7. Сообщить владельцу итог и команды для его ПК.
 
-### Что делает владелец на своём ПК (папка `D:\AutoInsurer`, PowerShell)
+### Что делает владелец на своём ПК (PowerShell; проект лежит в `D:\AutoInsurer\auto-insurer` — там, где `pyproject.toml`; всегда начинать команды с `cd` в эту папку)
 ```
 git pull origin crm-foundation
 .venv\Scripts\python -m pip install -e ".[dev]"      # только если менялись зависимости
