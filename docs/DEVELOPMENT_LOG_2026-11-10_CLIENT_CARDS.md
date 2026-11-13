@@ -227,3 +227,9 @@ Owner's key reference: https://секретарь.рф (extension that fills ins
 - **Owner actions:** `git pull origin crm-foundation`, restart the app, Ctrl+F5; install the extension (`extension/README.md`); send the names of 2–3 most used sites.
 
 - Owner clarification (2026-11-13): the project folder on the owner PC is `D:\AutoInsurer\auto-insurer` (one level deeper than assumed); instructions now say «папка с pyproject.toml».
+
+## Step 20 — Pampadu adapter (2026-11-13)
+
+- `extension/adapters/pampadu.js`: `pampaduBuildPlan` (pure CRM snapshot → form values) and `pampaduFillForm` (DOM; label-based search, Vuetify drop-downs, person blocks holder → owner → drivers, toggles «Он же собственник/водитель», «Мультидрайв»). Fill-only (`collectsResults: false`): never presses «Проверить»/«Рассчитать»; yellow banner lists unfilled fields. Not filled: engine power, term, previous policy.
+- `content.js` finds the adapter by `origin`, waits up to 300 s for the form URL (login/SPA); `background.js` has `clearJob`; popup error now shows the CRM address. `recon.js` redacts labels that look like personal data (found in the owner's first dump: name/e-mail/id in a button label — not copied anywhere).
+- Tests: `tests/test_pampadu_plan.py` (Node, real JS), `tests/e2e/test_pampadu_fill.py` (real Chromium on `extension/dev/fake-pampadu.html`), package tests. 351 passed, Ruff clean. The practice form is *my model* of the real one: **not verified on the live site**.

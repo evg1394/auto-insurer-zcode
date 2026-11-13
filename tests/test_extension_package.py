@@ -45,3 +45,22 @@ def test_adapter_registry_contract_documented_and_demo_registered():
     for member in ("code", "providerType", "startUrl", "matches(url)", "fill(data)", "collect()"):
         assert member in registry
     assert "registerAdapter({" in (EXT / "adapters/demo.js").read_text(encoding="utf-8")
+
+
+def test_pampadu_site_is_limited_to_its_own_origin_and_matches_manifest():
+    manifest = MANIFEST
+    entries = [c for c in manifest["content_scripts"] if "https://agents.pampadu.ru/*" in c["matches"]]
+    assert len(entries) == 1 and entries[0]["matches"] == ["https://agents.pampadu.ru/*"]
+    assert "adapters/pampadu.js" in entries[0]["js"] and "adapters/demo.js" not in entries[0]["js"]
+    source = (EXT / "adapters/pampadu.js").read_text(encoding="utf-8")
+    assert "const ORIGIN = 'https://agents.pampadu.ru'" in source and "origin: ORIGIN" in source
+
+
+def test_adapter_never_presses_calculate_or_check_buttons():
+    source = (EXT / "adapters/pampadu.js").read_text(encoding="utf-8")
+    assert "clickButton(doc, 'Рассчитать" not in source and "clickButton(doc, 'Проверить" not in source
+
+
+def test_recon_hides_personal_labels():
+    source = (EXT / "recon.js").read_text(encoding="utf-8")
+    assert "[скрыто]" in source and "@" in source

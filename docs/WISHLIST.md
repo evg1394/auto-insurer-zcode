@@ -12,6 +12,7 @@ Ideas live here until they are promoted to a roadmap stage.
 - Policy-aware renewal: link the renewal task to the policy row (today it is matched by title).
 
 - From the СекретарЪ feature list: document recognition from photo, import of renewals from insurer cabinets, Excel export of calculations, text commercial offer from a template, comments/attachments on a calculation, sales-contract template, kanban/calendar, configurable refusal reasons, portfolio analytics.
+- Pampadu adapter: collect prices from the results page (needs a structure dump of that page), fill engine power / previous policy / policy term, verify on the live site with the owner.
 - Extension: automatic update/packaging, store publication, per-site health check («адаптер сломался»).
 
 ## Waiting for the owner (blocked, not forgotten)

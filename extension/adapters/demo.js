@@ -22,6 +22,7 @@
     code: 'demo_page',
     title: 'Учебная страница (демо)',
     providerType: 'insurer',
+    origin: DEMO_ORIGIN,
     startUrl: DEMO_ORIGIN + '/fake-insurer.html',
     matches: url => url.startsWith(DEMO_ORIGIN + '/'),
 
