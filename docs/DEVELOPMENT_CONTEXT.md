@@ -6,7 +6,7 @@
 
 - Name: Auto Insurer CRM
 - Repository: `evg1394/auto-insurer`
-- Current development branch: `feature/request-data-snapshots` (based on `feature/client-document-registry`; PR #3 remains open and unmerged).
+- Current development branch: `crm-foundation` (work goes through short-lived feature branches and PRs). **The current state, process and next steps are in `docs/AGENT_HANDOFF.md`; the step-by-step log is `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`.** The remainder of this file is the older journal and may mention superseded branches.
 - Target platform: Windows desktop, local-first, one user per installation.
 - Project directory used during development: `D:\AutoInsurer\auto-insurer`
 - Goal: a self-hosted/local CRM for an insurance agent, eventually distributed as a normal Windows installer that installs/checks required components and leaves the user with a ready-to-run application.
