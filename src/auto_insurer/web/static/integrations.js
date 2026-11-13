@@ -58,6 +58,19 @@
     box.appendChild(toggleLabel);
 
     if (item.needs_secret === false) {
+      if (item.provider === 'auto_renewal_task') {
+        const backfill = el('button', 'button button-secondary', 'Создать недостающие задачи на продление');
+        backfill.type = 'button';
+        backfill.addEventListener('click', async () => {
+          try {
+            const result = await api('POST', '/api/automation/renewal-backfill');
+            say(result.created ? 'Создано задач: ' + result.created + '.' : 'Недостающих задач нет.');
+          } catch (error) {
+            say('Не удалось создать задачи. Включена ли настройка?', true);
+          }
+        });
+        box.appendChild(backfill);
+      }
       box.appendChild(el('p', 'integration-check', checkText(item)));
       return box;
     }

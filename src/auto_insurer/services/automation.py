@@ -113,3 +113,31 @@ def safe_ensure_follow_up_task(
             ensure_follow_up_task(session, request, today)
     except SQLAlchemyError as error:
         logger.warning("Follow-up task was not created: %s", type(error).__name__)
+
+
+def backfill_renewal_tasks(session: Session, today: date | None = None) -> int:
+    """Create renewal tasks for already recorded, still valid policies that never got one.
+
+    A policy is skipped when the same request already has a renewal task with the same title in ANY
+    status, so tasks the agent completed or deleted-by-completing are not recreated. Returns the count.
+    """
+    today = today or date.today()
+    created = 0
+    rows = session.execute(
+        select(IssuedPolicy, InsuranceRequest)
+        .join(InsuranceRequest, InsuranceRequest.id == IssuedPolicy.request_id)
+        .where(IssuedPolicy.status.in_(("issued", "active")), IssuedPolicy.end_date >= today)
+    ).all()
+    for policy, request in rows:
+        done_before = session.scalar(
+            select(Task.id).where(
+                Task.request_id == request.id,
+                Task.task_type == "renewal",
+                Task.title == _renewal_title(policy),
+            ).limit(1)
+        )
+        if done_before is not None:
+            continue
+        if ensure_renewal_task(session, request, policy, today) is not None:
+            created += 1
+    return created

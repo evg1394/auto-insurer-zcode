@@ -233,3 +233,9 @@ Owner's key reference: https://секретарь.рф (extension that fills ins
 - `extension/adapters/pampadu.js`: `pampaduBuildPlan` (pure CRM snapshot → form values) and `pampaduFillForm` (DOM; label-based search, Vuetify drop-downs, person blocks holder → owner → drivers, toggles «Он же собственник/водитель», «Мультидрайв»). Fill-only (`collectsResults: false`): never presses «Проверить»/«Рассчитать»; yellow banner lists unfilled fields. Not filled: engine power, term, previous policy.
 - `content.js` finds the adapter by `origin`, waits up to 300 s for the form URL (login/SPA); `background.js` has `clearJob`; popup error now shows the CRM address. `recon.js` redacts labels that look like personal data (found in the owner's first dump: name/e-mail/id in a button label — not copied anywhere).
 - Tests: `tests/test_pampadu_plan.py` (Node, real JS), `tests/e2e/test_pampadu_fill.py` (real Chromium on `extension/dev/fake-pampadu.html`), package tests. 351 passed, Ruff clean. The practice form is *my model* of the real one: **not verified on the live site**.
+
+## Step 21 — Renewed policies and back-fill (2026-11-13)
+
+- Dashboard: `is_renewed` hides an expiring policy when the same client has a later policy for the same vehicle (or the same product when neither has a vehicle). Conservative: another car never hides it.
+- `backfill_renewal_tasks` + `POST /api/automation/renewal-backfill` (409 when the switch is off) + button on the Интеграции page (`integrations.js` → `20261113-3`). Skips policies whose renewal task existed in any status.
+- 356 passed, Ruff clean. **Not verified:** in the owner's browser/database.

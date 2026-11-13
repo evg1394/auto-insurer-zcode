@@ -158,7 +158,9 @@ offers always works. The same saved snapshot is not sent to the same provider tw
 
 - policy recorded → «Продление полиса … до …» (30 days before the end date);
 - offer handed to the client → «Узнать решение клиента» (due in two days).
-Both are ordinary tasks, idempotent, and never block the action that triggered them (`docs/AUTOMATION_PLAN.md`). Each can be switched off on the Интеграции page.
+- an expiring policy disappears from the dashboard «Скоро истекают» once the same client has a later policy for the same car (same product when there is no car);
+- Интеграции → «Создать недостающие задачи на продление» creates renewal tasks for policies recorded earlier (never recreates a task that already existed in any status).
+Both tasks are ordinary tasks, idempotent, and never block the action that triggered them (`docs/AUTOMATION_PLAN.md`). Each can be switched off on the Интеграции page.
 
 ### Message to the client and AI foundation
 

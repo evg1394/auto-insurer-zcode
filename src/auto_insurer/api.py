@@ -54,6 +54,7 @@ from .schemas import (
     VehicleRead,
     VehicleSearchResult,
 )
+from .services import automation as automation_service
 from .services import browser_extension as extension_service
 from .services import integrations as integrations_service
 from .services.calculation_runner import (
@@ -1042,6 +1043,16 @@ def update_issued_policy_endpoint(
     if result is None:
         raise HTTPException(status_code=404, detail="Policy not found")
     return result
+
+
+@app.post("/api/automation/renewal-backfill")
+def renewal_backfill_endpoint(session: Session = Depends(get_session)) -> dict[str, int]:
+    """Create missing renewal tasks for policies recorded before automation existed."""
+    if not integrations_service.resolve_credentials(session, "auto_renewal_task").available:
+        raise HTTPException(status_code=409, detail="Автоматические задачи на продление выключены.")
+    created = automation_service.backfill_renewal_tasks(session)
+    session.commit()
+    return {"created": created}
 
 
 @app.get("/api/requests/{request_id}/client-message")
