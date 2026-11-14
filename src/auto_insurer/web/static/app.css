@@ -641,6 +641,10 @@ textarea { resize: vertical; }
 :root[data-theme="gloss"] #today-task-list .task-item .task-complete,
 :root[data-theme="gloss"] #next-task-list .task-item .task-complete { color: #eaf0ff !important; }
 
+/* Dashboard: «На сегодня» and «Следующие 7 дней» share one column so neither card leaves a hole. */
+.dashboard-columns { align-items: start; }
+.dashboard-column-stack { display: grid; gap: 18px; align-content: start; }
+
 /* Dashboard: sales overview */
 .sales-overview { margin-top: 22px; }
 .sales-title { font-size: 18px; margin: 0 0 12px; }

@@ -18,8 +18,10 @@
 <div class="dashboard-grid"><div class="metric metric-danger"><div class="metric-label">Просрочено</div><div class="metric-value" id="overdue-count">0</div></div><div class="metric"><div class="metric-label">На сегодня</div><div class="metric-value" id="today-count">0</div></div><div class="metric"><div class="metric-label">Следующие 7 дней</div><div class="metric-value" id="week-count">0</div></div><div class="metric"><div class="metric-label">Открытые задачи</div><div class="metric-value" id="open-count">{{ tasks|length }}</div></div></div>
 <div class="dashboard-columns">
 <section class="dashboard-card" id="tasks"><h2>Требует внимания</h2><div id="task-list">{% for task in tasks %}<div class="task-item" data-task-id="{{ task.id }}" data-due="{{ task.due_date.isoformat() }}" data-start="{{ task.start_date.isoformat() }}"><div class="task-main"><div class="task-title">{{ task.title }}</div><div class="task-meta">{% if task.client_name %}{{ task.client_name }} · {% endif %}{% if task.request_id and task.client_id %}<a class="task-request-link" href="/clients?open={{ task.client_id }}&amp;request={{ task.request_id }}">Заявка: {{ task.request_title or 'открыть' }}</a> · {% endif %}{{ task.start_date.strftime('%d.%m.%Y') }} → {{ task.due_date.strftime('%d.%m.%Y') }}{% if task.recurrence == 'annually' %} · ежегодно{% endif %}</div></div><div class="task-actions"><button class="button button-secondary task-complete" type="button" data-task-id="{{ task.id }}">Завершить</button></div></div>{% endfor %}<div id="attention-empty" class="empty-small" hidden>Нет задач, требующих внимания.</div></div></section>
+<div class="dashboard-column-stack">
 <section class="dashboard-card"><h2>На сегодня — задачи</h2><div id="today-task-list"><div class="empty-small">Нет задач на сегодня.</div></div></section>
 <section class="dashboard-card"><h2>Следующие 7 дней</h2><div id="next-task-list"><div class="empty-small">Нет задач на следующие 7 дней.</div></div></section>
+</div>
 </div>
 {% if sales %}<section class="sales-overview" aria-label="Продажи">
 <h2 class="sales-title">Продажи в работе: {{ sales.active_total }}</h2>
