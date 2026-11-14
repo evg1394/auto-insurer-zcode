@@ -254,3 +254,7 @@ Owner's key reference: https://секретарь.рф (extension that fills ins
 
 - Owner report: on tall pages the «Оформление» button sank to the bottom of the page. The sidebar is now sticky (`position: sticky; height: 100vh`) above 900 px; checked in Chromium on tall pages (button inside the viewport after scrolling).
 - Added `docs/FORK_BRIEF.md` — brief for an agent working in a fork.
+
+## Step 25 — Russian labels in the client list (2026-11-14)
+
+- Client type and communication channels in the client table are shown in Russian (Физическое/Юридическое лицо; Телефон, E-mail, Telegram, WhatsApp, MAX, Viber, VK); unknown values are shown as is. Checked on a real local PostgreSQL. Test: `tests/test_ui_labels_russian.py`. 363 passed, Ruff clean.
