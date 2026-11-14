@@ -32,7 +32,7 @@ async function loadAdapters() {
     const label = document.createElement('label');
     label.className = 'adapter';
     const check = document.createElement('input');
-    check.type = 'checkbox'; check.value = adapter.code; check.checked = true;
+    check.type = 'checkbox'; check.value = adapter.code; check.checked = adapter.defaultSelected !== false;
     label.append(check, document.createTextNode(adapter.title));
     box.append(label);
   });
