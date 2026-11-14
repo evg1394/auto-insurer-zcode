@@ -153,7 +153,10 @@ Install and use: `extension/README.md`; design and limits: `docs/BROWSER_ASSISTA
 
 ### Dark theme
 
-Dark theme («Оформление» → gloss): page fields are dark glass; dialog forms keep light fields for guaranteed contrast.
+Dark theme («Оформление» → gloss): page fields and dialog forms are dark glass with light text; the dialogs
+re-skin the panels that scripts draw themselves (task details, request vehicle/document cards) and the
+«Оформление» panel. Text inside dialogs is checked for WCAG AA contrast (4.5:1); history:
+`docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md` (steps 26–27).
 
 ### Offers in Excel
 

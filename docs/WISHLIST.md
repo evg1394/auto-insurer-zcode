@@ -6,7 +6,7 @@ Ideas live here until they are promoted to a roadmap stage.
 - Settings page for general preferences (theme defaults, data folders) — merged into the integrations centre for now.
 - Retry on snapshot version conflicts when two snapshots of one request are created at once.
 - Visual review of the dashboard sales block and client cards in the Gloss theme and on mobile widths.
-- Dark (Gloss) theme and narrow-screen review of the policy form and the integrations page.
+- Dark (Gloss) theme and narrow-screen review of the integrations page. (Policy form, client card and all dialogs are reviewed in steps 26–27; pages «Полисы», «Документы» and «Задачи» do not exist yet — the sidebar entries are disabled.)
 - Policy-aware renewal: link the renewal task to the policy row (today it is matched by title).
 
 - From the СекретарЪ feature list: document recognition from photo, import of renewals from insurer cabinets, Excel export of calculations (done for one request's offers: button «Скачать в Excel»; a whole-portfolio export is still open), text commercial offer from a template, comments/attachments on a calculation, sales-contract template, kanban/calendar, configurable refusal reasons, portfolio analytics.

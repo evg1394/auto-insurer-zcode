@@ -166,3 +166,30 @@ def test_sidebar_stays_on_screen_on_desktop_and_fork_brief_exists():
 def test_gloss_dialogs_use_dark_fields_with_light_text():
     css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
     assert "Dark dialogs (gloss)" in css and ".modal-backdrop .modal .request-participant-data" in css
+
+
+def test_gloss_dialog_surfaces_left_light_by_scripts_are_re_skinned():
+    # Step 27: task-ui.js paints detail cards #f7f9fc and request-ui.js paints white option cards;
+    # the theme panel is not a .modal, so the step-26 scope missed its selects.
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    section = css.split("/* Dark dialogs (gloss)")[1]
+    for selector in (
+        ".theme-panel select",
+        ".task-detail-field",
+        ".task-detail-label",
+        ".request-vehicle-option",
+        ".request-document-option",
+        ".task-danger",
+        ".request-summary",
+    ):
+        assert selector in section, f"{selector} is not re-skinned for the dark theme"
+    assert "background: #f7f9fc" not in section
+    assert "color: #9aa8c5" in section
+    assert "-webkit-text-fill-color: #edf2ff" in section  # -webkit-text-fill-color wins over color
+
+
+def test_static_asset_version_covers_dark_dialog_fixes():
+    templates = ROOT / "src/auto_insurer/web/templates"
+    for name in ("index.html", "clients.html", "pipeline.html", "integrations.html"):
+        page = (templates / name).read_text(encoding="utf-8")
+        assert "app.css') }}?v=20261114-2" in page, f"{name} still asks browsers for the old stylesheet"
