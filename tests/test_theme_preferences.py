@@ -155,3 +155,9 @@ def test_dark_polish_page_fields_and_board_do_not_widen_page():
     assert "Dark polish (gloss)" in css and ".global-client-search" in css
     assert ".pipeline-board { position: relative; }" in css  # sr-only labels must not widen the page
     assert ".pipeline-page > * { min-width: 0; }" in css
+
+
+def test_sidebar_stays_on_screen_on_desktop_and_fork_brief_exists():
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    assert "@media (min-width: 901px)" in css and "position: sticky; top: 0" in css
+    assert (ROOT / "docs/FORK_BRIEF.md").read_text(encoding="utf-8").startswith("# ТЗ для агента")

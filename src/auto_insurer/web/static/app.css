@@ -676,3 +676,7 @@ textarea { resize: vertical; }
 .pipeline-page > * { min-width: 0; }
 /* Hidden helper labels inside the board must be positioned against the board, or they widen the page. */
 .pipeline-board { position: relative; }
+/* Desktop: the sidebar stays on screen while the page scrolls, so «Оформление» is always reachable. */
+@media (min-width: 901px) {
+  .sidebar { position: sticky; top: 0; align-self: flex-start; height: 100vh; min-height: 0; overflow-y: auto; }
+}
