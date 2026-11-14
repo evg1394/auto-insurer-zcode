@@ -680,3 +680,41 @@ textarea { resize: vertical; }
 @media (min-width: 901px) {
   .sidebar { position: sticky; top: 0; align-self: flex-start; height: 100vh; min-height: 0; overflow-y: auto; }
 }
+
+/* Dark dialogs (gloss): dark glass fields with light text, same pairing everywhere inside a dialog. */
+:root[data-theme="gloss"] .modal-backdrop .modal {
+  color-scheme: dark;
+}
+:root[data-theme="gloss"] .modal-backdrop .modal :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  color: #edf2ff !important;
+  -webkit-text-fill-color: #edf2ff !important;
+  background: rgba(12, 17, 30, .66) !important;
+  border-color: rgba(150, 170, 220, .32) !important;
+  caret-color: #9db8ff;
+}
+:root[data-theme="gloss"] .modal-backdrop .modal :is(input, textarea)::placeholder {
+  color: #8a96b3 !important;
+  -webkit-text-fill-color: #8a96b3 !important;
+}
+:root[data-theme="gloss"] .modal-backdrop .modal :is(input, select, textarea):focus {
+  border-color: rgba(120, 150, 255, .85) !important;
+  box-shadow: 0 0 0 3px rgba(102, 140, 255, .22) !important;
+}
+:root[data-theme="gloss"] .modal-backdrop .modal :is(.detail-value, .field-value, .task-detail-value) {
+  color: #edf2ff !important;
+  -webkit-text-fill-color: #edf2ff !important;
+}
+:root[data-theme="gloss"] .modal-backdrop .modal select option, :root[data-theme="gloss"] .modal-backdrop .modal select optgroup {
+  color: #edf2ff;
+  background-color: #1b2337;
+}
+:root[data-theme="gloss"] .modal-backdrop .modal .request-participant-data {
+  background: rgba(23, 31, 49, .72);
+  border-color: rgba(150, 170, 220, .22);
+  color: #dce5fb;
+}
+:root[data-theme="gloss"] .modal-backdrop .modal :is(input, select, textarea):disabled {
+  color: #8a96b3 !important;
+  -webkit-text-fill-color: #8a96b3 !important;
+  background: rgba(12, 17, 30, .40) !important;
+}

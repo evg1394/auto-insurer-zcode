@@ -258,3 +258,8 @@ Owner's key reference: https://секретарь.рф (extension that fills ins
 ## Step 25 — Russian labels in the client list (2026-11-14)
 
 - Client type and communication channels in the client table are shown in Russian (Физическое/Юридическое лицо; Телефон, E-mail, Telegram, WhatsApp, MAX, Viber, VK); unknown values are shown as is. Checked on a real local PostgreSQL. Test: `tests/test_ui_labels_russian.py`. 363 passed, Ruff clean.
+
+## Step 26 — Dark dialogs (2026-11-14)
+
+- Dialog forms in the dark theme: dark glass fields with light text, dark participant blocks (inline styles from `request-ui.js` overridden), disabled fields dimmed, `color-scheme: dark` for date pickers. Scanned the request, task, client and new-client dialogs and the policies page for light backgrounds: none left. `app.css` → `20261114-2`. 364 passed.
+- Owner direction: forget Pampadu, target НЭП (el-polis.ru); recorded in WISHLIST and FORK_BRIEF.

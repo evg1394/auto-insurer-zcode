@@ -161,3 +161,8 @@ def test_sidebar_stays_on_screen_on_desktop_and_fork_brief_exists():
     css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
     assert "@media (min-width: 901px)" in css and "position: sticky; top: 0" in css
     assert (ROOT / "docs/FORK_BRIEF.md").read_text(encoding="utf-8").startswith("# ТЗ для агента")
+
+
+def test_gloss_dialogs_use_dark_fields_with_light_text():
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    assert "Dark dialogs (gloss)" in css and ".modal-backdrop .modal .request-participant-data" in css
