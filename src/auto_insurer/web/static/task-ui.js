@@ -209,7 +209,7 @@ async function loadTaskClients(selectedId) {
   function loadClientTaskBadges() {
     if(!document.querySelector('.client-row[data-client-id]'))return;
     fetch('/api/tasks?status=open&limit=500').then(r=>r.ok?r.json():[]).then(tasks=>{const counts={};tasks.forEach(t=>{if(t.client_id)counts[t.client_id]=(counts[t.client_id]||0)+1;});
-      document.querySelectorAll('.client-row[data-client-id]').forEach(row=>{const id=row.dataset.clientId;const count=counts[id]||0;if(!count)return;const name=row.querySelector('.client-name');if(name&&!name.querySelector('.task-badge')){const badge=document.createElement('button');badge.type='button';badge.className='task-badge';badge.title='Открыть задачи клиента';badge.textContent=`Задач: ${count}`;badge.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();showClientTasks(id);});name.appendChild(badge);}});
+      document.querySelectorAll('.client-row[data-client-id]').forEach(row=>{const id=row.dataset.clientId;const count=counts[id]||0;if(!count)return;const slot=row.querySelector('.client-type')||row.querySelector('.client-name');if(slot&&!slot.querySelector('.task-badge')){const badge=document.createElement('button');badge.type='button';badge.className='task-badge';badge.title='Открыть задачи клиента';badge.textContent=`Задач: ${count}`;badge.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();showClientTasks(id);});slot.appendChild(badge);}});
     }).catch(()=>{});
   }
 

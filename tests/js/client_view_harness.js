@@ -40,7 +40,7 @@ function makeElement(extra = {}) {
   );
 }
 
-function runTheme(savedView) {
+function runTheme(savedView, narrow = false) {
   const storageData = new Map();
   if (savedView) storageData.set("auto-insurer-client-view", savedView);
   const localStorage = {
@@ -75,7 +75,15 @@ function runTheme(savedView) {
   const source = fs.readFileSync(path.join(STATIC, "theme.js"), "utf8");
   let error = null;
   try {
-    vm.runInNewContext(source, { document, localStorage, MutationObserver });
+    vm.runInNewContext(source, {
+      document,
+      localStorage,
+      MutationObserver,
+      window: {
+        innerWidth: narrow ? 390 : 1280,
+        matchMedia: (query) => ({ matches: narrow && query.includes("max-width") }),
+      },
+    });
   } catch (exc) {
     error = String(exc);
   }
@@ -138,6 +146,7 @@ process.stdout.write(
   JSON.stringify({
     themeFresh: runTheme(null),
     themeSavedCards: runTheme("cards"),
+    themeNarrow: runTheme(null, true),
     search: runSearch(),
   }),
 );
