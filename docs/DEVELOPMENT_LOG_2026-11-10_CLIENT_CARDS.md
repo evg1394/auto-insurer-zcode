@@ -348,3 +348,10 @@ extended `tests/test_client_cards_view.py` (narrow-screen default through the re
 run: 386 passed, 2 environment-only failures, Ruff and `node --check` clean.
 **Not shown to the owner yet.**
 
+## Step 31 — Dashboard: no more hole in the task area (2026-11-14, fork branch `feature/dashboard-balance`)
+
+- «На сегодня» and «Следующие 7 дней» now share one right-hand column (`.dashboard-column-stack`), and the
+  column cards align to the top instead of stretching to the tallest sibling. Before, the third card sat under
+  «Требует внимания» and left a large empty block on the right.
+- Checked in Chromium at 1280 and 390 px: no page overflow; screenshots of the dashboard in the Gloss theme.
+
