@@ -147,6 +147,10 @@ request data from the CRM, fills forms in the agent's own logged-in insurer cabi
 Other sites need adapters written against their pages (the popup can describe a page's fields without any values).
 Install and use: `extension/README.md`; design and limits: `docs/BROWSER_ASSISTANT_DESIGN.md`.
 
+### Dark theme
+
+Dark theme («Оформление» → gloss): page fields are dark glass; dialog forms keep light fields for guaranteed contrast.
+
 ### Offers in Excel
 
 In an open request the button «Скачать в Excel» downloads the request's offers as `offers.csv` (UTF-8 with BOM,

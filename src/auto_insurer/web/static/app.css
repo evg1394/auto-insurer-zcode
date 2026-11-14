@@ -643,3 +643,36 @@ textarea { resize: vertical; }
 .pipeline-message.is-error { border-color: #d9534f; }
 .integration-toggle { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
 .integration-toggle input { width: auto; margin: 0; }
+
+/* Dark polish (gloss): page-level fields are dark glass with light text; dialogs keep their light fields. */
+:root[data-theme="gloss"] :is(.global-client-search, .search-box, .pipeline-move-label, .integration-key) :is(input, select) {
+  color: #edf2ff !important;
+  -webkit-text-fill-color: #edf2ff !important;
+  background-color: rgba(12, 17, 30, .62) !important;
+  border-color: rgba(150, 170, 220, .30) !important;
+  caret-color: #9db8ff;
+}
+:root[data-theme="gloss"] :is(.global-client-search, .search-box, .pipeline-move-label, .integration-key) input::placeholder {
+  color: #8a96b3 !important;
+  -webkit-text-fill-color: #8a96b3 !important;
+}
+:root[data-theme="gloss"] :is(.global-client-search, .search-box, .pipeline-move-label, .integration-key) :is(input, select):focus {
+  border-color: rgba(120, 150, 255, .8) !important;
+  box-shadow: 0 0 0 3px rgba(102, 140, 255, .22) !important;
+}
+:root[data-theme="gloss"] .task-badge {
+  color: #cfe0ff;
+  background: rgba(102, 140, 255, .20);
+  border: 1px solid rgba(120, 150, 255, .35);
+}
+:root[data-theme="gloss"] a.button, :root[data-theme="gloss"] a.action-button { text-decoration: none; }
+:root[data-theme="gloss"] .sales-stage {
+  background: rgba(23, 31, 49, .72);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 24px rgba(4, 8, 18, .25);
+}
+/* The kanban board scrolls inside its own frame and never widens the page. */
+.pipeline-page { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; }
+.pipeline-page > * { min-width: 0; }
+/* Hidden helper labels inside the board must be positioned against the board, or they widen the page. */
+.pipeline-board { position: relative; }

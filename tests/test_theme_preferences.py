@@ -148,3 +148,10 @@ def test_pipeline_has_same_theme_controls_and_gear_as_other_pages():
         assert "20261110-1" in page
         assert "?" in page or "&#9881;" in page
         assert "data-motion-choice" not in page
+
+
+def test_dark_polish_page_fields_and_board_do_not_widen_page():
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    assert "Dark polish (gloss)" in css and ".global-client-search" in css
+    assert ".pipeline-board { position: relative; }" in css  # sr-only labels must not widen the page
+    assert ".pipeline-page > * { min-width: 0; }" in css

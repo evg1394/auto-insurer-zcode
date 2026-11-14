@@ -243,3 +243,9 @@ Owner's key reference: https://секретарь.рф (extension that fills ins
 ## Step 22 — Offers to Excel (2026-11-13)
 
 - `services/offers_export.py`, `GET /api/requests/{id}/offers.csv`, button «Скачать в Excel» in the offers block; `request-ui.js` → `20261113-3` (pinned in templates and `tests/test_request_snapshots.py`). Tests: `tests/test_offers_export.py`. 360 passed, Ruff clean. **Not verified:** opening the file in the owner's Excel.
+
+## Step 23 — Dark theme polish (2026-11-14)
+
+- First run on a real local PostgreSQL 16 (migrations 0001–0031, data seeded through the API): dashboard, clients, pipeline and integrations pages screenshotted in the dark theme at 1280 px and 390 px.
+- Fixed: white search fields and drop-downs on pages (now dark glass with light text; dialogs keep their pinned light fields); light «Задач: N» badge; underlined text on link-style buttons; flat stage cards on the dashboard; **horizontal page scroll on the pipeline page in every theme** (hidden `sr-only` labels inside the board were positioned against the page, not the board).
+- `app.css` → `20261114-1`. Guard test in `tests/test_theme_preferences.py`. 361 passed, Ruff clean.
