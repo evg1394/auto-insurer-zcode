@@ -270,3 +270,30 @@ Owner's key reference: https://секретарь.рф (extension that fills ins
 - `extension/adapters/elpolis.js`: `elpolisBuildPlan` (pure) + `elpolisFillForm`; fill-only; never presses «Рассчитать», «Сохранить черновик», «Очистить», «Найти», «Автозаполнение полей», «Проверить КБМ». Unfilled items (engine power, purposes other than Личная/Такси, anything missing) go to a banner. Pampadu is parked (`defaultSelected: false`).
 - Content script entry for `https://el-polis.ru/*`; popup honours `defaultSelected`.
 - Tests: `tests/test_elpolis_plan.py` (Node, real JS), `tests/e2e/test_elpolis_fill.py` (Chromium, practice form `extension/dev/fake-elpolis.html`), package tests. All green. **Not verified on the live site**: drop-down option selectors, DaData suggestion on the FIO field, input masks (phone, dates), the meaning of `insurer_is_ownered2`.
+
+## Step 28 — Dark dialogs: the surfaces step 26 missed (2026-11-14)
+
+Checked every dialog in a real Chromium against an isolated PostgreSQL schema with invented data, then
+scanned the rendered DOM for light surfaces and for text below WCAG AA (4.5:1). Step 26 left four defects:
+
+- **Task dialog: white text on a light card.** `task-ui.js` paints `.task-detail-field` (`#f7f9fc`) and
+  `.task-detail-value` (`#f4f7ff`) light; step 26 turned their text light (`#edf2ff`), so values were
+  almost invisible (~1.05:1). Both surfaces are now dark glass.
+- **Task dialog: «Удалить» button** had no background, so the browser's default grey fill showed through:
+  `#b42318` text on grey, 1.2:1. Now a dark red glass button, 10.5:1.
+- **Request dialog:** the vehicle and document choice cards (`#fff`, from `request-ui.js`) stayed white;
+  the request status/calculation summaries and vehicle hints were dark grey on dark glass (2.2–4.2:1).
+- **«Оформление» panel:** it is not a `.modal`, so the step-26 rule never reached it and its selects kept
+  the light palette. They are dark now; `-webkit-text-fill-color` is set together with `color`, otherwise
+  the old fill colour still paints the text.
+- Also: native `select` dropdown lists are dark everywhere (not only inside dialogs); the «Задачи клиента»
+  list hover no longer flashes white.
+- `app.css` version in all four templates was still `?v=20261114-1` while step 26 claimed `-2`; now bumped to
+  `20261114-2`, so browsers pick the new file up. New guard tests read the «Dark dialogs (gloss)» section and
+  the template versions.
+
+Verified in Chromium (Gloss and Standard, 1280 and 390 px): new client, client card, request (top and
+bottom), policy form, task detail, task create, «Оформление». Zero light surfaces and zero text below 4.5:1
+inside the dialogs; no horizontal page scroll (0 px) on every screenshot. Local run on this PC: 371 passed;
+two tests that need the environment (port 8765 already used by the running app, cp1251 subprocess output)
+fail here only and are green in CI. Ruff clean.

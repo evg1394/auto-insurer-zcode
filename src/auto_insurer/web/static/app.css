@@ -718,3 +718,53 @@ textarea { resize: vertical; }
   -webkit-text-fill-color: #8a96b3 !important;
   background: rgba(12, 17, 30, .40) !important;
 }
+/* Step 27: the pieces the step-26 rule scope does not reach. */
+/* The «Оформление» panel is a dialog but not a .modal, so its selects kept the light palette. */
+:root[data-theme="gloss"] .theme-backdrop .theme-panel select {
+  color: #edf2ff;
+  -webkit-text-fill-color: #edf2ff;
+  background-color: #121a2b;
+  border-color: rgba(150, 170, 220, .32);
+}
+/* Native dropdown lists were still light everywhere, not only in dialogs. */
+:root[data-theme="gloss"] select option,
+:root[data-theme="gloss"] select optgroup {
+  color: #edf2ff;
+  background-color: #1b2337;
+}
+/* Task detail: task-ui.js paints the cards light while the text is now light too. */
+:root[data-theme="gloss"] .modal-backdrop .modal .task-detail-field {
+  color: #edf2ff;
+  background: rgba(13, 20, 34, .62);
+  border: 1px solid rgba(150, 170, 220, .18);
+}
+:root[data-theme="gloss"] .modal-backdrop .modal .task-detail-label { color: #9aa8c5; }
+:root[data-theme="gloss"] .modal-backdrop .modal :is(.detail-value, .field-value, .task-detail-value) {
+  background: rgba(13, 20, 34, .62) !important;
+}
+/* Request dialog: vehicle/document choices injected by request-ui.js were white cards. */
+:root[data-theme="gloss"] .modal-backdrop .modal :is(.request-vehicle-option, .request-document-option) {
+  color: #e6edfb;
+  background: rgba(13, 20, 34, .62);
+  border-color: rgba(150, 170, 220, .2);
+}
+:root[data-theme="gloss"] .modal-backdrop .modal :is(.request-vehicle-option, .request-document-option):hover {
+  background: rgba(102, 140, 255, .10);
+}
+:root[data-theme="gloss"] .modal-backdrop .modal .request-derived {
+  color: #c9d4ea !important;
+  background: rgba(30, 40, 62, .9) !important;
+}
+/* The task dialog's «Удалить» used the browser's default button fill: red on grey, 1.2:1. */
+:root[data-theme="gloss"] .modal-backdrop .modal .task-danger {
+  color: #ffd9e2;
+  background: rgba(180, 35, 24, .30);
+  border-color: rgba(255, 142, 170, .42);
+}
+:root[data-theme="gloss"] .modal-backdrop .modal .task-danger:hover { background: rgba(180, 35, 24, .44); }
+:root[data-theme="gloss"] .modal-backdrop .modal .client-task-item { border-color: rgba(150, 170, 220, .18); }
+:root[data-theme="gloss"] .modal-backdrop .modal .client-task-item:hover { background: rgba(102, 140, 255, .08); }
+/* Secondary text injected by request-ui.js/vehicle-ui.js was dark grey on dark glass (2.2–4.2:1). */
+:root[data-theme="gloss"] :is(.request-meta, .request-empty, .request-summary, .request-summary span,
+  .request-vehicle-meta, .request-document-meta, .vehicle-meta, .vehicle-hint, .vehicle-association,
+  .client-task-meta) { color: #9aa8c5; }
