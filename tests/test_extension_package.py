@@ -64,3 +64,17 @@ def test_adapter_never_presses_calculate_or_check_buttons():
 def test_recon_hides_personal_labels():
     source = (EXT / "recon.js").read_text(encoding="utf-8")
     assert "[скрыто]" in source and "@" in source
+
+
+def test_elpolis_site_is_limited_to_its_own_origin_and_never_presses_dangerous_buttons():
+    entries = [c for c in MANIFEST["content_scripts"] if "https://el-polis.ru/*" in c["matches"]]
+    assert len(entries) == 1 and entries[0]["matches"] == ["https://el-polis.ru/*"]
+    assert "adapters/elpolis.js" in entries[0]["js"] and "adapters/demo.js" not in entries[0]["js"]
+    source = (EXT / "adapters/elpolis.js").read_text(encoding="utf-8")
+    for label in ("Рассчитать", "Сохранить черновик", "Очистить", "Найти", "Автозаполнение полей", "Проверить КБМ"):
+        assert "clickButtonByLabel(doc, '" + label not in source
+    assert "const ORIGIN = 'https://el-polis.ru'" in source
+
+
+def test_parked_adapter_is_not_ticked_by_default():
+    assert "defaultSelected: false" in (EXT / "adapters/pampadu.js").read_text(encoding="utf-8")

@@ -4,6 +4,7 @@
 //   title         name shown to the agent
 //   providerType  'insurer' | 'aggregator'
 //   origin        site origin (the content script waits here for matches(url) to become true)
+//   defaultSelected  false = not ticked by default in the popup (parked adapters)
 //   collectsResults  false = fill-only adapter (the agent presses «Рассчитать» themselves)
 //   startUrl      page opened in a new tab
 //   matches(url)  true when the page belongs to this adapter

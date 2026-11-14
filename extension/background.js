@@ -1,5 +1,5 @@
 // Service worker: the only part that talks to the CRM. Keeps the pairing code in extension storage.
-importScripts('adapters/registry.js', 'adapters/demo.js', 'adapters/pampadu.js');
+importScripts('adapters/registry.js', 'adapters/demo.js', 'adapters/pampadu.js', 'adapters/elpolis.js');
 
 const DEFAULT_CRM_URL = 'http://127.0.0.1:8765';
 
@@ -49,7 +49,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   (async () => {
     try {
       if (message.type === 'listAdapters') {
-        sendResponse({ ok: true, adapters: Object.values(self.ADAPTERS).map(a => ({ code: a.code, title: a.title })) });
+        sendResponse({ ok: true, adapters: Object.values(self.ADAPTERS).map(a => ({ code: a.code, title: a.title, defaultSelected: a.defaultSelected !== false })) });
       } else if (message.type === 'ping') {
         sendResponse({ ok: true, result: await crm('/api/extension/ping') });
       } else if (message.type === 'listRequests') {

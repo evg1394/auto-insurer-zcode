@@ -42,6 +42,17 @@
         "content.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://el-polis.ru/*"
+      ],
+      "js": [
+        "adapters/registry.js",
+        "adapters/elpolis.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
     }
   ]
 }
