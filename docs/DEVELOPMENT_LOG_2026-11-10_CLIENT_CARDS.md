@@ -263,3 +263,10 @@ Owner's key reference: https://секретарь.рф (extension that fills ins
 
 - Dialog forms in the dark theme: dark glass fields with light text, dark participant blocks (inline styles from `request-ui.js` overridden), disabled fields dimmed, `color-scheme: dark` for date pickers. Scanned the request, task, client and new-client dialogs and the policies page for light backgrounds: none left. `app.css` → `20261114-2`. 364 passed.
 - Owner direction: forget Pampadu, target НЭП (el-polis.ru); recorded in WISHLIST and FORK_BRIEF.
+
+## Step 27 — НЭП adapter (2026-11-14)
+
+- Owner sent a structure dump of https://el-polis.ru/agent (OSAGO form): clean, no personal data, stable field ids (`Mark`, `Insurer__FIO`, `FullDriversInfo__N__…`, …); many fields exist twice (desktop + phone copies), so the adapter uses the visible copy.
+- `extension/adapters/elpolis.js`: `elpolisBuildPlan` (pure) + `elpolisFillForm`; fill-only; never presses «Рассчитать», «Сохранить черновик», «Очистить», «Найти», «Автозаполнение полей», «Проверить КБМ». Unfilled items (engine power, purposes other than Личная/Такси, anything missing) go to a banner. Pampadu is parked (`defaultSelected: false`).
+- Content script entry for `https://el-polis.ru/*`; popup honours `defaultSelected`.
+- Tests: `tests/test_elpolis_plan.py` (Node, real JS), `tests/e2e/test_elpolis_fill.py` (Chromium, practice form `extension/dev/fake-elpolis.html`), package tests. All green. **Not verified on the live site**: drop-down option selectors, DaData suggestion on the FIO field, input masks (phone, dates), the meaning of `insurer_is_ownered2`.

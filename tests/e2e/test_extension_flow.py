@@ -100,7 +100,8 @@ def test_extension_fills_page_and_delivers_offers(tmp_path, monkeypatch):
                 popup.goto(f"chrome-extension://{extension_id}/popup.html")
                 assert _wait_until(lambda: popup.locator("#request").input_value() != "")
                 assert "Иванов Иван" in popup.inner_text("#request")
-                popup.uncheck("#adapters input[value=pampadu]")  # this test is about the practice page only
+                for code in ("pampadu", "elpolis"):  # this test is about the practice page only
+                    popup.uncheck(f"#adapters input[value={code}]")
                 popup.click("#run")
                 assert _wait_until(lambda: "Открыто вкладок: 1" in popup.inner_text("#status"))
                 assert _wait_until(lambda: bool(received)), "the extension never delivered results"

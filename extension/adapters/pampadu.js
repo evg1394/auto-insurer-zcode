@@ -286,6 +286,7 @@
     origin: ORIGIN,
     startUrl: ORIGIN + FORM_PATH,
     collectsResults: false,
+    defaultSelected: false, // owner decision 2026-11-14: parked in favour of НЭП (elpolis.js)
     matches: url => url.startsWith(ORIGIN + FORM_PATH),
     fill: data => pampaduFillForm(data, document),
   });
