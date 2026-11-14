@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Клиенты — Auto Insurer CRM</title>
-    <link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261114-2">
+    <link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261114-3">
 </head>
 <body>
 <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
@@ -17,7 +17,7 @@
     <div class="sidebar-footer theme-entry"><span>Локальная CRM</span><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Оформление</button></div>
 </aside>
 <main class="main-content">
-<header class="topbar"><div><h1>Клиенты</h1><p>Контакты и страховые данные в одном месте</p></div><button class="button button-primary" type="button" data-open-client-form>+ Новый клиент</button></header>
+<header class="topbar"><div><h1>Клиенты</h1><p>Контакты и страховые данные в одном месте</p></div><div class="topbar-actions"><a class="button button-secondary" href="/api/export/portfolio.zip" download>Скачать портфель</a><button class="button button-primary" type="button" data-open-client-form>+ Новый клиент</button></div></header>
 <section class="content-card">
 <div class="list-toolbar"><label class="search-box"><span>⌕</span><input id="client-search" type="search" placeholder="Поиск по клиентам..." autocomplete="off"></label><div class="client-view-toggle" role="group" aria-label="Вид списка клиентов"><button class="button button-secondary" type="button" data-client-view="table" aria-pressed="true">Таблица</button><button class="button button-secondary" type="button" data-client-view="cards" aria-pressed="false">Карточки</button></div><button class="button button-secondary" type="button" onclick="window.location.reload()">Обновить</button></div>
 <div class="table-wrap"><table id="clients-table"><thead><tr><th>Клиент</th><th>Дата рождения</th><th>Телефон</th><th>Email</th><th>Каналы связи</th><th>Действия</th></tr></thead><tbody>

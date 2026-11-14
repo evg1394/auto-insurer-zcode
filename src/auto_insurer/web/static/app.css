@@ -31,6 +31,7 @@ button { cursor: pointer; }
 .sidebar-footer { margin-top: auto; padding: 12px; font-size: 12px; opacity: .5; }
 .main-content { flex: 1; min-width: 0; padding: 30px 34px 44px; }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 24px; }
+.topbar-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 h1 { margin: 0 0 5px; font-size: 27px; letter-spacing: -.4px; }
 .topbar p { margin: 0; color: var(--muted); }
 .content-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 2px 7px rgba(31,41,55,.03); overflow: visible; }
@@ -274,8 +275,8 @@ textarea { resize: vertical; }
 @media (max-width: 560px) {
   .main-content { padding: 18px 12px 28px; }
   .topbar { gap: 14px; }
-  .quick-actions { width: 100%; }
-  .quick-actions .button { flex: 1 1 auto; }
+  .quick-actions, .topbar-actions { width: 100%; }
+  .quick-actions .button, .topbar-actions .button { flex: 1 1 auto; }
   .dashboard-grid { gap: 10px !important; }
   .metric, .dashboard-card { padding: 15px !important; }
   .metric-value { font-size: 26px !important; }

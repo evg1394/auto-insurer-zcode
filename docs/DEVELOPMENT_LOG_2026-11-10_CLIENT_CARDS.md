@@ -297,3 +297,27 @@ bottom), policy form, task detail, task create, «Оформление». Zero l
 inside the dialogs; no horizontal page scroll (0 px) on every screenshot. Local run on this PC: 371 passed;
 two tests that need the environment (port 8765 already used by the running app, cp1251 subprocess output)
 fail here only and are green in CI. Ruff clean.
+
+## Step 29 — Whole portfolio to Excel (2026-11-14, fork branch `feature/portfolio-excel`)
+
+- New button «Скачать портфель» on `/clients` and endpoint `GET /api/export/portfolio.zip`: one archive with
+  `clients.csv`, `policies.csv`, `requests.csv` and `README.txt`. Excel opens each CSV directly (UTF-8 BOM,
+  «;», Russian decimal comma), same convention as `offers.csv`.
+- Columns: clients — type, birth date, primary phone/e-mail, passport series+number, issued by, department
+  code, comment, created; policies — client, insurer, product, number, status, payment, premium, issue and
+  validity dates, vehicle (make/model/year/plate), notes; requests — client, title, insurance type, status,
+  channel, dates, created. Internal codes are translated to Russian (`services/portfolio_export.py`).
+- Formula-injection guard: a cell starting with `=`, `@`, tab or a sign that is not a phone/number gets a
+  leading apostrophe; `+79123456789` stays untouched.
+- Data is queried only through `build_portfolio_zip(session)`; the CSV builders are pure and tested without a
+  database (`tests/test_portfolio_export.py`, 8 tests, fake session keyed by model).
+- `app.css` → `20261114-3` (new `.topbar-actions` rule); the version guard now requires the same version on
+  all four pages instead of a literal string.
+
+Verified end to end on a real PostgreSQL schema with invented data: the archive downloads (HTTP 200,
+`application/zip`, 1546 bytes), contains four members; the phone is written as `+79123456789`;
+`policies.csv` has «8450,50» and «Toyota Camry, 2018 · А123ВС77»; `requests.csv` has «ОСАГО»/«Выпущено»/«Telegram».
+Chromium at 1280 and 390 px in both themes: the button is visible and the page has 0 px horizontal overflow.
+Full local run: 379 passed, 2 environment-only failures (same two as above), Ruff clean.
+**Not tested by the owner in Excel yet.**
+

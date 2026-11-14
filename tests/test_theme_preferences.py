@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -190,6 +191,11 @@ def test_gloss_dialog_surfaces_left_light_by_scripts_are_re_skinned():
 
 def test_static_asset_version_covers_dark_dialog_fixes():
     templates = ROOT / "src/auto_insurer/web/templates"
+    versions = set()
     for name in ("index.html", "clients.html", "pipeline.html", "integrations.html"):
         page = (templates / name).read_text(encoding="utf-8")
-        assert "app.css') }}?v=20261114-2" in page, f"{name} still asks browsers for the old stylesheet"
+        match = re.search(r"app\.css'\) \}\}\?v=([\w-]+)", page)
+        assert match, f"{name} has no versioned app.css link"
+        versions.add(match.group(1))
+    assert len(versions) == 1, f"pages ask for different stylesheets: {versions}"
+    assert versions.pop() >= "20261114-2"

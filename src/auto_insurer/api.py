@@ -111,6 +111,7 @@ from .services.issued_policies import (
     update_issued_policy,
 )
 from .services.offers_export import get_request_offers_csv
+from .services.portfolio_export import build_portfolio_zip
 from .services.request_documents import (
     list_request_document_options,
     replace_request_document_selections,
@@ -1056,6 +1057,16 @@ def request_offers_csv_endpoint(request_id: UUID, session: Session = Depends(get
         content=content.encode("utf-8"),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="offers.csv"'},
+    )
+
+
+@app.get("/api/export/portfolio.zip")
+def portfolio_export_endpoint(session: Session = Depends(get_session)) -> Response:
+    """The whole portfolio: clients, policies and requests as CSV files inside one archive."""
+    return Response(
+        content=build_portfolio_zip(session),
+        media_type="application/zip",
+        headers={"Content-Disposition": 'attachment; filename="portfolio.zip"'},
     )
 
 

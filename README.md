@@ -156,12 +156,21 @@ Install and use: `extension/README.md`; design and limits: `docs/BROWSER_ASSISTA
 Dark theme («Оформление» → gloss): page fields and dialog forms are dark glass with light text; the dialogs
 re-skin the panels that scripts draw themselves (task details, request vehicle/document cards) and the
 «Оформление» panel. Text inside dialogs is checked for WCAG AA contrast (4.5:1); history:
-`docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md` (steps 26–27).
+`docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md` (steps 26–28).
 
 ### Offers in Excel
 
 In an open request the button «Скачать в Excel» downloads the request's offers as `offers.csv` (UTF-8 with BOM,
 «;» delimiter, Russian decimal comma) — Excel opens it directly. Cells that start with `= + - @` are neutralised.
+
+### Portfolio in Excel
+
+The button «Скачать портфель» on `/clients` downloads `portfolio.zip` with three Excel-ready tables:
+`clients.csv` (type, contacts, passport, created), `policies.csv` (insurer, number, status, payment,
+premium, dates, vehicle) and `requests.csv` (insurance type, status, channel, dates), plus a short
+`README.txt`. Same format as the offers file; a leading `=`/`@` or a sign that is not a phone/number is
+neutralised so a cell cannot turn into a formula. Endpoint: `GET /api/export/portfolio.zip`.
+Source: `services/portfolio_export.py`, tests: `tests/test_portfolio_export.py`.
 
 ### Insurer connectors
 
