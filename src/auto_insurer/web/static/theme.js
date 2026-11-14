@@ -2,7 +2,11 @@
   const clientViewButtons = [...document.querySelectorAll('[data-client-view]')];
   if (clientViewButtons.length) {
     const viewKey = 'auto-insurer-client-view';
-    const savedView = store.get(viewKey, 'table');
+    // On a phone the table needs sideways scrolling, so cards are the sane default there.
+    const narrowScreen = typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(max-width: 700px)').matches;
+    const savedView = store.get(viewKey, narrowScreen ? 'cards' : 'table');
     function applyClientView(view) {
       root.dataset.clientView = view === 'cards' ? 'cards' : 'table';
       clientViewButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.clientView === root.dataset.clientView)));

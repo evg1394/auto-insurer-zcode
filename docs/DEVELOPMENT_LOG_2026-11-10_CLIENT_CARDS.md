@@ -321,3 +321,30 @@ Chromium at 1280 and 390 px in both themes: the button is visible and the page h
 Full local run: 379 passed, 2 environment-only failures (same two as above), Ruff clean.
 **Not tested by the owner in Excel yet.**
 
+## Step 30 — Client list: удобно и красиво (2026-11-14, fork branch `feature/clients-polish`)
+
+Audited every page in Chromium (both themes, 1280 and 390 px) against a seeded schema, then fixed what the
+screenshot showed to be wrong or noisy, not just what looked plain:
+
+- **Legal entities had no name.** The name cell printed only last/first/middle name, so an organization row
+  showed «Юридическое лицо» and an empty title. Now `organization_name` is used as a fallback (search too).
+- **Dead buttons.** Every row/card had three disabled placeholders («Полисы», «История», «Документы») next to
+  three working actions. Removed; the card layout grid went from 6 to 3 columns.
+- **Clickable name.** The name is now a button that opens the client card (double-click on the row still
+  works); hover shows the accent colour and an underline.
+- **Contacts fallback.** Phone/e-mail columns only showed contacts with `purpose = insurance`, so a client
+  with a communication contact looked empty. The insurance contact still wins, otherwise any contact is used.
+- **Card layout on a phone.** The table's `min-width` made cards 760 px wide inside a 390 px screen (cut off,
+  three buttons half-visible). Cards now fit the screen, open by default below 700 px, and hide empty
+  fields (birth date, phone, e-mail, channels) instead of printing «—».
+- **Task badge** moved to the meta line under the name (it used to wrap under the name and stretch the row).
+- **Keyboard:** «/» focuses the client search, Escape clears it. Two asset versions bumped
+  (`app.css`, `theme.js`, `app.js`, `task-ui.js` → `20261114-4`).
+
+Verified in Chromium: organization name visible, 4 rows × 3 actions, no disabled buttons, name opens the
+card, «/» focuses and filters to one row, Escape restores all rows, cards view keeps 3 actions, phone width
+defaults to cards, 0 px page overflow on every screenshot. Tests: `tests/test_client_list_usability.py`,
+extended `tests/test_client_cards_view.py` (narrow-screen default through the real `theme.js`). Full local
+run: 386 passed, 2 environment-only failures, Ruff and `node --check` clean.
+**Not shown to the owner yet.**
+

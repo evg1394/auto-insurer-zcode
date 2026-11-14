@@ -54,6 +54,15 @@ def test_theme_script_keeps_status_observer_working(harness):
     assert harness["themeFresh"]["observed"] is True
 
 
+def test_narrow_screen_defaults_to_cards(harness):
+    narrow = harness["themeNarrow"]
+    assert narrow["error"] is None
+    assert narrow["initial"]["view"] == "cards"
+    assert narrow["initial"]["cardsPressed"] == "true"
+    assert narrow["initial"]["stored"] == "cards"
+    assert harness["themeFresh"]["initial"]["view"] == "table"  # desktop keeps the table
+
+
 def test_client_search_filters_rows_and_shows_empty_message(harness):
     search = harness["search"]
     assert search["error"] is None

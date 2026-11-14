@@ -25,7 +25,12 @@ Local-first desktop CRM for an insurance agent.
 - per-client `⋮` action menu rather than inline action buttons;
 - visible count of open tasks attached to a client;
 - client card includes the client's open tasks and allows opening their details;
-- the `Задачи (N)` action opens a dedicated task list for that client rather than unexpectedly opening the client editor.
+- the `Задачи (N)` action opens a dedicated task list for that client rather than unexpectedly opening the client editor;
+- legal entities show their organization name in the list (before, the name cell was empty);
+- clicking the client's name opens the card; only working actions are shown (dead «Полисы/История/Документы» placeholders removed);
+- the phone and e-mail columns fall back to any client contact, so a client is never shown without contacts;
+- «/» jumps to the client search field, Escape clears it;
+- on a phone width the list opens in the card layout automatically (the table needs sideways scrolling).
 
 ### Vehicles
 
