@@ -49,6 +49,7 @@ class ClientAddressRead(ClientAddressCreate):
     client_id: UUID
     created_at: datetime
     updated_at: datetime
+    file: ClientDocumentFileRead | None = None
 
 
 
@@ -91,12 +92,26 @@ class ClientDocumentCreate(BaseModel):
         return self
 
 
+
+
+class ClientDocumentFileRead(BaseModel):
+    """Metadata of the scanned copy; the bytes are served by a separate endpoint."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    file_name: str
+    content_type: str
+    size_bytes: int
+    created_at: datetime
+
 class ClientDocumentRead(ClientDocumentCreate):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
     client_id: UUID
     created_at: datetime
     updated_at: datetime
+    file: ClientDocumentFileRead | None = None
 
 
 class ClientContactCreate(BaseModel):

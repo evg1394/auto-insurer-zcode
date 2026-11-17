@@ -13,7 +13,7 @@ def test_client_card_exposes_reusable_document_registry():
     assert 'id="client-passport-summary"' in template
     assert 'id="edit-client-passport"' in template
     assert '<option value="passport">' not in template
-    assert "path='/client-documents.js') }}?v=20261014-4" in template
+    assert "path='/client-documents.js') }}?v=20261117-5" in template
     assert "'/api/clients/' + clientId + '/documents'" in script
     assert "method: editingDocumentId ? 'PUT' : 'POST'" in script
 

@@ -109,6 +109,31 @@ class ClientDocument(Base):
 
     client: Mapped[Client] = relationship(back_populates="documents")
     vehicle: Mapped[Vehicle | None] = relationship()
+    file: Mapped[ClientDocumentFile | None] = relationship(
+        back_populates="document", uselist=False, cascade="all, delete-orphan"
+    )
+
+
+class ClientDocumentFile(Base):
+    """The scanned copy of a client document: metadata here, bytes in data/documents."""
+
+    __tablename__ = "client_document_files"
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    document_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("client_documents.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    file_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    stored_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    document: Mapped[ClientDocument] = relationship(back_populates="file")
 
 
 class ClientAddress(Base):

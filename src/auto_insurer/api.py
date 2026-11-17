@@ -3,9 +3,10 @@ import logging
 import secrets
 from contextlib import asynccontextmanager
 from typing import Any
+from urllib.parse import unquote
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -21,6 +22,7 @@ from .schemas import (
     ClientAddressRead,
     ClientCreate,
     ClientDocumentCreate,
+    ClientDocumentFileRead,
     ClientDocumentRead,
     ClientHistoryEntryRead,
     ClientPhoneMatch,
@@ -63,6 +65,7 @@ from .schemas import (
 )
 from .services import automation as automation_service
 from .services import browser_extension as extension_service
+from .services import document_files
 from .services import integrations as integrations_service
 from .services.backup import (
     DEFAULT_SAFETY_DIR,
@@ -479,6 +482,69 @@ def update_client_document_endpoint(
     if result is None:
         raise HTTPException(status_code=404, detail="Document not found")
     return result
+
+
+@app.post(
+    "/api/clients/{client_id}/documents/{document_id}/file",
+    response_model=ClientDocumentFileRead,
+    status_code=201,
+)
+async def upload_client_document_file(
+    client_id: UUID,
+    document_id: UUID,
+    request: Request,
+    session: Session = Depends(get_session),
+) -> ClientDocumentFileRead:
+    """Attach a scan (raw body) to a client document; the original name comes in X-File-Name."""
+    document = document_files.open_document(session, client_id, document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > document_files.MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Файл больше 20 МБ.")
+    data = await request.body()
+    try:
+        record = document_files.save_file(
+            session,
+            document,
+            data=data,
+            file_name=unquote(request.headers.get("x-file-name") or "scan"),
+            content_type=request.headers.get("content-type"),
+        )
+    except document_files.DocumentFileError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    return ClientDocumentFileRead.model_validate(record)
+
+
+@app.get("/api/clients/{client_id}/documents/{document_id}/file")
+def download_client_document_file(
+    client_id: UUID,
+    document_id: UUID,
+    session: Session = Depends(get_session),
+) -> Response:
+    if document_files.open_document(session, client_id, document_id) is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    found = document_files.read_file(session, document_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="File not found")
+    path, record = found
+    return Response(
+        content=path.read_bytes(),
+        media_type=record.content_type,
+        headers=document_files.download_headers(record),
+    )
+
+
+@app.delete("/api/clients/{client_id}/documents/{document_id}/file", status_code=204)
+def delete_client_document_file(
+    client_id: UUID,
+    document_id: UUID,
+    session: Session = Depends(get_session),
+) -> None:
+    if document_files.open_document(session, client_id, document_id) is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    if not document_files.delete_file(session, document_id):
+        raise HTTPException(status_code=404, detail="File not found")
 
 
 @app.get(

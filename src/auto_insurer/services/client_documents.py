@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from sqlalchemy import select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ..models import Client, ClientDocument, ClientVehicleLink
 from ..schemas import ClientDocumentCreate
@@ -10,6 +10,7 @@ from ..schemas import ClientDocumentCreate
 def list_client_documents(session: Session, client_id: UUID) -> list[ClientDocument]:
     return list(session.scalars(
         select(ClientDocument)
+        .options(selectinload(ClientDocument.file))
         .where(ClientDocument.client_id == client_id)
         .order_by(ClientDocument.is_current.desc(), ClientDocument.document_type, ClientDocument.created_at.desc())
     ).all())
@@ -18,9 +19,11 @@ def list_client_documents(session: Session, client_id: UUID) -> list[ClientDocum
 def get_client_document(
     session: Session, client_id: UUID, document_id: UUID
 ) -> ClientDocument | None:
-    return session.scalar(select(ClientDocument).where(
-        ClientDocument.id == document_id, ClientDocument.client_id == client_id
-    ))
+    return session.scalar(
+        select(ClientDocument)
+        .options(selectinload(ClientDocument.file))
+        .where(ClientDocument.id == document_id, ClientDocument.client_id == client_id)
+    )
 
 
 def _validate_vehicle_link(session: Session, client_id: UUID, data: ClientDocumentCreate) -> None:
