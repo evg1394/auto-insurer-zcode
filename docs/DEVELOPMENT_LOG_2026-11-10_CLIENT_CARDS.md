@@ -373,3 +373,14 @@ line and without a programmer nearby.
   pplication/json; charset=utf-8, ttachment; filename=backup-2026-11-17.json, 21 tables, one client row
   with irth_date 1980-01-02 and a timezone-aware created_at. The dashboard button is visible at 1280 and
   390 px, no page overflow. Full local run: 392 passed, 1 environment-only failure (the cp1251 offline-migration test), Ruff clean.
+
+## Step 33 — GitHub Actions restored (2026-11-17)
+
+The owner granted the GitHub CLI token the workflow scope, so .github/workflows/ci.yml is back in the
+repository (this time it runs on pushes to ork-main and on any pull request, plus manual dispatch). The
+file had been removed only because GitHub rejected pushes containing it without that scope.
+
+First run on ork-main: **success**, 385 passed, 4 skipped (the Playwright end-to-end tests skip because CI
+does not install browsers, as before), Ruff and 
+ode --check clean. Local runs still use the same commands;
+the two Windows-only failures never appear in CI.
