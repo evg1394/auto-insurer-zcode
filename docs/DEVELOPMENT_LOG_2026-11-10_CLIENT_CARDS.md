@@ -427,3 +427,28 @@ Owner report: `start-crm.cmd` printed a red PowerShell error at startup —
 - Verified by running both branches of the real script: with the database up it reaches the app start with no
   output; with a bogus port it prints «PostgreSQL не отвечает на порту 5433…» and exits with code 1, no red
   PowerShell text.
+
+## Step 36 — «Выход»: close the CRM from the interface (2026-11-17, fork branch `feature/graceful-exit`)
+
+The owner asked for an exit button instead of Ctrl+C in the console, with no lost work and no processes left
+behind.
+
+- `main.py` now builds `uvicorn.Server` explicitly, stores it (and a random `shutdown_token`) on
+  `app.state`, and runs it. `POST /api/system/shutdown` (header `X-CRM-Token`) sets `server.should_exit`, so
+  uvicorn performs its normal graceful shutdown: in-flight requests finish (max 3 s), the lifespan cancels the
+  hourly stale-calculation task, the port closes, the process exits and the `start-crm.cmd` console closes.
+- The token is rendered into every page as `<meta name="crm-shutdown-token">`; without it the endpoint answers
+  403, so a random website cannot stop the CRM from the browser. In development (`uvicorn auto_insurer.api:app`)
+  there is no server handle and the endpoint answers 503 with a clear Russian message.
+- «Выход» sits in the sidebar footer under «Оформление». It asks first; if a dialog is open the question warns
+  about unsaved data. With a dialog open, closing the tab also triggers the browser's “leave page?” prompt
+  (`beforeunload`). After the server answers, the page becomes «CRM закрыта. Все данные сохранены. Это окно
+  можно закрыть.»
+- Tests: `tests/test_shutdown.py` (5 tests: control and token on all five pages, the script sends the token and
+  asks first, endpoint 503 without a server, 403 with a wrong/missing token, 200 and `should_exit` with the
+  right one, token rendered from `app.state`).
+
+Verified in a real browser against a real server started through `python -m auto_insurer.main`: click «Выход»
+with the theme panel open → warning mentions unsaved data → confirm → «CRM закрыта»; the server stopped in
+~3.4 s, port 8899 closed, no `python` process left. Asset versions bumped (`app.css` → `20261117-2`, new
+`shutdown.js`). Full local run: 406 passed, 1 environment-only failure, Ruff and `node --check` clean.

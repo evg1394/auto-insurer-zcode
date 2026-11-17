@@ -163,6 +163,18 @@ re-skin the panels that scripts draw themselves (task details, request vehicle/d
 «Оформление» panel. Text inside dialogs is checked for WCAG AA contrast (4.5:1); history:
 `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md` (steps 26–28).
 
+### Closing the CRM
+
+The «Выход» button in the sidebar footer stops the server the same way a normal application closes: the
+window says «CRM закрыта», the process exits in about three seconds and the console window from
+`start-crm.cmd` closes with it. Nothing keeps running in the background: the only background job (hourly
+stale-calculation cleanup) is cancelled on shutdown, and the server waits for requests that are already being
+saved before it stops.
+
+If a dialog is open, the button asks first («В открытом окне могут быть несохранённые данные…»), and closing
+the browser tab with a dialog open triggers the browser's own “leave page?” prompt. The shutdown endpoint
+requires a secret token rendered into the page, so a random website cannot stop the CRM through the browser.
+
 ### Backup and one-click start
 
 - The «Резервная копия» button on the dashboard downloads `backup-YYYY-MM-DD.json`: every CRM table in one

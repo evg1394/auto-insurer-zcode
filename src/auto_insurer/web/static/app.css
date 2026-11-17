@@ -804,3 +804,12 @@ textarea { resize: vertical; }
 :root[data-theme="gloss"] :is(.request-meta, .request-empty, .request-summary, .request-summary span,
   .request-vehicle-meta, .request-document-meta, .vehicle-meta, .vehicle-hint, .vehicle-association,
   .client-task-meta) { color: #9aa8c5; }
+
+/* Exit button in the sidebar footer and the page shown after the CRM stops. */
+.exit-button { color: var(--muted); }
+.exit-button:hover:not(:disabled) { color: var(--danger); background: rgba(255, 255, 255, .09); }
+.exit-button:disabled { opacity: .5; cursor: default; }
+.farewell-page { display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 24px; background: var(--bg); color: var(--text); text-align: center; }
+.farewell { display: grid; gap: 8px; }
+.farewell h1 { margin: 0; }
+.farewell p { margin: 0; color: var(--muted); }
