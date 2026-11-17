@@ -355,3 +355,21 @@ run: 386 passed, 2 environment-only failures, Ruff and `node --check` clean.
   «Требует внимания» and left a large empty block on the right.
 - Checked in Chromium at 1280 and 390 px: no page overflow; screenshots of the dashboard in the Gloss theme.
 
+
+## Step 32 — Autonomy: full backup and one-click start (2026-11-17, fork branch eature/backup-and-start)
+
+The fork is now an independent project (see docs/FORK_NOTES.md), so it must be usable without the original
+line and without a programmer nearby.
+
+- **Backup.** GET /api/backup.json returns every table (21) as one JSON file, downloaded as
+  ackup-YYYY-MM-DD.json; the dashboard has a «Резервная копия» button. Values are JSON-friendly without
+  losing precision: dates ISO, Decimal as text, UUID as string; JSONB columns are kept as is. The builder is
+  services/backup.py (uild_backup), tested without a database (	ests/test_backup.py, 5 tests: every
+  table present, date/UUID/Decimal serialisation, readable UTF-8 JSON, file name). **Restore is not
+  implemented** — it is a destructive operation and needs its own careful step.
+- **Start.** start-crm.cmd starts a stopped postgresql* service, checks .venv, runs the app on port 8898
+  and opens the browser (uto_insurer.main). The owner's original copy stays on 8765, so both can run.
+- Verified on a real PostgreSQL schema: POST a client → GET /api/backup.json returns 200,
+  pplication/json; charset=utf-8, ttachment; filename=backup-2026-11-17.json, 21 tables, one client row
+  with irth_date 1980-01-02 and a timezone-aware created_at. The dashboard button is visible at 1280 and
+  390 px, no page overflow. Full local run: 392 passed, 1 environment-only failure (the cp1251 offline-migration test), Ruff clean.
