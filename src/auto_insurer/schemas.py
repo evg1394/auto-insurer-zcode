@@ -962,3 +962,13 @@ class SearchResultRead(BaseModel):
     url: str
     match_type: str | None
     match_value: str | None
+
+
+class ClientStatsRead(BaseModel):
+    """The small numbers on a client card."""
+
+    client_id: UUID
+    policies_total: int
+    next_policy_end: date | None
+    open_requests: int
+    open_tasks: int

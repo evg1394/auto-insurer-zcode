@@ -520,3 +520,25 @@ joins e-mail contacts through an aliased `client_contacts` and compares a space-
 `passport_number`, labelling matches «E-mail» and «Паспорт». Queries `ivanov@example.ru`, `4512 345678` and
 `4512345678` all return the client. Three tests added (labels, both passport spellings, the SQL joins and
 columns); full local run 422 passed.
+
+## Step 39 — Client cards become real cards (2026-11-17, fork branch `feature/client-cards`)
+
+The «Карточки» layout was the same table row, only restyled: one card per line, three fields and three
+buttons. It answered "who is this" but not "what is going on with them".
+
+- **Card grid:** cards now flow two per row on a desktop (auto-fill from 340 px), one per row on a phone.
+  The inner layout switched from three columns to two, so fields do not squeeze.
+- **Numbers on the card:** a chip row shows «1 полис · до 30.11.2027» (the chip turns red when the nearest
+  policy ends within 30 days) and «N заявок в работе»; «Полисов нет» is shown quietly when there are none.
+  The table layout hides the chips.
+- **API:** `GET /api/clients/stats` — one aggregate query set (active policies with the nearest end date,
+  requests not in a terminal status, open tasks) per client, source `services/client_stats.py`.
+- **JS:** `client-cards.js` fetches the stats once and appends the chips to each card's first cell; it does not
+  touch the table view. Rendered with DOM nodes, not `innerHTML`.
+- Tests: `tests/test_client_cards_stats.py` (4: merging policies/requests/tasks, clients with no rows, API shape,
+  script/CSS wiring).
+
+Verified against seeded PostgreSQL data: `GET /api/clients/stats` returned «1 policy until 2027-11-30, 2 tasks»
+for Иванов and «1 open request» for two other clients; at 1280 px the grid rendered two 478 px columns, at
+390 px one 348 px column, both with 0 px page overflow. Full local run: 426 passed, 1 environment-only
+failure, Ruff and `node --check` clean.
