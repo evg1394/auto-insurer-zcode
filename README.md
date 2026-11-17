@@ -168,8 +168,9 @@ re-skin the panels that scripts draw themselves (task details, request vehicle/d
 
 ### Search
 
-The dashboard search box (Ctrl+K) looks through **clients** (name, phone, VIN, plate), **requests** (title)
-and **policies** (number with or without spaces, insurer) in one list, grouped by type. Arrow keys move through
+The dashboard search box (Ctrl+K) looks through **clients** (name, phone, e-mail, passport with or without
+spaces, VIN, plate), **requests** (title) and **policies** (number with or without spaces, insurer) in one
+list, grouped by type. Arrow keys move through
 the results, Enter opens the first/selected one: a client card, or the request dialog for a request/policy.
 Endpoint: `GET /api/search?q=…`; the client-only `GET /api/clients/search` stays for other screens.
 
