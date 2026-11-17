@@ -21,9 +21,8 @@ Status: 2026-11-17. Read this together with `docs/AGENT_HANDOFF.md` (the product
 
 ## Checks
 
-GitHub Actions cannot run here yet: the repository is pushed with a token that has no `workflow` scope, and
-GitHub rejects any push that creates or updates `.github/workflows/ci.yml`. That is why the workflow file is
-not in this repository; the same checks run locally before every merge:
+GitHub Actions (`.github/workflows/ci.yml`) runs pytest, Ruff and `node --check` on every push to
+`fork-main` and on every pull request. The same commands are handy locally before a merge:
 
 ```powershell
 cd D:\AutoInsurer\fork-auto-insurer
@@ -33,13 +32,13 @@ foreach ($f in Get-ChildItem src\auto_insurer\web\static\*.js, tests\js\*.js, ex
 git diff --check
 ```
 
-Two tests fail on this PC for environment reasons only and are not a regression:
+Two tests can fail on this PC for environment reasons and are not a regression:
 `tests/e2e/test_extension_flow.py::test_extension_fills_page_and_delivers_offers` (port 8765 is used by the
 running app) and `tests/test_request_status_history.py::test_migration_chain_renders_offline_sql` (Windows
-console encoding in the child process). On Linux both pass.
+console encoding in the child process). On Linux both pass, so CI is the reference there.
 
-To bring GitHub Actions back: grant the GitHub CLI token the `workflow` scope once
-(`gh auth refresh -s workflow`) and restore the workflow file.
+Pushing a change to `.github/workflows/ci.yml` itself needs the GitHub CLI token to have the `workflow`
+scope (`gh auth refresh -s workflow`); ordinary code pushes do not.
 
 ## Running it for a look
 
