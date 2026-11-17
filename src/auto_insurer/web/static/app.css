@@ -828,3 +828,8 @@ textarea { resize: vertical; }
 .client-history-when { color: var(--muted); }
 .client-history-what a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 640px) { .client-history-row { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+
+/* Dashboard search: grouped results with keyboard navigation */
+.global-search-group-title { padding: 9px 13px 3px; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
+.global-search-result.is-active { background: #eef3fb; }
+:root[data-theme=gloss] .global-search-result.is-active { background: #293653; }

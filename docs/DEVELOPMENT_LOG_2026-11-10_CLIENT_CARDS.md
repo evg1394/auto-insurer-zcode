@@ -480,3 +480,37 @@ showed «Росгосстрах · ОСАГО / Выдан / № XXX 0123456789 
 8 450,50 ₽ / Не оплачен / осталось 378 дн.», and the history showed «Предложено → Выпущено», «Расчёт →
 Предложено», «Новая → Расчёт». «Открыть заявку» opens the request dialog. Desktop 1280 and phone 390 px: no
 page overflow. Full local run: 413 passed, 1 environment-only failure (cp1251 offline migration), Ruff clean.
+
+## Step 38 — Search across clients, requests and policies (2026-11-17, fork branch `feature/global-search`)
+
+The owner checked the dashboard search and was right: it already matches client names, phones, VIN and plates
+(substring, any characters). What it did **not** find — verified on seeded data — was a policy by its number,
+a request by its title, an insurer, an e-mail or a passport number: all returned zero results, because the
+query only joined clients, contacts, links and vehicles.
+
+- **New** `GET /api/search?q=` returns one list of typed results: `client`, `request`, `policy`. Clients reuse
+  the existing `search_clients` (name/phone/VIN/plate), requests match `requests.title`, policies match
+  `policy_number` (with or without spaces) and `insurer_name`. Every result carries a ready `url`:
+  a client card, or the request dialog for a request/policy. The old client-only endpoint stays.
+- **Dashboard UI:** results are grouped under «Клиенты / Заявки / Полисы»; **Ctrl+K** focuses the field,
+  ↑/↓ move through results, Enter opens the highlighted one (or the first), Esc clears. Rendered with DOM
+  nodes, not `innerHTML`.
+- Tests: `tests/test_search.py` (6: the three kinds and their links, too-short query, which field matched,
+  limit, API shape and 422, dashboard wiring and keyboard support).
+
+Verified against seeded PostgreSQL data:
+
+```text
+'Иванов'          -> client + request
+'7912'            -> client (Телефон)
+'XTA2109'         -> client (VIN)
+'А123ВС'          -> client (ГРЗ)
+'XXX 0123456789'  -> policy (Номер полиса)
+'0123456789'      -> policy (Номер полиса, spaces optional)
+'ОСАГО'           -> request
+'Росгосстрах'     -> policy (Страховая)
+```
+
+In Chromium: Ctrl+K focuses the box, a policy number shows the «Полисы» group with «№ … — Иванов Иван
+Петрович», ↓ highlights it and Enter opens the request dialog. Full local run: 419 passed, 1 environment-only
+failure, Ruff and `node --check` clean.
