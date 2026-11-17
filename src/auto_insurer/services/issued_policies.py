@@ -51,7 +51,8 @@ def create_issued_policy(
         id=uuid4(), request_id=request_id, client_id=client_id, vehicle_id=data.vehicle_id,
         quote_id=data.quote_id, insurer_name=data.insurer_name, product_name=data.product_name,
         policy_number=data.policy_number, status=data.status, payment_status=data.payment_status,
-        premium_amount=data.premium_amount, currency=data.currency, issued_at=data.issued_at,
+        premium_amount=data.premium_amount, commission_amount=data.commission_amount,
+        currency=data.currency, issued_at=data.issued_at,
         start_date=data.start_date, end_date=data.end_date, notes=data.notes,
     )
     session.add(policy)
@@ -91,6 +92,8 @@ def update_issued_policy(
         policy.status = data.status
     if "notes" in fields:
         policy.notes = (data.notes or "").strip() or None
+    if "commission_amount" in fields:
+        policy.commission_amount = data.commission_amount
     if policy.policy_number is None and policy.payment_status != "unpaid":
         session.rollback()
         raise ValueError("Укажите номер полиса: без номера можно сохранить только неоплаченный полис.")

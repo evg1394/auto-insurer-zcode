@@ -59,7 +59,8 @@ def _policy(**overrides):
         "id": uuid4(), "request_id": uuid4(), "client_id": uuid4(), "vehicle_id": uuid4(),
         "quote_id": None, "insurer_name": "Росгосстрах", "product_name": "ОСАГО",
         "policy_number": "XXX 0123456789", "status": "issued", "payment_status": "paid",
-        "premium_amount": Decimal("8450.50"), "currency": "RUB",
+        "premium_amount": Decimal("8450.50"), "commission_amount": Decimal("1690.10"),
+        "currency": "RUB",
         "issued_at": date(2026, 11, 20), "start_date": date(2026, 12, 1),
         "end_date": date(2027, 11, 30), "notes": None,
         "created_at": datetime(2026, 11, 20, tzinfo=UTC),
@@ -117,7 +118,8 @@ def test_api_returns_the_card_blocks(monkeypatch):
     policy = SimpleNamespace(
         id=uuid4(), request_id=uuid4(), insurer_name="Росгосстрах", product_name="ОСАГО",
         policy_number=None, status="issued", payment_status="unpaid",
-        premium_amount=Decimal("8450.50"), currency="RUB", issued_at=date(2026, 11, 20),
+        premium_amount=Decimal("8450.50"), commission_amount=Decimal("1690.10"),
+        currency="RUB", issued_at=date(2026, 11, 20),
         start_date=date(2026, 12, 1), end_date=date(2027, 11, 30), vehicle_name=None,
         days_left=377,
     )

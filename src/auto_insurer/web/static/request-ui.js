@@ -1275,6 +1275,7 @@
       '<label>Номер полиса (если уже известен)<input name="policy_number" maxlength="100" placeholder="можно указать позже, после оплаты"></label>' +
       '<label>\u041f\u0440\u043e\u0434\u0443\u043a\u0442<input name="product_name" maxlength="255"></label>' +
       '<label>\u0421\u0443\u043c\u043c\u0430, \u20bd<input name="premium_amount" type="number" min="0.01" step="0.01" required></label>' +
+      '<label>\u041a\u0412, \u20bd<input name="commission_amount" type="number" min="0" step="0.01" placeholder="\u041a\u043e\u043c\u0438\u0441\u0441\u0438\u044f \u0430\u0433\u0435\u043d\u0442\u0430"></label>' +
       '<label>\u0414\u0430\u0442\u0430 \u0432\u044b\u0434\u0430\u0447\u0438<input name="issued_at" type="date" required></label>' +
       '<label>\u041d\u0430\u0447\u0430\u043b\u043e \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f<input name="start_date" type="date" required></label>' +
       '<label>\u041e\u043a\u043e\u043d\u0447\u0430\u043d\u0438\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f<input name="end_date" type="date" required></label>' +
@@ -1359,6 +1360,7 @@
       const submitData = new FormData(form);
       if (editId) {
         const update = {
+          commission_amount: String(form.elements.commission_amount.value || '').trim() || null,
           policy_number: String(form.elements.policy_number.value || '').trim() || null,
           payment_status: form.elements.payment_status.value,
           status: form.elements.status.value,
@@ -1385,6 +1387,7 @@
         policy_number: String(data.get('policy_number') || '').trim() || null,
         product_name: String(data.get('product_name') || '').trim() || null,
         premium_amount: data.get('premium_amount'),
+        commission_amount: String(data.get('commission_amount') || '').trim() || null,
         issued_at: data.get('issued_at'), start_date: data.get('start_date'), end_date: data.get('end_date'),
         payment_status: data.get('payment_status'), status: data.get('status'),
         quote_id: data.get('quote_id') || null, notes: String(data.get('notes') || '').trim() || null,
@@ -1466,7 +1469,7 @@
         '<div class="request-meta">' + escapeHtml(policy.product_name || '\u0421\u0442\u0440\u0430\u0445\u043e\u0432\u043e\u0439 \u043f\u0440\u043e\u0434\u0443\u043a\u0442') +
         ' \u00b7 ' + escapeHtml(Number(policy.premium_amount).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2})) + ' \u20bd \u00b7 ' +
         escapeHtml(policy.start_date) + ' \u00b7 ' + escapeHtml(policy.end_date) + ' \u00b7 ' + escapeHtml(paymentLabels[policy.payment_status] || policy.payment_status) + '</div>' +
-        (policy.notes ? '<div class="request-meta">' + escapeHtml(policy.notes) + '</div>' : '') + '</div>' +
+        (policy.commission_amount ? '<div class="request-meta">\u041a\u0412: ' + escapeHtml(Number(policy.commission_amount).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2})) + ' \u20bd</div>' : '') + (policy.notes ? '<div class="request-meta">' + escapeHtml(policy.notes) + '</div>' : '') + '</div>' +
         '<div class="request-actions"><button class="button button-secondary" type="button" data-edit-policy="' + escapeHtml(policy.id) + '">Изменить</button></div></div>').join('');
     } catch (err) {
       list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u043f\u043e\u043b\u0438\u0441\u044b.') + '</div>';

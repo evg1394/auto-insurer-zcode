@@ -49,6 +49,21 @@ def analytics_overview(
         .where(IssuedPolicy.issued_at >= period_start, IssuedPolicy.issued_at <= reference)
     ).one()
     average_premium = (Decimal(premium_total) / premium_count) if premium_count else Decimal(0)
+    commission_total, commission_base = session.execute(
+        select(
+            func.coalesce(func.sum(IssuedPolicy.commission_amount), 0),
+            func.coalesce(
+                func.sum(
+                    func.coalesce(IssuedPolicy.premium_amount, 0)
+                ).filter(IssuedPolicy.commission_amount.is_not(None)),
+                0,
+            ),
+        )
+        .where(IssuedPolicy.issued_at >= period_start, IssuedPolicy.issued_at <= reference)
+    ).one()
+    commission_rate = (
+        round(Decimal(commission_total) * 100 / Decimal(commission_base)) if commission_base else 0
+    )
 
     open_requests = session.scalar(
         select(func.count())
@@ -93,7 +108,12 @@ def analytics_overview(
 
     def grouped(column) -> list[dict[str, object]]:
         rows = session.execute(
-            select(column, func.count(), func.coalesce(func.sum(IssuedPolicy.premium_amount), 0))
+            select(
+                column,
+                func.count(),
+                func.coalesce(func.sum(IssuedPolicy.premium_amount), 0),
+                func.coalesce(func.sum(IssuedPolicy.commission_amount), 0),
+            )
             .where(IssuedPolicy.issued_at >= period_start, IssuedPolicy.issued_at <= reference)
             .group_by(column)
             .order_by(func.sum(IssuedPolicy.premium_amount).desc())
@@ -104,6 +124,7 @@ def analytics_overview(
                 "name": row[0] or "Не указано",
                 "policies": row[1],
                 "premium": money(row[2]),
+                "commission": money(row[3]),
                 "share": round(float(Decimal(row[2] or 0) * 100 / total)),
             }
             for row in rows
@@ -136,6 +157,8 @@ def analytics_overview(
             "active_policies": active_policies,
             "premium_12m": money(premium_total),
             "average_premium": money(average_premium),
+            "commission_12m": money(commission_total),
+            "commission_rate": commission_rate,
             "open_requests": open_requests,
             "conversion": conversion,
         },
