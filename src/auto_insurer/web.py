@@ -6,6 +6,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from .db import SessionLocal
+from .services.analytics import analytics_overview
 from .services.clients import list_clients
 from .services.dashboard import get_sales_overview
 from .services.tasks import list_tasks
@@ -55,6 +56,17 @@ def clients_page(request: Request):
 @router.get("/pipeline", name="web_pipeline")
 def pipeline_page(request: Request):
     return render_with_task_ui(request, "pipeline.html", {})
+
+
+@router.get("/analytics", name="web_analytics")
+def analytics_page(request: Request):
+    with SessionLocal() as session:
+        data = analytics_overview(session)
+    return templates.TemplateResponse(
+        request=request,
+        name="analytics.html",
+        context={"data": data, "shutdown_token": shutdown_token(request)},
+    )
 
 
 @router.get("/settings/integrations", name="web_integrations")

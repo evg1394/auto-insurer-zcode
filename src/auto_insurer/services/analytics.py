@@ -1,0 +1,147 @@
+"""Portfolio analytics for the «Аналитика» page: totals, monthly premium, insurers, products, renewals."""
+from __future__ import annotations
+
+from datetime import date, timedelta
+from decimal import Decimal
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from ..models import InsuranceRequest, IssuedPolicy
+
+ACTIVE_POLICY_STATUSES = ("issued", "active")
+TERMINAL_REQUEST_STATUSES = {"issued", "refused", "cancelled"}
+MONTH_NAMES = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]
+
+
+def money(value: Decimal | float | None) -> str:
+    if value is None:
+        return "0,00"
+    return f"{Decimal(value):,.2f}".replace(",", " ").replace(".", ",")
+
+
+def _shift_months(day: date, months: int) -> date:
+    month_index = day.year * 12 + (day.month - 1) + months
+    year, month = divmod(month_index, 12)
+    return date(year, month + 1, 1)
+
+
+def _month_label(value: date) -> str:
+    return f"{MONTH_NAMES[value.month - 1]} {str(value.year)[2:]}"
+
+
+def analytics_overview(
+    session: Session, *, today: date | None = None, months: int = 12
+) -> dict[str, object]:
+    reference = today or date.today()
+    period_start = _shift_months(date(reference.year, reference.month, 1), -(months - 1))
+
+    active_policies = session.scalar(
+        select(func.count())
+        .select_from(IssuedPolicy)
+        .where(
+            IssuedPolicy.status.in_(ACTIVE_POLICY_STATUSES),
+            IssuedPolicy.end_date >= reference,
+        )
+    ) or 0
+    premium_total, premium_count = session.execute(
+        select(func.coalesce(func.sum(IssuedPolicy.premium_amount), 0), func.count())
+        .where(IssuedPolicy.issued_at >= period_start, IssuedPolicy.issued_at <= reference)
+    ).one()
+    average_premium = (Decimal(premium_total) / premium_count) if premium_count else Decimal(0)
+
+    open_requests = session.scalar(
+        select(func.count())
+        .select_from(InsuranceRequest)
+        .where(InsuranceRequest.status.notin_(TERMINAL_REQUEST_STATUSES))
+    ) or 0
+    requests_total = session.scalar(select(func.count()).select_from(InsuranceRequest)) or 0
+    requests_issued = session.scalar(
+        select(func.count())
+        .select_from(InsuranceRequest)
+        .where(InsuranceRequest.status == "issued")
+    ) or 0
+    conversion = round(requests_issued * 100 / requests_total) if requests_total else 0
+
+    monthly_rows = session.execute(
+        select(
+            func.date_trunc("month", IssuedPolicy.issued_at).label("month"),
+            func.count(),
+            func.coalesce(func.sum(IssuedPolicy.premium_amount), 0),
+        )
+        .where(IssuedPolicy.issued_at >= period_start, IssuedPolicy.issued_at <= reference)
+        .group_by("month")
+        .order_by("month")
+    ).all()
+    by_month = {
+        (row[0].date() if hasattr(row[0], "date") else row[0]): (row[1], Decimal(row[2] or 0))
+        for row in monthly_rows
+    }
+    monthly = []
+    for index in range(months):
+        month_start = _shift_months(period_start, index)
+        policies, premium = by_month.get(month_start, (0, Decimal(0)))
+        monthly.append({
+            "label": _month_label(month_start),
+            "policies": policies,
+            "premium": money(premium),
+            "premium_value": float(premium),
+        })
+    peak = max((item["premium_value"] for item in monthly), default=0) or 1
+    for item in monthly:
+        item["height"] = round(item["premium_value"] * 100 / peak)
+
+    def grouped(column) -> list[dict[str, object]]:
+        rows = session.execute(
+            select(column, func.count(), func.coalesce(func.sum(IssuedPolicy.premium_amount), 0))
+            .where(IssuedPolicy.issued_at >= period_start, IssuedPolicy.issued_at <= reference)
+            .group_by(column)
+            .order_by(func.sum(IssuedPolicy.premium_amount).desc())
+        ).all()
+        total = sum(Decimal(row[2] or 0) for row in rows) or Decimal(1)
+        return [
+            {
+                "name": row[0] or "Не указано",
+                "policies": row[1],
+                "premium": money(row[2]),
+                "share": round(float(Decimal(row[2] or 0) * 100 / total)),
+            }
+            for row in rows
+        ]
+
+    renewals = {
+        "30": session.scalar(
+            select(func.count())
+            .select_from(IssuedPolicy)
+            .where(
+                IssuedPolicy.status.in_(ACTIVE_POLICY_STATUSES),
+                IssuedPolicy.end_date >= reference,
+                IssuedPolicy.end_date <= reference + timedelta(days=30),
+            )
+        ) or 0,
+    }
+    for days in (60, 90):
+        renewals[str(days)] = session.scalar(
+            select(func.count())
+            .select_from(IssuedPolicy)
+            .where(
+                IssuedPolicy.status.in_(ACTIVE_POLICY_STATUSES),
+                IssuedPolicy.end_date >= reference,
+                IssuedPolicy.end_date <= reference + timedelta(days=days),
+            )
+        ) or 0
+
+    return {
+        "totals": {
+            "active_policies": active_policies,
+            "premium_12m": money(premium_total),
+            "average_premium": money(average_premium),
+            "open_requests": open_requests,
+            "conversion": conversion,
+        },
+        "monthly": monthly,
+        "insurers": grouped(IssuedPolicy.insurer_name),
+        "products": grouped(IssuedPolicy.product_name),
+        "renewals": renewals,
+        "period": f"{_month_label(period_start)} — {_month_label(reference)}",
+    }
