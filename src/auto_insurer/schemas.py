@@ -950,3 +950,15 @@ class ClientHistoryEntryRead(BaseModel):
     to_status: str
     source: str
     changed_at: datetime
+
+
+class SearchResultRead(BaseModel):
+    """One row of the dashboard search: a client, a request or a policy."""
+
+    kind: str
+    id: UUID
+    title: str
+    subtitle: str | None
+    url: str
+    match_type: str | None
+    match_value: str | None

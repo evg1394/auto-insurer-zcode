@@ -166,6 +166,13 @@ re-skin the panels that scripts draw themselves (task details, request vehicle/d
 «Оформление» panel. Text inside dialogs is checked for WCAG AA contrast (4.5:1); history:
 `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md` (steps 26–28).
 
+### Search
+
+The dashboard search box (Ctrl+K) looks through **clients** (name, phone, VIN, plate), **requests** (title)
+and **policies** (number with or without spaces, insurer) in one list, grouped by type. Arrow keys move through
+the results, Enter opens the first/selected one: a client card, or the request dialog for a request/policy.
+Endpoint: `GET /api/search?q=…`; the client-only `GET /api/clients/search` stays for other screens.
+
 ### Closing the CRM
 
 The «Выход» button in the sidebar footer stops the server the same way a normal application closes: the

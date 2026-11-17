@@ -51,6 +51,7 @@ from .schemas import (
     RequestParticipantCreate,
     RequestParticipantRead,
     RequestStatusHistoryRead,
+    SearchResultRead,
     TaskCompleteResult,
     TaskCreate,
     TaskRead,
@@ -143,6 +144,7 @@ from .services.requests import (
     remove_request_participant,
     update_request,
 )
+from .services.search import search_everything
 from .services.stale_calculations import cleanup_stale_calculations
 from .services.status_history import list_status_history
 from .services.tasks import (
@@ -265,6 +267,16 @@ def client_search(
     session: Session = Depends(get_session),
 ) -> list[ClientSearchResult]:
     return search_clients(session, q, limit=limit)
+
+
+@app.get("/api/search", response_model=list[SearchResultRead])
+def everything_search(
+    q: str = Query(min_length=2, max_length=100),
+    limit: int = Query(default=20, ge=1, le=50),
+    session: Session = Depends(get_session),
+) -> list[SearchResultRead]:
+    """Dashboard search: clients, requests and policies in one list."""
+    return search_everything(session, q, limit=limit)
 
 
 @app.get("/api/clients/{client_id}/addresses", response_model=list[ClientAddressRead])
