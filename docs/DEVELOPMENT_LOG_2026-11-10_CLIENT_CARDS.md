@@ -452,3 +452,31 @@ Verified in a real browser against a real server started through `python -m auto
 with the theme panel open → warning mentions unsaved data → confirm → «CRM закрыта»; the server stopped in
 ~3.4 s, port 8899 closed, no `python` process left. Asset versions bumped (`app.css` → `20261117-2`, new
 `shutdown.js`). Full local run: 406 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 37 — Client card as a workspace: policies and history (2026-11-17, fork branch `feature/client-workspace`)
+
+The client card showed the form, addresses, passport, documents, driver licences and contacts — but not the
+client's policies or what happened to their requests. Those had to be hunted down through the pipeline.
+
+- **API:** `GET /api/clients/{id}/policies` (every policy of the client, newest expiry first, with the vehicle
+  name and `days_left` computed server-side) and `GET /api/clients/{id}/history` (last status moves across the
+  client's requests, with the request title). Both 404 for an unknown client. Source:
+  `services/client_card.py`; schemas `ClientPolicyRead`, `ClientHistoryEntryRead`.
+- **Card:** two new blocks after «Документы клиента»: «Полисы клиента» (insurer · product, status pill, number,
+  dates, vehicle, price, payment pill, «осталось N дн.», «Открыть заявку») and «История» (date, request link,
+  «статус → статус», how it happened). Empty states explain when something will appear.
+- **Live update:** recording or editing a policy in the request dialog dispatches `request-policies-changed`, so
+  the card refreshes without reopening.
+- **Bug fixed on the way:** opening a card from a URL (`/clients?open=<id>`) threw «Cannot access
+  'addressList' before initialization» because `openClient` ran before the rest of `app.js` was initialised, so
+  the card never opened (it only worked together with `&request=`). The auto-open now waits for the `load`
+  event and calls the wrapped `window.openClient`, so documents, policies and history load too.
+- Tests: `tests/test_client_card_workspace.py` (7: policy list with vehicle and days left, unknown client, history
+  mapping, API 404/200, card markup and script safety). Asset versions bumped (`app.css` → `20261117-3`,
+  `app.js`, `request-ui.js` → `20261117-3`; new `client-workspace.js`).
+
+Verified in Chromium against a real PostgreSQL schema: the API returned 1 policy and 3 history entries; the card
+showed «Росгосстрах · ОСАГО / Выдан / № XXX 0123456789 / 01.12.2026 → 30.11.2027 / Toyota Camry А123ВС77 /
+8 450,50 ₽ / Не оплачен / осталось 378 дн.», and the history showed «Предложено → Выпущено», «Расчёт →
+Предложено», «Новая → Расчёт». «Открыть заявку» opens the request dialog. Desktop 1280 and phone 390 px: no
+page overflow. Full local run: 413 passed, 1 environment-only failure (cp1251 offline migration), Ruff clean.
