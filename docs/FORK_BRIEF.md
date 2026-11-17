@@ -1,6 +1,3 @@
-> **Update 2026-11-17:** this brief described working in a fork of the original line. The fork is now an
-> independent project; see docs/FORK_NOTES.md and docs/SESSION_START.md for the current rules.
-
 # ТЗ для агента: работа в форке AutoInsurer CRM
 
 Этот документ — задание для другого ИИ-агента (или разработчика). Прочитайте его целиком, затем
@@ -93,3 +90,5 @@
 - README и WISHLIST отражают реальность; в журнале разработки есть запись о шаге.
 - Для интерфейсных задач — скриншоты в обеих темах и на телефонной ширине без горизонтальной прокрутки страницы.
 - Отчёт владельцу составлен по разделу 5.
+> **Update 2026-11-17:** this brief described working in a fork of the original line. The fork is now an
+> independent project; see docs/FORK_NOTES.md and docs/SESSION_START.md for the current rules.
