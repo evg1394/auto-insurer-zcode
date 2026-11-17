@@ -29,6 +29,7 @@ from .schemas import (
     ClientRelationshipCreate,
     ClientRelationshipRead,
     ClientSearchResult,
+    ClientStatsRead,
     ClientUpdate,
     DriverLicenseCreate,
     DriverLicenseRead,
@@ -98,6 +99,7 @@ from .services.client_documents import (
     update_client_document,
 )
 from .services.client_messages import get_request_client_message
+from .services.client_stats import client_stats
 from .services.clients import (
     add_client_relationship,
     archive_client,
@@ -277,6 +279,12 @@ def everything_search(
 ) -> list[SearchResultRead]:
     """Dashboard search: clients, requests and policies in one list."""
     return search_everything(session, q, limit=limit)
+
+
+@app.get("/api/clients/stats", response_model=list[ClientStatsRead])
+def clients_stats(session: Session = Depends(get_session)) -> list[ClientStatsRead]:
+    """Active policies, requests in work and open tasks per client — the numbers on the cards."""
+    return client_stats(session)
 
 
 @app.get("/api/clients/{client_id}/addresses", response_model=list[ClientAddressRead])

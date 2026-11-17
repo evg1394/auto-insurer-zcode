@@ -33,7 +33,10 @@ Local-first desktop CRM for an insurance agent.
 - on a phone width the list opens in the card layout automatically (the table needs sideways scrolling);
 - the client card works as the client's workspace: «Полисы клиента» (number, insurer, dates, vehicle, price,
   payment, days left, «Открыть заявку») and «История» (recent status moves across the client's requests), both
-  loaded from `GET /api/clients/{id}/policies` and `GET /api/clients/{id}/history`.
+  loaded from `GET /api/clients/{id}/policies` and `GET /api/clients/{id}/history`;
+- the «Карточки» layout is a real card grid (two per row on a desktop, one on a phone): each card shows the
+  numbers that matter — «1 полис · до 30.11.2027» (red when it expires within 30 days) and «N заявок в работе»
+  — from `GET /api/clients/stats`; the table layout hides them.
 
 ### Vehicles
 
