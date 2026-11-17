@@ -15,7 +15,13 @@ templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
 router = APIRouter()
 
 
+def shutdown_token(request: Request) -> str:
+    """Secret rendered into pages so that only this UI can stop the server."""
+    return getattr(request.app.state, "shutdown_token", "")
+
+
 def render_with_task_ui(request: Request, template_name: str, context: dict) -> HTMLResponse:
+    context.setdefault("shutdown_token", shutdown_token(request))
     response = templates.TemplateResponse(request=request, name=template_name, context=context)
     body = response.body.decode("utf-8")
     body = body.replace("</body>", '<script src="/static/task-ui.js"></script></body>')
@@ -53,9 +59,13 @@ def pipeline_page(request: Request):
 
 @router.get("/settings/integrations", name="web_integrations")
 def integrations_page(request: Request):
-    return templates.TemplateResponse(request=request, name="integrations.html", context={})
+    return templates.TemplateResponse(
+        request=request, name="integrations.html", context={"shutdown_token": shutdown_token(request)}
+    )
 
 
 @router.get("/settings/data", name="web_data")
 def data_page(request: Request):
-    return templates.TemplateResponse(request=request, name="data.html", context={})
+    return templates.TemplateResponse(
+        request=request, name="data.html", context={"shutdown_token": shutdown_token(request)}
+    )

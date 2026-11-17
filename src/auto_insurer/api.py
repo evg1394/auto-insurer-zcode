@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import secrets
 from contextlib import asynccontextmanager
 from typing import Any
 from uuid import UUID
@@ -213,6 +214,28 @@ def health() -> dict[str, str]:
     with engine.connect() as connection:
         connection.execute(text("SELECT 1"))
     return {"status": "ok", "database": "ok"}
+
+
+@app.post("/api/system/shutdown")
+def shutdown_endpoint(
+    x_crm_token: str | None = Header(default=None, alias="X-CRM-Token"),
+) -> dict[str, str]:
+    """Ask the running server to stop cleanly (the «Выход» button in the web UI).
+
+    The token is generated at startup and rendered into the page; without it a random web page
+    could shut the CRM down from the browser.
+    """
+    server = getattr(app.state, "server", None)
+    token = getattr(app.state, "shutdown_token", None)
+    if server is None or not token:
+        raise HTTPException(
+            status_code=503,
+            detail="CRM запущена в режиме разработки: закрытие из интерфейса недоступно.",
+        )
+    if not x_crm_token or not secrets.compare_digest(x_crm_token, token):
+        raise HTTPException(status_code=403, detail="Неверный ключ закрытия.")
+    server.should_exit = True
+    return {"status": "closing"}
 
 
 @app.get("/api/clients", response_model=list[ClientRead])
