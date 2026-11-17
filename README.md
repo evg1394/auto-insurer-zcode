@@ -167,8 +167,12 @@ re-skin the panels that scripts draw themselves (task details, request vehicle/d
 
 - The «Резервная копия» button on the dashboard downloads `backup-YYYY-MM-DD.json`: every CRM table in one
   file the owner can keep anywhere (dates as ISO text, money as text, UUIDs as strings, Russian text as is).
-  Endpoint: `GET /api/backup.json`; source: `services/backup.py`; tests: `tests/test_backup.py`. Restoring from
-  a backup is a separate step and is not implemented yet.
+  Endpoint: `GET /api/backup.json`; source: `services/backup.py`; tests: `tests/test_backup.py`.
+- The «Данные» page (`/settings/data`) restores from such a file. It first shows what the file contains and
+  what would be replaced (`POST /api/backup/preview`), and only after an explicit confirmation replaces all
+  data (`POST /api/backup/restore`). Before replacing, a safety copy of the current database is written to
+  `data/backups/`; the whole restore runs in one transaction, so a failure leaves the data untouched.
+  Restoring also works when the live database is empty, which is how a new machine is set up from a backup.
 - `start-crm.cmd` starts the PostgreSQL service when it is stopped, then the app on port 8898 and opens the
   browser. The main working copy of the original project uses port 8765, so both can run side by side.
 

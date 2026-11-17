@@ -54,3 +54,8 @@ def pipeline_page(request: Request):
 @router.get("/settings/integrations", name="web_integrations")
 def integrations_page(request: Request):
     return templates.TemplateResponse(request=request, name="integrations.html", context={})
+
+
+@router.get("/settings/data", name="web_data")
+def data_page(request: Request):
+    return templates.TemplateResponse(request=request, name="data.html", context={})

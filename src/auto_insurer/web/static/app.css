@@ -645,6 +645,19 @@ textarea { resize: vertical; }
 .dashboard-columns { align-items: start; }
 .dashboard-column-stack { display: grid; gap: 18px; align-content: start; }
 
+/* Data page: backup download and restore summary */
+.data-page .dashboard-card { max-width: 760px; }
+.data-page .dashboard-card + .dashboard-card { margin-top: 16px; }
+.backup-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.backup-file { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; cursor: pointer; }
+.backup-file-name { color: var(--muted); font-size: 13px; }
+.backup-summary:empty { display: none; }
+.backup-summary { display: grid; gap: 2px; margin-top: 16px; }
+.backup-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.backup-row-label { color: var(--muted); }
+.backup-warning { margin: 12px 0 0; padding: 10px 12px; border: 1px solid rgba(220, 112, 150, .35); border-radius: 10px; color: #ffb1c5; background: rgba(168, 77, 112, .12); font-size: 13px; }
+:root[data-theme="standard"] .backup-warning { color: #8a2440; background: #fff5f7; border-color: #f0c2ce; }
+
 /* Dashboard: sales overview */
 .sales-overview { margin-top: 22px; }
 .sales-title { font-size: 18px; margin: 0 0 12px; }
