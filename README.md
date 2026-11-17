@@ -163,6 +163,15 @@ re-skin the panels that scripts draw themselves (task details, request vehicle/d
 «Оформление» panel. Text inside dialogs is checked for WCAG AA contrast (4.5:1); history:
 `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md` (steps 26–28).
 
+### Backup and one-click start
+
+- The «Резервная копия» button on the dashboard downloads `backup-YYYY-MM-DD.json`: every CRM table in one
+  file the owner can keep anywhere (dates as ISO text, money as text, UUIDs as strings, Russian text as is).
+  Endpoint: `GET /api/backup.json`; source: `services/backup.py`; tests: `tests/test_backup.py`. Restoring from
+  a backup is a separate step and is not implemented yet.
+- `start-crm.cmd` starts the PostgreSQL service when it is stopped, then the app on port 8898 and opens the
+  browser. The main working copy of the original project uses port 8765, so both can run side by side.
+
 ### Offers in Excel
 
 In an open request the button «Скачать в Excel» downloads the request's offers as `offers.csv` (UTF-8 with BOM,

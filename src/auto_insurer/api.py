@@ -58,6 +58,7 @@ from .schemas import (
 from .services import automation as automation_service
 from .services import browser_extension as extension_service
 from .services import integrations as integrations_service
+from .services.backup import backup_bytes, backup_file_name
 from .services.calculation_runner import (
     ConnectorNotFound,
     ConnectorUnavailable,
@@ -1067,6 +1068,16 @@ def portfolio_export_endpoint(session: Session = Depends(get_session)) -> Respon
         content=build_portfolio_zip(session),
         media_type="application/zip",
         headers={"Content-Disposition": 'attachment; filename="portfolio.zip"'},
+    )
+
+
+@app.get("/api/backup.json")
+def backup_endpoint(session: Session = Depends(get_session)) -> Response:
+    """Every table as one JSON file — a copy the owner can keep outside the app."""
+    return Response(
+        content=backup_bytes(session),
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{backup_file_name()}"'},
     )
 
 
