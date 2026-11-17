@@ -140,10 +140,20 @@
       const currentTag = document.is_current
         ? '<span class="tag document-current-tag">Актуальный</span>'
         : '<span class="tag document-history-tag">История</span>';
+      const file = document.file;
+      const fileRow = file
+        ? '<div class="client-document-file"><span class="client-document-file-meta">' +
+          escapeHtml(file.file_name) + ' · ' + escapeHtml(sizeLabel(file.size_bytes)) + '</span>' +
+          '<a class="button button-secondary" href="/api/clients/' + encodeURIComponent(clientId) +
+          '/documents/' + encodeURIComponent(document.id) + '/file">Скачать скан</a>' +
+          '<button class="button button-secondary" type="button" data-replace-file="' + escapeHtml(document.id) + '">Заменить</button>' +
+          '<button class="button button-secondary" type="button" data-remove-file="' + escapeHtml(document.id) + '">Удалить скан</button></div>'
+        : '<div class="client-document-file"><button class="button button-secondary" type="button" data-attach-file="' +
+          escapeHtml(document.id) + '">Приложить скан</button><span class="client-document-file-meta">PDF, JPG, PNG или WEBP до 20 МБ</span></div>';
       return '<div class="client-document-item"><div class="client-document-main">' +
         '<div class="client-document-heading"><strong>' + escapeHtml(document.title || labels[document.document_type] || 'Документ') +
         '</strong>' + currentTag + '</div><div class="client-document-meta">' +
-        escapeHtml(documentSubtitle(document)) + '</div></div><button class="button button-secondary client-document-edit" type="button" data-document-id="' +
+        escapeHtml(documentSubtitle(document)) + '</div>' + fileRow + '</div><button class="button button-secondary client-document-edit" type="button" data-document-id="' +
         escapeHtml(document.id) + '">Изменить</button></div>';
     }).join('');
   }
@@ -259,12 +269,76 @@
     }
   }
 
+  function sizeLabel(bytes) {
+    const value = Number(bytes) || 0;
+    if (value >= 1024 * 1024) return (value / (1024 * 1024)).toFixed(1).replace('.', ',') + ' МБ';
+    if (value >= 1024) return Math.round(value / 1024) + ' КБ';
+    return value + ' Б';
+  }
+
+  const scanInput = document.createElement('input');
+  scanInput.type = 'file';
+  scanInput.accept = '.pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp';
+  scanInput.hidden = true;
+  document.body.append(scanInput);
+  let scanDocumentId = null;
+
+  async function uploadScan(file) {
+    const documentId = scanDocumentId;
+    if (!file || !documentId || !clientId) return;
+    if (file.size > 20 * 1024 * 1024) { showToast('Файл больше 20 МБ.', true); return; }
+    try {
+      const response = await fetch('/api/clients/' + encodeURIComponent(clientId) + '/documents/' +
+        encodeURIComponent(documentId) + '/file', {
+        method: 'POST',
+        headers: { 'X-File-Name': encodeURIComponent(file.name), 'Content-Type': file.type || 'application/octet-stream' },
+        body: file,
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.detail || 'Не удалось приложить файл.');
+      await loadDocuments();
+      showToast('Скан приложен.');
+    } catch (error) {
+      showToast(error.message || 'Не удалось приложить файл.', true);
+    }
+  }
+
+  scanInput.addEventListener('change', () => {
+    const file = scanInput.files && scanInput.files[0];
+    scanInput.value = '';
+    uploadScan(file);
+  });
+
+  async function removeScan(documentId) {
+    if (!window.confirm('Удалить приложенный скан?')) return;
+    try {
+      const response = await fetch('/api/clients/' + encodeURIComponent(clientId) + '/documents/' +
+        encodeURIComponent(documentId) + '/file', { method: 'DELETE' });
+      if (!response.ok && response.status !== 404) throw new Error('Не удалось удалить скан.');
+      await loadDocuments();
+      showToast('Скан удалён.');
+    } catch (error) {
+      showToast(error.message || 'Не удалось удалить скан.', true);
+    }
+  }
+
+  function pickScan(documentId) {
+    scanDocumentId = documentId;
+    scanInput.click();
+  }
+
   byId('new-client-document').addEventListener('click', () => openEditor());
   byId('cancel-client-document').addEventListener('click', closeEditor);
   byId('cancel-client-document-edit').addEventListener('click', closeEditor);
   typeInput.addEventListener('change', updateTypeState);
   byId('save-client-document').addEventListener('click', saveDocument);
   list.addEventListener('click', event => {
+    const attach = event.target.closest('[data-attach-file]');
+    if (attach) { pickScan(attach.dataset.attachFile); return; }
+    const replace = event.target.closest('[data-replace-file]');
+    if (replace) { pickScan(replace.dataset.replaceFile); return; }
+    const remove = event.target.closest('[data-remove-file]');
+    if (remove) { removeScan(remove.dataset.removeFile); return; }
     const button = event.target.closest('[data-document-id]');
     if (!button) return;
     const document = documents.find(item => item.id === button.dataset.documentId);

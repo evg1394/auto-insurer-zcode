@@ -562,3 +562,30 @@ Verified on a real PostgreSQL schema: the page rendered «Действующих
 renewal counters. Chromium at 1280 and 390 px: no page overflow (fixed an initial 420 px overflow caused by the
 analytics table forcing the grid wider; tables and the chart now scroll inside their cards). Full local run:
 432 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 41 — Scans of client documents (2026-11-17, fork branch `feature/document-scans`)
+
+Document rows held metadata only; the owner asked for scans (the last item of «Сканы» in his plan).
+
+- **Storage:** a scan is one file per client document. Bytes go to `data/documents/<uuid>.<ext>` (git-ignored,
+  random name so the original name never reaches the filesystem), metadata to a new `client_document_files`
+  table (migration `0032_client_document_files`, FK to `client_documents` with `ON DELETE CASCADE`).
+- **Limits:** PDF, JPG, PNG, WEBP up to 20 MB; anything else is rejected with a Russian message. Empty files are
+  rejected. Nothing about the content is written to logs.
+- **API (no new Python dependency):** raw body upload with an `X-File-Name` header (percent-decoded),
+  `GET …/file` served as an attachment with `nosniff`, `DELETE …/file`. The document list now includes the file
+  metadata (eager-loaded, otherwise Pydantic saw `null` after the session closed).
+- **UI:** in the client card each document gets «Приложить скан» or, when a file exists, the original name,
+  size and «Скачать скан / Заменить / Удалить скан» (deletion asks first). The scan control accepts a
+  replacement and refreshes the list.
+- Tests: `tests/test_document_files.py` (7: random-name write, type/size/empty rejection, replacement removes
+  the old file, download headers, API upload/404, UI wiring).
+
+Verified against a real schema (fresh migration applied, offline SQL renders): a PDF uploaded through the API
+(201, original name «СТС.pdf»), downloaded byte-for-byte, listed with `file` metadata, `.exe` rejected (400),
+and through the browser: «Приложить скан» → file picker → «Скачать скан» with «scan-test.pdf · 68 Б» →
+download equal to the original → «Удалить скан» with confirmation → the attach button returns. Full local run:
+439 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+Known limitation: deleting a whole client removes the database rows (cascade) but leaves its scan files on disk;
+an orphan cleanup can be added later.

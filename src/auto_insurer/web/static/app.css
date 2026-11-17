@@ -874,3 +874,7 @@ textarea { resize: vertical; }
   .analytics-bar:nth-child(even) .analytics-bar-label { visibility: hidden; }
   .renewal-grid { grid-template-columns: 1fr; }
 }
+
+/* Scanned copies of client documents */
+.client-document-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.client-document-file-meta { color: var(--muted); font-size: 12px; }

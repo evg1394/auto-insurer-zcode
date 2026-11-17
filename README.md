@@ -92,7 +92,7 @@ The long-term renewal design is to bind renewal tasks to the actual policy end d
 - passport replacements overwrite the current values; passport history and passport rows in the reusable document registry are intentionally not stored;
 - reusable client document metadata with current/historical records remains available for STS, PTS/ePTS, insurance policy, mortgage/credit documents, EGRN extract and other supporting documents;
 - vehicle registration documents are linked to a vehicle already associated with the client;
-- document metadata is stored separately from file bytes; file upload/storage is a later slice;
+- document metadata is stored in the database and the scanned file separately on disk (see «Documents and scans»);
 - reusable vehicle records with client links;
 - historical driver licenses with one current VU per client;
 - category-specific A/B/C/D experience start dates;
@@ -105,7 +105,7 @@ The long-term renewal design is to bind renewal tasks to the actual policy end d
 - request snapshot versions include the selected document metadata, and later edits to client document records do not rewrite previous snapshots;
 - API endpoints: `GET /api/requests/{id}/documents` and `PUT /api/requests/{id}/documents`.
 
-Binary file upload/storage remains future work.
+Scans are attached from the client card (see «Documents and scans»).
 
 ### Calculation attempts and quotes
 
@@ -168,6 +168,22 @@ Dark theme («Оформление» → gloss): page fields and dialog forms ar
 re-skin the panels that scripts draw themselves (task details, request vehicle/document cards) and the
 «Оформление» panel. Text inside dialogs is checked for WCAG AA contrast (4.5:1); history:
 `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md` (steps 26–28).
+
+### Documents and scans
+
+A document row in the client card can carry one scanned copy: «Приложить скан» → the file is stored under
+data/documents/ (git-ignored, random file name), metadata in client_document_files; the card then shows the
+original name, the size and «Скачать скан / Заменить / Удалить скан». PDF, JPG, PNG and WEBP up to 20 MB;
+other types are rejected with a Russian message. Uploads use the raw request body with an X-File-Name header
+(no extra Python dependency); downloads are served as an attachment with 
+osniff. Nothing about the file is
+written to logs.
+
+`	ext
+POST   /api/clients/{id}/documents/{document_id}/file   (body = bytes, header X-File-Name)
+GET    /api/clients/{id}/documents/{document_id}/file
+DELETE /api/clients/{id}/documents/{document_id}/file
+`
 
 ### Analytics
 
