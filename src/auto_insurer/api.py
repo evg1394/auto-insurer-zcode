@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from contextlib import asynccontextmanager
+from typing import Any
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
@@ -58,7 +59,14 @@ from .schemas import (
 from .services import automation as automation_service
 from .services import browser_extension as extension_service
 from .services import integrations as integrations_service
-from .services.backup import backup_bytes, backup_file_name
+from .services.backup import (
+    DEFAULT_SAFETY_DIR,
+    BackupError,
+    backup_bytes,
+    backup_file_name,
+    preview_backup,
+    restore_backup,
+)
 from .services.calculation_runner import (
     ConnectorNotFound,
     ConnectorUnavailable,
@@ -1079,6 +1087,35 @@ def backup_endpoint(session: Session = Depends(get_session)) -> Response:
         media_type="application/json; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{backup_file_name()}"'},
     )
+
+
+class BackupPayload(BaseModel):
+    backup: dict[str, Any]
+
+
+class RestorePayload(BackupPayload):
+    confirm: bool = False
+
+
+@app.post("/api/backup/preview")
+def backup_preview_endpoint(
+    payload: BackupPayload, session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    """Show what a backup file contains and what a restore would replace. Changes nothing."""
+    return preview_backup(session, payload.backup)
+
+
+@app.post("/api/backup/restore")
+def backup_restore_endpoint(
+    payload: RestorePayload, session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    """Replace all CRM data with the backup; a safety copy is written first."""
+    if not payload.confirm:
+        raise HTTPException(status_code=400, detail="Восстановление не подтверждено.")
+    try:
+        return restore_backup(session, payload.backup, safety_dir=DEFAULT_SAFETY_DIR)
+    except BackupError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
 
 
 @app.post("/api/automation/renewal-backfill")

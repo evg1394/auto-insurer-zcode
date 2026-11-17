@@ -356,31 +356,55 @@ run: 386 passed, 2 environment-only failures, Ruff and `node --check` clean.
 - Checked in Chromium at 1280 and 390 px: no page overflow; screenshots of the dashboard in the Gloss theme.
 
 
-## Step 32 — Autonomy: full backup and one-click start (2026-11-17, fork branch eature/backup-and-start)
+## Step 32 — Autonomy: full backup and one-click start (2026-11-17, fork branch `feature/backup-and-start`)
 
-The fork is now an independent project (see docs/FORK_NOTES.md), so it must be usable without the original
+The fork is now an independent project (see `docs/FORK_NOTES.md`), so it must be usable without the original
 line and without a programmer nearby.
 
-- **Backup.** GET /api/backup.json returns every table (21) as one JSON file, downloaded as
-  ackup-YYYY-MM-DD.json; the dashboard has a «Резервная копия» button. Values are JSON-friendly without
-  losing precision: dates ISO, Decimal as text, UUID as string; JSONB columns are kept as is. The builder is
-  services/backup.py (uild_backup), tested without a database (	ests/test_backup.py, 5 tests: every
-  table present, date/UUID/Decimal serialisation, readable UTF-8 JSON, file name). **Restore is not
-  implemented** — it is a destructive operation and needs its own careful step.
-- **Start.** start-crm.cmd starts a stopped postgresql* service, checks .venv, runs the app on port 8898
-  and opens the browser (uto_insurer.main). The owner's original copy stays on 8765, so both can run.
-- Verified on a real PostgreSQL schema: POST a client → GET /api/backup.json returns 200,
-  pplication/json; charset=utf-8, ttachment; filename=backup-2026-11-17.json, 21 tables, one client row
-  with irth_date 1980-01-02 and a timezone-aware created_at. The dashboard button is visible at 1280 and
-  390 px, no page overflow. Full local run: 392 passed, 1 environment-only failure (the cp1251 offline-migration test), Ruff clean.
+- **Backup.** `GET /api/backup.json` returns every table (21) as one JSON file, downloaded as
+  `backup-YYYY-MM-DD.json`; the dashboard has a «Резервная копия» button. Values are JSON-friendly without
+  losing precision: dates ISO, `Decimal` as text, UUID as string; JSONB columns are kept as is. The builder is
+  `services/backup.py` (`build_backup`), tested without a database (`tests/test_backup.py`, 5 tests: every
+  table present, date/UUID/Decimal serialisation, readable UTF-8 JSON, file name). Restoring came in step 34.
+- **Start.** `start-crm.cmd` starts a stopped `postgresql*` service, checks `.venv`, runs the app on port 8898
+  and opens the browser (`auto_insurer.main`). The owner's original copy stays on 8765, so both can run.
+- Verified on a real PostgreSQL schema: POST a client → `GET /api/backup.json` returns 200,
+  `application/json; charset=utf-8`, `attachment; filename="backup-2026-11-17.json"`, 21 tables, one client row
+  with `birth_date` `1980-01-02` and a timezone-aware `created_at`. The dashboard button is visible at 1280 and
+  390 px, no page overflow. Full local run: 392 passed, 1 environment-only failure (the cp1251 offline-migration
+  test), Ruff clean.
 
 ## Step 33 — GitHub Actions restored (2026-11-17)
 
-The owner granted the GitHub CLI token the workflow scope, so .github/workflows/ci.yml is back in the
-repository (this time it runs on pushes to ork-main and on any pull request, plus manual dispatch). The
+The owner granted the GitHub CLI token the `workflow` scope, so `.github/workflows/ci.yml` is back in the
+repository (this time it runs on pushes to `fork-main` and on any pull request, plus manual dispatch). The
 file had been removed only because GitHub rejected pushes containing it without that scope.
 
-First run on ork-main: **success**, 385 passed, 4 skipped (the Playwright end-to-end tests skip because CI
-does not install browsers, as before), Ruff and 
-ode --check clean. Local runs still use the same commands;
+First run on `fork-main`: **success**, 385 passed, 4 skipped (the Playwright end-to-end tests skip because CI
+does not install browsers, as before), Ruff and `node --check` clean. Local runs still use the same commands;
 the two Windows-only failures never appear in CI.
+
+## Step 34 — Restore from a backup (2026-11-17, fork branch `feature/backup-restore`)
+
+The backup from step 32 was write-only; now it can be restored, which also makes it a way to move the CRM to
+another computer.
+
+- **New page «Данные»** (`/settings/data`, linked in the sidebar of every page): download a copy, choose a
+  file, «Проверить» → a table with what is inside (clients, requests, policies, …) and a warning that the
+  current data will be replaced, then «Восстановить данные» behind a confirmation dialog.
+- **Preview first, then act:** `POST /api/backup/preview` validates the file (format, version, unknown tables,
+  broken rows) and returns incoming/current counts; it changes nothing. `POST /api/backup/restore` requires
+  `confirm: true`, writes a safety copy to `data/backups/backup-before-restore-<timestamp>.json`, then replaces
+  all tables in **one transaction** in dependency order (`Base.metadata.sorted_tables`), rolling back on any
+  error.
+- Values are converted back to their column types (UUID, date, timestamp, money, JSONB), so a restore does not
+  depend on implicit casts.
+- Tests: 9 in `tests/test_backup.py` (validation errors, preview counts and warnings, type conversion) and 5 in
+  `tests/test_data_page.py` (page renders, every page links to it, no `innerHTML`, confirmation required, API
+  refuses an unconfirmed restore).
+
+Verified end to end on a real PostgreSQL schema: 2 clients + policies + quotes + tasks → backup file (21 tables,
+21.9 KB) → added a third client → restored through the page (file picker, «Проверить», confirm) → back to 2
+clients, all 14 non-empty tables identical, safety copy `backup-before-restore-20261117-160543.json` written.
+Full local run: 401 passed, 1 environment-only failure (cp1251 offline migration), Ruff and `node --check`
+clean.
