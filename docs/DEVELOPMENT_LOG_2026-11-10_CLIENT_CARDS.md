@@ -408,3 +408,22 @@ Verified end to end on a real PostgreSQL schema: 2 clients + policies + quotes +
 clients, all 14 non-empty tables identical, safety copy `backup-before-restore-20261117-160543.json` written.
 Full local run: 401 passed, 1 environment-only failure (cp1251 offline migration), Ruff and `node --check`
 clean.
+
+## Step 35 — Launcher: no more errors from foreign services (2026-11-17, fork branch `fix/launcher-services`)
+
+Owner report: `start-crm.cmd` printed a red PowerShell error at startup —
+`Start-Service : Service 'PostgreSQL_For_Odoo ...' cannot be started ... Cannot open ... service`.
+
+- Cause: the script started **every** service matching `postgresql*`, including a foreign `PostgreSQL_For_Odoo`
+  that this user cannot start. The error was harmless but looked like a failure.
+- Now the script first checks whether the database actually answers on `127.0.0.1:5432`
+  (`Get-NetTCPConnection -State Listen`). If it does, nothing is started at all. If not, it tries only services
+  whose name starts with `postgresql-x64` (the real PostgreSQL installs), each inside `try/catch`, with
+  `-ErrorAction SilentlyContinue` and stderr swallowed (`2>nul`). If the database still does not answer, the
+  batch prints a short Russian hint and stops instead of starting a broken app.
+- Second, hidden defect: the file had LF line endings. `cmd.exe` reads batch files line by line; a long line
+  with LF-only endings was cut into pieces (`'not' is not recognized...`). The file is now CRLF and a new
+  `.gitattributes` pins `*.cmd`/`*.bat` to `eol=crlf` so a checkout on any machine restores the right endings.
+- Verified by running both branches of the real script: with the database up it reaches the app start with no
+  output; with a bogus port it prints «PostgreSQL не отвечает на порту 5433…» and exits with code 1, no red
+  PowerShell text.
