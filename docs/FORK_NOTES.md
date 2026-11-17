@@ -42,6 +42,9 @@ scope (`gh auth refresh -s workflow`); ordinary code pushes do not.
 
 ## Running it for a look
 
+`start-crm.cmd` in this folder: starts PostgreSQL if needed, applies migrations, opens the CRM on port 8898 and
+the browser. The manual command is the same app without the migration step:
+
 ```powershell
 cd D:\AutoInsurer\fork-auto-insurer
 .\.venv\Scripts\python -m uvicorn auto_insurer.api:app --port 8898
@@ -49,3 +52,31 @@ cd D:\AutoInsurer\fork-auto-insurer
 
 Then open http://127.0.0.1:8898. It uses the same local PostgreSQL as the main copy (same `.env`), so data is
 shared, but the second instance does not disturb the first one on port 8765.
+
+## Current state — 2026-11-17
+
+- Branch `fork-main`, database revision `0033_policy_commission`. `start-crm.cmd` runs
+  `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
+- Done since the fork became independent (steps 32–42 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
+  full-data backup and restore («Данные»), «Выход» with a graceful shutdown, the client card's policies and
+  history blocks, search across clients/requests/policies with Ctrl+K, client cards with policy/request
+  numbers, the `/analytics` page, commission (КВ) on policies and in analytics, and scans of client documents.
+- Checks: 443 tests pass locally (one environment-only failure, see above), Ruff and `node --check` clean,
+  GitHub Actions green.
+
+Known limitations / debt:
+
+- deleting a whole client leaves its scan files on disk (database rows cascade, files do not);
+- the backup JSON contains no scan files — a restore on another machine needs `data/documents` copied too;
+- the «Полисы» and «Документы» sidebar entries are still placeholder links (`#policies`, `#documents`).
+
+## Next tasks, in the owner's order
+
+1. **Tabs «Полисы» и «Документы»** — real pages instead of the placeholders: lists with filters (insurer,
+   status, end date for policies; type, vehicle, client for documents), links into the client card/request and
+   the scan where one exists.
+2. **Third theme «Тихий люкс»** — light and warm: alabaster background `#f6f5f0`, white cards, ink text
+   `#1c1917`, bronze accent `#9a7b2c` (owner's file «Светлый "тихий люкс" (Warm Alabaster & Ink)»).
+3. **Fourth theme «Обсидиан и шампань»** — dark premium: obsidian `#0b0d10`, surfaces `#13161c`, champagne gold
+   `#d4af37` (owner's file «Тёмный премиум (Dark Obsidian & Champagne)»).
+4. Later ideas from `docs/WISHLIST.md`.

@@ -1,3 +1,6 @@
+> **Update 2026-11-17:** this brief described working in a fork of the original line. The fork is now an
+> independent project; see docs/FORK_NOTES.md and docs/SESSION_START.md for the current rules.
+
 # ТЗ для агента: работа в форке AutoInsurer CRM
 
 Этот документ — задание для другого ИИ-агента (или разработчика). Прочитайте его целиком, затем
