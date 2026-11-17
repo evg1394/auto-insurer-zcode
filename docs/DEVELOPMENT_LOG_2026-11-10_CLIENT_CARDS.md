@@ -514,3 +514,9 @@ Verified against seeded PostgreSQL data:
 In Chromium: Ctrl+K focuses the box, a policy number shows the «Полисы» group with «№ … — Иванов Иван
 Петрович», ↓ highlights it and Enter opens the request dialog. Full local run: 419 passed, 1 environment-only
 failure, Ruff and `node --check` clean.
+
+**Follow-up (same day):** the owner asked to close the last gap — e-mail and passport. `search_clients` now
+joins e-mail contacts through an aliased `client_contacts` and compares a space-free `passport_series` +
+`passport_number`, labelling matches «E-mail» and «Паспорт». Queries `ivanov@example.ru`, `4512 345678` and
+`4512345678` all return the client. Three tests added (labels, both passport spellings, the SQL joins and
+columns); full local run 422 passed.

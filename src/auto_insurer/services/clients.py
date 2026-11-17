@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import case, func, or_, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, aliased, selectinload
 
 from ..models import (
     Client,
@@ -54,6 +54,7 @@ def search_clients(
     if len(digits_query) == 11 and digits_query[0] in {"7", "8"}:
         digits_query = digits_query[1:]
     normalized_query = "".join(raw_query.upper().split())
+    compact_query = "".join(raw_query.split())
     plate_query = normalized_query.translate(str.maketrans("ABEKMHOPCTYX", "АВЕКМНОРСТУХ"))
 
     name_expr = func.concat_ws(" ", Client.last_name, Client.first_name, Client.middle_name)
@@ -64,6 +65,10 @@ def search_clients(
         "АВЕКМНОРСТУХ",
     )
     vin_expr = func.upper(Vehicle.vin)
+    email_contact = aliased(ClientContact)
+    passport_expr = func.replace(
+        func.concat_ws(" ", Client.passport_series, Client.passport_number), " ", ""
+    )
 
     conditions = [name_expr.ilike(f"%{raw_query}%")]
     if len(digits_query) >= 4:
@@ -81,6 +86,10 @@ def search_clients(
                 plate_expr.like(f"%{plate_query}%"),
             ]
         )
+    if "@" in raw_query or len(raw_query) >= 5:
+        conditions.append(email_contact.value.ilike(f"%{raw_query}%"))
+    if len(compact_query) >= 6:
+        conditions.append(passport_expr.like(f"%{compact_query}%"))
 
     statement = (
         select(
@@ -91,6 +100,8 @@ def search_clients(
             ClientContact.value,
             Vehicle.vin,
             Vehicle.registration_number,
+            email_contact.value,
+            func.concat_ws(" ", Client.passport_series, Client.passport_number),
         )
         .select_from(Client)
         .outerjoin(
@@ -107,12 +118,28 @@ def search_clients(
             Vehicle,
             (Vehicle.id == ClientVehicleLink.vehicle_id) & Vehicle.archived_at.is_(None),
         )
+        .outerjoin(
+            email_contact,
+            (email_contact.client_id == Client.id)
+            & email_contact.archived_at.is_(None)
+            & (email_contact.contact_type == "email"),
+        )
         .where(Client.archived_at.is_(None), or_(*conditions))
         .limit(limit * 10)
     )
 
     grouped: dict[UUID, ClientSearchResult] = {}
-    for client_id, last_name, first_name, middle_name, phone, vin, registration_number in session.execute(statement):
+    for (
+        client_id,
+        last_name,
+        first_name,
+        middle_name,
+        phone,
+        vin,
+        registration_number,
+        email,
+        passport,
+    ) in session.execute(statement):
         name = " ".join(
             part for part in (last_name, first_name, middle_name) if part
         ).strip() or "Без имени"
@@ -135,6 +162,22 @@ def search_clients(
             )
             if phone_match and match_type is None:
                 match_type, match_value = "Телефон", phone
+
+        if (
+            email
+            and match_type is None
+            and ("@" in raw_query or len(raw_query) >= 5)
+            and raw_query.casefold() in email.casefold()
+        ):
+            match_type, match_value = "E-mail", email
+
+        if (
+            passport
+            and match_type is None
+            and len(compact_query) >= 6
+            and compact_query in "".join(passport.split())
+        ):
+            match_type, match_value = "Паспорт", passport
 
         if vin and len(normalized_query) >= 3 and normalized_query in vin.upper() and match_type is None:
             match_type, match_value = "VIN", vin

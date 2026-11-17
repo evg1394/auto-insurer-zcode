@@ -9,6 +9,7 @@ from auto_insurer import api
 from auto_insurer.db import get_session
 from auto_insurer.models import InsuranceRequest, IssuedPolicy
 from auto_insurer.services import search as search_service
+from auto_insurer.services.clients import search_clients
 from auto_insurer.services.search import search_everything
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -115,3 +116,45 @@ def test_dashboard_uses_the_new_search_and_has_keyboard_support():
     assert "ArrowDown" in script and "ArrowUp" in script and "Enter" in script
     assert "ctrlKey" in script and "metaKey" in script
     assert "innerHTML" not in script
+
+
+class _CapturingSession:
+    def __init__(self, rows=(), sql_log=None):
+        self.rows = list(rows)
+        self.sql_log = sql_log if sql_log is not None else []
+
+    def execute(self, statement):
+        from sqlalchemy.dialects import postgresql
+
+        self.sql_log.append(str(statement.compile(dialect=postgresql.dialect())))
+        return iter(self.rows)
+
+
+def _client_row(email=None, passport=None):
+    return (uuid4(), "Иванов", "Иван", None, "+79123456789", None, None, email, passport)
+
+
+def test_email_is_searchable_and_labelled():
+    session = _CapturingSession([_client_row(email="ivanov@example.ru",
+                                              passport="4512 345678")])
+    results = search_clients(session, "ivanov@example.ru")
+    assert len(results) == 1
+    assert results[0].match_type == "E-mail"
+    assert results[0].match_value == "ivanov@example.ru"
+
+
+def test_passport_is_searchable_with_and_without_spaces():
+    session = _CapturingSession([_client_row(passport="4512 345678")])
+    for query in ("4512 345678", "4512345678"):
+        results = search_clients(session, query)
+        assert results and results[0].match_type == "Паспорт", query
+        assert results[0].match_value == "4512 345678"
+
+
+def test_search_sql_joins_email_contacts_and_uses_passport_columns():
+    log = []
+    search_clients(_CapturingSession(sql_log=log), "иванов")
+    sql = log[0]
+    assert "passport_series" in sql and "passport_number" in sql
+    assert "client_contacts AS client_contacts_1" in sql
+    assert sql.count("client_contacts") >= 2
