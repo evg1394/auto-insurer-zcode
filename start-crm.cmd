@@ -27,5 +27,16 @@ if not exist ".venv\Scripts\python.exe" (
   exit /b 1
 )
 
+rem --- apply database migrations (safe: only adds what is missing) ---
+".venv\Scripts\python.exe" -m alembic upgrade head
+if errorlevel 1 (
+  echo.
+  echo   Не удалось обновить схему базы данных.
+  echo   Проверьте, что PostgreSQL запущен, и попробуйте снова.
+  echo.
+  pause
+  exit /b 1
+)
+
 set AUTO_INSURER_API_PORT=8898
 ".venv\Scripts\python.exe" -m auto_insurer.main
