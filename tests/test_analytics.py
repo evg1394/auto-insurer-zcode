@@ -1,0 +1,121 @@
+"""Analytics page: totals, monthly premium, insurers, products, renewals."""
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from auto_insurer import api, web
+from auto_insurer.services.analytics import analytics_overview, money
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "src/auto_insurer/web"
+
+
+class _Result:
+    def __init__(self, rows):
+        self._rows = list(rows)
+
+    def all(self):
+        return self._rows
+
+    def one(self):
+        return self._rows[0]
+
+
+class ScriptedSession:
+    """Feeds the service in its documented call order (four execute calls, seven scalar calls)."""
+
+    def __init__(self, scalars, results):
+        self._scalars = list(scalars)
+        self._results = list(results)
+        self._scalar_index = 0
+        self._execute_index = 0
+
+    def scalar(self, statement):
+        value = self._scalars[self._scalar_index]
+        self._scalar_index += 1
+        return value
+
+    def execute(self, statement):
+        rows = self._results[self._execute_index]
+        self._execute_index += 1
+        return _Result(rows)
+
+
+def test_money_formatting_is_russian():
+    assert money(Decimal("1234567.5")) == "1 234 567,50"
+    assert money(None) == "0,00"
+
+
+def test_overview_builds_totals_months_and_groups():
+    session = ScriptedSession(
+        # active policies, open requests, total requests, issued requests, renewals 30/60/90
+        scalars=[3, 1, 4, 1, 1, 2, 3],
+        results=[
+            [(Decimal(25500), 3)],  # premium sum + count
+            [(date(2026, 10, 1), 2, Decimal(17000)), (date(2026, 11, 1), 1, Decimal(8500))],
+            [("Росгосстрах", 2, Decimal(17000)), ("Согласие", 1, Decimal(8500))],
+            [("ОСАГО", 3, Decimal(25500))],
+        ],
+    )
+    data = analytics_overview(session, today=date(2026, 11, 17))
+    assert data["totals"]["active_policies"] == 3
+    assert data["totals"]["premium_12m"] == "25 500,00"
+    assert data["totals"]["average_premium"] == "8 500,00"
+    assert data["totals"]["open_requests"] == 1
+    assert data["totals"]["conversion"] == 25
+    assert len(data["monthly"]) == 12
+    assert data["monthly"][-1]["label"] == "ноя 26"
+    assert data["monthly"][-1]["policies"] == 1
+    assert data["monthly"][-1]["height"] == 50
+    assert data["monthly"][-2]["height"] == 100
+    assert data["insurers"][0] == {
+        "name": "Росгосстрах", "policies": 2, "premium": "17 000,00", "share": 67,
+    }
+    assert data["products"][0]["share"] == 100
+    assert data["renewals"] == {"30": 1, "60": 2, "90": 3}
+    assert data["period"] == "дек 25 — ноя 26"
+
+
+def test_zero_premium_does_not_divide_by_zero():
+    session = ScriptedSession(scalars=[0, 0, 0, 0, 0, 0, 0], results=[[(0, 0)], [], [], []])
+    data = analytics_overview(session, today=date(2026, 11, 17))
+    assert data["totals"]["average_premium"] == "0,00"
+    assert data["totals"]["conversion"] == 0
+    assert all(item["height"] == 0 for item in data["monthly"])
+
+
+def test_page_renders_the_numbers(monkeypatch):
+    payload = {
+        "totals": {"active_policies": 3, "premium_12m": "25 500,00", "average_premium": "8 500,00",
+                   "open_requests": 1, "conversion": 25},
+        "monthly": [
+            {"label": "окт 26", "policies": 2, "premium": "17 000,00", "premium_value": 17000.0,
+             "height": 100},
+            {"label": "ноя 26", "policies": 1, "premium": "8 500,00", "premium_value": 8500.0,
+             "height": 50},
+        ],
+        "insurers": [{"name": "Росгосстрах", "policies": 2, "premium": "17 000,00", "share": 67}],
+        "products": [{"name": "ОСАГО", "policies": 3, "premium": "25 500,00", "share": 100}],
+        "renewals": {"30": 1, "60": 2, "90": 3},
+        "period": "дек 25 — ноя 26",
+    }
+    monkeypatch.setattr(web, "analytics_overview", lambda session: payload)
+    response = TestClient(api.app).get("/analytics")
+    assert response.status_code == 200
+    body = response.text
+    assert "25 500,00" in body and "Росгосстрах" in body and "ОСАГО" in body
+    assert "окт 26" in body and "дек 25 — ноя 26" in body
+
+
+def test_every_page_links_to_analytics():
+    for name in ("index.html", "clients.html", "pipeline.html", "integrations.html", "data.html"):
+        page = (WEB / "templates" / name).read_text(encoding="utf-8")
+        assert 'href="/analytics"' in page, f"{name} has no analytics link"
+
+
+def test_analytics_page_has_no_external_scripts():
+    page = (WEB / "templates" / "analytics.html").read_text(encoding="utf-8")
+    assert "http://" not in page and "https://" not in page
+    assert "data-theme-open" in page and "data-exit" in page

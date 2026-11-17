@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
+<title>Аналитика — AutoInsurer</title>
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261117-5">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar"><div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM</div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item active" href="/analytics">Аналитика</a><a class="nav-item" href="/#tasks">Задачи</a><a class="nav-item" href="#policies">Полисы</a><a class="nav-item" href="#documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a></nav><div class="sidebar-footer theme-entry"><span>Локальная CRM</span><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Оформление</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
+<main class="main-content analytics-page">
+<header class="topbar"><div><p class="pipeline-eyebrow">ПОРТФЕЛЬ</p><h1>Аналитика</h1><p>Что происходит с портфелем: премии, страховые, продукты и продления. Период: {{ data.period }}.</p></div></header>
+
+<section class="analytics-metrics">
+<div class="metric"><div class="metric-label">Действующих полисов</div><div class="metric-value">{{ data.totals.active_policies }}</div></div>
+<div class="metric"><div class="metric-label">Премий за 12 месяцев</div><div class="metric-value">{{ data.totals.premium_12m }} ₽</div></div>
+<div class="metric"><div class="metric-label">Средняя премия</div><div class="metric-value">{{ data.totals.average_premium }} ₽</div></div>
+<div class="metric"><div class="metric-label">Заявок в работе · конверсия</div><div class="metric-value">{{ data.totals.open_requests }} · {{ data.totals.conversion }}%</div></div>
+</section>
+
+<section class="dashboard-card analytics-card">
+<h2>Премии по месяцам</h2>
+{% if data.monthly and data.totals.premium_12m != '0,00' %}
+<div class="analytics-bars-wrap"><div class="analytics-bars">
+{% for item in data.monthly %}<div class="analytics-bar" title="{{ item.label }}: {{ item.premium }} ₽ · {{ item.policies }} пол."><div class="analytics-bar-fill" style="height: {{ [item.height, 2]|max }}%"></div><span class="analytics-bar-label">{{ item.label }}</span></div>{% endfor %}
+</div></div>
+{% else %}
+<p class="empty-small">За этот период ещё нет выданных полисов.</p>
+{% endif %}
+</section>
+
+<div class="analytics-columns">
+<section class="dashboard-card analytics-card">
+<h2>По страховым</h2>
+{% if data.insurers %}
+<div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Страховая</th><th>Полисов</th><th>Премия, ₽</th><th>Доля</th></tr></thead><tbody>
+{% for row in data.insurers %}<tr><td>{{ row.name }}</td><td>{{ row.policies }}</td><td>{{ row.premium }}</td><td><span class="share-bar"><span style="width: {{ row.share }}%"></span></span>{{ row.share }}%</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p class="empty-small">Пока нет данных.</p>{% endif %}
+</section>
+
+<section class="dashboard-card analytics-card">
+<h2>По продуктам</h2>
+{% if data.products %}
+<div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Продукт</th><th>Полисов</th><th>Премия, ₽</th><th>Доля</th></tr></thead><tbody>
+{% for row in data.products %}<tr><td>{{ row.name }}</td><td>{{ row.policies }}</td><td>{{ row.premium }}</td><td><span class="share-bar"><span style="width: {{ row.share }}%"></span></span>{{ row.share }}%</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p class="empty-small">Пока нет данных.</p>{% endif %}
+</section>
+</div>
+
+<section class="dashboard-card analytics-card">
+<h2>Продления</h2>
+<p class="section-hint">Действующие полисы, которые заканчиваются в ближайшие сроки.</p>
+<div class="renewal-grid">
+<div class="renewal-item"><span class="renewal-days">30 дней</span><strong>{{ data.renewals['30'] }}</strong></div>
+<div class="renewal-item"><span class="renewal-days">60 дней</span><strong>{{ data.renewals['60'] }}</strong></div>
+<div class="renewal-item"><span class="renewal-days">90 дней</span><strong>{{ data.renewals['90'] }}</strong></div>
+</div>
+</section>
+</main></div>
+
+<div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="royal">Королевский — индиго</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
+<script src="{{ url_for('static', path='/theme.js') }}?v=20261114-4"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261117-1"></script>
+</body></html>

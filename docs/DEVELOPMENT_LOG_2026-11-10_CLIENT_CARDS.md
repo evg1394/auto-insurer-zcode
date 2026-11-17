@@ -542,3 +542,23 @@ Verified against seeded PostgreSQL data: `GET /api/clients/stats` returned «1 p
 for Иванов and «1 open request» for two other clients; at 1280 px the grid rendered two 478 px columns, at
 390 px one 348 px column, both with 0 px page overflow. Full local run: 426 passed, 1 environment-only
 failure, Ruff and `node --check` clean.
+
+## Step 40 — Analytics page (2026-11-17, fork branch `feature/analytics`)
+
+The owner asked for cards, then analytics, then scans. This is the analytics step.
+
+- **New page `/analytics`** in the sidebar of every page: four numbers (active policies, premium for 12
+  months, average premium, open requests with conversion), a month-by-month premium chart, tables «По
+  страховым» and «По продуктам» (policies, premium, share bar) and «Продления» for 30/60/90 days.
+- **Server-rendered**, no chart library and no external scripts: `services/analytics.py` returns numbers and
+  ready-formatted Russian money strings; the template draws CSS bars with heights relative to the best month.
+- The page is a card grid with `min-width: 0` everywhere, tables and the chart scroll inside their own
+  containers, so the page never widens on a phone.
+- Tests: `tests/test_analytics.py` (6: money formatting, totals/month heights/shares/conversion/renewals,
+  zero premium, page renders through a stubbed service, every page links to analytics, no external scripts).
+
+Verified on a real PostgreSQL schema: the page rendered «Действующих полисов 1», «Премий за 12 месяцев
+8 450,50 ₽», «Средняя премия 8 450,50 ₽», «Заявок в работе · конверсия 2 · 33%», the insurer/product rows and
+renewal counters. Chromium at 1280 and 390 px: no page overflow (fixed an initial 420 px overflow caused by the
+analytics table forcing the grid wider; tables and the chart now scroll inside their cards). Full local run:
+432 passed, 1 environment-only failure, Ruff and `node --check` clean.

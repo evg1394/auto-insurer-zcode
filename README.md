@@ -169,6 +169,13 @@ re-skin the panels that scripts draw themselves (task details, request vehicle/d
 «Оформление» panel. Text inside dialogs is checked for WCAG AA contrast (4.5:1); history:
 `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md` (steps 26–28).
 
+### Analytics
+
+`/analytics` shows the portfolio for the last 12 months: active policies, premium total and average, open
+requests with the conversion to issued, a month-by-month premium chart, breakdowns by insurer and by product
+(policy count, premium, share), and renewals due in 30/60/90 days. Everything is rendered on the server from
+`services/analytics.py`; no external chart library. Tests: `tests/test_analytics.py`.
+
 ### Search
 
 The dashboard search box (Ctrl+K) looks through **clients** (name, phone, e-mail, passport with or without
