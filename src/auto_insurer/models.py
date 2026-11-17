@@ -594,6 +594,7 @@ class IssuedPolicy(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="issued")
     payment_status: Mapped[str] = mapped_column(String(20), nullable=False, default="unpaid")
     premium_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    commission_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="RUB")
     issued_at: Mapped[date] = mapped_column(Date, nullable=False)
     start_date: Mapped[date] = mapped_column(Date, nullable=False)

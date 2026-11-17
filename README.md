@@ -127,6 +127,7 @@ PATCH /api/requests/{request_id}/quotes/{quote_id}
 ### Issued policies
 
 - a policy is recorded separately from the selected offer; picking an offer fills insurer, product and premium;
+- the policy form also records the agent's commission (КВ) — optional now, shown in the policy list and the client card;
 - the policy number may stay empty while the policy is unpaid and can be added later with «Изменить»
   (`PUT /api/requests/{request_id}/policies/{policy_id}`); it is required once payment is partial/paid;
 - recording a policy (status issued/active) moves the request to «issued» and creates a renewal task.
@@ -188,8 +189,9 @@ DELETE /api/clients/{id}/documents/{document_id}/file
 ### Analytics
 
 `/analytics` shows the portfolio for the last 12 months: active policies, premium total and average, open
-requests with the conversion to issued, a month-by-month premium chart, breakdowns by insurer and by product
-(policy count, premium, share), and renewals due in 30/60/90 days. Everything is rendered on the server from
+requests with the conversion to issued, commission (КВ) for the period and its average rate, a month-by-month
+premium chart, breakdowns by insurer and by product (policy count, premium, commission, share), and renewals
+due in 30/60/90 days. Everything is rendered on the server from
 `services/analytics.py`; no external chart library. Tests: `tests/test_analytics.py`.
 
 ### Search

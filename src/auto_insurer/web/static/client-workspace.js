@@ -86,7 +86,14 @@
     const left = document.createElement('span');
     left.className = policy.days_left < 30 ? 'client-policy-days is-urgent' : 'client-policy-days';
     left.textContent = daysText(policy.days_left);
-    foot.append(price, payment, left);
+    foot.append(price);
+    if (policy.commission_amount) {
+      const commission = document.createElement('span');
+      commission.className = 'client-policy-commission';
+      commission.textContent = 'КВ ' + money(policy.commission_amount, policy.currency);
+      foot.append(commission);
+    }
+    foot.append(payment, left);
 
     row.append(head, meta, foot);
     if (policy.request_id && clientId) {

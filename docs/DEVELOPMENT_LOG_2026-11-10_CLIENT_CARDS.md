@@ -589,3 +589,24 @@ download equal to the original → «Удалить скан» with confirmation
 
 Known limitation: deleting a whole client removes the database rows (cascade) but leaves its scan files on disk;
 an orphan cleanup can be added later.
+
+## Step 42 — Commission (КВ) in policies and analytics (2026-11-17, fork branch `feature/commission`)
+
+The owner asked to add КВ — the agent's earnings — to analytics. That starts with the policy itself.
+
+- **Data:** `issued_policies.commission_amount NUMERIC(12,2)`, nullable (migration `0033_policy_commission`), so
+  old policies stay valid and the field can be filled in later. Negative values are rejected.
+- **Policy form:** a new «КВ, ₽» field next to «Сумма, ₽»; it is editable later through the same «Изменить»
+  form (the update endpoint accepts `commission_amount`). The policy list in the request shows «КВ: … ₽», and
+  the client card's policy block shows «КВ … ₽» beside the premium.
+- **Analytics:** two new numbers — «КВ за 12 месяцев» and «Средний % КВ» (commission of policies that have it,
+  divided by their premium) — plus a «КВ, ₽» column in both breakdown tables. The two breakdown tables are now
+  stacked full width, so six columns fit without clipping.
+- Tests: 4 in `tests/test_policy_commission.py` (schema accepts/rejects, client-card mapping, form wiring) and
+  the analytics tests extended for commission totals, rate and per-insurer/product commission.
+
+Verified on a real schema: a policy created with premium 12 500 and commission 2 500 made analytics show
+«КВ за 12 месяцев 2 500,00 ₽», «Средний % КВ 20%», and «КВ, ₽ 2 500,00» in both tables; an update set the
+commission on an existing policy (200, 1690.10) and the client card rendered «КВ 1 690,10 ₽»; the policy form
+shows the «КВ, ₽» input. At 1280 and 390 px the page has no horizontal overflow. Full local run: 443 passed,
+1 environment-only failure, Ruff and `node --check` clean.

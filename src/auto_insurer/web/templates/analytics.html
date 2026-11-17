@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>Аналитика — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261117-6">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261117-7">
 </head>
 <body>
 <div class="app-shell">
@@ -14,7 +14,8 @@
 <section class="analytics-metrics">
 <div class="metric"><div class="metric-label">Действующих полисов</div><div class="metric-value">{{ data.totals.active_policies }}</div></div>
 <div class="metric"><div class="metric-label">Премий за 12 месяцев</div><div class="metric-value">{{ data.totals.premium_12m }} ₽</div></div>
-<div class="metric"><div class="metric-label">Средняя премия</div><div class="metric-value">{{ data.totals.average_premium }} ₽</div></div>
+<div class="metric"><div class="metric-label">Средняя премия</div><div class="metric-value">{{ data.totals.average_premium }} ₽</div></div><div class="metric"><div class="metric-label">КВ за 12 месяцев</div><div class="metric-value">{{ data.totals.commission_12m }} ₽</div></div>
+<div class="metric"><div class="metric-label">Средний % КВ</div><div class="metric-value">{{ data.totals.commission_rate }}%</div></div>
 <div class="metric"><div class="metric-label">Заявок в работе · конверсия</div><div class="metric-value">{{ data.totals.open_requests }} · {{ data.totals.conversion }}%</div></div>
 </section>
 
@@ -33,8 +34,8 @@
 <section class="dashboard-card analytics-card">
 <h2>По страховым</h2>
 {% if data.insurers %}
-<div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Страховая</th><th>Полисов</th><th>Премия, ₽</th><th>Доля</th></tr></thead><tbody>
-{% for row in data.insurers %}<tr><td>{{ row.name }}</td><td>{{ row.policies }}</td><td>{{ row.premium }}</td><td><span class="share-bar"><span style="width: {{ row.share }}%"></span></span>{{ row.share }}%</td></tr>{% endfor %}
+<div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Страховая</th><th>Полисов</th><th>Премия, ₽</th><th>КВ, ₽</th><th>Доля</th></tr></thead><tbody>
+{% for row in data.insurers %}<tr><td>{{ row.name }}</td><td>{{ row.policies }}</td><td>{{ row.premium }}</td><td>{{ row.commission }}</td><td><span class="share-bar"><span style="width: {{ row.share }}%"></span></span>{{ row.share }}%</td></tr>{% endfor %}
 </tbody></table></div>
 {% else %}<p class="empty-small">Пока нет данных.</p>{% endif %}
 </section>
@@ -42,8 +43,8 @@
 <section class="dashboard-card analytics-card">
 <h2>По продуктам</h2>
 {% if data.products %}
-<div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Продукт</th><th>Полисов</th><th>Премия, ₽</th><th>Доля</th></tr></thead><tbody>
-{% for row in data.products %}<tr><td>{{ row.name }}</td><td>{{ row.policies }}</td><td>{{ row.premium }}</td><td><span class="share-bar"><span style="width: {{ row.share }}%"></span></span>{{ row.share }}%</td></tr>{% endfor %}
+<div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Продукт</th><th>Полисов</th><th>Премия, ₽</th><th>КВ, ₽</th><th>Доля</th></tr></thead><tbody>
+{% for row in data.products %}<tr><td>{{ row.name }}</td><td>{{ row.policies }}</td><td>{{ row.premium }}</td><td>{{ row.commission }}</td><td><span class="share-bar"><span style="width: {{ row.share }}%"></span></span>{{ row.share }}%</td></tr>{% endfor %}
 </tbody></table></div>
 {% else %}<p class="empty-small">Пока нет данных.</p>{% endif %}
 </section>

@@ -884,6 +884,7 @@ class IssuedPolicyCreate(BaseModel):
     status: str = Field(default="issued", pattern=r"^(issued|active|expired|cancelled)$")
     payment_status: str = Field(default="unpaid", pattern=r"^(unpaid|partial|paid|refunded)$")
     premium_amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    commission_amount: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
     currency: str = Field(default="RUB", min_length=3, max_length=3)
     issued_at: date
     start_date: date
@@ -908,6 +909,8 @@ class IssuedPolicyCreate(BaseModel):
 class IssuedPolicyUpdate(BaseModel):
     """Fields that usually become known after the policy was first recorded."""
 
+    commission_amount: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+
     policy_number: str | None = Field(default=None, max_length=100)
     payment_status: str | None = Field(default=None, pattern=r"^(unpaid|partial|paid|refunded)$")
     status: str | None = Field(default=None, pattern=r"^(issued|active|expired|cancelled)$")
@@ -927,6 +930,7 @@ class IssuedPolicyRead(BaseModel):
     status: str
     payment_status: str
     premium_amount: Decimal
+    commission_amount: Decimal | None
     currency: str
     issued_at: date
     start_date: date
@@ -947,6 +951,7 @@ class ClientPolicyRead(BaseModel):
     status: str
     payment_status: str
     premium_amount: Decimal
+    commission_amount: Decimal | None
     currency: str
     issued_at: date
     start_date: date

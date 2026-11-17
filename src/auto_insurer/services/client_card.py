@@ -48,6 +48,7 @@ def list_client_policies(
             status=policy.status,
             payment_status=policy.payment_status,
             premium_amount=policy.premium_amount,
+            commission_amount=policy.commission_amount,
             currency=policy.currency,
             issued_at=policy.issued_at,
             start_date=policy.start_date,
