@@ -610,3 +610,10 @@ Verified on a real schema: a policy created with premium 12 500 and commission 2
 commission on an existing policy (200, 1690.10) and the client card rendered «КВ 1 690,10 ₽»; the policy form
 shows the «КВ, ₽» input. At 1280 and 390 px the page has no horizontal overflow. Full local run: 443 passed,
 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 43 — Hand-off for a new session (2026-11-17)
+
+The owner plans to continue in a fresh chat. Added docs/SESSION_START.md (where the project lives, what to
+read, current state, the next task, how to verify) and put «Current state», «Known limitations» and «Next tasks,
+in the owner's order» into docs/FORK_NOTES.md. docs/FORK_BRIEF.md now points to them, because the fork is
+independent and no longer follows the original brief's merge instructions.
