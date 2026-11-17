@@ -919,3 +919,34 @@ class IssuedPolicyRead(BaseModel):
     notes: str | None
     created_at: datetime
     updated_at: datetime
+
+
+class ClientPolicyRead(BaseModel):
+    """A policy as the client card shows it: who, what, until when."""
+
+    id: UUID
+    request_id: UUID | None
+    insurer_name: str
+    product_name: str | None
+    policy_number: str | None
+    status: str
+    payment_status: str
+    premium_amount: Decimal
+    currency: str
+    issued_at: date
+    start_date: date
+    end_date: date
+    vehicle_name: str | None
+    days_left: int
+
+
+class ClientHistoryEntryRead(BaseModel):
+    """One status change of one of the client's requests."""
+
+    id: UUID
+    request_id: UUID
+    request_title: str
+    from_status: str | None
+    to_status: str
+    source: str
+    changed_at: datetime

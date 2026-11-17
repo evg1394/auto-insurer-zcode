@@ -22,7 +22,9 @@ from .schemas import (
     ClientCreate,
     ClientDocumentCreate,
     ClientDocumentRead,
+    ClientHistoryEntryRead,
     ClientPhoneMatch,
+    ClientPolicyRead,
     ClientRead,
     ClientRelationshipCreate,
     ClientRelationshipRead,
@@ -88,6 +90,7 @@ from .services.client_addresses import (
     list_client_addresses,
     update_client_address,
 )
+from .services.client_card import list_client_history, list_client_policies
 from .services.client_documents import (
     create_client_document,
     list_client_documents,
@@ -657,6 +660,30 @@ def client_requests(
         insurance_type=insurance_type,
         limit=limit,
     )
+
+
+@app.get("/api/clients/{client_id}/policies", response_model=list[ClientPolicyRead])
+def client_policies(
+    client_id: UUID, session: Session = Depends(get_session)
+) -> list[ClientPolicyRead]:
+    """Every policy of the client, newest expiry first — the «Полисы клиента» block."""
+    result = list_client_policies(session, client_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return result
+
+
+@app.get("/api/clients/{client_id}/history", response_model=list[ClientHistoryEntryRead])
+def client_history(
+    client_id: UUID,
+    limit: int = Query(default=10, ge=1, le=50),
+    session: Session = Depends(get_session),
+) -> list[ClientHistoryEntryRead]:
+    """Recent status changes across the client's requests — the «История» block."""
+    result = list_client_history(session, client_id, limit=limit)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return result
 
 
 @app.post(

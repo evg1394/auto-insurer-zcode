@@ -813,3 +813,18 @@ textarea { resize: vertical; }
 .farewell { display: grid; gap: 8px; }
 .farewell h1 { margin: 0; }
 .farewell p { margin: 0; color: var(--muted); }
+
+/* Client card: policies and request history */
+.client-policy-list, .client-history-list { display: grid; gap: 8px; }
+.client-policy { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: rgba(255, 255, 255, .02); }
+.client-policy-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.client-policy-head strong { font-size: 14px; }
+.client-policy-meta { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.client-policy-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; }
+.client-policy-days { color: var(--muted); }
+.client-policy-days.is-urgent { color: #ffb1c5; }
+.client-policy > .button { justify-self: start; margin-top: 2px; }
+.client-history-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.client-history-when { color: var(--muted); }
+.client-history-what a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 640px) { .client-history-row { grid-template-columns: minmax(0, 1fr); gap: 2px; } }

@@ -30,7 +30,10 @@ Local-first desktop CRM for an insurance agent.
 - clicking the client's name opens the card; only working actions are shown (dead «Полисы/История/Документы» placeholders removed);
 - the phone and e-mail columns fall back to any client contact, so a client is never shown without contacts;
 - «/» jumps to the client search field, Escape clears it;
-- on a phone width the list opens in the card layout automatically (the table needs sideways scrolling).
+- on a phone width the list opens in the card layout automatically (the table needs sideways scrolling);
+- the client card works as the client's workspace: «Полисы клиента» (number, insurer, dates, vehicle, price,
+  payment, days left, «Открыть заявку») and «История» (recent status moves across the client's requests), both
+  loaded from `GET /api/clients/{id}/policies` and `GET /api/clients/{id}/history`.
 
 ### Vehicles
 
