@@ -29,16 +29,26 @@ def get_driver_license(session: Session, license_id: UUID) -> DriverLicense | No
 def _replace_categories(
     license_record: DriverLicense, data: DriverLicenseCreate
 ) -> None:
-    license_record.categories.clear()
-    license_record.categories.extend(
-        DriverLicenseCategory(
-            category=category.category,
-            experience_start_date=category.experience_start_date,
-            expiry_date=category.expiry_date,
-            restrictions=category.restrictions,
-        )
-        for category in data.categories
-    )
+    # Reuse the rows of categories that stay: inserting a new row with the same category before the old
+    # one is deleted violates uq_driver_license_category.
+    existing = {item.category: item for item in license_record.categories}
+    for category in data.categories:
+        record = existing.pop(category.category, None)
+        if record is None:
+            license_record.categories.append(
+                DriverLicenseCategory(
+                    category=category.category,
+                    experience_start_date=category.experience_start_date,
+                    expiry_date=category.expiry_date,
+                    restrictions=category.restrictions,
+                )
+            )
+            continue
+        record.experience_start_date = category.experience_start_date
+        record.expiry_date = category.expiry_date
+        record.restrictions = category.restrictions
+    for leftover in existing.values():
+        license_record.categories.remove(leftover)
 
 
 def _apply_license_data(

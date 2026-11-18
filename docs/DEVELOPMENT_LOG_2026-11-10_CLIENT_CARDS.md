@@ -1089,3 +1089,35 @@ end date; WhatsApp and Telegram links were built from the client's contacts; «�
 and it appeared in the timeline. The templates page created, renamed and deleted a template through the UI.
 Standard/Obsidian at 1400 and 390 px had no horizontal overflow and no console errors. Full local run with
 `PYTHONUTF8=1`: 562 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 60 — Editing the 360° blocks in mini-panels (2026-11-19, fork branch `feature/client-block-edit`)
+
+Stage 4, third part: the agent no longer leaves the client card to fix a passport, an address, a licence or a
+car, and a data change next to active policies turns into a task instead of being forgotten.
+
+- **Four mini-panels** (`client-blocks.js`, one slide-over with a form per block): «Личные данные» (names,
+  birth date, passport, INN, comment; for organisations — name, INN, comment), «Адрес» (address text and
+  postal code; the parsed region/city/street parts are cleared when the text changes, so they never contradict
+  it), «Водительское удостоверение» (series, number, dates, issued by, categories A–D, foreign licence) and
+  «Автомобиль» (make, model, year, plate, VIN, body/chassis numbers, comment). Each block has its own
+  «Изменить» button; «Объекты страхования» also offers «Добавить» and a per-car edit button.
+- **Existing APIs, no new endpoints:** `PUT /api/clients/{id}`, `POST/PUT /api/clients/{id}/addresses`,
+  `POST /api/clients/{id}/driver-licenses` and `PUT /api/driver-licenses/{id}`,
+  `POST /api/clients/{id}/vehicles` and `PUT /api/vehicles/{id}`. The vehicle form keeps the document fields
+  (ПТС/СТС, category, foreign registration) it does not show, so saving a plate never erases them.
+- **Cascading warning:** after a passport/organisation change or a vehicle change, the panel counts the
+  client's active policies; if there are any, it offers «Создать задачу» (a `policy` task «Изменение данных в
+  полисе: <клиент>» due tomorrow) or «Продолжить без задачи». Nothing is created silently.
+- **Bug fixed on the way:** `update_driver_license` replaced licence categories by clearing and re-adding them,
+  which hit `uq_driver_license_category` on the insert and returned 500; the rows of categories that stay are
+  now updated in place.
+- Tests: `tests/test_client_block_edit.py` (8) — buttons and drawer markup on the page, the API paths used,
+  the passport/vehicle change detection, the task wording and API call, Russian labels, the licence category
+  row reuse, the asset version.
+
+Checked in Chromium on a `check_59` schema: the comment, passport number, address, licence and plate were all
+saved through the panels and reappeared on the card; a passport change with one active policy showed the
+warning and «Создать задачу» created the task; a plate change showed the same warning and «Продолжить без
+задачи» saved without one; the JSON APIs confirmed the stored values. Standard/Obsidian at 1400 and 390 px had
+no horizontal overflow and no console errors. Full local run with `PYTHONUTF8=1`: 570 passed, 1 environment-only
+failure, Ruff and `node --check` clean.
