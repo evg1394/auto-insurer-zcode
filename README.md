@@ -132,6 +132,22 @@ PATCH /api/requests/{request_id}/quotes/{quote_id}
   (`PUT /api/requests/{request_id}/policies/{policy_id}`); it is required once payment is partial/paid;
 - recording a policy (status issued/active) moves the request to «issued» and creates a renewal task.
 
+### Directories «Полисы» and «Документы»
+
+The sidebar entries are real pages now (previously `#policies` and `#documents` placeholders).
+
+- `/policies` — every issued policy in one list with totals above it (policies in the list, active now,
+  ending in the next 30 days, premium and commission sums). Filters: free text (client, policy number,
+  insurer, product, car), insurer, policy status, payment status, end-date window (active / ending in
+  30 days / expired) and «заканчиваются до» date. Each row links to the client card and to the exact
+  request; the vehicle and commission are shown in the row. Filters live in the query string, so the page
+  works without JavaScript and a filtered view can be bookmarked. `/documents` — every client document with
+  filters by client name, car (make, model, plate, VIN), document type and «только текущие», plus the
+  download link for the scan where one was attached. Both pages are rendered on the server from
+  `services/policy_directory.py` and `services/document_directory.py`; organization clients are shown by
+  their company name.
+- Tests: `tests/test_policy_documents_pages.py`.
+
 ### Integrations centre
 
 Page `/settings/integrations`: per provider an on/off switch, a write-only key field, a «Проверить» button
@@ -360,6 +376,7 @@ The local API remains the intended integration boundary for n8n and future autom
 ## UI status and next steps
 
 - The dashboard, client workspace, and sales pipeline are usable as the current UI baseline. Theme selection, accent colors, and static background presets are shared across these pages.
+- The whole portfolio is reachable from the sidebar: `/policies` and `/documents` list every policy and document with filters and links into the client card/request; the document scan is downloadable from the list.
 - The «Карточки» / «Таблица» view toggle on `/clients` works: the choice is remembered in the browser, and search filters both layouts (an empty result shows «Ничего не найдено»). Behaviour is covered by `tests/test_client_cards_view.py` (needs Node; it runs `tests/js/client_view_harness.js`).
 - Continue visual polish incrementally after the current baseline is accepted; keep static backgrounds lightweight and maintain readable contrast in both themes.
 - Before testing or continuing development, fetch the latest changes, run `pytest -q`, `python -m ruff check .`, check the relevant JavaScript with `node --check`, and run `git diff --check`. Use an isolated Git worktree for changes; preserve unrelated local edits in the original working directory.

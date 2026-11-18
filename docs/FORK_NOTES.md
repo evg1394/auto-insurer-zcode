@@ -35,7 +35,10 @@ git diff --check
 Two tests can fail on this PC for environment reasons and are not a regression:
 `tests/e2e/test_extension_flow.py::test_extension_fills_page_and_delivers_offers` (port 8765 is used by the
 running app) and `tests/test_request_status_history.py::test_migration_chain_renders_offline_sql` (Windows
-console encoding in the child process). On Linux both pass, so CI is the reference there.
+console encoding in the child process). On Linux both pass, so CI is the reference there. The Node harnesses
+(`test_elpolis_plan.py`, `test_pampadu_plan.py`) also fail without `PYTHONUTF8=1` on a cp1251 console, because
+Python decodes the UTF-8 output of Node with the console code page; run local checks with
+`$env:PYTHONUTF8='1'` and they pass.
 
 Pushing a change to `.github/workflows/ci.yml` itself needs the GitHub CLI token to have the `workflow`
 scope (`gh auth refresh -s workflow`); ordinary code pushes do not.
@@ -53,30 +56,27 @@ cd D:\AutoInsurer\fork-auto-insurer
 Then open http://127.0.0.1:8898. It uses the same local PostgreSQL as the main copy (same `.env`), so data is
 shared, but the second instance does not disturb the first one on port 8765.
 
-## Current state — 2026-11-17
+## Current state — 2026-11-18
 
 - Branch `fork-main`, database revision `0033_policy_commission`. `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
-- Done since the fork became independent (steps 32–42 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
+- Done since the fork became independent (steps 32–44 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
   full-data backup and restore («Данные»), «Выход» with a graceful shutdown, the client card's policies and
   history blocks, search across clients/requests/policies with Ctrl+K, client cards with policy/request
-  numbers, the `/analytics` page, commission (КВ) on policies and in analytics, and scans of client documents.
-- Checks: 443 tests pass locally (one environment-only failure, see above), Ruff and `node --check` clean,
-  GitHub Actions green.
+  numbers, the `/analytics` page, commission (КВ) on policies and in analytics, scans of client documents,
+  and the real «Полисы» and «Документы» pages with filters, client/request links and scan downloads.
+- Checks: 458 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
+  `node --check` clean, GitHub Actions green.
 
 Known limitations / debt:
 
 - deleting a whole client leaves its scan files on disk (database rows cascade, files do not);
-- the backup JSON contains no scan files — a restore on another machine needs `data/documents` copied too;
-- the «Полисы» and «Документы» sidebar entries are still placeholder links (`#policies`, `#documents`).
+- the backup JSON contains no scan files — a restore on another machine needs `data/documents` copied too.
 
 ## Next tasks, in the owner's order
 
-1. **Tabs «Полисы» и «Документы»** — real pages instead of the placeholders: lists with filters (insurer,
-   status, end date for policies; type, vehicle, client for documents), links into the client card/request and
-   the scan where one exists.
-2. **Third theme «Тихий люкс»** — light and warm: alabaster background `#f6f5f0`, white cards, ink text
+1. **Third theme «Тихий люкс»** — light and warm: alabaster background `#f6f5f0`, white cards, ink text
    `#1c1917`, bronze accent `#9a7b2c` (owner's file «Светлый "тихий люкс" (Warm Alabaster & Ink)»).
-3. **Fourth theme «Обсидиан и шампань»** — dark premium: obsidian `#0b0d10`, surfaces `#13161c`, champagne gold
+2. **Fourth theme «Обсидиан и шампань»** — dark premium: obsidian `#0b0d10`, surfaces `#13161c`, champagne gold
    `#d4af37` (owner's file «Тёмный премиум (Dark Obsidian & Champagne)»).
-4. Later ideas from `docs/WISHLIST.md`.
+3. Later ideas from `docs/WISHLIST.md`.

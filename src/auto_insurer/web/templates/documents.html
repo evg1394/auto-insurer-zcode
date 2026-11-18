@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
+<title>Документы — AutoInsurer</title>
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261118-1">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar"><div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM</div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item" href="/#tasks">Задачи</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item active" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a></nav><div class="sidebar-footer theme-entry"><span>Локальная CRM</span><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Оформление</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
+<main class="main-content directory-page">
+<header class="topbar"><div><p class="pipeline-eyebrow">АРХИВ</p><h1>Документы</h1><p>Документы клиентов и автомобилей, включая сканы. Документы добавляются в карточке клиента, а здесь их можно найти и скачать.</p></div></header>
+
+<section class="analytics-metrics">
+<div class="metric"><div class="metric-label">Документов в списке</div><div class="metric-value">{{ directory.total }}</div></div>
+<div class="metric"><div class="metric-label">Текущих</div><div class="metric-value">{{ directory.current_count }}</div></div>
+<div class="metric"><div class="metric-label">Со сканом</div><div class="metric-value">{{ directory.scan_count }}</div></div>
+</section>
+
+<section class="content-card directory-card">
+<form class="directory-filters" method="get" action="/documents" aria-label="Фильтры документов">
+<label class="directory-field directory-field-search">Клиент<input name="client" value="{{ filter.client }}" maxlength="120" placeholder="Фамилия, имя, отчество"></label>
+<label class="directory-field">Автомобиль<input name="vehicle" value="{{ filter.vehicle }}" maxlength="120" placeholder="Марка, модель, номер, VIN"></label>
+<label class="directory-field">Тип документа<select name="document_type"><option value="">Все типы</option>{% for value, label in directory.types %}<option value="{{ value }}"{% if filter.document_type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label class="directory-check"><input type="checkbox" name="current" value="1"{% if filter.current_only %} checked{% endif %}><span>Только текущие</span></label>
+<div class="directory-filter-actions"><button class="button button-primary" type="submit">Показать</button><a class="button button-secondary directory-reset" href="/documents">Сбросить</a></div>
+</form>
+
+{% if directory.rows %}
+<div class="table-wrap directory-table-wrap">
+<table class="directory-table">
+<thead><tr><th>Документ</th><th>Клиент</th><th>Авто</th><th>Выдан / действует до</th><th>Скан</th><th>Статус</th></tr></thead>
+<tbody>
+{% for row in directory.rows %}
+<tr class="directory-row">
+<td><div class="directory-main">{{ row.title }}</div><div class="directory-meta">{{ row.type_label }}{% if row.number_text %} · {{ row.number_text }}{% endif %}{% if row.issued_by %} · {{ row.issued_by }}{% endif %}</div></td>
+<td><a class="directory-link" href="{{ row.client_url }}">{{ row.client_name }}</a></td>
+<td>{{ row.vehicle_name or '—' }}</td>
+<td class="directory-nowrap">{% if row.issue_date %}{{ row.issue_date.strftime('%d.%m.%Y') }}{% else %}—{% endif %}{% if row.expiry_date %}<div class="directory-meta">до {{ row.expiry_date.strftime('%d.%m.%Y') }}</div>{% endif %}</td>
+<td>{% if row.scan_url %}<a class="directory-link" href="{{ row.scan_url }}">{{ row.file_name }}</a><div class="directory-meta">{{ row.size_text }}</div>{% else %}<span class="muted">Нет скана</span>{% endif %}</td>
+<td><span class="status-pill" data-tone="{% if row.is_current %}mint{% else %}neutral{% endif %}">{% if row.is_current %}Текущий{% else %}Архивный{% endif %}</span></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% if directory.limited %}<p class="directory-note">Показаны первые {{ directory.total }} документов. Уточните фильтры, чтобы сузить список.</p>{% endif %}
+{% else %}
+<div class="directory-empty"><strong>Документов не найдено.</strong><p>Измените фильтры или добавьте документ в карточке клиента.</p><a class="button button-secondary" href="/documents">Сбросить фильтры</a></div>
+{% endif %}
+</section>
+</main></div>
+
+<div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="royal">Королевский — индиго</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
+<script src="{{ url_for('static', path='/theme.js') }}?v=20261114-4"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261117-1"></script>
+</body></html>
