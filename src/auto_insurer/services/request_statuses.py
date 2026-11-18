@@ -10,8 +10,8 @@ STATUS_LABELS = {
     "underwriting": "Андеррайтинг",
     "awaiting_payment": "Ожидает оплаты",
     "issued": "Полис выпущен",
-    "refused": "Отклонена",
-    "cancelled": "Отменена",
+    "refused": "Отклонена агентом",
+    "cancelled": "Отменена клиентом",
 }
 ACTIVE_STATUSES = (
     "draft",
@@ -21,3 +21,14 @@ ACTIVE_STATUSES = (
     "awaiting_payment",
 )
 TERMINAL_STATUSES = {"issued", "refused", "cancelled"}
+
+STATUS_TONES = {
+    "draft": "neutral",
+    "calculating": "blue",
+    "awaiting_documents": "gold",
+    "underwriting": "violet",
+    "awaiting_payment": "gold",
+    "issued": "mint",
+    "refused": "burgundy",
+    "cancelled": "burgundy",
+}

@@ -25,7 +25,7 @@ REQUEST_STATUSES = {
     "draft": "Черновик", "calculating": "На расчёте",
     "awaiting_documents": "Ожидает документы", "underwriting": "Андеррайтинг",
     "awaiting_payment": "Ожидает оплаты", "issued": "Полис выпущен",
-    "refused": "Отклонена", "cancelled": "Отменена",
+    "refused": "Отклонена агентом", "cancelled": "Отменена клиентом",
 }
 INSURANCE_TYPES = {
     "osago": "ОСАГО", "kasko": "КАСКО", "mortgage": "Ипотечное страхование",

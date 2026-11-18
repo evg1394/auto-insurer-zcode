@@ -27,7 +27,7 @@ Local-first desktop CRM for an insurance agent.
 - client card includes the client's open tasks and allows opening their details;
 - the `Задачи (N)` action opens a dedicated task list for that client rather than unexpectedly opening the client editor;
 - legal entities show their organization name in the list (before, the name cell was empty);
-- clicking the client's name opens the card; only working actions are shown (dead «Полисы/История/Документы» placeholders removed);
+- clicking the client's name opens the Customer 360° page; only working actions are shown (dead «Полисы/История/Документы» placeholders removed);
 - the phone and e-mail columns fall back to any client contact, so a client is never shown without contacts;
 - «/» jumps to the client search field, Escape clears it;
 - on a phone width the list opens in the card layout automatically (the table needs sideways scrolling);
@@ -37,6 +37,24 @@ Local-first desktop CRM for an insurance agent.
 - the «Карточки» layout is a real card grid (two per row on a desktop, one on a phone): each card shows the
   numbers that matter — «1 полис · до 30.11.2027» (red when it expires within 30 days) and «N заявок в работе»
   — from `GET /api/clients/stats`; the table layout hides them.
+
+### Customer 360°
+
+`/clients/{client_id}` is the client's whole picture on one page (stage 2 of the redesign). Opening a client
+from the list (name, «Открыть» or double-click) goes here; old plain `/clients?open=…` links redirect to it.
+The page has a sticky header (name, type, birth date, click-to-copy contacts, phone/WhatsApp, active policies,
+premium, commission, open tasks) and three columns:
+
+- **left**: personal data, addresses, current driver licence, vehicles, documents with scan links;
+- **centre**: active policy tiles with a term progress bar and days left (green → yellow at 45 days → red at
+  14), a collapsible policy archive, «Следующее действие» (the earliest open task), recent requests and a
+  unified event timeline (requests, status changes, policies, tasks, documents, quotes);
+- **right**: a coverage checklist (ОСАГО/КАСКО/Ипотека/Имущество/ДМС/Несчастный случай based on active
+  policies), active quotes, and quick actions.
+
+Editing still opens the full client dialog (`/clients?open=…&edit=1`), where every field and section remains
+available; requests open in their dialog from the page. Values with dotted underlines are copied on click.
+Tests: `tests/test_client_360.py`.
 
 ### Vehicles
 
@@ -108,7 +126,7 @@ The long-term renewal design is to bind renewal tasks to the actual policy end d
 - request-specific driver snapshot and derived application driving-experience date;
 - Request ↔ Task relation with renewal-task defaults.
 - Request stages: **Черновик → На расчёте → Ожидает документы → Андеррайтинг → Ожидает оплаты →
-  Полис выпущен**, plus final **Отклонена** and **Отменена**. A new request starts as «Черновик»; taking its
+  Полис выпущен**, plus final **Отклонена агентом** and **Отменена клиентом**. A new request starts as «Черновик»; taking its
   automatic task into work moves it to «На расчёте». «Полис выпущен» is set only by recording a policy,
   «Ожидает оплаты» only after an offer is marked as sent to the client, and from «Полис выпущен» only
   cancellation is possible. Existing statuses and status history are migrated by `0035_request_stages`.

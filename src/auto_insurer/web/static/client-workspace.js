@@ -14,7 +14,7 @@
   const STATUS = {
     draft: 'Черновик', calculating: 'На расчёте', awaiting_documents: 'Ожидает документы',
     underwriting: 'Андеррайтинг', awaiting_payment: 'Ожидает оплаты',
-    issued: 'Полис выпущен', refused: 'Отклонена', cancelled: 'Отменена',
+    issued: 'Полис выпущен', refused: 'Отклонена агентом', cancelled: 'Отменена клиентом',
   };
   const SOURCE = {
     manual: 'вручную', automation: 'автоматически', connector: 'расчёт', import: 'импорт',
