@@ -58,16 +58,16 @@ shared, but the second instance does not disturb the first one on port 8765.
 
 ## Current state — 2026-11-18
 
-- Branch `fork-main`, database revision `0033_policy_commission`. `start-crm.cmd` runs
+- Branch `fork-main`, database revision `0034_request_task_title`. `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
-- Done since the fork became independent (steps 32–48 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
+- Done since the fork became independent (steps 32–49 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
   full-data backup and restore («Данные»), «Выход» with a graceful shutdown, the client card's policies and
   history blocks, search across clients/requests/policies with Ctrl+K, client cards with policy/request
   numbers, the `/analytics` page, commission (КВ) on policies and in analytics, scans of client documents,
   the real «Полисы» and «Документы» pages with filters, client/request links and scan downloads, two new
   themes («Тихий люкс», «Обсидиан и шампань»), a real «Задачи» page, and automatic request tasks with
   one-click done/dismiss. The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: 494 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
+- Checks: 495 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
   `node --check` clean, GitHub Actions green.
 
 Known limitations / debt:

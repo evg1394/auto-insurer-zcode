@@ -85,7 +85,7 @@ Tasks support:
 - filtering by client through the API;
 - visible completion feedback rather than silent state changes.
 
-Every insurance request now creates exactly one automatic task «Взять в работу: <заявка>» (type «По заявке»,
+Every insurance request now creates exactly one automatic task «Заявка: <название>» (type «По заявке»,
 due the next day). Such a task can be **taken into work** or **cancelled in one click** — on the tasks page,
 in the task dialog and in the request dialog. «Взять в работу» keeps the task in the active list and moves a
 new request forward (it starts the request work); «Завершить» closes the task when the work is done;

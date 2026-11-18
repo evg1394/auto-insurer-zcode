@@ -22,12 +22,14 @@ const pad = n => String(n).padStart(2, '0');
 const dayOffset = off => { const d = new RealDate(local.getFullYear(), local.getMonth(), local.getDate() + off);
   return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
 
-const makeItem = (id, due) => ({
-  dataset: {taskId: id, due, start: due}, hidden: false,
+const makeItem = (id, due, status = 'open') => ({
+  dataset: {taskId: id, due, start: due, status}, hidden: false,
   cloneNode() { return {dataset: this.dataset, hidden: false}; },
 });
 const offsets = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8];
 const items = offsets.map(off => makeItem('t' + off, dayOffset(off)));
+items.push(makeItem('inwork-today', dayOffset(0), 'in_progress'));
+items.push(makeItem('inwork-week', dayOffset(3), 'in_progress'));
 const els = {};
 const el = id => els[id] || (els[id] = {id, textContent: '', innerHTML: '', hidden: false, children: [], appendChild(c) { this.children.push(c); }});
 const document = {
@@ -45,6 +47,7 @@ console.log(JSON.stringify({
   weekCount: els['week-count'].textContent,
   todayList: dueOf('today-task-list'),
   nextList: dueOf('next-task-list'),
-  expectedNext: [1, 2, 3, 4, 5, 6, 7].map(dayOffset),
-  expectedToday: [dayOffset(0)],
+  attention: items.filter(i => !i.hidden).map(i => i.dataset.taskId),
+  expectedNext: [1, 2, 3, 3, 4, 5, 6, 7].map(dayOffset),
+  expectedToday: [dayOffset(0), dayOffset(0)],
 }));
