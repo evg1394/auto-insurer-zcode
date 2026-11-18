@@ -44,9 +44,11 @@
     }
   });
 
-  // Accidental tab close with a dialog open: let the browser ask first.
+  // Accidental tab close with a dialog open: let the browser ask first. The app sets
+  // window.__crmAllowUnload before a deliberate navigation (for example after saving a client),
+  // so its own redirects never trigger the browser's «Leave site?» prompt.
   window.addEventListener('beforeunload', (event) => {
-    if (!hasOpenDialog()) return;
+    if (window.__crmAllowUnload || !hasOpenDialog()) return;
     event.preventDefault();
     event.returnValue = '';
   });

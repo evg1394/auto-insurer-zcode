@@ -874,3 +874,20 @@ the page; `&edit=1` opened the full client dialog; click-to-copy showed «Ско
 Chromium at 1400 and 390 px in Standard, «Тихий люкс» and «Обсидиан и шампань»: three columns on desktop,
 one column on the phone, no horizontal page scroll. Full local run with `PYTHONUTF8=1`: 511 passed,
 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 52 — Saving a client no longer asks «Leave site?» (2026-11-19, fork branch `fix/client-save-unload`)
+
+The owner saved an edited client and got the browser's native «Покинуть сайт? Изменения могут не сохраниться»
+prompt. It came from the accidental-close guard in `shutdown.js`, which warned whenever any dialog was open;
+the client editor still had its modal open when the app redirected to the 360° page after a successful save.
+
+- `shutdown.js` now skips the `beforeunload` warning when `window.__crmAllowUnload` is set; deliberate
+  navigations mark themselves instead of relying on the dialog already being hidden.
+- `app.js` closes the client dialog and sets that flag before redirecting to the saved client; a failed save
+  still keeps the dialog and its error message.
+- Asset versions for `app.js` and `shutdown.js` bumped.
+- Tests: `tests/test_shutdown.py` asserts the guard flag and the deliberate-navigation sequence.
+
+Verified in Chromium on an isolated `check_52` schema: editing a client and pressing «Сохранить изменения»
+produced no dialog at all, the page moved to `/clients/{id}` and the 360° card rendered. Full local run with
+`PYTHONUTF8=1`: 512 passed, 1 environment-only failure, Ruff and `node --check` clean.

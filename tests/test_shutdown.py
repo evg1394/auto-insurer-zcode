@@ -67,3 +67,12 @@ def test_page_renders_the_token_from_the_server():
         assert 'content="rendered-token"' in response.text
     finally:
         api.app.state.shutdown_token = None
+
+
+def test_saving_a_client_does_not_trigger_the_leave_site_prompt():
+    # The client editor redirects after saving. It closes the dialog and marks the navigation as
+    # deliberate, otherwise the beforeunload guard shows the browser's «Leave site?» prompt.
+    script = (WEB / "static" / "shutdown.js").read_text(encoding="utf-8")
+    assert "window.__crmAllowUnload" in script
+    app = (WEB / "static" / "app.js").read_text(encoding="utf-8")
+    assert "window.__crmAllowUnload=true;modal.hidden=true;window.location.href='/clients?open='" in app
