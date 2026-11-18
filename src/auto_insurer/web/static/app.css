@@ -1492,6 +1492,13 @@ body.message-drawer-open { overflow: hidden; }
 .block-warning p { margin: 0 0 10px; color: var(--muted); font-size: 13px; line-height: 1.45; }
 .block-warning-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 760px) { .block-grid { grid-template-columns: 1fr; } }
+
+/* Timeline filters on the client card */
+.client360-timeline-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.client360-timeline-filter { padding: 3px 10px; border: 1px solid var(--border); border-radius: 99px; background: var(--surface-soft); color: var(--muted); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.client360-timeline-filter:hover { border-color: var(--accent); color: var(--accent); }
+.client360-timeline-filter.is-active { border-color: var(--accent); background: var(--accent); color: #fff; }
+.client360-event[hidden] { display: none; }
 @media (max-width: 760px) {
   .message-drawer, .block-drawer { width: 100%; padding: 18px; }
   .template-head { flex-direction: column; }

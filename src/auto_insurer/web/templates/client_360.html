@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>{{ overview.name }} — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-4">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-5">
 </head>
 <body>
 <div class="app-shell">
@@ -101,7 +101,7 @@
 
 <section class="client360-card">
 <h2>Лента событий</h2>
-{% if overview.timeline %}<div class="client360-timeline">{% for event in overview.timeline %}<div class="client360-event"><div class="client360-event-date">{% if event.when %}{{ event.when.strftime('%d.%m.%Y') }}{% endif %}</div><div class="client360-event-body"><div class="client360-event-kind">{{ event.kind_label }}</div><div class="client360-event-title">{% if event.url %}<a class="client360-link" href="{{ event.url }}">{{ event.title }}</a>{% else %}{{ event.title }}{% endif %}</div></div></div>{% endfor %}</div>{% else %}<p class="client360-empty">Событий пока нет.</p>{% endif %}
+{% if overview.timeline %}<div class="client360-timeline-filters" data-timeline-filters>{% for code, label in timeline_filters %}<button class="client360-timeline-filter{% if loop.first %} is-active{% endif %}" type="button" data-timeline-filter="{{ code }}">{{ label }}</button>{% endfor %}</div><div class="client360-timeline" data-timeline-list>{% for event in overview.timeline %}<div class="client360-event" data-timeline-group="{{ timeline_groups.get(event.kind, event.kind) }}"><div class="client360-event-date">{% if event.when %}{{ event.when.strftime('%d.%m.%Y') }}{% endif %}</div><div class="client360-event-body"><div class="client360-event-kind">{{ event.kind_label }}</div><div class="client360-event-title">{% if event.url %}<a class="client360-link" href="{{ event.url }}">{{ event.title }}</a>{% else %}{{ event.title }}{% endif %}</div></div></div>{% endfor %}</div><p class="client360-empty" data-timeline-empty hidden>Событий этого типа нет.</p>{% else %}<p class="client360-empty">Событий пока нет.</p>{% endif %}
 </section>
 </section>
 
@@ -168,5 +168,6 @@
 <script src="{{ url_for('static', path='/client-notes.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/client-message.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/client-blocks.js') }}?v=20261119-1"></script>
+<script src="{{ url_for('static', path='/client-timeline.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/theme.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/policy-drawer.js') }}?v=20261118-1"></script>
 </body></html>

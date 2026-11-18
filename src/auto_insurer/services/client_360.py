@@ -53,6 +53,25 @@ COVERAGE = (
     ("dms", "ДМС"),
     ("accident", "Несчастный случай"),
 )
+TIMELINE_GROUPS = {
+    "request": "request",
+    "status": "request",
+    "quote": "request",
+    "policy": "policy",
+    "task": "task",
+    "document": "document",
+    "note": "note",
+    "message": "message",
+}
+TIMELINE_FILTERS = (
+    ("all", "Все"),
+    ("request", "Заявки"),
+    ("policy", "Полисы"),
+    ("task", "Задачи"),
+    ("document", "Документы"),
+    ("note", "Заметки"),
+    ("message", "Сообщения"),
+)
 
 
 @dataclass(frozen=True)
