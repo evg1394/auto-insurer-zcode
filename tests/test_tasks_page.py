@@ -72,7 +72,7 @@ def _task_dict(**overrides):
 
 def test_task_filter_defaults_and_rejects_unknown_values():
     filters = TaskFilter.from_query()
-    assert filters.status == "open" and filters.period == "all" and filters.task_type == ""
+    assert filters.status == "active" and filters.period == "all" and filters.task_type == ""
 
     parsed = TaskFilter.from_query(
         q="  ОСАГО   Иванов ", status="completed", period="week", task_type="renewal"
@@ -81,12 +81,12 @@ def test_task_filter_defaults_and_rejects_unknown_values():
     assert parsed.status == "completed" and parsed.period == "week" and parsed.task_type == "renewal"
 
     fallback = TaskFilter.from_query(status="nope", period="soon", task_type="nope")
-    assert fallback.status == "open" and fallback.period == "all" and fallback.task_type == ""
+    assert fallback.status == "active" and fallback.period == "all" and fallback.task_type == ""
 
 
 def test_task_row_labels_days_and_links():
     row = TaskRow(**_task_dict(status="open", due_date=date(2026, 11, 16)), days_left=-2)
-    assert row.status_label == "Открыта"
+    assert row.status_label == "Новая"
     assert row.type_label == "Пролонгация"
     assert row.is_overdue and not row.is_today
     assert row.days_text == "просрочено на 2 дн."
@@ -147,12 +147,21 @@ def test_task_query_applies_status_type_dates_and_search_joins():
     assert "tasks.due_date <=" in sql
 
 
+def test_active_filter_covers_new_and_in_progress():
+    session = FakeSession(tasks=[_model_task()])
+    list_tasks(session, statuses=["open", "in_progress"])
+    assert "tasks.status IN" in session.sql[0]
+
+
 def test_task_counts_compares_against_today():
-    session = FakeSession(counts=[10, 6, 4, 2, 1, 3])
+    session = FakeSession(counts=[10, 6, 2, 4, 3, 0, 1, 3])
     counts = task_counts(session, today=date(2026, 11, 18))
-    assert counts == {"total": 10, "open": 6, "completed": 4, "overdue": 2, "today": 1, "week": 3}
-    assert "tasks.due_date <" in session.sql[3]
-    assert "tasks.due_date =" in session.sql[4]
+    assert counts == {
+        "total": 10, "active": 6, "new": 2, "in_progress": 4, "completed": 3,
+        "overdue": 0, "today": 1, "week": 3,
+    }
+    assert "tasks.due_date <" in session.sql[5]
+    assert "tasks.due_date =" in session.sql[6]
 
 
 def test_task_directory_maps_rows_and_counts(monkeypatch):
@@ -161,7 +170,7 @@ def test_task_directory_maps_rows_and_counts(monkeypatch):
         _task_dict(status="completed", due_date=date(2026, 11, 20)),
     ]
     monkeypatch.setattr(task_directory_service, "list_tasks", lambda *args, **kwargs: tasks)
-    session = FakeSession(counts=[2, 1, 1, 1, 0, 1])
+    session = FakeSession(counts=[2, 1, 1, 0, 1, 1, 0, 1])
     directory = task_directory(session, TaskFilter(status="all"), today=date(2026, 11, 18))
     assert directory.shown == 2
     assert directory.counts["overdue"] == 1
@@ -180,7 +189,7 @@ def _payload(rows=None):
     return TaskDirectory(
         rows=rows,
         filter=TaskFilter(),
-        counts={"total": 5, "open": 3, "completed": 2, "overdue": 1, "today": 1, "week": 1},
+        counts={"total": 5, "active": 3, "new": 1, "in_progress": 2, "completed": 2, "overdue": 1, "today": 1, "week": 1},
         shown=len(rows),
         today=date(2026, 11, 18),
     )
@@ -193,7 +202,8 @@ def test_tasks_page_renders_rows_filters_metrics_and_actions(monkeypatch):
     body = response.text
     assert "Продлить ОСАГО" in body and "Иванов Иван" in body
     assert "Заявка: ОСАГО Toyota" in body
-    assert 'class="button button-secondary task-complete"' in body
+    assert 'class="button button-primary task-start"' in body
+    assert 'class="button button-secondary task-cancel"' in body
     assert 'class="nav-item active" href="/tasks"' in body
     assert 'action="/tasks"' in body and 'value="week" selected' in body
     assert 'href="/tasks?period=overdue"' in body and 'href="/tasks?status=completed"' in body
@@ -206,11 +216,11 @@ def test_completed_tasks_have_no_complete_button(monkeypatch):
         days_left=-8,
     )
     payload = _payload([row])
-    payload.counts = {"total": 1, "open": 0, "completed": 1, "overdue": 0, "today": 0, "week": 0}
+    payload.counts = {"total": 1, "active": 0, "new": 0, "in_progress": 0, "completed": 1, "overdue": 0, "today": 0, "week": 0}
     monkeypatch.setattr(web, "task_directory", lambda session, filters: payload)
     body = TestClient(api.app).get("/tasks?status=completed").text
     assert "Продлить ОСАГО" in body
-    assert "task-complete" not in body
+    assert "task-complete" not in body and "task-start" not in body and "task-cancel" not in body
     assert "Выполнена" in body
 
 
@@ -233,6 +243,6 @@ def test_dashboard_keeps_the_day_overview():
 def test_tasks_page_has_no_external_scripts_and_current_assets():
     page = (TEMPLATES / "tasks.html").read_text(encoding="utf-8")
     assert "http://" not in page and "https://" not in page
-    assert "app.css') }}?v=20261118-4" in page
+    assert "app.css') }}?v=20261118-5" in page
     assert "/theme.js" in page and "/shutdown.js" in page
     assert "????" not in page

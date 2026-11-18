@@ -48,7 +48,7 @@ def render_with_task_ui(request: Request, template_name: str, context: dict) -> 
 @router.get("/", name="web_home")
 def home(request: Request):
     with SessionLocal() as session:
-        tasks = list_tasks(session, status="open", limit=100)
+        tasks = list_tasks(session, statuses=["open", "in_progress"], limit=100)
         clients = list_clients(session, limit=500)
         try:
             sales = get_sales_overview(session)
@@ -88,7 +88,7 @@ def analytics_page(request: Request):
 def tasks_page(
     request: Request,
     q: str = "",
-    status: str = "open",
+    status: str = "active",
     period: str = "all",
     task_type: str = "",
 ):

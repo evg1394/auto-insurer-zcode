@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>Задачи — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261118-4">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261118-5">
 </head>
 <body>
 <div class="app-shell">
 <aside class="sidebar"><div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM</div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item active" href="/tasks">Задачи</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a></nav><div class="sidebar-footer theme-entry"><span>Локальная CRM</span><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Оформление</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
 <main class="main-content tasks-page">
-<header class="topbar"><div><p class="pipeline-eyebrow">РАБОЧИЙ ДЕНЬ</p><h1>Задачи</h1><p>Все задачи в одном списке: сроки, клиенты и заявки. Просроченные — сверху. Нажмите на задачу, чтобы открыть её.</p></div><div class="topbar-actions"><a class="button button-primary" href="/?newTask=1">+ Новая задача</a></div></header>
+<header class="topbar"><div><p class="pipeline-eyebrow">РАБОЧИЙ ДЕНЬ</p><h1>Задачи</h1><p>Все задачи в одном списке: сроки, клиенты и заявки. Новую задачу можно взять в работу или отменить одним кликом. Нажмите на задачу, чтобы открыть её.</p></div><div class="topbar-actions"><a class="button button-primary" href="/?newTask=1">+ Новая задача</a></div></header>
 
 <section class="analytics-metrics task-metrics">
 <a class="metric metric-link" href="/tasks?period=overdue"><div class="metric-label">Просрочено</div><div class="metric-value">{{ directory.counts.overdue }}</div></a>
 <a class="metric metric-link" href="/tasks?period=today"><div class="metric-label">На сегодня</div><div class="metric-value">{{ directory.counts.today }}</div></a>
 <a class="metric metric-link" href="/tasks?period=week"><div class="metric-label">Следующие 7 дней</div><div class="metric-value">{{ directory.counts.week }}</div></a>
-<a class="metric metric-link" href="/tasks"><div class="metric-label">Открытых задач</div><div class="metric-value">{{ directory.counts.open }}</div></a>
+<a class="metric metric-link" href="/tasks"><div class="metric-label">Активных задач</div><div class="metric-value">{{ directory.counts.active }}</div></a>
 <a class="metric metric-link" href="/tasks?status=completed"><div class="metric-label">Выполнено</div><div class="metric-value">{{ directory.counts.completed }}</div></a>
 </section>
 
@@ -33,11 +33,11 @@
 {% for row in directory.rows %}
 <div class="task-item task-directory-item" data-task-id="{{ row.id }}" data-due="{{ row.due_date.isoformat() }}" data-start="{{ row.start_date.isoformat() }}">
 <div class="task-main">
-<div class="task-title-row"><span class="task-title">{{ row.title }}</span><span class="status-pill" data-tone="{% if row.is_overdue %}burgundy{% elif row.status == 'completed' %}mint{% else %}neutral{% endif %}">{% if row.is_overdue %}Просрочено{% else %}{{ row.status_label }}{% endif %}</span></div>
+<div class="task-title-row"><span class="task-title">{{ row.title }}</span><span class="status-pill" data-tone="{% if row.is_overdue %}burgundy{% elif row.status == 'completed' %}mint{% elif row.status == 'in_progress' %}blue{% else %}neutral{% endif %}">{% if row.is_overdue %}Просрочено{% else %}{{ row.status_label }}{% endif %}</span></div>
 <div class="task-meta">{{ row.type_label }}{% if row.client_name %} · <a class="task-link" href="{{ row.client_url }}">{{ row.client_name }}</a>{% endif %}{% if row.request_url %} · <a class="task-link" href="{{ row.request_url }}">Заявка: {{ row.request_title or 'открыть' }}</a>{% endif %}</div>
 <div class="task-meta{% if row.is_overdue %} task-overdue{% endif %}">{{ row.start_date.strftime('%d.%m.%Y') }} → {{ row.due_date.strftime('%d.%m.%Y') }} · {{ row.days_text }}{{ row.recurrence_label }}</div>
 </div>
-<div class="task-actions">{% if row.is_open %}<button class="button button-secondary task-complete" type="button" data-task-id="{{ row.id }}">Завершить</button>{% endif %}</div>
+<div class="task-actions">{% if row.is_new %}<button class="button button-primary task-start" type="button" data-task-id="{{ row.id }}">Взять в работу</button><button class="button button-secondary task-cancel" type="button" data-task-id="{{ row.id }}">Отменить</button>{% elif row.is_in_progress %}<button class="button button-primary task-complete" type="button" data-task-id="{{ row.id }}">Завершить</button><button class="button button-secondary task-cancel" type="button" data-task-id="{{ row.id }}">Отменить</button>{% endif %}</div>
 </div>
 {% endfor %}
 </div>

@@ -47,10 +47,14 @@ def _task_read(task: Task) -> dict:
     }
 
 
+ACTIVE_TASK_STATUSES = ("open", "in_progress")
+
+
 def list_tasks(
     session: Session,
     *,
     status: str | None = None,
+    statuses: list[str] | None = None,
     client_id: UUID | None = None,
     request_id: UUID | None = None,
     limit: int = 100,
@@ -75,7 +79,9 @@ def list_tasks(
                 InsuranceRequest.title.ilike(text),
             )
         )
-    if status:
+    if statuses:
+        statement = statement.where(Task.status.in_(statuses))
+    elif status:
         statement = statement.where(Task.status == status)
     if client_id:
         statement = statement.where(Task.client_id == client_id)
@@ -103,16 +109,40 @@ def task_counts(session: Session, *, today: date | None = None) -> dict[str, int
 
     return {
         "total": count(),
-        "open": count(Task.status == "open"),
+        "active": count(Task.status.in_(ACTIVE_TASK_STATUSES)),
+        "new": count(Task.status == "open"),
+        "in_progress": count(Task.status == "in_progress"),
         "completed": count(Task.status == "completed"),
-        "overdue": count(Task.status == "open", Task.due_date < reference),
-        "today": count(Task.status == "open", Task.due_date == reference),
+        "overdue": count(Task.status.in_(ACTIVE_TASK_STATUSES), Task.due_date < reference),
+        "today": count(Task.status.in_(ACTIVE_TASK_STATUSES), Task.due_date == reference),
         "week": count(
-            Task.status == "open",
+            Task.status.in_(ACTIVE_TASK_STATUSES),
             Task.due_date > reference,
             Task.due_date <= week_end,
         ),
     }
+
+
+def start_task(session: Session, task_id: UUID) -> dict | None:
+    """«Взять в работу»: the task stays visible, but no longer waits for a decision."""
+    task = session.get(Task, task_id)
+    if task is None:
+        return None
+    if task.status not in ACTIVE_TASK_STATUSES:
+        raise ValueError("Эту задачу уже нельзя взять в работу: она закрыта.")
+    if task.status == "open":
+        task.status = "in_progress"
+        task.completed_at = None
+    if task.task_type == "request" and task.request_id is not None:
+        from ..models import InsuranceRequest
+        from .status_history import change_request_status
+
+        request = session.get(InsuranceRequest, task.request_id)
+        if request is not None and request.status == "new":
+            change_request_status(session, request, "data_collection", "task")
+    session.commit()
+    session.refresh(task)
+    return _task_read(task)
 
 
 def get_task(session: Session, task_id: UUID) -> dict | None:
