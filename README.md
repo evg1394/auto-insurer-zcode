@@ -130,6 +130,13 @@ The long-term renewal design is to bind renewal tasks to the actual policy end d
   automatic task into work moves it to «На расчёте». «Полис выпущен» is set only by recording a policy,
   «Ожидает оплаты» only after an offer is marked as sent to the client, and from «Полис выпущен» only
   cancellation is possible. Existing statuses and status history are migrated by `0035_request_stages`.
+- **Driver licences are reused, not retyped.** When a driver is added to a request, the client's current ВУ is
+  filled in automatically (series, number, issue date and category experience) and a saved previous ВУ is
+  offered from history. A dropdown «ВУ из карточки клиента» lets the agent pick another saved licence (current
+  or previous) or fill the fields manually, and «Прежнее ВУ из карточки» does the same for the previous one.
+  If the agent changes the licence data in the request, saving the request makes it the client's new current
+  ВУ (the old one stays in history); identical data does not create a duplicate. Changing the driver to another
+  client clears the previous client's licence and loads the new one's saved data.
 
 ### Client identity and document history
 

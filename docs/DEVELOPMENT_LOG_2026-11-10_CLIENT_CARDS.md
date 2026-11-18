@@ -891,3 +891,32 @@ the client editor still had its modal open when the app redirected to the 360° 
 Verified in Chromium on an isolated `check_52` schema: editing a client and pressing «Сохранить изменения»
 produced no dialog at all, the page moved to `/clients/{id}` and the 360° card rendered. Full local run with
 `PYTHONUTF8=1`: 512 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 53 — Saved driver licences are reused in requests (2026-11-19, fork branch `feature/request-license-reuse`)
+
+The owner noticed that the client card already stores a ВУ, yet every new request asked for it again. The
+obvious rule: pre-fill from the saved current licence, let the agent choose another saved licence or type it
+by hand, and treat data edited in the request as the freshest current licence.
+
+- **Pre-fill:** when a driver row is added, `request-ui.js` loads `/api/clients/{id}/driver-licenses` and fills
+  the current ВУ (series, number, issue date, foreign country, A/B/C/D experience dates) from the saved current
+  record. The most recent historical record is offered as the previous ВУ (checkbox enabled and filled). The
+  select «ВУ из карточки клиента» lists every saved licence («Актуальное» / «Прежнее» with number and date) and
+  fills the fields on choice; «Прежнее ВУ из карточки» does the same for the previous block. Manual entry
+  stays available; the current/previous selects show the matching saved record when the fields match one.
+  Changing the driver to another client clears the old client's licence and auto-fills the new client's data.
+- **Write-back:** the request participant service calls
+  `save_current_driver_license_from_request` after saving a driver. Identical data is skipped; changed data
+  becomes the client's new current licence (holder name from the client), and the old current record stays in
+  history. Database errors do not block the request — they are logged and rolled back separately.
+- No database migration.
+- Tests: `tests/test_request_driver_license.py` (7) — role-data mapping, payload validation, licence
+  comparison, unchanged data does not duplicate, changed data becomes current with holder names, the service
+  is called only for drivers, and the request form offers saved current/previous licences.
+
+Verified on an isolated `check_53` schema with a client, a current ВУ (9909 123456, category B since 2012) and
+a historical one (9809 654321): opening a new request pre-filled 9909 123456, its B experience and the
+previous 9809 654321, with both selects pointing at the saved records. Editing the number to 777777 and saving
+the request made 9909 777777 the new current licence while 9909 123456 and 9809 654321 stayed in history.
+The request modal closed normally (no «Leave site?» prompt). Full local run with `PYTHONUTF8=1`: 519 passed,
+1 environment-only failure, Ruff and `node --check` clean.
