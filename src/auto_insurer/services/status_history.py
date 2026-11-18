@@ -23,6 +23,11 @@ def change_request_status(
         )
     )
     request.status = new_status
+    if new_status in {"issued", "refused", "cancelled"}:
+        # A finished request no longer needs its «take it into work» reminder.
+        from .automation import complete_request_tasks
+
+        complete_request_tasks(session, request.id)
     return True
 
 

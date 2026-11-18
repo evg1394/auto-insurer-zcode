@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import logging
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -17,6 +17,11 @@ RENEWAL_LEAD_DAYS = 30
 RENEWAL_WINDOW_DAYS = 14
 FOLLOW_UP_DAYS = 2
 FOLLOW_UP_TITLE = "Узнать решение клиента"
+REQUEST_TASK_TYPE = "request"
+REQUEST_TASK_DESCRIPTION = (
+    "Создано автоматически при появлении заявки. «Снять» — больше не напоминать по этой заявке."
+)
+TERMINAL_REQUEST_STATUSES = {"issued", "refused", "cancelled"}
 
 
 def renewal_task_dates(end_date: date, today: date) -> tuple[date, date] | None:
@@ -76,6 +81,58 @@ def safe_ensure_renewal_task(
             ensure_renewal_task(session, request, policy, today)
     except SQLAlchemyError as error:
         logger.warning("Renewal task was not created: %s", type(error).__name__)
+
+
+def ensure_request_task(
+    session: Session, request: InsuranceRequest, today: date | None = None
+) -> Task | None:
+    """One task per request: the agent's next action right after the request appears.
+
+    It is created automatically and is the only task the request needs. The agent completes it when the
+    work is done or dismisses it in one click; it is never recreated for the same request.
+    """
+    existing = session.scalar(
+        select(Task.id).where(Task.request_id == request.id, Task.task_type == REQUEST_TASK_TYPE)
+    )
+    if existing is not None:
+        return None
+    start = today or date.today()
+    due = start + timedelta(days=1)
+    task = Task(
+        id=uuid4(), client_id=request.client_id, request_id=request.id,
+        title=f"Взять в работу: {request.title}"[:255],
+        description=REQUEST_TASK_DESCRIPTION,
+        task_type=REQUEST_TASK_TYPE, start_date=start, due_date=due,
+        base_start_date=start, base_due_date=due, recurrence="none", recurrence_years=1,
+        status="open",
+    )
+    session.add(task)
+    return task
+
+
+def safe_ensure_request_task(
+    session: Session, request: InsuranceRequest, today: date | None = None
+) -> None:
+    """Never blocks the request: a failed task must not lose the request the agent just created."""
+    try:
+        with session.begin_nested():
+            ensure_request_task(session, request, today)
+    except SQLAlchemyError as error:
+        logger.warning("Request task was not created: %s", type(error).__name__)
+
+
+def complete_request_tasks(session: Session, request_id) -> int:
+    """Close the open automatic task(s) of a finished request. The caller commits."""
+    result = session.execute(
+        update(Task)
+        .where(
+            Task.request_id == request_id,
+            Task.task_type == REQUEST_TASK_TYPE,
+            Task.status == "open",
+        )
+        .values(status="completed", completed_at=datetime.now(UTC))
+    )
+    return result.rowcount or 0
 
 
 def ensure_follow_up_task(

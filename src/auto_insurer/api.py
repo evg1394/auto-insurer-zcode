@@ -156,6 +156,7 @@ from .services.tasks import (
     complete_task,
     create_task,
     delete_task,
+    dismiss_task,
     get_task,
     list_tasks,
     update_task,
@@ -943,6 +944,15 @@ def delete_task_endpoint(
 ) -> None:
     if not delete_task(session, task_id):
         raise HTTPException(status_code=404, detail="Task not found")
+
+
+@app.post("/api/tasks/{task_id}/dismiss", response_model=TaskRead)
+def dismiss_task_endpoint(task_id: UUID, session: Session = Depends(get_session)) -> TaskRead:
+    """Stop reminding about this task without deleting its history."""
+    result = dismiss_task(session, task_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return result
 
 
 @app.post("/api/tasks/{task_id}/complete", response_model=TaskCompleteResult)

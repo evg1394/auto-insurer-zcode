@@ -914,6 +914,31 @@ textarea { resize: vertical; }
 }
 
 
+/* Request modal: the automatic «next action» task created with every request. */
+.request-next-step { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-soft); }.request-next-main { min-width: 0; }
+.request-next-label { color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.request-next-title { margin-top: 4px; font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
+.request-next-meta { margin-top: 3px; color: var(--muted); font-size: 12px; }
+.request-next-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.request-next-empty { margin-top: 12px; padding: 12px 14px; border: 1px dashed var(--border); border-radius: 10px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.request-next-other { margin: 16px 0 4px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.request-task-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
+.request-task-title { font-weight: 600; }
+.request-task-meta { margin-top: 3px; color: var(--muted); font-size: 12px; }
+@media (max-width: 640px) {
+  .request-next-step { align-items: flex-start; }
+  .request-next-actions { width: 100%; }
+  .request-next-actions .button { flex: 1; }
+}
+
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .request-vehicle-option,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .request-document-option {
+  color: var(--text); background: var(--surface-soft); border-color: var(--border);
+}
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .request-vehicle-option:hover {
+  background: var(--surface);
+}
+
 /* Directory pages: «Полисы» and «Документы» — one filterable list of the whole portfolio. */
 .directory-page { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
 .directory-page > * { min-width: 0; }

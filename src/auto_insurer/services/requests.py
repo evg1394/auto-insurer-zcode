@@ -32,6 +32,7 @@ from ..schemas import (
     RequestParticipantCreate,
     RequestParticipantRead,
 )
+from .automation import safe_ensure_request_task
 from .status_history import change_request_status
 
 INSURANCE_TYPE_LABELS = {
@@ -226,6 +227,9 @@ def create_request(
         product_data_json=data.product_data_json,
     )
     session.add(request)
+    session.commit()
+    # Every new request gets exactly one «take it into work» task; the request itself is already saved.
+    safe_ensure_request_task(session, request)
     session.commit()
     return get_request(session, request.id)
 
