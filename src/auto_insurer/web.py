@@ -8,7 +8,7 @@ from fastapi.templating import Jinja2Templates
 
 from .db import SessionLocal
 from .services.analytics import analytics_overview
-from .services.client_360 import client_overview
+from .services.client_360 import TIMELINE_FILTERS, TIMELINE_GROUPS, client_overview
 from .services.clients import list_clients
 from .services.dashboard import get_sales_overview
 from .services.document_directory import DocumentFilter, document_directory
@@ -128,6 +128,8 @@ def client_360_page(request: Request, client_id: UUID):
             "overview": overview,
             "request_labels": STATUS_LABELS,
             "request_tones": STATUS_TONES,
+            "timeline_filters": TIMELINE_FILTERS,
+            "timeline_groups": TIMELINE_GROUPS,
             "shutdown_token": shutdown_token(request),
         },
     )

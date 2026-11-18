@@ -1121,3 +1121,20 @@ warning and «Создать задачу» created the task; a plate change sho
 задачи» saved without one; the JSON APIs confirmed the stored values. Standard/Obsidian at 1400 and 390 px had
 no horizontal overflow and no console errors. Full local run with `PYTHONUTF8=1`: 570 passed, 1 environment-only
 failure, Ruff and `node --check` clean.
+
+## Step 61 — Timeline filters on the client card (2026-11-19, fork branch `feature/timeline-filters`)
+
+Stage 4 closes with the timeline filters promised in the plan: the client history now has chips «Все / Заявки /
+Полисы / Задачи / Документы / Заметки / Сообщения» above the list.
+
+- **Grouping without new fields:** `TIMELINE_GROUPS` maps each event kind (request, status, quote, policy,
+  task, document, note, message) to one filter group, so status changes and quotes live under «Заявки».
+- **Page:** the chips and a `data-timeline-group` attribute on every event are rendered server-side; the
+  filter itself is instant and local (`client-timeline.js`), with «Событий этого типа нет.» when a group is
+  empty and «Все» restoring the list.
+- Tests: `tests/test_client_timeline_filters.py` (4) — every kind has a group, chips and groups on the page,
+  the toggle script, current asset versions. All asset versions were bumped to `?v=20261119-5`.
+
+Checked in Chromium at 1400 and 390 px: 12 events showed under «Все», «Заметки» left exactly the one note,
+«Документы» showed the empty message, «Все» restored all 12; no page overflow and no console errors. Full local
+run with `PYTHONUTF8=1`: 574 passed, 1 environment-only failure, Ruff and `node --check` clean.
