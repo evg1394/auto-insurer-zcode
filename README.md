@@ -187,7 +187,7 @@ PATCH /api/requests/{request_id}/quotes/{quote_id}
 - the policy form also records the agent's commission (КВ) — optional now, shown in the policy list and the client card;
 - the policy number may stay empty while the policy is unpaid and can be added later with «Изменить»
   (`PUT /api/requests/{request_id}/policies/{policy_id}`); it is required once payment is partial/paid;
-- recording a policy (status issued/active) moves the request to «issued» and creates a renewal task.
+- recording a policy (status issued/active) moves the request to «issued» and creates a renewal task 60 days before the policy ends.
 
 ### Directories «Полисы» and «Документы»
 
@@ -204,6 +204,23 @@ The sidebar entries are real pages now (previously `#policies` and `#documents` 
   `services/policy_directory.py` and `services/document_directory.py`; organization clients are shown by
   their company name.
 - Tests: `tests/test_policy_documents_pages.py`.
+
+### Policy drawer and renewals 60/30/14
+
+- **Policy drawer:** clicking a policy number on `/policies`, a policy tile (or archive row) on the Customer 360°
+  page, or «Карточка» on the renewals page opens a slide-over without leaving the page. It shows status,
+  insurer, product, number, premium and commission, a term progress bar with days left, payment status,
+  vehicle, request and client. Actions: «Продлить в 1 клик», «Открыть заявку», «Клиент» and «Задача по
+  полису» (creates a linked task due tomorrow). Closing by ×, backdrop or Escape keeps the current page.
+- **Renewals page `/renewals`:** policies ending in the next 60 days, grouped into the red zone (14 days),
+  30 and 60, with counts, total premium and «осталось N дн.». Policies that already have a later policy for
+  the same car/product are hidden (same rule as the dashboard). Each row opens the drawer or renews in one
+  click; the renewal creates a draft request titled «Продление: <insurer> — <client>» with the policy's
+  client, vehicle, participants and product data, plus the automatic renewal task. Repeated clicks return
+  the existing open renewal request instead of duplicating it.
+- The automatic renewal task is now created **60 days** before the end date (previously 30), matching the
+  tracker. Backend: `services/renewals.py`, `GET /api/policies/{id}`, `POST /api/policies/{id}/renew`;
+  UI: `policy-drawer.js`, `renewals.html`. Tests: `tests/test_renewals.py`.
 
 ### Integrations centre
 

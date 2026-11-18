@@ -86,7 +86,7 @@ one-click actions that create a request/quote from the coverage checklist.
 Acceptance: all links that open a client (`/clients?open=…` from search, tasks, policies, documents) land
 on the new page; no field is lost; tests + screenshots in all four themes at 1280/390 px.
 
-### Stage 3 — policy drawer + renewals (2 steps)
+### Stage 3 — policy drawer + renewals (done, step 56 — first version)
 
 - Policy drawer (slide-over 60–70 %): number with copy, insurer, status, period; actions «Продлить в 1
   клик», «Отправить клиенту», «Внести изменения», «Убыток»; premium, commission, payment; files.
@@ -117,7 +117,7 @@ library (slower, heavier). Until then, scans and manual entry.
 | 1 | Request → automatic task, one-click take/cancel | done (steps 47–48) |
 | 1b | Request statuses per the owner's list + data migration | done (step 50) |
 | 2 | Customer 360° page (editing still in the full dialog) | done (step 51) |
-| 3 | Policy drawer + renewals 60/30/14 | next |
+| 3 | Policy drawer + renewals 60/30/14 | done (step 56) |
 | 4 | Timeline, notes, message templates | planned |
 | 5 | OCR / PDF import | needs owner decision |
 

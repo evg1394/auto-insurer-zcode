@@ -13,7 +13,8 @@ from ..models import InsuranceRequest, IssuedPolicy, Task
 from .integrations import resolve_credentials
 
 logger = logging.getLogger(__name__)
-RENEWAL_LEAD_DAYS = 30
+# The renewal tracker starts at 60 days, so the automatic task should too.
+RENEWAL_LEAD_DAYS = 60
 RENEWAL_WINDOW_DAYS = 14
 FOLLOW_UP_DAYS = 2
 FOLLOW_UP_TITLE = "Узнать решение клиента"

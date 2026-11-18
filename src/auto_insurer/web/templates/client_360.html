@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>{{ overview.name }} — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261118-8">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261118-9">
 </head>
 <body>
 <div class="app-shell">
-<aside class="sidebar"><div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM</div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item active" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a></nav><div class="sidebar-footer theme-entry"><span>Локальная CRM</span><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Оформление</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
+<aside class="sidebar"><div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM</div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item active" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item" href="/renewals">Продления</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a></nav><div class="sidebar-footer theme-entry"><span>Локальная CRM</span><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Оформление</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
 <main class="main-content client360-page">
 <header class="client360-header">
 <div class="client360-identity">
@@ -72,7 +72,7 @@
 <section class="client360-col client360-center">
 <section class="client360-card">
 <h2>Полисы</h2>
-{% if overview.policies_active %}<div class="policy-grid">{% for policy in overview.policies_active %}<article class="policy-tile">
+{% if overview.policies_active %}<div class="policy-grid">{% for policy in overview.policies_active %}<article class="policy-tile policy-tile-clickable" role="button" tabindex="0" data-policy-open="{{ policy.id }}">
 <div class="policy-tile-head"><span class="policy-insurer">{{ policy.insurer_name }}</span><span class="status-pill" data-tone="{% if policy.status == 'active' %}mint{% else %}neutral{% endif %}">{{ policy.status_label }}</span></div>
 <div class="policy-tile-title">{{ policy.product_name or 'Полис' }}{% if policy.policy_number %} · {{ policy.policy_number }}{% endif %}</div>
 {% if policy.vehicle_name %}<div class="policy-tile-meta">{{ policy.vehicle_name }}</div>{% endif %}
@@ -80,7 +80,7 @@
 <div class="policy-tile-foot"><span>{{ policy.start_date.strftime('%d.%m.%Y') }} — {{ policy.end_date.strftime('%d.%m.%Y') }}</span><span class="policy-days policy-days-{{ policy.tone }}">{% if policy.days_left == 0 %}истекает сегодня{% else %}осталось {{ policy.days_left }} дн.{% endif %}</span></div>
 <div class="policy-tile-money">{{ policy.premium_text }} ₽{% if policy.commission_text %} · КВ {{ policy.commission_text }} ₽{% endif %}</div>
 </article>{% endfor %}</div>{% else %}<p class="client360-empty">Действующих полисов нет.</p>{% endif %}
-{% if overview.policies_archive %}<details class="policy-archive"><summary>Архив полисов ({{ overview.policies_archive|length }})</summary>{% for policy in overview.policies_archive %}<div class="client360-row"><span>{{ policy.insurer_name }} · {{ policy.product_name or 'полис' }}</span><b>{{ policy.status_label }} · до {{ policy.end_date.strftime('%d.%m.%Y') }}</b></div>{% endfor %}</details>{% endif %}
+{% if overview.policies_archive %}<details class="policy-archive"><summary>Архив полисов ({{ overview.policies_archive|length }})</summary>{% for policy in overview.policies_archive %}<div class="client360-row policy-archive-row" role="button" tabindex="0" data-policy-open="{{ policy.id }}"><span>{{ policy.insurer_name }} · {{ policy.product_name or 'полис' }}</span><b>{{ policy.status_label }} · до {{ policy.end_date.strftime('%d.%m.%Y') }}</b></div>{% endfor %}</details>{% endif %}
 </section>
 
 <section class="client360-card">
@@ -128,7 +128,8 @@
 </div>
 </main></div>
 
+<div class="policy-drawer-backdrop" data-policy-drawer hidden><aside class="policy-drawer" role="dialog" aria-modal="true" aria-labelledby="policy-drawer-title"><div class="policy-drawer-head"><div><p class="pipeline-eyebrow">ПОЛИС</p><h2 id="policy-drawer-title">Карточка полиса</h2></div><button class="icon-button" type="button" data-policy-close aria-label="Закрыть">×</button></div><div class="policy-drawer-body" data-policy-body><p class="muted">Загружаю…</p></div></aside></div>
 <div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option><option value="luxe">Тема № 3 — Тихий люкс</option><option value="obsidian">Тема № 4 — Обсидиан и шампань</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="royal">Королевский — индиго</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
 <script src="{{ url_for('static', path='/client-360.js') }}?v=20261118-2"></script>
-<script src="{{ url_for('static', path='/theme.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script>
+<script src="{{ url_for('static', path='/theme.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/policy-drawer.js') }}?v=20261118-1"></script>
 </body></html>

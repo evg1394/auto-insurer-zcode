@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
+<title>Продления — AutoInsurer</title>
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261118-9">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar"><div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM</div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item active" href="/renewals">Продления</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a></nav><div class="sidebar-footer theme-entry"><span>Локальная CRM</span><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Оформление</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
+<main class="main-content directory-page renewal-page">
+<header class="topbar"><div><p class="pipeline-eyebrow">УДЕРЖАНИЕ</p><h1>Продления</h1><p>Полисы, которые заканчиваются в ближайшие 60 дней: сначала красная зона 14 дней, затем 30 и 60. Продлите в один клик — CRM создаст заявку с тем же клиентом, автомобилем и данными.</p></div><div class="topbar-actions"><a class="button button-secondary" href="/policies">Все полисы</a></div></header>
+
+<section class="analytics-metrics">
+<div class="metric"><div class="metric-label">До 14 дней</div><div class="metric-value renewal-metric-urgent">{{ overview.counts[14] }}</div></div>
+<div class="metric"><div class="metric-label">До 30 дней</div><div class="metric-value">{{ overview.counts[30] }}</div></div>
+<div class="metric"><div class="metric-label">До 60 дней</div><div class="metric-value">{{ overview.counts[60] }}</div></div>
+<div class="metric"><div class="metric-label">Премия к продлению</div><div class="metric-value">{{ overview.total_premium_text }} ₽</div></div>
+</section>
+
+{% if overview.rows %}
+{% for bucket, title, hint in [(14, 'Красная зона — до 14 дней', 'Продлевать сегодня: клиент может уйти к конкуренту.'), (30, 'До 30 дней', 'Самое время позвонить и подготовить расчёт.'), (60, 'До 60 дней', 'Раннее предупреждение: держите в поле зрения.')] %}
+{% if overview.counts[bucket] %}
+<section class="content-card renewal-card">
+<div class="renewal-card-head"><div><h2>{{ title }}</h2><p>{{ hint }}</p></div><span class="renewal-badge renewal-badge-{{ bucket }}">{{ overview.counts[bucket] }}</span></div>
+<div class="table-wrap renewal-table-wrap">
+<table class="directory-table renewal-table">
+<thead><tr><th>Полис</th><th>Клиент и авто</th><th>Заканчивается</th><th>Премия · КВ</th><th>Действия</th></tr></thead>
+<tbody>
+{% for row in overview.rows if row.bucket == bucket %}
+<tr class="directory-row renewal-row">
+<td><div class="directory-main">{{ row.policy_number or 'Без номера' }}</div><div class="directory-meta">{{ row.insurer_name }} · {{ row.product_name or 'Продукт не указан' }}</div></td>
+<td><div><a class="directory-link" href="{{ row.client_url }}">{{ row.client_name }}</a></div>{% if row.vehicle_name %}<div class="directory-meta">Авто: {{ row.vehicle_name }}</div>{% endif %}</td>
+<td class="directory-nowrap"><div>{{ row.end_date.strftime('%d.%m.%Y') }}</div><div class="directory-meta renewal-days{% if row.days_left <= 14 %} is-urgent{% endif %}">осталось {{ row.days_left }} дн.</div></td>
+<td class="directory-number">{{ row.premium_text }}<div class="directory-meta">КВ {{ row.commission_text }}</div></td>
+<td><div class="renewal-actions"><button class="button button-secondary" type="button" data-policy-open="{{ row.policy_id }}">Карточка</button><button class="button button-primary" type="button" data-renew-policy="{{ row.policy_id }}">Продлить</button></div></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+{% endif %}
+{% endfor %}
+<p class="directory-note">Отсчёт от {{ overview.today.strftime('%d.%m.%Y') }}. Полисы, у которых уже есть более поздний полис на тот же автомобиль или продукт, в список не попадают.</p>
+{% else %}
+<section class="content-card renewal-empty"><div class="directory-empty"><strong>Продлений в ближайшие 60 дней нет.</strong><p>Когда появятся полисы с подходящим сроком, они автоматически попадут сюда.</p><a class="button button-secondary" href="/policies">Открыть полисы</a></div></section>
+{% endif %}
+</main></div>
+
+<div class="policy-drawer-backdrop" data-policy-drawer hidden><aside class="policy-drawer" role="dialog" aria-modal="true" aria-labelledby="policy-drawer-title"><div class="policy-drawer-head"><div><p class="pipeline-eyebrow">ПОЛИС</p><h2 id="policy-drawer-title">Карточка полиса</h2></div><button class="icon-button" type="button" data-policy-close aria-label="Закрыть">×</button></div><div class="policy-drawer-body" data-policy-body><p class="muted">Загружаю…</p></div></aside></div>
+
+<div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option><option value="luxe">Тема № 3 — Тихий люкс</option><option value="obsidian">Тема № 4 — Обсидиан и шампань</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="royal">Королевский — индиго</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
+<script src="{{ url_for('static', path='/theme.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/policy-drawer.js') }}?v=20261118-1"></script>
+</body></html>

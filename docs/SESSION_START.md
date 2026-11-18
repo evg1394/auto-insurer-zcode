@@ -22,9 +22,9 @@ there is the definition of done for every step.
 ## State on 2026-11-18
 
 - Database revision `0034_request_task_title`; `start-crm.cmd` applies migrations on every start.
-- 523 tests pass locally with `$env:PYTHONUTF8='1'`, one environment-only failure (see `docs/FORK_NOTES.md`),
+- 531 tests pass locally with `$env:PYTHONUTF8='1'`, one environment-only failure (see `docs/FORK_NOTES.md`),
   Ruff and `node --check` clean, CI green.
-- Recently added (development log steps 32–55): backup and restore, the «Выход» button, the client card's
+- Recently added (development log steps 32–56): backup and restore, the «Выход» button, the client card's
   policies/history blocks, search across clients/requests/policies (Ctrl+K), client cards with numbers,
   `/analytics`, commission (КВ), scans of client documents, the real «Полисы» and «Документы» pages with
   filters/links/scan downloads, the themes «Тихий люкс» and «Обсидиан и шампань», a real «Задачи» page, and
@@ -39,9 +39,9 @@ there is the definition of done for every step.
 
 ## Next task
 
-The owner approved the redesign plan in `docs/REDESIGN_PLAN.md`. The Customer 360° page (stage 2) is in
-place; **Stage 3 — the policy drawer and the 60/30/14 renewals page** is next. Do not start Stage 5 (OCR)
-without the owner's decision about external services.
+The owner approved the redesign plan in `docs/REDESIGN_PLAN.md`. Stages 2–3 are in place (Customer 360°, policy drawer, 60/30/14 renewals). **Stage 4 — agent notes and
+message templates** is next, plus per-block editing in the 360° card. Do not start Stage 5 (OCR) without the
+owner's decision about external services.
 
 ## How to work and verify
 

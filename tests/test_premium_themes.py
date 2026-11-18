@@ -9,7 +9,7 @@ CSS = (WEB / "static/app.css").read_text(encoding="utf-8")
 THEME_JS = (WEB / "static/theme.js").read_text(encoding="utf-8")
 PAGES = [
     "index.html", "clients.html", "pipeline.html", "analytics.html", "tasks.html", "data.html",
-    "integrations.html", "policies.html", "documents.html", "client_360.html", "request_page.html",
+    "integrations.html", "policies.html", "documents.html", "client_360.html", "request_page.html", "renewals.html",
 ]
 
 
@@ -42,7 +42,7 @@ def test_both_themes_are_offered_on_every_page():
         assert 'value="obsidian"' in page, f"{name} has no «Обсидиан и шампань» option"
         assert "Тема № 3 — Тихий люкс" in page
         assert "Тема № 4 — Обсидиан и шампань" in page
-        assert "app.css') }}?v=20261118-8" in page
+        assert "app.css') }}?v=20261118-9" in page
 
 
 def test_quiet_luxe_palette_follows_the_owner_file():

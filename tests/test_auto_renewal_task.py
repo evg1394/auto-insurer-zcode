@@ -45,7 +45,7 @@ REQUEST = SimpleNamespace(id=uuid4(), client_id=uuid4())
 
 
 def test_dates_30_days_before_end_with_two_week_window():
-    assert automation.renewal_task_dates(date(2027, 3, 1), TODAY) == (date(2027, 1, 16), date(2027, 1, 30))
+    assert automation.renewal_task_dates(date(2027, 3, 1), TODAY) == (date(2026, 12, 17), date(2026, 12, 31))
 
 
 def test_dates_never_in_the_past_and_none_for_ended_policy():
@@ -59,7 +59,7 @@ def test_creates_linked_untyped_free_renewal_task():
     assert session.added == [task]
     assert task.task_type == "renewal" and task.request_id == REQUEST.id
     assert task.client_id == REQUEST.client_id and task.recurrence == "none"
-    assert task.due_date == date(2027, 1, 30) and "до 01.03.2027" in task.title and "№" not in task.title
+    assert task.due_date == date(2026, 12, 31) and "до 01.03.2027" in task.title and "№" not in task.title
 
 
 def test_second_call_does_not_duplicate():
