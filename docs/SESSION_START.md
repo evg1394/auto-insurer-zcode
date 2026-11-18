@@ -1,49 +1,53 @@
-# Start here — hand-off for a new session
+# Продолжение работы — краткий старт
 
-Read this file, then the four documents it names. Everything below is already decided; do not re-ask the owner
-about it.
+Проект: **AutoInsurer CRM** — локальная CRM страхового агента (Windows, один пользователь, все данные на
+его ПК). Владелец не программист: важны результат и простые отчёты на русском.
 
-## What this project is
+## Где работаем
 
-AutoInsurer CRM — a local CRM for an insurance agent (Windows, one user, all data on this PC). The owner is not
-a programmer and judges results, not code. Product and process rules live in `docs/AGENT_HANDOFF.md`; section 11
-there is the definition of done for every step.
+- Папка: `D:\AutoInsurer\fork-auto-insurer` (свои `.venv` и `.env`).
+- GitHub: `evg1394/auto-insurer-fork`, ветка `fork-main`.
+- **Не трогать** `D:\AutoInsurer\auto-insurer` и не мержить исходный репозиторий.
+- Перед началом прочитать: `AGENT.md`, `docs/FORK_NOTES.md`, последние 2–3 шага
+  `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`.
 
-## Where we work
+## Состояние на 2026-11-19
 
-- Folder: `D:\AutoInsurer\fork-auto-insurer` (a separate copy with its own `.venv` and `.env`; the owner's
-  original working copy is `D:\AutoInsurer\auto-insurer` — do not touch it).
-- GitHub: `evg1394/auto-insurer-fork`, branch `fork-main`.
-- The fork is an **independent project**: never merge the original repository into it and never push to
-  `evg1394/auto-insurer`. See `docs/FORK_NOTES.md`.
-- One task = branch `feature/<task>` → local checks → merge into `fork-main` → push → watch GitHub Actions →
-  write a step in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md` → report to the owner in Russian.
+- Ревизия БД: **0035_request_stages** (`start-crm.cmd` применяет миграции сам).
+- Полный прогон: **541 тест проходит**, 1 известное падение только из-за кодировки консоли
+  (`tests/test_request_status_history.py::test_migration_chain_renders_offline_sql`), Ruff и `node --check`
+  чистые, CI зелёный.
+- Готово (шаги 32–57):
+  - клиенты, карточка 360° (`/clients/<id>`), документы, ВУ, автомобили, связи;
+  - заявки: 8 статусов, отдельная страница `/requests/<id>`, снимки, расчёты, предложения, полисы;
+  - задачи: страница `/tasks`, автозадачи по заявкам, продление за 60 дней, «Взять в работу/Отменить»;
+  - полисы: каталог, боковая карточка, страница **«Продления» 60/30/14**, продление в 1 клик;
+  - **импорт клиентов/задач из CSV/XLSX** (`/settings/import`): настройка колонок, дубликаты, предпросмотр;
+  - темы, аналитика, поиск, бэкап, README на русском, `AGENT.md`.
+- Планы n8n/LLM записаны в `docs/N8N_LLM_SCENARIOS.md` и `docs/WISHLIST.md`; **в коде не реализованы**.
 
-## State on 2026-11-18
+## Что дальше
 
-- Database revision `0034_request_task_title`; `start-crm.cmd` applies migrations on every start.
-- 541 tests pass locally with `$env:PYTHONUTF8='1'`, one environment-only failure (see `docs/FORK_NOTES.md`),
-  Ruff and `node --check` clean, CI green.
-- Recently added (development log steps 32–57): backup and restore, the «Выход» button, the client card's
-  policies/history blocks, search across clients/requests/policies (Ctrl+K), client cards with numbers,
-  `/analytics`, commission (КВ), scans of client documents, the real «Полисы» and «Документы» pages with
-  filters/links/scan downloads, the themes «Тихий люкс» and «Обсидиан и шампань», a real «Задачи» page, and
-  automatic request tasks with one-click «Взять в работу / Отменить».
+1. **Этап 4:** заметки агента в карточке клиента и шаблоны сообщений; редактирование блоков 360° в
+   мини-панелях.
+2. Опционально: сохранение профилей сопоставления колонок импорта (чтобы не настраивать один формат дважды).
+3. n8n/LLM — только после решения владельца о канале/модели; OCR — не начинать без отдельного согласия.
 
-## What to read first
+## Правила работы
 
-1. `docs/FORK_NOTES.md` — rules, current state, known debt, the next tasks in the owner's order.
-2. `docs/AGENT_HANDOFF.md` — product rules and the definition of done.
-3. `README.md` — what the product can do now.
-4. The last three steps of `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`.
+- Одна задача = ветка `feature/<имя>` → проверки → merge `--no-ff` в `fork-main` → push → дождаться CI →
+  шаг в журнале разработки → отчёт владельцу на русском.
+- Новые зависимости не добавлять без необходимости и согласования; импорт — только stdlib.
+- Меняешь JS/CSS — подними `?v=` во всех шаблонах и обнови тесты.
+- Меняешь схему БД — Alembic-миграция с `downgrade`, тесты, напоминание про `alembic upgrade head` и
+  перезапуск `start-crm.cmd`.
+- Не редактировать UTF-8 через PowerShell `Get-Content/Set-Content`: только write/edit или Python UTF-8.
+- Тесты и UI-проверки — на одноразовой схеме `check_<n>`, рабочую БД владельца не трогать.
+- Внешние LLM/мессенджеры по умолчанию выключены; данные клиентов наружу не отправлять.
+- Уже решено, не переспрашивать: финальные статусы «Отклонена агентом»/«Отменена клиентом»; одна автозадача
+  на заявку; продления 60/30/14; клиентская карточка как в референсе; импорт без openpyxl.
 
-## Next task
-
-The owner approved the redesign plan in `docs/REDESIGN_PLAN.md`. Stages 2–3 are in place (Customer 360°, policy drawer, 60/30/14 renewals). **Stage 4 — agent notes and
-message templates** is next, plus per-block editing in the 360° card. Do not start Stage 5 (OCR) without the
-owner's decision about external services.
-
-## How to work and verify
+## Команды
 
 ```powershell
 cd D:\AutoInsurer\fork-auto-insurer
@@ -51,21 +55,23 @@ $env:PYTHONUTF8='1'
 .\.venv\Scripts\python -m pytest -q
 .\.venv\Scripts\python -m ruff check .
 foreach ($f in Get-ChildItem src\auto_insurer\web\static\*.js, tests\js\*.js) { node --check $f.FullName }
+git diff --check
 ```
 
-For UI work, keep the owner's data untouched: create a throw-away PostgreSQL schema (`check_<step>`), apply
-migrations and seed demo rows there, then start the app with that schema only:
+Запуск CRM: `.\start-crm.cmd`, адрес **http://127.0.0.1:8898**.
+
+Временная схема для UI-проверки:
 
 ```powershell
-# once, in psql as the app user: create schema check_45;
-# Alembic gets the URL through configparser, so the percent sign must be doubled there:
-$env:AUTO_INSURER_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/auto_insurer?options=-csearch_path%%3Dcheck_45'
+# psql: create schema check_N;
+$env:AUTO_INSURER_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/auto_insurer?options=-csearch_path%%3Dcheck_N'
 .\.venv\Scripts\python -m alembic upgrade head
-# The app reads the URL directly, so here it is a normal %3D:
-$env:AUTO_INSURER_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/auto_insurer?options=-csearch_path%3Dcheck_45'
+$env:AUTO_INSURER_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/auto_insurer?options=-csearch_path%3Dcheck_N'
 .\.venv\Scripts\python -m uvicorn auto_insurer.api:app --port 8899
 ```
 
-Then take Chromium screenshots at 1280 and 390 px in every theme, check there is no horizontal page scroll,
-and report in simple Russian: what became possible, what was checked and how, the exact commands for the
-owner's PC, what is needed from him. Drop the schema afterwards.
+## Что нужно от владельца (открытые вопросы)
+
+- Где будет работать n8n и какие каналы нужны первыми (Telegram/WhatsApp/e-mail).
+- Разрешает ли внешнюю LLM или только локальную.
+- Проверка импорта на реальном файле из старой CRM (формат колонок).
