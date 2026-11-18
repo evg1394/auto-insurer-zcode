@@ -60,7 +60,7 @@ shared, but the second instance does not disturb the first one on port 8765.
 
 - Branch `fork-main`, database revision `0035_request_stages`. `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
-- Done since the fork became independent (steps 32–51 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
+- Done since the fork became independent (steps 32–52 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
   full-data backup and restore («Данные»), «Выход» with a graceful shutdown, the client card's policies and
   history blocks, search across clients/requests/policies with Ctrl+K, client cards with policy/request
   numbers, the `/analytics` page, commission (КВ) on policies and in analytics, scans of client documents,
@@ -69,7 +69,7 @@ shared, but the second instance does not disturb the first one on port 8765.
   «Взять в работу / Отменить», the agent's request stages (Черновик … Ожидает оплаты … Полис выпущен)
   with the final labels «Отклонена агентом» / «Отменена клиентом», and the Customer 360° client page.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: 511 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
+- Checks: 512 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
   `node --check` clean, GitHub Actions green.
 
 Known limitations / debt:
