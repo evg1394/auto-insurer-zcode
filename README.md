@@ -59,6 +59,19 @@ The CRM home page is now an operational dashboard rather than the client list. I
 
 Dashboard task cards are operational buckets: «Требует внимания», «На сегодня — задачи» and «Следующие 7 дней». The counters follow the same date boundaries, and individual tasks open a detail dialog.
 
+The «Задачи» sidebar entry is a separate page now (`/tasks`), not an anchor on the dashboard. The dashboard
+stays the day's picture; `/tasks` is the whole task notebook:
+
+- filters by status (open/completed/all), due-date window (any/overdue/today/next 7 days) and task type,
+  plus free-text search across the task title, client name and request title;
+- five clickable counters (overdue, today, next 7 days, open, completed) that jump to the matching filter;
+- every row shows the type, client link, request link, dates, days left and annual recurrence; clicking a
+  row opens the task detail dialog with «Редактировать»/«Удалить»/«Завершить», the «Завершить» button is also
+  on the row;
+- «+ Новая задача» opens the creation dialog on the home page (`/?newTask=1`), so creation lives in one place.
+
+Tests: `tests/test_tasks_page.py`.
+
 Task details can be completed directly from the detail dialog. Completion gives visible feedback and reloads the dashboard so the task disappears from the open-task view; annual tasks continue through the smart recurrence confirmation flow when manual date edits require a choice.
 
 Tasks support:
@@ -387,6 +400,7 @@ The local API remains the intended integration boundary for n8n and future autom
 ## UI status and next steps
 
 - The dashboard, client workspace, and sales pipeline are usable as the current UI baseline. Theme selection, accent colors, and static background presets are shared across these pages.
+- Tasks have their own page (`/tasks`) with filters and actions; the dashboard keeps only the day's overview.
 - The whole portfolio is reachable from the sidebar: `/policies` and `/documents` list every policy and document with filters and links into the client card/request; the document scan is downloadable from the list.
 - The «Карточки» / «Таблица» view toggle on `/clients` works: the choice is remembered in the browser, and search filters both layouts (an empty result shows «Ничего не найдено»). Behaviour is covered by `tests/test_client_cards_view.py` (needs Node; it runs `tests/js/client_view_harness.js`).
 - Continue visual polish incrementally after the current baseline is accepted; keep static backgrounds lightweight and maintain readable contrast in both themes.

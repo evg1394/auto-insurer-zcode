@@ -1,0 +1,191 @@
+"""The «Задачи» page: the whole task notebook in one list with filters.
+
+The dashboard shows the day's picture (what is overdue, today, the next seven days) and only tasks that
+need attention. This page is the full list an agent can search and filter: every open or completed task,
+by type and by due-date window, with links to the client and the request.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from .tasks import list_tasks, task_counts
+
+STATUS_LABELS = {
+    "open": "Открыта",
+    "completed": "Выполнена",
+    "cancelled": "Отменена",
+}
+TYPE_LABELS = {
+    "general": "Обычная",
+    "renewal": "Пролонгация",
+    "follow_up": "Связаться с клиентом",
+}
+STATUS_OPTIONS = (
+    ("open", "Открытые"),
+    ("completed", "Выполненные"),
+    ("all", "Все задачи"),
+)
+PERIOD_OPTIONS = (
+    ("all", "Любой срок"),
+    ("overdue", "Просроченные"),
+    ("today", "На сегодня"),
+    ("week", "Следующие 7 дней"),
+)
+TYPE_OPTIONS = (
+    ("general", "Обычная"),
+    ("renewal", "Пролонгация"),
+    ("follow_up", "Связаться с клиентом"),
+)
+DEFAULT_LIMIT = 500
+
+
+@dataclass(frozen=True)
+class TaskFilter:
+    status: str = "open"
+    period: str = "all"
+    task_type: str = ""
+    q: str = ""
+
+    @classmethod
+    def from_query(
+        cls, q: str = "", status: str = "open", period: str = "all", task_type: str = ""
+    ) -> TaskFilter:
+        statuses = {value for value, _ in STATUS_OPTIONS}
+        periods = {value for value, _ in PERIOD_OPTIONS}
+        types = {value for value, _ in TYPE_OPTIONS}
+        return cls(
+            status=status if status in statuses else "open",
+            period=period if period in periods else "all",
+            task_type=task_type if task_type in types else "",
+            q=" ".join(q.split())[:120],
+        )
+
+
+@dataclass(frozen=True)
+class TaskRow:
+    id: Any
+    title: str
+    status: str
+    task_type: str
+    start_date: date
+    due_date: date
+    recurrence: str
+    client_id: Any
+    client_name: str | None
+    request_id: Any
+    request_title: str | None
+    description: str | None
+    days_left: int
+
+    @property
+    def status_label(self) -> str:
+        return STATUS_LABELS.get(self.status, self.status)
+
+    @property
+    def type_label(self) -> str:
+        return TYPE_LABELS.get(self.task_type, self.task_type or "Обычная")
+
+    @property
+    def is_open(self) -> bool:
+        return self.status == "open"
+
+    @property
+    def is_overdue(self) -> bool:
+        return self.is_open and self.days_left < 0
+
+    @property
+    def is_today(self) -> bool:
+        return self.is_open and self.days_left == 0
+
+    @property
+    def recurrence_label(self) -> str:
+        return " · ежегодно" if self.recurrence == "annually" else ""
+
+    @property
+    def days_text(self) -> str:
+        if self.days_left < 0:
+            return f"просрочено на {abs(self.days_left)} дн."
+        if self.days_left == 0:
+            return "срок сегодня"
+        return f"осталось {self.days_left} дн."
+
+    @property
+    def client_url(self) -> str | None:
+        return f"/clients?open={self.client_id}" if self.client_id else None
+
+    @property
+    def request_url(self) -> str | None:
+        if self.request_id is None or self.client_id is None:
+            return None
+        return f"/clients?open={self.client_id}&request={self.request_id}"
+
+
+@dataclass
+class TaskDirectory:
+    rows: list[TaskRow]
+    filter: TaskFilter
+    counts: dict[str, int] = field(default_factory=dict)
+    shown: int = 0
+    limited: bool = False
+    today: date = field(default_factory=date.today)
+
+
+def _to_rows(tasks: list[dict], reference: date) -> list[TaskRow]:
+    return [
+        TaskRow(
+            id=task["id"],
+            title=task["title"],
+            status=task["status"],
+            task_type=task["task_type"],
+            start_date=task["start_date"],
+            due_date=task["due_date"],
+            recurrence=task["recurrence"],
+            client_id=task["client_id"],
+            client_name=task["client_name"],
+            request_id=task["request_id"],
+            request_title=task["request_title"],
+            description=task["description"],
+            days_left=(task["due_date"] - reference).days,
+        )
+        for task in tasks
+    ]
+
+
+def task_directory(
+    session: Session,
+    filters: TaskFilter | None = None,
+    *,
+    today: date | None = None,
+    limit: int = DEFAULT_LIMIT,
+) -> TaskDirectory:
+    filters = filters or TaskFilter()
+    reference = today or date.today()
+    due_from = due_to = None
+    if filters.period == "overdue":
+        due_to = reference - timedelta(days=1)
+    elif filters.period == "today":
+        due_from = due_to = reference
+    elif filters.period == "week":
+        due_from = reference
+        due_to = reference + timedelta(days=7)
+    tasks = list_tasks(
+        session,
+        status=None if filters.status == "all" else filters.status,
+        task_type=filters.task_type or None,
+        due_from=due_from,
+        due_to=due_to,
+        query=filters.q,
+        limit=limit,
+    )
+    return TaskDirectory(
+        rows=_to_rows(tasks, reference),
+        filter=filters,
+        counts=task_counts(session, today=reference),
+        shown=len(tasks),
+        limited=len(tasks) >= limit,
+        today=reference,
+    )

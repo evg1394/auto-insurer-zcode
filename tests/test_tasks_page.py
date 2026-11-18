@@ -1,0 +1,238 @@
+"""The «Задачи» page: the whole task notebook instead of the dashboard anchor."""
+from datetime import date
+from pathlib import Path
+from types import SimpleNamespace
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+from sqlalchemy.dialects import postgresql
+
+from auto_insurer import api, web
+from auto_insurer.services import task_directory as task_directory_service
+from auto_insurer.services.task_directory import (
+    TaskDirectory,
+    TaskFilter,
+    TaskRow,
+    task_directory,
+)
+from auto_insurer.services.tasks import _client_name, list_tasks, task_counts
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "src/auto_insurer/web"
+TEMPLATES = WEB / "templates"
+
+
+class _Result:
+    def __init__(self, rows):
+        self._rows = list(rows)
+
+    def all(self):
+        return self._rows
+
+
+class FakeSession:
+    def __init__(self, tasks=(), counts=()):
+        self._tasks = list(tasks)
+        self._counts = list(counts)
+        self.sql = []
+        self._scalar_index = 0
+
+    def _compile(self, statement):
+        self.sql.append(str(statement.compile(dialect=postgresql.dialect())))
+
+    def scalars(self, statement):
+        self._compile(statement)
+        return _Result(self._tasks)
+
+    def scalar(self, statement):
+        self._compile(statement)
+        value = self._counts[self._scalar_index]
+        self._scalar_index += 1
+        return value
+
+
+def _task_dict(**overrides):
+    values = {
+        "id": uuid4(),
+        "client_id": uuid4(),
+        "client_name": "Иванов Иван",
+        "request_id": uuid4(),
+        "request_title": "ОСАГО Toyota",
+        "title": "Продлить ОСАГО",
+        "description": None,
+        "status": "open",
+        "task_type": "renewal",
+        "start_date": date(2026, 11, 1),
+        "due_date": date(2026, 11, 18),
+        "recurrence": "annually",
+    }
+    values.update(overrides)
+    return values
+
+
+def test_task_filter_defaults_and_rejects_unknown_values():
+    filters = TaskFilter.from_query()
+    assert filters.status == "open" and filters.period == "all" and filters.task_type == ""
+
+    parsed = TaskFilter.from_query(
+        q="  ОСАГО   Иванов ", status="completed", period="week", task_type="renewal"
+    )
+    assert parsed.q == "ОСАГО Иванов"
+    assert parsed.status == "completed" and parsed.period == "week" and parsed.task_type == "renewal"
+
+    fallback = TaskFilter.from_query(status="nope", period="soon", task_type="nope")
+    assert fallback.status == "open" and fallback.period == "all" and fallback.task_type == ""
+
+
+def test_task_row_labels_days_and_links():
+    row = TaskRow(**_task_dict(status="open", due_date=date(2026, 11, 16)), days_left=-2)
+    assert row.status_label == "Открыта"
+    assert row.type_label == "Пролонгация"
+    assert row.is_overdue and not row.is_today
+    assert row.days_text == "просрочено на 2 дн."
+    assert row.recurrence_label == " · ежегодно"
+    assert row.client_url == f"/clients?open={row.client_id}"
+    assert row.request_url == f"/clients?open={row.client_id}&request={row.request_id}"
+
+
+def test_completed_task_is_not_overdue_and_has_no_request_link_without_client():
+    row = TaskRow(
+        **_task_dict(status="completed", recurrence="none", client_id=None, request_id=uuid4()),
+        days_left=-5,
+    )
+    assert not row.is_overdue
+    assert row.client_url is None and row.request_url is None
+    assert row.recurrence_label == ""
+
+
+def test_organization_client_is_shown_by_company_name():
+    client = SimpleNamespace(
+        client_type="organization", organization_name="ООО «Ромашка»",
+        last_name=None, first_name=None, middle_name=None,
+    )
+    assert _client_name(client) == "ООО «Ромашка»"
+    person = SimpleNamespace(
+        client_type="person", organization_name=None,
+        last_name="Иванов", first_name="Иван", middle_name=None,
+    )
+    assert _client_name(person) == "Иванов Иван"
+
+
+def _model_task(**overrides):
+    values = {
+        "id": uuid4(), "client_id": None, "client": None, "request_id": None, "request": None,
+        "title": "Позвонить", "description": None, "status": "open", "task_type": "general",
+        "start_date": date(2026, 11, 1), "due_date": date(2026, 11, 18),
+        "recurrence": "none", "recurrence_years": 1, "schedule_manually_edited": False,
+        "completed_at": None, "created_at": None, "updated_at": None,
+    }
+    values.update(overrides)
+    return SimpleNamespace(**values)
+
+
+def test_task_query_applies_status_type_dates_and_search_joins():
+    session = FakeSession(tasks=[_model_task()])
+    list_tasks(
+        session, status="open", task_type="renewal",
+        due_from=date(2026, 11, 1), due_to=date(2026, 11, 30), query="иванов",
+    )
+    sql = session.sql[0]
+    assert "LEFT OUTER JOIN clients" in sql
+    assert "LEFT OUTER JOIN requests" in sql
+    assert "tasks.title ILIKE" in sql
+    assert "clients.last_name ILIKE" in sql
+    assert "tasks.status =" in sql
+    assert "tasks.task_type =" in sql
+    assert "tasks.due_date >=" in sql
+    assert "tasks.due_date <=" in sql
+
+
+def test_task_counts_compares_against_today():
+    session = FakeSession(counts=[10, 6, 4, 2, 1, 3])
+    counts = task_counts(session, today=date(2026, 11, 18))
+    assert counts == {"total": 10, "open": 6, "completed": 4, "overdue": 2, "today": 1, "week": 3}
+    assert "tasks.due_date <" in session.sql[3]
+    assert "tasks.due_date =" in session.sql[4]
+
+
+def test_task_directory_maps_rows_and_counts(monkeypatch):
+    tasks = [
+        _task_dict(status="open", due_date=date(2026, 11, 16)),
+        _task_dict(status="completed", due_date=date(2026, 11, 20)),
+    ]
+    monkeypatch.setattr(task_directory_service, "list_tasks", lambda *args, **kwargs: tasks)
+    session = FakeSession(counts=[2, 1, 1, 1, 0, 1])
+    directory = task_directory(session, TaskFilter(status="all"), today=date(2026, 11, 18))
+    assert directory.shown == 2
+    assert directory.counts["overdue"] == 1
+    assert directory.rows[0].days_left == -2
+    assert directory.rows[1].status_label == "Выполнена"
+    assert "tasks.status =" not in session.sql[0]  # the total count is not filtered by status
+
+
+def _payload(rows=None):
+    rows = rows or [
+        TaskRow(
+            **_task_dict(status="open", due_date=date(2026, 11, 16)),
+            days_left=-2,
+        )
+    ]
+    return TaskDirectory(
+        rows=rows,
+        filter=TaskFilter(),
+        counts={"total": 5, "open": 3, "completed": 2, "overdue": 1, "today": 1, "week": 1},
+        shown=len(rows),
+        today=date(2026, 11, 18),
+    )
+
+
+def test_tasks_page_renders_rows_filters_metrics_and_actions(monkeypatch):
+    monkeypatch.setattr(web, "task_directory", lambda session, filters: _payload())
+    response = TestClient(api.app).get("/tasks?period=week&status=open")
+    assert response.status_code == 200
+    body = response.text
+    assert "Продлить ОСАГО" in body and "Иванов Иван" in body
+    assert "Заявка: ОСАГО Toyota" in body
+    assert 'class="button button-secondary task-complete"' in body
+    assert 'class="nav-item active" href="/tasks"' in body
+    assert 'action="/tasks"' in body and 'value="week" selected' in body
+    assert 'href="/tasks?period=overdue"' in body and 'href="/tasks?status=completed"' in body
+    assert "/static/task-ui.js" in body
+
+
+def test_completed_tasks_have_no_complete_button(monkeypatch):
+    row = TaskRow(
+        **_task_dict(status="completed", due_date=date(2026, 11, 10)),
+        days_left=-8,
+    )
+    payload = _payload([row])
+    payload.counts = {"total": 1, "open": 0, "completed": 1, "overdue": 0, "today": 0, "week": 0}
+    monkeypatch.setattr(web, "task_directory", lambda session, filters: payload)
+    body = TestClient(api.app).get("/tasks?status=completed").text
+    assert "Продлить ОСАГО" in body
+    assert "task-complete" not in body
+    assert "Выполнена" in body
+
+
+def test_every_page_links_to_the_real_tasks_page():
+    for template in sorted(TEMPLATES.glob("*.html")):
+        if template.name == "request_modal.html":
+            continue
+        page = template.read_text(encoding="utf-8")
+        assert 'href="/tasks"' in page, f"{template.name} has no tasks link"
+        assert 'href="#tasks"' not in page and 'href="/#tasks"' not in page
+
+
+def test_dashboard_keeps_the_day_overview():
+    page = (TEMPLATES / "index.html").read_text(encoding="utf-8")
+    assert 'id="tasks"' in page  # the day's attention block stays
+    assert "Требует внимания" in page and "На сегодня — задачи" in page and "Следующие 7 дней" in page
+    assert "/static/task-ui.js" not in page  # injected by render_with_task_ui
+
+
+def test_tasks_page_has_no_external_scripts_and_current_assets():
+    page = (TEMPLATES / "tasks.html").read_text(encoding="utf-8")
+    assert "http://" not in page and "https://" not in page
+    assert "app.css') }}?v=20261118-3" in page
+    assert "/theme.js" in page and "/shutdown.js" in page
+    assert "????" not in page

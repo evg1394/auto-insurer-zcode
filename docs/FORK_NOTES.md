@@ -60,13 +60,13 @@ shared, but the second instance does not disturb the first one on port 8765.
 
 - Branch `fork-main`, database revision `0033_policy_commission`. `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
-- Done since the fork became independent (steps 32–45 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
+- Done since the fork became independent (steps 32–46 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
   full-data backup and restore («Данные»), «Выход» with a graceful shutdown, the client card's policies and
   history blocks, search across clients/requests/policies with Ctrl+K, client cards with policy/request
   numbers, the `/analytics` page, commission (КВ) on policies and in analytics, scans of client documents,
-  the real «Полисы» and «Документы» pages with filters, client/request links and scan downloads, and two new
-  themes: «Тихий люкс» (light, warm, alabaster/bronze) and «Обсидиан и шампань» (dark, obsidian/champagne).
-- Checks: 468 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
+  the real «Полисы» and «Документы» pages with filters, client/request links and scan downloads, two new
+  themes («Тихий люкс», «Обсидиан и шампань»), and a real «Задачи» page instead of the dashboard anchor.
+- Checks: 480 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
   `node --check` clean, GitHub Actions green.
 
 Known limitations / debt:

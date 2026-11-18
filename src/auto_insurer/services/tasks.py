@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..models import Client, InsuranceRequest, Task
@@ -20,6 +20,8 @@ def add_years(value: date, years: int) -> date:
 def _client_name(client: Client | None) -> str | None:
     if client is None:
         return None
+    if getattr(client, "client_type", "person") == "organization":
+        return getattr(client, "organization_name", None) or None
     return " ".join(part for part in (client.last_name, client.first_name, client.middle_name) if part) or None
 
 
@@ -45,15 +47,72 @@ def _task_read(task: Task) -> dict:
     }
 
 
-def list_tasks(session: Session, *, status: str | None = None, client_id: UUID | None = None, request_id: UUID | None = None, limit: int = 100) -> list[dict]:
-    query = select(Task).order_by(Task.due_date.asc(), Task.start_date.asc()).limit(limit)
+def list_tasks(
+    session: Session,
+    *,
+    status: str | None = None,
+    client_id: UUID | None = None,
+    request_id: UUID | None = None,
+    limit: int = 100,
+    task_type: str | None = None,
+    due_from: date | None = None,
+    due_to: date | None = None,
+    query: str = "",
+) -> list[dict]:
+    statement = select(Task)
+    if query:
+        statement = statement.outerjoin(Client, Task.client_id == Client.id).outerjoin(
+            InsuranceRequest, Task.request_id == InsuranceRequest.id
+        )
+        text = f"%{query}%"
+        statement = statement.where(
+            or_(
+                Task.title.ilike(text),
+                Client.last_name.ilike(text),
+                Client.first_name.ilike(text),
+                Client.middle_name.ilike(text),
+                Client.organization_name.ilike(text),
+                InsuranceRequest.title.ilike(text),
+            )
+        )
     if status:
-        query = query.where(Task.status == status)
+        statement = statement.where(Task.status == status)
     if client_id:
-        query = query.where(Task.client_id == client_id)
+        statement = statement.where(Task.client_id == client_id)
     if request_id:
-        query = query.where(Task.request_id == request_id)
-    return [_task_read(task) for task in session.scalars(query).all()]
+        statement = statement.where(Task.request_id == request_id)
+    if task_type:
+        statement = statement.where(Task.task_type == task_type)
+    if due_from is not None:
+        statement = statement.where(Task.due_date >= due_from)
+    if due_to is not None:
+        statement = statement.where(Task.due_date <= due_to)
+    statement = statement.order_by(Task.due_date.asc(), Task.start_date.asc()).limit(limit)
+    return [_task_read(task) for task in session.scalars(statement).all()]
+
+
+def task_counts(session: Session, *, today: date | None = None) -> dict[str, int]:
+    """Numbers for the «Задачи» page: overdue/today/week/open/completed over the whole notebook."""
+    reference = today or date.today()
+    week_end = reference + timedelta(days=7)
+
+    def count(*conditions) -> int:
+        return session.scalar(
+            select(func.count()).select_from(Task).where(*conditions)
+        ) or 0
+
+    return {
+        "total": count(),
+        "open": count(Task.status == "open"),
+        "completed": count(Task.status == "completed"),
+        "overdue": count(Task.status == "open", Task.due_date < reference),
+        "today": count(Task.status == "open", Task.due_date == reference),
+        "week": count(
+            Task.status == "open",
+            Task.due_date > reference,
+            Task.due_date <= week_end,
+        ),
+    }
 
 
 def get_task(session: Session, task_id: UUID) -> dict | None:

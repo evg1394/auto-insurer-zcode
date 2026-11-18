@@ -881,6 +881,39 @@ textarea { resize: vertical; }
 
 .client-policy-commission { color: var(--accent); font-weight: 600; }
 
+/* Metric cards: shared by analytics, the directories and the tasks page.
+   The dashboard also styles .metric inline; the values are deliberately the same. */
+.metric { padding: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.metric-label { color: var(--muted); font-size: 13px; }
+.metric-value { margin-top: 8px; font-size: 30px; font-weight: 700; letter-spacing: -.6px; }
+.metric-link { display: block; color: inherit; text-decoration: none; }
+.metric-link:hover { border-color: var(--accent); }
+.task-item { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
+.task-item:first-child { border-top: 0; }
+.task-main { flex: 1; min-width: 0; }
+.task-title { font-weight: 600; }
+.task-meta { margin-top: 4px; color: var(--muted); font-size: 13px; }
+.task-actions { display: flex; gap: 6px; }
+.task-overdue { color: #b42318; }
+
+/* Tasks page: the whole notebook, not the dashboard's day view. */
+.tasks-page .analytics-metrics { grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); }
+.tasks-page .metric-value { font-size: 26px; }
+.task-card { padding: 16px; }
+.task-directory-list { display: grid; }
+.task-directory-item { gap: 14px; padding: 14px 4px; }
+.task-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.task-title-row .status-pill { margin-top: 0; }
+.task-directory-item .task-meta a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.task-directory-item .task-meta a:hover { color: var(--accent); }
+.task-directory-item .task-complete { white-space: nowrap; }
+@media (max-width: 640px) {
+  .task-directory-item { align-items: flex-start; flex-wrap: wrap; }
+  .task-directory-item .task-actions { width: 100%; }
+  .task-directory-item .task-complete { width: 100%; }
+}
+
+
 /* Directory pages: «Полисы» and «Документы» — one filterable list of the whole portfolio. */
 .directory-page { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
 .directory-page > * { min-width: 0; }
@@ -1156,3 +1189,26 @@ textarea { resize: vertical; }
 
 /* Five directory metrics share one row: keep the money values on one line. */
 .directory-page .analytics-metrics .metric-value { font-size: 26px; }
+
+/* Task details/edit dialogs are drawn by task-ui.js at runtime (light inline styles). */
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .task-clickable:hover { background: var(--surface-soft); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .task-detail-field { background: var(--surface-soft); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .task-detail-label { color: var(--muted); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .task-detail-value { color: var(--text); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .task-toast {
+  color: var(--text); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow);
+}
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .task-badge {
+  color: var(--accent); background: rgba(var(--accent-rgb), .14);
+}
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .task-badge:hover { background: rgba(var(--accent-rgb), .22); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .task-danger { color: var(--danger); border-color: currentColor; }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .action-menu-popover {
+  background: var(--surface); border-color: var(--border);
+}
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .action-menu-popover button {
+  color: var(--text); background: transparent;
+}
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .action-menu-popover button:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
