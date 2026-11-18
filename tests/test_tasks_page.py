@@ -233,6 +233,6 @@ def test_dashboard_keeps_the_day_overview():
 def test_tasks_page_has_no_external_scripts_and_current_assets():
     page = (TEMPLATES / "tasks.html").read_text(encoding="utf-8")
     assert "http://" not in page and "https://" not in page
-    assert "app.css') }}?v=20261118-3" in page
+    assert "app.css') }}?v=20261118-4" in page
     assert "/theme.js" in page and "/shutdown.js" in page
     assert "????" not in page

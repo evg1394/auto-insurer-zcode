@@ -1486,15 +1486,53 @@
       const response=await fetch('/api/tasks?request_id='+requestId+'&limit=100');
       const result=await response.json().catch(()=>[]);
       if(!response.ok)throw new Error(apiErrorMessage(result,'Не удалось загрузить задачи заявки.'));
-      if(!result.length){list.innerHTML='<div class="request-empty">Задач по заявке пока нет.</div>';return;}
-      list.innerHTML=result.map(task =>
-        '<div class="request-task-item" data-task-id="'+task.id+'">' +
-        '<div><div class="request-task-title">'+escapeHtml(task.title)+'</div><div class="request-task-meta">'+formatDate(task.start_date)+' → '+formatDate(task.due_date)+(task.status==='completed'?' · выполнена':'')+'</div></div>' +
-        '<button class="button button-secondary" type="button" data-open-linked-task="'+task.id+'">Открыть</button>' +
-        '</div>'
-      ).join('');
+      const open=result.filter(task=>task.status==='open');
+      const auto=open.find(task=>task.task_type==='request');
+      const others=open.filter(task=>task.task_type!=='request');
+      let html='';
+      if(auto){
+        html+='<div class="request-next-step" data-task-id="'+auto.id+'">'+
+          '<div class="request-next-main">'+
+            '<div class="request-next-label">Следующее действие</div>'+
+            '<div class="request-next-title">'+escapeHtml(auto.title)+'</div>'+
+            '<div class="request-next-meta">срок '+formatDate(auto.due_date)+' · создана автоматически</div>'+
+          '</div>'+
+          '<div class="request-next-actions">'+
+            '<button class="button button-primary" type="button" data-complete-request-task="'+auto.id+'">Сделано</button>'+
+            '<button class="button button-secondary" type="button" data-dismiss-request-task="'+auto.id+'">Снять</button>'+
+          '</div>'+
+        '</div>';
+      } else {
+        html+='<div class="request-next-empty">Открытой задачи по заявке нет. Она создаётся автоматически вместе с каждой новой заявкой.</div>';
+      }
+      if(others.length){
+        html+='<div class="request-next-other">Другие задачи по заявке</div>';
+        html+=others.map(task =>
+          '<div class="request-task-item" data-task-id="'+task.id+'">' +
+          '<div><div class="request-task-title">'+escapeHtml(task.title)+'</div><div class="request-task-meta">'+formatDate(task.start_date)+' → '+formatDate(task.due_date)+'</div></div>' +
+          '<button class="button button-secondary" type="button" data-open-linked-task="'+task.id+'">Открыть</button>' +
+          '</div>'
+        ).join('');
+      }
+      list.innerHTML=html;
       list.querySelectorAll('[data-open-linked-task]').forEach(button => {
         button.addEventListener('click', () => { if(typeof window.openTaskDetails === 'function') window.openTaskDetails(button.dataset.openLinkedTask); });
+      });
+      list.querySelectorAll('[data-complete-request-task]').forEach(button => {
+        button.addEventListener('click', async () => {
+          button.disabled=true;
+          const done=await fetch('/api/tasks/'+button.dataset.completeRequestTask+'/complete',{method:'POST'});
+          if(!done.ok){button.disabled=false;list.innerHTML='<div class="form-error">Не удалось завершить задачу.</div>';return;}
+          await loadRequestTasks(requestId);
+        });
+      });
+      list.querySelectorAll('[data-dismiss-request-task]').forEach(button => {
+        button.addEventListener('click', async () => {
+          button.disabled=true;
+          const done=await fetch('/api/tasks/'+button.dataset.dismissRequestTask+'/dismiss',{method:'POST'});
+          if(!done.ok){button.disabled=false;list.innerHTML='<div class="form-error">Не удалось снять задачу.</div>';return;}
+          await loadRequestTasks(requestId);
+        });
       });
     }catch(err){
       list.innerHTML='<div class="form-error">'+escapeHtml(err.message||'Не удалось загрузить задачи заявки.')+'</div>';
@@ -1508,12 +1546,8 @@
     const section=document.createElement('section');
     section.id='request-tasks-section';
     section.className='form-section request-tasks-section';
-    section.innerHTML='<div class="section-title-row"><div><div class="section-title">Задачи заявки</div><div class="section-hint">Конкретные действия агента по этому страховому кейсу.</div></div><button class="button button-secondary" type="button" data-new-request-task>+ Задача</button></div><div class="request-task-list request-list"><div class="request-empty">Сохраните заявку, чтобы создавать задачи.</div></div>';
-    host.appendChild(section);
-    section.querySelector('[data-new-request-task]').addEventListener('click',()=>{
-      if(!currentRequest?.id)return;
-      window.location.href='/?clientId='+encodeURIComponent(currentRequest.client_id)+'&requestId='+encodeURIComponent(currentRequest.id)+'&newTask=1';
-    });
+    section.innerHTML='<div class="section-title">Следующее действие</div><div class="section-hint">Задача по заявке создаётся автоматически. «Сделано» закрывает её, «Снять» — больше не напоминать.</div><div class="request-task-list request-list"><div class="request-empty">Загружаю задачи…</div></div>';
+    host.insertAdjacentElement('afterbegin', section);
   }
 
   function ensureRequestSection() {

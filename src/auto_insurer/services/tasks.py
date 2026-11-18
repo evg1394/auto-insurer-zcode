@@ -153,6 +153,18 @@ def create_task(session: Session, data: TaskCreate) -> dict:
     return _task_read(task)
 
 
+def dismiss_task(session: Session, task_id: UUID) -> dict | None:
+    """«Снять напоминание»: keep the record but stop showing it as open."""
+    task = session.get(Task, task_id)
+    if task is None:
+        return None
+    task.status = "cancelled"
+    task.completed_at = datetime.now(UTC)
+    session.commit()
+    session.refresh(task)
+    return _task_read(task)
+
+
 def delete_task(session: Session, task_id: UUID) -> bool:
     task = session.get(Task, task_id)
     if task is None:

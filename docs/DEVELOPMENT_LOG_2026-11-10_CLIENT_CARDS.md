@@ -722,3 +722,35 @@ count stayed 4, completed grew to 2) while a non-recurring task disappeared from
 «+ Новая задача» opened the creation modal. Screenshots of `/tasks` in all four themes at 1280 and 390 px:
 no horizontal page scroll. Full local run with `PYTHONUTF8=1`: 480 passed, 1 environment-only failure, Ruff
 and `node --check` clean.
+
+## Step 47 — Redesign agreement and automatic request tasks (2026-11-18, fork branch `feature/redesign-step-1`)
+
+The owner reviewed three references (AgencyZoom, HawkSoft, EZLynx) and the target 360° structure, then
+approved the redesign plan. The agreement is saved in `docs/REDESIGN_PLAN.md`: the client card becomes a full
+three-column customer page, one automatic task is created per request, and renewals get 60/30/14 tracking.
+This step implements the first stage.
+
+- **One task per request:** every `POST /api/clients/{id}/requests` now creates exactly one task
+  «Взять в работу: <заявка>» (type `request`, due the next day, linked to the client and the request) in
+  `services/automation.py`. The function is idempotent (a request can never get a second automatic task) and
+  the `safe_...` wrapper swallows database errors so a failed task cannot lose the request. The request is
+  committed before the task, so the two writes are independent.
+- **One-click close:** `POST /api/tasks/{id}/dismiss` marks a task `cancelled` (the record stays, e.g. for a
+  «снять напоминание» click); the existing `/complete` marks it done. A request moving to `issued`,
+  `refused` or `cancelled` automatically closes its open automatic task — no orphan reminders.
+- **Request dialog:** the «Задачи заявки» block with its manual «+ Задача» link (which jumped to the home
+  page) is replaced by «Следующее действие» at the top of the dialog: the automatic task, its due date and
+  two buttons «Сделано» / «Снять». Other open tasks (for example a renewal) stay below under «Другие задачи
+  по заявке» with «Открыть». Nothing has to be linked by hand.
+- **Labels and filters:** the new `request` type is labelled «По заявке» on the tasks page (filter option
+  included) and in the task dialog; a dismissed task shows «Задача снята».
+- Tests: `tests/test_request_auto_task.py` (11) — task creation and deadline, idempotency, the safe wrapper
+  (happy path and swallowed database error), request creation wiring, terminal vs non-terminal statuses,
+  dismiss API (200/404), request-dialog wiring (no manual task link left), type labels, constants.
+
+Verified on a real PostgreSQL schema (`check_47`, separate from the owner's data): a request created through
+the API got one open task due 19.11.2026; `dismiss` returned `cancelled`; a second request's task completed
+through the API; a third request moved to `refused` closed its task automatically (`completed`). In Chromium
+the request dialog showed «Следующее действие», «Сделано» and «Снять» in Standard and «Обсидиан и шампань»;
+clicking «Снять» replaced the block with the empty-state hint. Full local run with `PYTHONUTF8=1`: 491
+passed, 1 environment-only failure, Ruff and `node --check` clean.
