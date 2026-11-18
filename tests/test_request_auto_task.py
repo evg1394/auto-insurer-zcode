@@ -51,7 +51,7 @@ class FakeSession:
 def _request(**overrides):
     values = {
         "id": uuid4(), "client_id": uuid4(), "title": "ОСАГО — Иванов Иван",
-        "status": "new", "insurance_type": "osago",
+        "status": "draft", "insurance_type": "osago",
     }
     values.update(overrides)
     return SimpleNamespace(**values)
@@ -122,7 +122,7 @@ def test_new_request_gets_the_automatic_task(monkeypatch):
 
 
 def test_finished_request_closes_its_open_automatic_task():
-    request = _request(status="offer_sent")
+    request = _request(status="awaiting_payment")
     session = FakeSession()
     assert change_request_status(session, request, "refused", "manual") is True
     assert request.status == "refused"
@@ -133,9 +133,9 @@ def test_finished_request_closes_its_open_automatic_task():
 
 
 def test_non_terminal_status_keeps_the_task_open():
-    request = _request(status="new")
+    request = _request(status="draft")
     session = FakeSession()
-    assert change_request_status(session, request, "calculation", "manual") is True
+    assert change_request_status(session, request, "calculating", "manual") is True
     assert session.statements == []
 
 
@@ -209,7 +209,7 @@ class StartSession:
 
 
 def test_taking_a_request_task_into_work_moves_the_request_forward():
-    request = SimpleNamespace(id=uuid4(), client_id=uuid4(), title="ОСАГО", status="new")
+    request = SimpleNamespace(id=uuid4(), client_id=uuid4(), title="ОСАГО", status="draft")
     client = SimpleNamespace(client_type="person", organization_name=None,
                              last_name="Иванов", first_name="Иван", middle_name=None)
     task = SimpleNamespace(
@@ -224,7 +224,7 @@ def test_taking_a_request_task_into_work_moves_the_request_forward():
     assert result["status"] == "in_progress"
     assert task.status == "in_progress"
     assert task.title == "Заявка: ОСАГО"  # the instruction in a legacy title is gone
-    assert request.status == "data_collection"
+    assert request.status == "calculating"
     assert session.commits == 1
 
 

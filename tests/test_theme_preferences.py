@@ -59,7 +59,7 @@ def test_pipeline_page_and_drag_drop_status_updates_are_wired():
     assert 'data-pipeline-status' in template or 'pipeline-board' in template
     assert "dataTransfer" in script
     assert "method:'PUT'" in script
-    assert "awaiting_decision" in script
+    assert "awaiting_payment" in script
     assert "pipeline-board" in css
 
 
@@ -94,7 +94,7 @@ def test_pipeline_search_has_real_search_glyph_and_current_asset_version():
     template = (ROOT / "src/auto_insurer/web/templates/pipeline.html").read_text(encoding="utf-8")
     assert 'class="pipeline-search-icon"' in template
     assert '<span aria-hidden="true">?</span>' not in template
-    assert "20261114-4" in template
+    assert "20261118-1" in template
 
 
 def test_gloss_uses_static_selectable_backgrounds_without_animation():
@@ -126,7 +126,7 @@ def test_theme_background_labels_are_utf8_and_only_shown_for_gloss():
         assert "\u0421\u0442\u0430\u0442\u0438\u0447\u043d\u044b\u0439 \u0444\u043e\u043d" in template
         assert "\u0421\u0435\u0432\u0435\u0440\u043d\u043e\u0435 \u0441\u0438\u044f\u043d\u0438\u0435" in template
         assert "??????????" not in template
-        assert "20261114-4" in template
+        assert "20261118-1" in template
     css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
     assert ':root[data-theme="standard"] .theme-setting:has([data-background-choice])' in css
 
@@ -146,7 +146,7 @@ def test_pipeline_has_same_theme_controls_and_gear_as_other_pages():
         assert "data-theme-panel" in page
         assert "data-theme-choice" in page
         assert "data-background-choice" in page
-        assert "20261114-4" in page
+        assert "20261118-1" in page
         assert "?" in page or "&#9881;" in page
         assert "data-motion-choice" not in page
 

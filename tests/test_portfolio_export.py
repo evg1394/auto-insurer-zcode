@@ -97,7 +97,7 @@ def test_requests_csv_translates_status_type_and_source():
         "client_name": "Петрова Мария Сергеевна",
         "title": "ОСАГО — Петрова",
         "insurance_type": "osago",
-        "status": "awaiting_decision",
+        "status": "awaiting_payment",
         "source": "telegram",
         "start_date": date(2026, 12, 1),
         "end_date": None,
@@ -108,7 +108,7 @@ def test_requests_csv_translates_status_type_and_source():
     cells = lines[1].split(";")
     assert cells[0] == "Петрова Мария Сергеевна"
     assert cells[2] == "ОСАГО"
-    assert cells[3] == "Ожидание решения"
+    assert cells[3] == "Ожидает оплаты"
     assert cells[4] == "Telegram"
     assert cells[5] == "01.12.2026"
     assert cells[6] == ""
@@ -187,4 +187,4 @@ def test_portfolio_zip_reads_a_session():
     assert "+79990000000" in clients and "+79123456789" not in clients
     assert "ivanov@example.ru" in clients
     assert "8450,50" in policies and "Toyota Camry, 2018 · А123ВС77" in policies
-    assert "Ожидание решения" not in requests and "Выпущено" in requests
+    assert "Ожидает оплаты" not in requests and "Полис выпущен" in requests

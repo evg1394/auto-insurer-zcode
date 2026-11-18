@@ -15,14 +15,13 @@
     driver: 'Водитель',
   };
   const statusLabels = {
-    new: 'Новая',
-    data_collection: 'Сбор данных',
-    calculation: 'Расчёт',
-    offer_sent: 'Предложено',
-    awaiting_decision: 'Ожидание решения',
-    issuance: 'Оформление',
-    issued: 'Выпущено',
-    refused: 'Отказ',
+    draft: 'Черновик',
+    calculating: 'На расчёте',
+    awaiting_documents: 'Ожидает документы',
+    underwriting: 'Андеррайтинг',
+    awaiting_payment: 'Ожидает оплаты',
+    issued: 'Полис выпущен',
+    refused: 'Отклонена',
     cancelled: 'Отменена',
   };
   const purposeOptions = [
@@ -857,7 +856,7 @@
         insurance_phone: osagoPhone.value.trim() || null,
         insurance_email: osagoEmail.value.trim() || null,
       },
-      status: currentRequest?.status || 'new',
+      status: currentRequest?.status || 'draft',
     };
 
     try {

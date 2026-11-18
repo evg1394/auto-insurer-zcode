@@ -63,7 +63,7 @@ def test_backup_serialises_dates_uuids_and_money():
         )],
         InsuranceRequest: [_row(
             InsuranceRequest, id=uuid4(), title="ОСАГО", insurance_type="osago",
-            status="new", source="manual", created_at=datetime(2026, 11, 14, tzinfo=UTC),
+            status="draft", source="manual", created_at=datetime(2026, 11, 14, tzinfo=UTC),
         )],
     })
     backup = build_backup(session, created_at=datetime(2026, 11, 17, 12, 0, tzinfo=UTC))

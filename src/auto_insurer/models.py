@@ -334,7 +334,7 @@ class InsuranceRequest(Base):
         PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="RESTRICT"), nullable=False
     )
     insurance_type: Mapped[str] = mapped_column(String(30), nullable=False)
-    status: Mapped[str] = mapped_column(String(30), nullable=False, default="new")
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="draft")
     source: Mapped[str] = mapped_column(String(30), nullable=False, default="manual")
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     start_date: Mapped[date | None] = mapped_column(Date)

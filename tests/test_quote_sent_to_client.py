@@ -59,17 +59,17 @@ def test_column_exists_and_is_nullable():
     assert InsuranceQuote.__table__.columns["sent_to_client_at"].nullable is True
 
 
-def test_sending_records_time_and_moves_request_to_awaiting_decision():
-    quote, request = _quote(), _request("offer_sent")
+def test_sending_records_time_and_moves_request_to_awaiting_payment():
+    quote, request = _quote(), _request("calculating")
     session = FakeSession(quote, request)
     mark_quote_sent(session, "r1", "q1", True)
     assert isinstance(quote.sent_to_client_at, datetime) and quote.sent_to_client_at.tzinfo == UTC
-    assert request.status == "awaiting_decision"
+    assert request.status == "awaiting_payment"
     assert session.added[0].source == "quote_sent" and session.commits == 1
 
 
 def test_sending_never_regresses_a_later_stage():
-    for later in ("issuance", "issued", "refused", "cancelled", "awaiting_decision"):
+    for later in ("awaiting_payment", "issued", "refused", "cancelled"):
         request = _request(later)
         mark_quote_sent(FakeSession(_quote(), request), "r1", "q1", True)
         assert request.status == later
@@ -78,24 +78,24 @@ def test_sending_never_regresses_a_later_stage():
 def test_rejected_or_expired_quote_cannot_be_sent():
     for status in ("rejected", "expired"):
         with pytest.raises(QuoteStateError):
-            mark_quote_sent(FakeSession(_quote(status), _request("calculation")), "r1", "q1", True)
+            mark_quote_sent(FakeSession(_quote(status), _request("calculating")), "r1", "q1", True)
 
 
 def test_sending_twice_keeps_the_first_timestamp():
     first = datetime(2026, 11, 1, tzinfo=UTC)
     quote = _quote(sent=first)
-    mark_quote_sent(FakeSession(quote, _request("calculation")), "r1", "q1", True)
+    mark_quote_sent(FakeSession(quote, _request("calculating")), "r1", "q1", True)
     assert quote.sent_to_client_at == first
 
 
 def test_undo_clears_the_fact_without_changing_request_status():
-    quote, request = _quote(sent=datetime.now(UTC)), _request("awaiting_decision")
+    quote, request = _quote(sent=datetime.now(UTC)), _request("awaiting_payment")
     mark_quote_sent(FakeSession(quote, request), "r1", "q1", False)
-    assert quote.sent_to_client_at is None and request.status == "awaiting_decision"
+    assert quote.sent_to_client_at is None and request.status == "awaiting_payment"
 
 
 def test_unknown_quote_returns_none():
-    assert mark_quote_sent(FakeSession(None, _request("new")), "r1", "q1", True) is None
+    assert mark_quote_sent(FakeSession(None, _request("draft")), "r1", "q1", True) is None
 
 
 def test_route_is_registered():

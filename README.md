@@ -107,6 +107,11 @@ The long-term renewal design is to bind renewal tasks to the actual policy end d
 - OSAGO request parameters and validation;
 - request-specific driver snapshot and derived application driving-experience date;
 - Request ↔ Task relation with renewal-task defaults.
+- Request stages: **Черновик → На расчёте → Ожидает документы → Андеррайтинг → Ожидает оплаты →
+  Полис выпущен**, plus final **Отклонена** and **Отменена**. A new request starts as «Черновик»; taking its
+  automatic task into work moves it to «На расчёте». «Полис выпущен» is set only by recording a policy,
+  «Ожидает оплаты» only after an offer is marked as sent to the client, and from «Полис выпущен» only
+  cancellation is possible. Existing statuses and status history are migrated by `0035_request_stages`.
 
 ### Client identity and document history
 

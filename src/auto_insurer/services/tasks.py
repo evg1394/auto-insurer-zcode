@@ -141,8 +141,8 @@ def start_task(session: Session, task_id: UUID) -> dict | None:
         from .status_history import change_request_status
 
         request = session.get(InsuranceRequest, task.request_id)
-        if request is not None and request.status == "new":
-            change_request_status(session, request, "data_collection", "task")
+        if request is not None and request.status == "draft":
+            change_request_status(session, request, "calculating", "task")
     session.commit()
     session.refresh(task)
     return _task_read(task)

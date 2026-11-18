@@ -1,9 +1,9 @@
 import pytest
 
+from auto_insurer.services.request_statuses import ACTIVE_STATUSES, STATUS_LABELS
 from auto_insurer.services.requests import RequestStatusError, validate_status_change
 
-ALL = ["new", "data_collection", "calculation", "offer_sent", "awaiting_decision",
-       "issuance", "issued", "refused", "cancelled"]
+ALL = list(STATUS_LABELS)
 
 
 def test_same_status_is_always_allowed():
@@ -12,7 +12,7 @@ def test_same_status_is_always_allowed():
 
 
 def test_issued_requires_a_recorded_policy():
-    for current in ("new", "issuance", "awaiting_decision", "refused"):
+    for current in ACTIVE_STATUSES + ("refused",):
         with pytest.raises(RequestStatusError):
             validate_status_change(current, "issued", has_issued_policy=False, has_sent_quote=True)
         validate_status_change(current, "issued", has_issued_policy=True, has_sent_quote=True)
@@ -29,9 +29,9 @@ def test_issued_request_can_only_be_cancelled():
 
 def test_refused_and_cancelled_requests_can_be_reopened_and_stages_reordered():
     for current in ("refused", "cancelled"):
-        validate_status_change(current, "data_collection", has_issued_policy=False, has_sent_quote=True)
-    validate_status_change("offer_sent", "calculation", has_issued_policy=False, has_sent_quote=True)
-    validate_status_change("awaiting_decision", "refused", has_issued_policy=False, has_sent_quote=True)
+        validate_status_change(current, "awaiting_documents", has_issued_policy=False, has_sent_quote=True)
+    validate_status_change("awaiting_payment", "calculating", has_issued_policy=False, has_sent_quote=True)
+    validate_status_change("underwriting", "refused", has_issued_policy=False, has_sent_quote=True)
 
 
 def test_update_endpoint_maps_rule_violation_to_conflict():
@@ -43,12 +43,21 @@ def test_update_endpoint_maps_rule_violation_to_conflict():
     assert "409" in inspect.getsource(api.update_request_endpoint)
 
 
-def test_awaiting_decision_requires_an_offer_handed_to_the_client():
-    for current in ("new", "calculation", "offer_sent"):
+def test_awaiting_payment_requires_an_offer_handed_to_the_client():
+    for current in ("draft", "calculating", "awaiting_documents", "underwriting"):
         with pytest.raises(RequestStatusError):
             validate_status_change(
-                current, "awaiting_decision", has_issued_policy=False, has_sent_quote=False
+                current, "awaiting_payment", has_issued_policy=False, has_sent_quote=False
             )
         validate_status_change(
-            current, "awaiting_decision", has_issued_policy=False, has_sent_quote=True
+            current, "awaiting_payment", has_issued_policy=False, has_sent_quote=True
         )
+
+
+def test_status_labels_are_the_agent_stage_list():
+    assert ALL == [
+        "draft", "calculating", "awaiting_documents", "underwriting",
+        "awaiting_payment", "issued", "refused", "cancelled",
+    ]
+    assert STATUS_LABELS["awaiting_payment"] == "Ожидает оплаты"
+    assert STATUS_LABELS["issued"] == "Полис выпущен"

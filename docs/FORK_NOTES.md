@@ -58,16 +58,17 @@ shared, but the second instance does not disturb the first one on port 8765.
 
 ## Current state — 2026-11-18
 
-- Branch `fork-main`, database revision `0034_request_task_title`. `start-crm.cmd` runs
+- Branch `fork-main`, database revision `0035_request_stages`. `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
-- Done since the fork became independent (steps 32–49 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
+- Done since the fork became independent (steps 32–50 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
   full-data backup and restore («Данные»), «Выход» with a graceful shutdown, the client card's policies and
   history blocks, search across clients/requests/policies with Ctrl+K, client cards with policy/request
   numbers, the `/analytics` page, commission (КВ) on policies and in analytics, scans of client documents,
   the real «Полисы» and «Документы» pages with filters, client/request links and scan downloads, two new
-  themes («Тихий люкс», «Обсидиан и шампань»), a real «Задачи» page, and automatic request tasks with
-  one-click done/dismiss. The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: 495 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
+  themes («Тихий люкс», «Обсидиан и шампань»), a real «Задачи» page, automatic request tasks with one-click
+  «Взять в работу / Отменить», and the agent's request stages (Черновик … Ожидает оплаты … Полис выпущен).
+  The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
+- Checks: 502 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
   `node --check` clean, GitHub Actions green.
 
 Known limitations / debt:
@@ -79,12 +80,9 @@ Known limitations / debt:
 
 The owner agreed the redesign plan in `docs/REDESIGN_PLAN.md`:
 
-1. **Stage 1b — request statuses** per the owner's list (Черновик, На расчете, Ожидает документы,
-   Андеррайтинг, Ожидает оплату, Полис выпущен, Отклонена, Отменена) with a data migration; mapping is in
-   `docs/REDESIGN_PLAN.md`.
-2. **Stage 2 — Customer 360° client page** (full three-column page as in the reference).
-3. **Stage 3 — policy drawer and renewals 60/30/14** with a separate «Продления» page.
-4. **Stage 4** — unified timeline, agent notes, message templates.
-5. **Stage 5** — OCR/PDF import, only after the owner decides about external services.
+1. **Stage 2 — Customer 360° client page** (full three-column page as in the reference).
+2. **Stage 3 — policy drawer and renewals 60/30/14** with a separate «Продления» page.
+3. **Stage 4** — unified timeline, agent notes, message templates.
+4. **Stage 5** — OCR/PDF import, only after the owner decides about external services.
 
 Other ideas remain in `docs/WISHLIST.md`.

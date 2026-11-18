@@ -91,14 +91,14 @@ def test_unknown_client_has_no_policies_or_history():
 
 def test_history_maps_rows_with_request_titles():
     history = SimpleNamespace(
-        id=uuid4(), request_id=uuid4(), from_status="new", to_status="calculation",
+        id=uuid4(), request_id=uuid4(), from_status="draft", to_status="calculating",
         source="manual", changed_at=datetime(2026, 11, 17, 10, 0, tzinfo=UTC),
     )
     session = FakeSession(client=object(), history=[(history, "ОСАГО — Иванов")])
     result = list_client_history(session, uuid4())
     assert len(result) == 1
     assert result[0].request_title == "ОСАГО — Иванов"
-    assert result[0].to_status == "calculation"
+    assert result[0].to_status == "calculating"
 
 
 def test_api_returns_404_for_an_unknown_client(monkeypatch):
@@ -125,7 +125,7 @@ def test_api_returns_the_card_blocks(monkeypatch):
     )
     entry = SimpleNamespace(
         id=uuid4(), request_id=uuid4(), request_title="ОСАГО", from_status=None,
-        to_status="new", source="manual", changed_at=datetime(2026, 11, 17, tzinfo=UTC),
+        to_status="draft", source="manual", changed_at=datetime(2026, 11, 17, tzinfo=UTC),
     )
     api.app.dependency_overrides[get_session] = lambda: object()
     monkeypatch.setattr(api, "list_client_policies", lambda session, cid: [policy])
@@ -137,7 +137,7 @@ def test_api_returns_the_card_blocks(monkeypatch):
         assert policies.json()[0]["days_left"] == 377
         history = client.get(f"/api/clients/{client_id}/history")
         assert history.status_code == 200
-        assert history.json()[0]["to_status"] == "new"
+        assert history.json()[0]["to_status"] == "draft"
     finally:
         api.app.dependency_overrides.clear()
 

@@ -804,3 +804,38 @@ Verified on a schema stopped at revision 0033 with a legacy task: after `alembic
 became «Заявка: ОСАГО — старая». In Chromium the home page showed a new task in «Требует внимания» with
 «Взять в работу / Отменить»; after taking it, the attention block became empty, the task stayed in
 «Следующие 7 дней» with «Завершить / Отменить», and every title read «Заявка: …».
+
+## Step 50 — Request stages follow the agent's list (2026-11-18, fork branch `feature/request-stages`)
+
+The owner named the stages of a policy request: Черновик, На расчёте, Ожидает документы / На проверке,
+Андеррайтинг, Ожидает оплаты, Полис выпущен, plus Отклонена and Отменена. The plan mapping was approved and
+implemented.
+
+- **Vocabulary** (`services/request_statuses.py`): `draft`, `calculating`, `awaiting_documents`,
+  `underwriting`, `awaiting_payment`, `issued`, `refused`, `cancelled`; the first five are active, the last
+  three final. The model/schema default for a new request is now `draft`.
+- **Rules:** «Полис выпущен» is still set only by recording a policy; from it only cancellation is allowed.
+  «Ожидает оплаты» requires a quote actually handed to the client (the old awaiting-decision rule).
+  Refused/cancelled requests can still be reopened; stages can be reordered. A new request starts as a draft;
+  taking its automatic task into work moves it to «На расчёте». Creating a quote or calculation attempt keeps
+  it on «На расчёте»; marking the quote sent moves it to «Ожидает оплаты».
+- **Migration `0035_request_stages`:** rewrites `requests.status` and both columns of
+  `request_status_history` (`new`→draft, `data_collection`→awaiting_documents, `calculation`→calculating,
+  `offer_sent`/`awaiting_decision`/`issuance`→awaiting_payment); downgrade maps back best-effort.
+- **UI:** the request dialog/status history, the client workspace, the pipeline board (8 columns, new
+  «Андеррайтинг» column, «Ожидают оплаты» counter and confirmation), the dashboard (5 active-stage cards and
+  the «Ожидают оплаты» block instead of «Ожидают решения»), CSV export, the browser-extension open-request
+  filter and the status pills use the new labels. Asset versions bumped (`request-ui`, `client-workspace`,
+  `pipeline`, `theme`).
+- Tests: new `tests/test_request_stages.py` (vocabulary, schema rejects old codes, no old code at runtime,
+  migration mapping, dashboard/pipeline/labels); the existing status-rule, quote-sent, dashboard, history,
+  backup, export and auto-task tests were updated to the new stages.
+
+Verified on an isolated `check_50` schema built at revision 0034 with one request in every old status: after
+`alembic upgrade head` the six statuses and four history rows mapped exactly as planned. Through the API a new
+request came back `draft`; taking its automatic task moved it to `calculating`; moving it to
+`awaiting_payment` without a sent quote returned 409 with the Russian explanation, while `underwriting` was
+accepted. In Chromium the pipeline showed the eight new columns, the dashboard five new stage cards and the
+«Ожидают оплаты» block, and the request dialog subtitle read «ОСАГО · Андеррайтинг» in Standard and
+«Обсидиан и шампань». Full local run with `PYTHONUTF8=1`: 502 passed, 1 environment-only failure, Ruff and
+`node --check` clean.
