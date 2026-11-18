@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>{{ overview.name }} — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-3">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-4">
 </head>
 <body>
 <div class="app-shell">
@@ -33,7 +33,7 @@
 <div class="client360-grid">
 <aside class="client360-col">
 <section class="client360-card">
-<h2>Личные данные</h2>
+<h2>Личные данные <button class="client360-block-edit" type="button" data-edit-block="personal">Изменить</button></h2>
 <div class="client360-rows">
 <div class="client360-row"><span>Тип</span><b>{{ overview.client_type_label }}</b></div>
 {% if overview.client.birth_date %}<div class="client360-row"><span>Дата рождения</span><b>{{ overview.client.birth_date.strftime('%d.%m.%Y') }}</b></div>{% endif %}
@@ -45,12 +45,12 @@
 </section>
 
 <section class="client360-card">
-<h2>Адреса</h2>
+<h2>Адреса <button class="client360-block-edit" type="button" data-edit-block="address">Изменить</button></h2>
 {% if overview.addresses %}<div class="client360-rows">{% for address in overview.addresses[:3] %}<div class="client360-row"><span>{% if address.is_current %}Текущий{% else %}Адрес{% endif %}</span><b>{{ address.full_address }}</b></div>{% endfor %}</div>{% else %}<p class="client360-empty">Адреса не добавлены.</p>{% endif %}
 </section>
 
 <section class="client360-card">
-<h2>Водительское удостоверение</h2>
+<h2>Водительское удостоверение <button class="client360-block-edit" type="button" data-edit-block="license">Изменить</button></h2>
 {% set licence = overview.licenses[0] if overview.licenses else none %}
 {% if licence %}<div class="client360-rows">
 <div class="client360-row"><span>Серия / номер</span><b class="copy-value" data-copy="{{ licence.series or '' }} {{ licence.number }}">{{ licence.series or '' }} {{ licence.number }}</b></div>
@@ -60,8 +60,8 @@
 </section>
 
 <section class="client360-card">
-<h2>Объекты страхования</h2>
-{% if overview.vehicles %}<div class="client360-objects">{% for vehicle in overview.vehicles %}<div class="client360-object"><div><b>{{ vehicle.make or 'Автомобиль' }} {{ vehicle.model or '' }}</b>{% if vehicle.year %} · {{ vehicle.year }}{% endif %}</div><div class="client360-object-meta">{{ vehicle.registration_number or 'без номера' }}{% if vehicle.vin %} · VIN {{ vehicle.vin }}{% endif %}</div></div>{% endfor %}</div>{% else %}<p class="client360-empty">Автомобили не добавлены.</p>{% endif %}
+<h2>Объекты страхования <button class="client360-block-edit" type="button" data-edit-block="vehicle">Добавить</button></h2>
+{% if overview.vehicles %}<div class="client360-objects">{% for vehicle in overview.vehicles %}<div class="client360-object"><div><b>{{ vehicle.make or 'Автомобиль' }} {{ vehicle.model or '' }}</b>{% if vehicle.year %} · {{ vehicle.year }}{% endif %}</div><div class="client360-object-meta">{{ vehicle.registration_number or 'без номера' }}{% if vehicle.vin %} · VIN {{ vehicle.vin }}{% endif %} <button class="client360-block-edit" type="button" data-edit-vehicle="{{ vehicle.id }}">Изменить</button></div></div>{% endfor %}</div>{% else %}<p class="client360-empty">Автомобили не добавлены.</p>{% endif %}
 </section>
 
 <section class="client360-card">
@@ -158,9 +158,15 @@
 <div class="message-actions"><button class="button button-primary" type="button" data-message-whatsapp>WhatsApp</button><button class="button button-secondary" type="button" data-message-telegram>Telegram</button><button class="button button-secondary" type="button" data-message-copy>Скопировать текст</button><a class="button button-secondary" href="/settings/templates" target="_blank" rel="noopener">Шаблоны</a></div>
 <p class="message-status" data-message-status role="status" hidden></p>
 </aside></div>
+<div class="block-drawer-backdrop" data-block-drawer data-client-id="{{ overview.client.id }}" data-client-name="{{ overview.name }}" hidden><aside class="block-drawer" role="dialog" aria-modal="true" aria-labelledby="block-drawer-title"><div class="block-drawer-head"><div><p class="pipeline-eyebrow">КАРТОЧКА КЛИЕНТА</p><h2 id="block-drawer-title" data-block-title>Изменить</h2></div><button class="icon-button" type="button" data-block-close aria-label="Закрыть">×</button></div>
+<form class="block-form" data-block-form></form>
+<p class="message-status" data-block-status role="status" hidden></p>
+<div class="block-warning" data-block-warning hidden></div>
+</aside></div>
 <div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option><option value="luxe">Тема № 3 — Тихий люкс</option><option value="obsidian">Тема № 4 — Обсидиан и шампань</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="royal">Королевский — индиго</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
 <script src="{{ url_for('static', path='/client-360.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/client-notes.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/client-message.js') }}?v=20261119-1"></script>
+<script src="{{ url_for('static', path='/client-blocks.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/theme.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/policy-drawer.js') }}?v=20261118-1"></script>
 </body></html>

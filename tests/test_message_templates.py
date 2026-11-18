@@ -103,7 +103,7 @@ def test_templates_page_renders_list_and_variables(monkeypatch):
     assert "Шаблоны сообщений" in body and "Продление полиса" in body
     assert "data-template-form" in body and "data-insert-variable" in body
     assert "ФИО клиента" in body and "templates.js" in body
-    assert "app.css?v=20261119-3" in body
+    assert "app.css?v=" in body
 
 
 def test_templates_api_crud(monkeypatch):

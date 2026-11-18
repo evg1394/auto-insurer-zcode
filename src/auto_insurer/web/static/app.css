@@ -1438,11 +1438,11 @@ body.policy-drawer-open { overflow: hidden; }
 
 /* Client message drawer: prepare a template, open the messenger, log the send. */
 body.message-drawer-open { overflow: hidden; }
-.message-drawer-backdrop { position: fixed; inset: 0; z-index: 90; display: flex; justify-content: flex-end; background: rgba(7, 11, 18, .5); backdrop-filter: blur(2px); }
-.message-drawer-backdrop[hidden] { display: none; }
-.message-drawer { width: min(560px, 100%); height: 100%; overflow-y: auto; padding: 24px; background: var(--surface); border-left: 1px solid var(--border); box-shadow: -24px 0 60px rgba(0, 0, 0, .22); animation: policy-drawer-in .2s ease-out; }
-.message-drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
-.message-drawer-head h2 { margin: 4px 0 0; font-size: 22px; line-height: 1.2; }
+.message-drawer-backdrop, .block-drawer-backdrop { position: fixed; inset: 0; z-index: 90; display: flex; justify-content: flex-end; background: rgba(7, 11, 18, .5); backdrop-filter: blur(2px); }
+.message-drawer-backdrop[hidden], .block-drawer-backdrop[hidden] { display: none; }
+.message-drawer, .block-drawer { width: min(560px, 100%); height: 100%; overflow-y: auto; padding: 24px; background: var(--surface); border-left: 1px solid var(--border); box-shadow: -24px 0 60px rgba(0, 0, 0, .22); animation: policy-drawer-in .2s ease-out; }
+.message-drawer-head, .block-drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.message-drawer-head h2, .block-drawer-head h2 { margin: 4px 0 0; font-size: 22px; line-height: 1.2; }
 .message-field { display: grid; gap: 6px; margin-bottom: 12px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .message-field select, .message-field textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); color: var(--text); font: inherit; font-weight: 400; font-size: 13px; }
 .message-field textarea { resize: vertical; line-height: 1.45; }
@@ -1473,8 +1473,27 @@ body.message-drawer-open { overflow: hidden; }
 .template-variable { padding: 4px 9px; border: 1px solid var(--border); border-radius: 99px; background: var(--surface); color: var(--text); font: inherit; font-size: 11px; cursor: pointer; }
 .template-variable:hover { border-color: var(--accent); color: var(--accent); }
 .template-form-actions { display: flex; gap: 8px; }
+
+/* Per-block editing drawers on the client card */
+.client360-block-edit { padding: 2px 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-soft); color: var(--muted); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.client360-block-edit:hover { border-color: var(--accent); color: var(--accent); }
+.client360-object-meta .client360-block-edit { margin-left: 6px; }
+.block-form { display: grid; gap: 12px; margin: 0; }
+.block-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.block-field { display: grid; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.block-field input, .block-field select, .block-field textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); color: var(--text); font: inherit; font-weight: 400; font-size: 13px; }
+.block-field textarea { min-height: 64px; resize: vertical; line-height: 1.45; }
+.block-field-wide { grid-column: 1 / -1; }
+.block-checklist { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 4px 0 0; }
+.block-checklist label { display: flex; align-items: center; gap: 6px; color: var(--text); font-size: 13px; font-weight: 400; }
+.block-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.block-warning { margin-top: 16px; padding: 14px; border: 1px solid rgba(167, 107, 0, .45); border-radius: 12px; background: rgba(167, 107, 0, .08); }
+.block-warning h3 { margin: 0 0 6px; font-size: 14px; }
+.block-warning p { margin: 0 0 10px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.block-warning-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 760px) { .block-grid { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
-  .message-drawer { width: 100%; padding: 18px; }
+  .message-drawer, .block-drawer { width: 100%; padding: 18px; }
   .template-head { flex-direction: column; }
   .template-item-head { flex-direction: column; }
 }
