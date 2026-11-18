@@ -95,15 +95,24 @@ on the new page; no field is lost; tests + screenshots in all four themes at 128
   «Отложить» / «Не продлевать»; the existing 30-day renewal task becomes part of it.
 - Start on existing fields; payment schedule and policy files can follow as a smaller step.
 
-### Stage 4 — timeline, notes, message templates (2 steps)
+### Stage 4 — timeline, notes, message templates (done, steps 58–61)
 
-- Unified activity timeline (requests, status history, policies, tasks, documents, calculations) with
-  filters and a «next step» on top.
-- Agent notes (sticky notes) with a small migration.
-- Message templates with client/policy variables using the existing local message generator; «Отправить в
-  WhatsApp/Telegram» opens the messenger with the prepared text; the action is logged.
-- Cascading alert: changing a passport or vehicle while active policies exist offers to create an
-  endorsement task.
+Delivered in four steps:
+
+- **Agent notes** (step 58): free-form notes in the client card, pinned first, with edit/delete and their own
+  events in the timeline (`client_notes`, migration `0036_client_notes`).
+- **Message templates** (step 59): templates with `{{placeholders}}`, three seeded texts (renewal, documents,
+  payment), a templates page (`/settings/templates`) and a «Написать клиенту» drawer that renders the text from
+  the chosen client/policy/request, opens WhatsApp or Telegram and records the send in the timeline
+  (`message_templates`, `sent_messages`, migration `0037_message_templates`).
+- **Per-block editing drawers** (step 60): personal data and passport, address, driver licence and vehicle are
+  edited on the card through the existing APIs; a passport or vehicle change while active policies exist offers
+  to create the endorsement task.
+- **Timeline filters** (step 61): «Все / Заявки / Полисы / Задачи / Документы / Заметки / Сообщения» above the
+  unified timeline.
+
+Cascading alerts are limited to the passport/vehicle case agreed here; nothing is created without the agent's
+confirmation.
 
 ### Stage 5 — OCR / PDF import (decision required)
 
@@ -118,7 +127,7 @@ library (slower, heavier). Until then, scans and manual entry.
 | 1b | Request statuses per the owner's list + data migration | done (step 50) |
 | 2 | Customer 360° page (editing still in the full dialog) | done (step 51) |
 | 3 | Policy drawer + renewals 60/30/14 | done (step 56) |
-| 4 | Timeline, notes, message templates | planned |
+| 4 | Timeline filters, notes, message templates, per-block editing | done (steps 58–61) |
 | 5 | OCR / PDF import | needs owner decision |
 
 Every stage ends with local checks (`pytest`, Ruff, `node --check`), a development-log step, a merge into
