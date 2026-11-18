@@ -24,7 +24,7 @@ there is the definition of done for every step.
 - Database revision `0034_request_task_title`; `start-crm.cmd` applies migrations on every start.
 - 519 tests pass locally with `$env:PYTHONUTF8='1'`, one environment-only failure (see `docs/FORK_NOTES.md`),
   Ruff and `node --check` clean, CI green.
-- Recently added (development log steps 32–53): backup and restore, the «Выход» button, the client card's
+- Recently added (development log steps 32–54): backup and restore, the «Выход» button, the client card's
   policies/history blocks, search across clients/requests/policies (Ctrl+K), client cards with numbers,
   `/analytics`, commission (КВ), scans of client documents, the real «Полисы» and «Документы» pages with
   filters/links/scan downloads, the themes «Тихий люкс» and «Обсидиан и шампань», a real «Задачи» page, and

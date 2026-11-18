@@ -500,16 +500,21 @@
     const history = licenses
       .filter(item => !item.is_current)
       .sort((a, b) => String(b.issue_date).localeCompare(String(a.issue_date)));
-    const numberInput = row.querySelector('.driver-license-number');
-    if (numberInput && !numberInput.value && !row.querySelector('.driver-license-series').value && current) {
-      fillCurrentLicense(row, current);
-      currentSelect.value = current.id;
-    }
-    const previousNumber = row.querySelector('.previous-license-number');
-    if (previousNumber && !previousNumber.value && history.length &&
-        !row.querySelector('.previous-license-enabled').checked) {
-      fillPreviousLicense(row, history[0]);
-      previousSelect.value = history[0].id;
+    // Auto-fill only on the first render for this client: re-rendering after the agent unticks
+    // «Указать предыдущее ВУ» must not put the saved previous licence back.
+    if (!row.dataset.licenseAutoFilled) {
+      row.dataset.licenseAutoFilled = '1';
+      const numberInput = row.querySelector('.driver-license-number');
+      if (numberInput && !numberInput.value && !row.querySelector('.driver-license-series').value && current) {
+        fillCurrentLicense(row, current);
+        currentSelect.value = current.id;
+      }
+      const previousNumber = row.querySelector('.previous-license-number');
+      if (previousNumber && !previousNumber.value && history.length &&
+          !row.querySelector('.previous-license-enabled').checked) {
+        fillPreviousLicense(row, history[0]);
+        previousSelect.value = history[0].id;
+      }
     }
     const currentValue = row.querySelector('.driver-license-series')?.value + '|' +
       row.querySelector('.driver-license-number')?.value + '|' +
@@ -1828,6 +1833,7 @@
       return;
     }
     if (event.target.classList.contains('request-client-select')) {
+      delete row.dataset.licenseAutoFilled;
       renderDriverData(row, {});
     }
   });

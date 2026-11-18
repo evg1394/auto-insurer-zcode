@@ -139,3 +139,5 @@ def test_request_form_offers_saved_current_and_previous_licences():
     assert "/driver-licenses" in script
     assert "fillCurrentLicense" in script and "fillPreviousLicense" in script
     assert "renderDriverData(row, {})" in script  # changing the driver clears the old client's licence
+    assert "licenseAutoFilled" in script  # unchecking «Указать предыдущее ВУ» must stick
+    assert "delete row.dataset.licenseAutoFilled" in script
