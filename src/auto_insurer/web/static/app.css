@@ -1388,3 +1388,28 @@ body.policy-drawer-open { overflow: hidden; }
   .policy-drawer-summary { flex-direction: column; }
   .policy-drawer-money { text-align: left; }
 }
+
+
+/* Import from Excel/CSV */
+.import-page .content-card { margin-bottom: 16px; }
+.import-card h2 { margin: 0 0 6px; font-size: 19px; }
+.import-card h3 { margin: 0 0 10px; font-size: 14px; }
+.import-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.import-summary { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+.import-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 14px; margin: 12px 0; }
+.import-field { display: grid; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.import-field input, .import-field select { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); color: var(--text); font: inherit; font-weight: 400; }
+.import-checkbox { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.import-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.import-hint { color: var(--muted); font-size: 12px; }
+.import-mapping-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 14px; margin-bottom: 18px; }
+.import-options { padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-soft); margin-bottom: 8px; }
+.import-counts { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 10px 0; font-size: 13px; font-weight: 600; }
+.import-count-mint { color: #1f8a5b; }
+.import-count-gold { color: #a76b00; }
+.import-count-burgundy { color: #b03a2e; }
+.import-preview-table td { max-width: 220px; overflow-wrap: anywhere; }
+.import-message { color: var(--muted); font-size: 11px; margin-top: 3px; }
+.import-ok { color: #1f8a5b; font-weight: 600; }
+.import-file-field input { padding: 7px; background: var(--surface); }
+@media (max-width: 760px) { .import-head { flex-direction: column; } }

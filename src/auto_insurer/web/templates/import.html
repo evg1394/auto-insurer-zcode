@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
+<title>Импорт из Excel/CSV — AutoInsurer</title>
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-1">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar"><div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM</div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item" href="/renewals">Продления</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item active" href="/settings/data">Данные</a></nav><div class="sidebar-footer theme-entry"><span>Локальная CRM</span><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Оформление</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
+<main class="main-content import-page">
+<header class="topbar"><div><p class="pipeline-eyebrow">ПЕРЕНОС БАЗЫ</p><h1>Импорт из Excel/CSV</h1><p>Перенесите клиентов или задачи из другой CRM. CRM сама предложит соответствие колонок, покажет первые строки и проверит ошибки до записи.</p></div><div class="topbar-actions"><a class="button button-secondary" href="/settings/data">Данные</a></div></header>
+
+<section class="content-card import-card" id="import-upload-card">
+<h2>1. Выберите файл</h2>
+<div class="import-form-grid">
+<label class="import-field">Что импортируем<select id="import-kind"><option value="clients">Клиенты</option><option value="tasks">Задачи</option></select></label>
+<label class="import-field import-file-field">Файл (.csv или .xlsx)<input id="import-file" type="file" accept=".csv,.txt,.xlsx"></label>
+<label class="import-field">Разделитель CSV<select id="import-delimiter"><option value="auto">Определить автоматически</option><option value=";">Точка с запятой ;</option><option value=",">Запятая ,</option><option value="&#9;">Табуляция</option><option value="|">Вертикальная черта |</option></select></label>
+<label class="import-field">Кодировка CSV<select id="import-encoding"><option value="auto">Определить автоматически</option><option value="utf-8">UTF-8</option><option value="cp1251">Windows-1251</option></select></label>
+</div>
+<div class="import-actions"><button class="button button-primary" type="button" id="import-check">Загрузить и проверить</button><span class="import-hint">До 10 МБ и 5 000 строк. .xls не поддерживается — сохраните как .xlsx.</span></div>
+<div class="form-error" id="import-error" hidden></div>
+</section>
+
+<section class="content-card import-card" id="import-setup-card" hidden>
+<div class="import-head"><div><h2>2. Проверьте колонки и параметры</h2><p class="import-summary" id="import-summary"></p></div><button class="button button-secondary" type="button" id="import-again">Другой файл</button></div>
+<div class="import-mapping" id="import-mapping"></div>
+<div class="import-options" id="import-options"></div>
+<div class="import-actions"><button class="button button-secondary" type="button" id="import-repreview">Обновить предпросмотр</button><button class="button button-primary" type="button" id="import-run">Импортировать</button></div>
+<div class="import-preview" id="import-preview"></div>
+</section>
+
+<section class="content-card import-card" id="import-result-card" hidden>
+<h2>3. Результат</h2>
+<div id="import-result"></div>
+<div class="import-actions"><a class="button button-secondary" href="/clients" id="import-to-clients">К клиентам</a><a class="button button-secondary" href="/tasks" id="import-to-tasks" hidden>К задачам</a><button class="button button-primary" type="button" id="import-restart">Импортировать ещё</button></div>
+</section>
+</main></div>
+
+<div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option><option value="luxe">Тема № 3 — Тихий люкс</option><option value="obsidian">Тема № 4 — Обсидиан и шампань</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
+<script src="{{ url_for('static', path='/theme.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/import.js') }}?v=20261119-1"></script>
+</body></html>

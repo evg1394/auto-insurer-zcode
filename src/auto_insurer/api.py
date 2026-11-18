@@ -66,6 +66,7 @@ from .schemas import (
 from .services import automation as automation_service
 from .services import browser_extension as extension_service
 from .services import document_files
+from .services import imports as import_service
 from .services import integrations as integrations_service
 from .services.backup import (
     DEFAULT_SAFETY_DIR,
@@ -749,6 +750,107 @@ def client_requests(
         insurance_type=insurance_type,
         limit=limit,
     )
+
+
+IMPORT_DEFAULT_OPTIONS = {
+    "match_by": "auto", "duplicate_mode": "skip", "default_due_days": 7,
+    "task_type": "general", "allow_without_client": False,
+}
+
+
+def _import_kind(value: str) -> str:
+    if value not in import_service.FIELDS:
+        raise HTTPException(status_code=400, detail="Неизвестный тип импорта.")
+    return value
+
+
+def _import_options(payload: dict[str, object] | None) -> dict[str, object]:
+    options = dict(IMPORT_DEFAULT_OPTIONS)
+    for key in options:
+        if isinstance(payload, dict) and key in payload:
+            options[key] = payload[key]
+    return options
+
+
+def _import_fields(kind: str) -> list[dict[str, object]]:
+    return [
+        {"key": item.key, "label": item.label, "required": item.required, "kind": item.kind}
+        for item in import_service.FIELDS[kind]
+    ]
+
+
+@app.post("/api/imports/preview")
+async def import_preview(
+    request: Request, kind: str = "clients", delimiter: str = "auto", encoding: str = "auto",
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    kind = _import_kind(kind)
+    data = await request.body()
+    if not data:
+        raise HTTPException(status_code=400, detail="Файл пуст.")
+    if len(data) > import_service.MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Файл больше 10 МБ.")
+    filename = unquote(request.headers.get("x-file-name") or "import.csv")
+    try:
+        table = import_service.parse_import_file(filename, data, delimiter, encoding)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if not table.headers:
+        raise HTTPException(status_code=400, detail="Не найдена строка заголовков.")
+    token = import_service.save_upload(filename, data, kind, delimiter, encoding)
+    mapping = import_service.suggest_mapping(table.headers, kind)
+    options = _import_options(None)
+    preview = import_service.preview_import(session, kind, table, mapping, options)
+    return {
+        "token": token, "kind": kind, "filename": filename, "headers": table.headers,
+        "delimiter": table.delimiter, "encoding": table.encoding, "mapping": mapping,
+        "fields": _import_fields(kind), "options": options, "preview": preview,
+        "kind_label": import_service.KIND_LABELS[kind],
+    }
+
+
+@app.post("/api/imports/{token}/preview")
+def import_repreview(
+    token: str, payload: dict[str, object], session: Session = Depends(get_session)
+) -> dict[str, object]:
+    stored = import_service.load_upload(token)
+    if stored is None:
+        raise HTTPException(status_code=404, detail="Файл импорта не найден, загрузите его снова.")
+    meta, data = stored
+    kind = _import_kind(str(payload.get("kind") or meta.get("kind") or "clients"))
+    try:
+        table = import_service.parse_import_file(
+            meta.get("filename", "import.csv"), data,
+            str(meta.get("delimiter") or "auto"), str(meta.get("encoding") or "auto"),
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    mapping = payload.get("mapping") if isinstance(payload.get("mapping"), dict) else {}
+    options = _import_options(payload.get("options") if isinstance(payload.get("options"), dict) else None)
+    preview = import_service.preview_import(session, kind, table, mapping, options)
+    return {"preview": preview, "mapping": mapping, "options": options}
+
+
+@app.post("/api/imports/{token}/run")
+def import_run(
+    token: str, payload: dict[str, object], session: Session = Depends(get_session)
+) -> dict[str, object]:
+    stored = import_service.load_upload(token)
+    if stored is None:
+        raise HTTPException(status_code=404, detail="Файл импорта не найден, загрузите его снова.")
+    meta, data = stored
+    kind = _import_kind(str(payload.get("kind") or meta.get("kind") or "clients"))
+    try:
+        table = import_service.parse_import_file(
+            meta.get("filename", "import.csv"), data,
+            str(meta.get("delimiter") or "auto"), str(meta.get("encoding") or "auto"),
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    mapping = payload.get("mapping") if isinstance(payload.get("mapping"), dict) else {}
+    options = _import_options(payload.get("options") if isinstance(payload.get("options"), dict) else None)
+    result = import_service.run_import(session, kind, table, mapping, options)
+    return {"kind": kind, "result": result, "kind_label": import_service.KIND_LABELS[kind]}
 
 
 @app.get("/api/policies/{policy_id}")

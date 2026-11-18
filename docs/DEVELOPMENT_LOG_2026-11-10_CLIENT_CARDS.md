@@ -992,3 +992,36 @@ the renewals page, `/policies` and the 360° page with the right policy and acti
 draft renewal request and navigated to its page; the participants were copied. Standard/Obsidian and 1400/390
 px showed no horizontal page overflow. Full local run with `PYTHONUTF8=1`: 531 passed, 1 environment-only
 failure, Ruff and `node --check` clean.
+
+## Step 57 — Import of clients and tasks from Excel/CSV, Russian README, n8n/LLM plan (2026-11-19, fork branch `feature/import`)
+
+The owner asked for a real migration path from other CRMs, a plan for the optional n8n/LLM work, and a Russian
+README.
+
+- **Import service** (`services/imports.py`): CSV (UTF-8/Windows-1251, `;`/`,`/tab/`|`, auto-detection) and
+  `.xlsx` (including Excel date serials) using only the standard library, so the owner does not need to
+  reinstall dependencies. Old `.xls` gets a clear message to save as `.xlsx`/`.csv`.
+- **Configurable mapping:** Russian and English header synonyms suggest field mapping; the agent can change
+  every field in the UI. Clients: name/organization, birth date, phone, e-mail, passport fields, comment.
+  Tasks: title, description, dates, type, and client matching by phone/e-mail/name.
+- **Preview and safe run:** two-step flow with a temporary file token. Preview shows the first rows and counts
+  create/update/skip/error; duplicates are found by phone → e-mail → passport → name+birth (or one chosen key).
+  Duplicate mode is skip or careful update (existing contacts are kept, empty fields are not erased). Tasks
+  skip unknown clients by default and do not duplicate the same title/client/due date. Limits: 10 MB, 5 000
+  rows; errors are reported by row number.
+- **UI** `/settings/import` linked from «Данные»: upload, mapping grid, kind-specific options, preview table,
+  result report. **API:** `POST /api/imports/preview`, `/api/imports/{token}/preview`,
+  `/api/imports/{token}/run`; no new dependencies and no migration.
+- **Tests:** `tests/test_imports.py` (10) — CSV/CP1251 parsing, XLSX inline strings, mapping suggestions,
+  dates/phones, duplicate and bad-phone preview, client and task runs, page/link wiring.
+- **README.md is now Russian** and rewritten around the current product: quick start, features, import,
+  renewals, automation plan, development commands, limitations and documentation links.
+- **n8n/LLM scenarios** are recorded in `docs/N8N_LLM_SCENARIOS.md` and summarised in Russian in
+  `docs/WISHLIST.md`: daily digest, renewal control, backups, website forms, calendar, messaging, LLM drafts
+  and OCR, with the API-token/audit/idempotency prerequisites and human-confirmation rules.
+
+Verified on an isolated `check_57` schema: CSV clients preview showed create 1 / skip 1 (existing phone) /
+error 1 (bad phone) and imported exactly that; tasks matched a client by phone, created one task and skipped
+the unknown client; the UI imported two clients from CSV and one from `.xlsx` (Excel date read as
+18.02.1982), and the database ended with five clients and one task. Full local run with `PYTHONUTF8=1`: 541
+passed, 1 environment-only failure, Ruff and `node --check` clean.
