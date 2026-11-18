@@ -173,13 +173,13 @@ def test_request_accepts_supported_sources(source):
 
 
 def test_request_update_validates_status():
-    request = InsuranceRequestUpdate(insurance_type="osago", status="awaiting_decision")
-    assert request.status == "awaiting_decision"
+    request = InsuranceRequestUpdate(insurance_type="osago", status="awaiting_payment")
+    assert request.status == "awaiting_payment"
 
 
 def test_request_update_rejects_unknown_status():
     with pytest.raises(ValidationError):
-        InsuranceRequestUpdate(insurance_type="osago", status="draft")
+        InsuranceRequestUpdate(insurance_type="osago", status="bogus")
 
 
 @pytest.mark.parametrize(

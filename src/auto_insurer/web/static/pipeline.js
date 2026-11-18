@@ -4,14 +4,13 @@
   const search = document.getElementById('pipeline-search');
   const message = document.getElementById('pipeline-message');
   const stages = [
-    {id:'new',label:'Новая',tone:'blue'},
-    {id:'data_collection',label:'Сбор данных',tone:'blue'},
-    {id:'calculation',label:'Расчёт',tone:'violet'},
-    {id:'offer_sent',label:'Предложение отправлено',tone:'mint'},
-    {id:'awaiting_decision',label:'Ожидание решения',tone:'gold'},
-    {id:'issuance',label:'Оформление',tone:'blue'},
-    {id:'issued',label:'Выпущено',tone:'mint'},
-    {id:'refused',label:'Отказ',tone:'burgundy'},
+    {id:'draft',label:'Черновик',tone:'blue'},
+    {id:'calculating',label:'На расчёте',tone:'violet'},
+    {id:'awaiting_documents',label:'Ожидает документы',tone:'gold'},
+    {id:'underwriting',label:'Андеррайтинг',tone:'violet'},
+    {id:'awaiting_payment',label:'Ожидает оплаты',tone:'gold'},
+    {id:'issued',label:'Полис выпущен',tone:'mint'},
+    {id:'refused',label:'Отклонена',tone:'burgundy'},
     {id:'cancelled',label:'Отменена',tone:'burgundy'},
   ];
   let requests = [];
@@ -24,7 +23,7 @@
   function render() {
     const items = filteredRequests();
     const active = requests.filter(r => !['issued','refused','cancelled'].includes(r.status)).length;
-    const offers = requests.filter(r => ['offer_sent','awaiting_decision'].includes(r.status)).length;
+    const offers = requests.filter(r => r.status === 'awaiting_payment').length;
     const closed = requests.length - active;
     document.getElementById('pipeline-total').textContent = requests.length;
     document.getElementById('pipeline-active').textContent = active;
@@ -53,7 +52,7 @@
   }
   async function moveRequest(id,nextStatus) {
     const item=requests.find(r=>r.id===id); if(!item||item.status===nextStatus)return;
-    if(nextStatus==='awaiting_decision'&&!window.confirm('Подтверждаете, что предложение действительно отправлено клиенту и теперь ожидается его решение?')){render();return;}
+    if(nextStatus==='awaiting_payment'&&!window.confirm('Подтверждаете, что предложение действительно отправлено клиенту и теперь ожидается оплата?')){render();return;}
     if(['issued','refused','cancelled'].includes(nextStatus)&&!window.confirm(`Перевести заявку в финальный статус «${stageLabel(nextStatus)}»?`)){render();return;}
     const previous=item.status; announce('Сохраняю изменение этапа…');
     try {

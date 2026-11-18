@@ -11,12 +11,11 @@ from sqlalchemy.orm import Session
 from ..models import Client, InsuranceQuote, InsuranceRequest, IssuedPolicy
 
 ACTIVE_STAGES = (
-    ("new", "Новые"),
-    ("data_collection", "Сбор данных"),
-    ("calculation", "Расчёт"),
-    ("offer_sent", "Предложено"),
-    ("awaiting_decision", "Ожидают решения"),
-    ("issuance", "Оформление"),
+    ("draft", "Черновики"),
+    ("calculating", "На расчёте"),
+    ("awaiting_documents", "Ожидают документы"),
+    ("underwriting", "Андеррайтинг"),
+    ("awaiting_payment", "Ожидают оплаты"),
 )
 EXPIRING_WITHIN_DAYS = 30
 LIST_LIMIT = 5
@@ -68,7 +67,7 @@ def build_sales_overview(
 
     waiting = []
     for request in requests:
-        if request["status"] != "awaiting_decision":
+        if request["status"] != "awaiting_payment":
             continue
         sent = sent_dates.get(request["id"])
         waiting.append(
@@ -125,7 +124,7 @@ def get_sales_overview(session: Session, today: date | None = None) -> dict[str,
     ]
 
     sent_dates: dict[Any, date] = {}
-    awaiting_ids = [r["id"] for r in requests if r["status"] == "awaiting_decision"]
+    awaiting_ids = [r["id"] for r in requests if r["status"] == "awaiting_payment"]
     if awaiting_ids:
         for request_id, sent_at in session.execute(
             select(InsuranceQuote.request_id, InsuranceQuote.sent_to_client_at).where(

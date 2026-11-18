@@ -22,9 +22,10 @@ CLIENT_TYPES = {"person": "Физическое лицо", "individual": "Физ
                 "company": "Юридическое лицо", "organization": "Юридическое лицо"}
 CONTACT_TYPES = {"phone": "Телефон", "email": "E-mail"}
 REQUEST_STATUSES = {
-    "new": "Новая", "data_collection": "Сбор данных", "calculation": "Расчёт",
-    "offer_sent": "Предложено", "awaiting_decision": "Ожидание решения",
-    "issuance": "Оформление", "issued": "Выпущено", "refused": "Отказ", "cancelled": "Отменена",
+    "draft": "Черновик", "calculating": "На расчёте",
+    "awaiting_documents": "Ожидает документы", "underwriting": "Андеррайтинг",
+    "awaiting_payment": "Ожидает оплаты", "issued": "Полис выпущен",
+    "refused": "Отклонена", "cancelled": "Отменена",
 }
 INSURANCE_TYPES = {
     "osago": "ОСАГО", "kasko": "КАСКО", "mortgage": "Ипотечное страхование",

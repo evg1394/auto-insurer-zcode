@@ -12,9 +12,9 @@
   };
   const PAYMENT_TONE = { unpaid: 'gold', partial: 'gold', paid: 'mint', refunded: 'burgundy' };
   const STATUS = {
-    new: 'Новая', data_collection: 'Сбор данных', calculation: 'Расчёт',
-    offer_sent: 'Предложено', awaiting_decision: 'Ожидание решения', issuance: 'Оформление',
-    issued: 'Выпущено', refused: 'Отказ', cancelled: 'Отменена',
+    draft: 'Черновик', calculating: 'На расчёте', awaiting_documents: 'Ожидает документы',
+    underwriting: 'Андеррайтинг', awaiting_payment: 'Ожидает оплаты',
+    issued: 'Полис выпущен', refused: 'Отклонена', cancelled: 'Отменена',
   };
   const SOURCE = {
     manual: 'вручную', automation: 'автоматически', connector: 'расчёт', import: 'импорт',

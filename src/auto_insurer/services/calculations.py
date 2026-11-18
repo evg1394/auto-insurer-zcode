@@ -17,8 +17,8 @@ from ..schemas import (
 from .automation import safe_ensure_follow_up_task
 from .status_history import change_request_status
 
-REQUEST_CALCULATION_START_STATUSES = {"new", "data_collection"}
-REQUEST_OFFER_READY_STATUSES = {"new", "data_collection", "calculation"}
+REQUEST_CALCULATION_START_STATUSES = {"draft", "awaiting_documents", "underwriting"}
+REQUEST_OFFER_READY_STATUSES = {"draft", "awaiting_documents", "underwriting", "calculating"}
 
 
 def _advance_request_status(
@@ -65,7 +65,7 @@ def create_calculation_attempt(
             CalculationAttempt.request_id == request_id
         )
     ) or 0
-    _advance_request_status(session, request, REQUEST_CALCULATION_START_STATUSES, "calculation")
+    _advance_request_status(session, request, REQUEST_CALCULATION_START_STATUSES, "calculating")
     request.needs_fresh_calculation = False
     attempt = CalculationAttempt(
         id=uuid4(),
@@ -111,7 +111,7 @@ def create_quote(
     request = session.get(InsuranceRequest, request_id)
     if request is None:
         return None
-    _advance_request_status(session, request, REQUEST_OFFER_READY_STATUSES, "offer_sent")
+    _advance_request_status(session, request, REQUEST_OFFER_READY_STATUSES, "calculating")
     quote = InsuranceQuote(
         id=uuid4(),
         request_id=request_id,
@@ -191,7 +191,7 @@ def update_quote_status(
     session.refresh(quote)
     return InsuranceQuoteRead.model_validate(quote)
 
-REQUEST_AWAITING_DECISION_FROM = {"new", "data_collection", "calculation", "offer_sent"}
+REQUEST_AWAITING_PAYMENT_FROM = {"draft", "calculating", "awaiting_documents", "underwriting", "awaiting_payment"}
 
 
 class QuoteStateError(ValueError):
@@ -203,7 +203,7 @@ def mark_quote_sent(
 ) -> InsuranceQuoteRead | None:
     """Record (or undo) that the offer was handed to the client.
 
-    Recording moves the request to `awaiting_decision` from earlier stages; selecting a quote
+    Recording moves the request to `awaiting_payment` from earlier stages; selecting a quote
     never does. Undoing only clears the fact and does not roll the request status back.
     """
     quote = session.scalar(
@@ -224,7 +224,7 @@ def mark_quote_sent(
             if newly_sent:
                 safe_ensure_follow_up_task(session, request)
             _advance_request_status(
-                session, request, REQUEST_AWAITING_DECISION_FROM, "awaiting_decision", "quote_sent"
+                session, request, REQUEST_AWAITING_PAYMENT_FROM, "awaiting_payment", "quote_sent"
             )
     else:
         quote.sent_to_client_at = None

@@ -42,7 +42,7 @@ This document is the working agreement. New sessions continue from it; each stag
 - The manual «+ Задача» step inside the request is gone; manual tasks remain for work not tied to a request.
 - Tests: `tests/test_request_auto_task.py`, `tests/test_tasks_page.py`.
 
-### Stage 1b — request statuses (next, agreed 2026-11-18)
+### Stage 1b — request statuses (done, step 50)
 
 The owner's target list for a policy request: **Черновик → На расчете → Ожидает документы / На проверке →
 Андеррайтинг → Ожидает оплату → Полис выпущен**, plus final **Отклонена** / **Отменена**.
@@ -66,7 +66,7 @@ automatic request task into work moves `draft` → `calculating`. Documents/unde
 branches. This stage also updates the pipeline columns, dashboard buckets, request dialog labels and the
 history mapping.
 
-### Stage 2 — Customer 360° page (after the statuses, 2–3 steps)
+### Stage 2 — Customer 360° page (next, 2–3 steps)
 
 Replace the long client modal with a page `/clients/{client_id}`:
 
@@ -115,8 +115,8 @@ library (slower, heavier). Until then, scans and manual entry.
 | Stage | Content | Status |
 |---|---|---|
 | 1 | Request → automatic task, one-click take/cancel | done (steps 47–48) |
-| 1b | Request statuses per the owner's list + data migration | next |
-| 2 | Customer 360° page | after 1b |
+| 1b | Request statuses per the owner's list + data migration | done (step 50) |
+| 2 | Customer 360° page | next |
 | 3 | Policy drawer + renewals 60/30/14 | planned |
 | 4 | Timeline, notes, message templates | planned |
 | 5 | OCR / PDF import | needs owner decision |

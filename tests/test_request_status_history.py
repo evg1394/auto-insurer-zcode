@@ -14,23 +14,23 @@ class FakeSession:
         self.added.append(obj)
 
 
-def _request(status="new"):
+def _request(status="draft"):
     return SimpleNamespace(id="req-1", status=status)
 
 
 def test_status_change_is_logged_with_source():
-    session, request = FakeSession(), _request("new")
-    assert change_request_status(session, request, "data_collection", "manual") is True
-    assert request.status == "data_collection"
+    session, request = FakeSession(), _request("draft")
+    assert change_request_status(session, request, "awaiting_documents", "manual") is True
+    assert request.status == "awaiting_documents"
     (row,) = session.added
     assert isinstance(row, RequestStatusHistory)
-    assert (row.from_status, row.to_status, row.source) == ("new", "data_collection", "manual")
+    assert (row.from_status, row.to_status, row.source) == ("draft", "awaiting_documents", "manual")
 
 
 def test_unchanged_status_writes_nothing():
-    session, request = FakeSession(), _request("calculation")
-    assert change_request_status(session, request, "calculation", "manual") is False
-    assert session.added == [] and request.status == "calculation"
+    session, request = FakeSession(), _request("calculating")
+    assert change_request_status(session, request, "calculating", "manual") is False
+    assert session.added == [] and request.status == "calculating"
 
 
 def test_history_route_and_model_are_registered():

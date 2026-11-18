@@ -20,18 +20,18 @@ def _policy(number, end_date, request_id="r1"):
 
 
 def test_stage_counts_cover_every_active_stage_and_ignore_closed_requests():
-    requests = [_request("a", "new"), _request("b", "new"), _request("c", "calculation"),
+    requests = [_request("a", "draft"), _request("b", "draft"), _request("c", "calculating"),
                 _request("d", "issued"), _request("e", "refused"), _request("f", "cancelled")]
     overview = build_sales_overview(requests, {}, [], TODAY)
     assert [stage["status"] for stage in overview["stages"]] == [s for s, _ in ACTIVE_STAGES]
     counts = {stage["status"]: stage["count"] for stage in overview["stages"]}
-    assert counts["new"] == 2 and counts["calculation"] == 1 and counts["issuance"] == 0
+    assert counts["draft"] == 2 and counts["calculating"] == 1 and counts["underwriting"] == 0
     assert overview["active_total"] == 3
 
 
-def test_awaiting_decision_lists_longest_waiting_first_and_unknown_date_last():
-    requests = [_request("a", "awaiting_decision"), _request("b", "awaiting_decision"),
-                _request("c", "awaiting_decision"), _request("d", "offer_sent")]
+def test_awaiting_payment_lists_longest_waiting_first_and_unknown_date_last():
+    requests = [_request("a", "awaiting_payment"), _request("b", "awaiting_payment"),
+                _request("c", "awaiting_payment"), _request("d", "calculating")]
     sent = {"a": date(2026, 11, 9), "b": date(2026, 11, 1)}
     overview = build_sales_overview(requests, sent, [], TODAY)
     items = overview["awaiting"]["items"]
@@ -55,7 +55,7 @@ def test_expiring_policies_window_is_today_through_thirty_days_sorted_by_urgency
 
 
 def test_lists_are_limited_but_counts_are_not():
-    requests = [_request(str(i), "awaiting_decision") for i in range(8)]
+    requests = [_request(str(i), "awaiting_payment") for i in range(8)]
     policies = [_policy(str(i), date(2026, 11, 12 + i)) for i in range(8)]
     overview = build_sales_overview(requests, {}, policies, TODAY)
     assert overview["awaiting"]["count"] == 8 and len(overview["awaiting"]["items"]) == 5
@@ -80,11 +80,11 @@ def _render(sales):
 def test_dashboard_renders_sales_with_links_and_empty_states():
     empty = _render(build_sales_overview([], {}, [], TODAY))
     assert "Продажи в работе: 0" in empty
-    assert "Нет заявок, ожидающих решения." in empty
+    assert "Нет заявок, ожидающих оплаты." in empty
     assert "полисы не заканчиваются" in empty
 
     sales = build_sales_overview(
-        [_request("r9", "awaiting_decision", "ОСАГО Toyota")],
+        [_request("r9", "awaiting_payment", "ОСАГО Toyota")],
         {"r9": date(2026, 11, 9)},
         [_policy("123", date(2026, 11, 15), "r7")],
         TODAY,
@@ -111,7 +111,7 @@ class _RecordingSession:
     def execute(self, statement):
         self.statements.append(statement)
         if len(self.statements) == 1:  # the requests query: one request awaiting a decision
-            return _Rows([NS(id="r1", client_id="c1", status="awaiting_decision", title="ОСАГО")])
+            return _Rows([NS(id="r1", client_id="c1", status="awaiting_payment", title="ОСАГО")])
         return _Rows()
 
     def scalars(self, statement):

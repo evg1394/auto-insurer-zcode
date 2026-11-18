@@ -22,7 +22,7 @@ from .requests import create_request_snapshot
 
 PROVIDER = "browser_extension"
 OPEN_STATUSES = (
-    "new", "data_collection", "calculation", "offer_sent", "awaiting_decision", "issuance",
+    "draft", "calculating", "awaiting_documents", "underwriting", "awaiting_payment",
 )
 
 
