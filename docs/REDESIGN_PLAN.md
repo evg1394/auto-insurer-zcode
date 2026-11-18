@@ -66,7 +66,7 @@ automatic request task into work moves `draft` → `calculating`. Documents/unde
 branches. This stage also updates the pipeline columns, dashboard buckets, request dialog labels and the
 history mapping.
 
-### Stage 2 — Customer 360° page (next, 2–3 steps)
+### Stage 2 — Customer 360° page (done, step 51 — first version)
 
 Replace the long client modal with a page `/clients/{client_id}`:
 
@@ -79,9 +79,9 @@ Replace the long client modal with a page `/clients/{client_id}`:
   (tasks / requests / policies / documents / payments);
 - **right column (25 %)**: coverage checklist, active quotes, agent notes, quick actions.
 
-Editing moves into small drawers per block instead of one huge always-editable form. The existing modal
-stays reachable as a fallback until the page covers every field. First version may reuse existing APIs;
-a unified timeline is assembled from existing tables (no migration), notes need a small migration.
+The first version (step 51) is live: sticky header, three columns, policy tiles, next step, timeline,
+coverage and quotes; editing still opens the full dialog. Follow-ups: per-block edit drawers, agent notes and
+one-click actions that create a request/quote from the coverage checklist.
 
 Acceptance: all links that open a client (`/clients?open=…` from search, tasks, policies, documents) land
 on the new page; no field is lost; tests + screenshots in all four themes at 1280/390 px.
@@ -116,8 +116,8 @@ library (slower, heavier). Until then, scans and manual entry.
 |---|---|---|
 | 1 | Request → automatic task, one-click take/cancel | done (steps 47–48) |
 | 1b | Request statuses per the owner's list + data migration | done (step 50) |
-| 2 | Customer 360° page | next |
-| 3 | Policy drawer + renewals 60/30/14 | planned |
+| 2 | Customer 360° page (editing still in the full dialog) | done (step 51) |
+| 3 | Policy drawer + renewals 60/30/14 | next |
 | 4 | Timeline, notes, message templates | planned |
 | 5 | OCR / PDF import | needs owner decision |
 

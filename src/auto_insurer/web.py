@@ -1,12 +1,14 @@
 import logging
 from pathlib import Path
+from uuid import UUID
 
-from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from .db import SessionLocal
 from .services.analytics import analytics_overview
+from .services.client_360 import client_overview
 from .services.clients import list_clients
 from .services.dashboard import get_sales_overview
 from .services.document_directory import DocumentFilter, document_directory
@@ -17,6 +19,7 @@ from .services.policy_directory import (
     PolicyFilter,
     policy_directory,
 )
+from .services.request_statuses import STATUS_LABELS, STATUS_TONES
 from .services.task_directory import (
     PERIOD_OPTIONS,
     STATUS_OPTIONS,
@@ -63,9 +66,37 @@ def home(request: Request):
 
 @router.get("/clients", name="web_clients")
 def clients_page(request: Request):
+    params = request.query_params
+    open_id = params.get("open")
+    full_edit = params.get("edit") == "1" or params.get("request")
+    if open_id and not full_edit:
+        try:
+            UUID(open_id)
+        except ValueError:
+            pass
+        else:
+            return RedirectResponse(f"/clients/{open_id}", status_code=302)
     with SessionLocal() as session:
         clients = list_clients(session)
     return render_with_task_ui(request, "clients.html", {"clients": clients})
+
+
+@router.get("/clients/{client_id}", name="web_client_360")
+def client_360_page(request: Request, client_id: UUID):
+    with SessionLocal() as session:
+        overview = client_overview(session, client_id)
+    if overview is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return templates.TemplateResponse(
+        request=request,
+        name="client_360.html",
+        context={
+            "overview": overview,
+            "request_labels": STATUS_LABELS,
+            "request_tones": STATUS_TONES,
+            "shutdown_token": shutdown_token(request),
+        },
+    )
 
 
 @router.get("/pipeline", name="web_pipeline")

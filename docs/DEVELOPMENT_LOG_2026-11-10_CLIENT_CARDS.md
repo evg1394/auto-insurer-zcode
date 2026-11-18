@@ -839,3 +839,38 @@ accepted. In Chromium the pipeline showed the eight new columns, the dashboard f
 «Ожидают оплаты» block, and the request dialog subtitle read «ОСАГО · Андеррайтинг» in Standard and
 «Обсидиан и шампань». Full local run with `PYTHONUTF8=1`: 502 passed, 1 environment-only failure, Ruff and
 `node --check` clean.
+
+## Step 51 — Customer 360° client page (2026-11-18, fork branch `feature/customer-360`)
+
+The owner approved the reference layout and asked for the final status labels «Отклонена агентом» and
+«Отменена клиентом» (the same codes, labels only). This step does both: the labels change everywhere, and the
+long client modal gets a real 360° page in front of it.
+
+- **Labels:** `refused` → «Отклонена агентом», `cancelled` → «Отменена клиентом» in the status vocabulary,
+  request dialog, client workspace, pipeline, dashboard pills, status tones, CSV export and README. Codes,
+  rules and the database are unchanged.
+- **New page `/clients/{client_id}`** (`services/client_360.py`, `web.py`, `client_360.html`, `client-360.js`):
+  - sticky header with name/type/birth date, click-to-copy contacts, «Позвонить»/WhatsApp, «Изменить
+    карточку» and four KPI cards (active policies, premium, commission, open tasks);
+  - three columns: left profile (personal data, addresses, current driver licence, vehicles, documents with
+    scan links), centre (active policy tiles with a term progress bar and colour-coded days left, collapsible
+    policy archive, «Следующее действие» from the earliest open task, recent requests, unified event timeline
+    from requests/status history/policies/tasks/documents/quotes), right (coverage checklist from active
+    policies, active quotes, quick actions);
+  - clicking a client in the list (name, «Открыть», double-click) opens the page; plain
+    `/clients?open=…` redirects to it, while `&request=…` and `&edit=1` still open the full dialog with the
+    request or the editable form. Saving an edit returns to the 360° page;
+  - values with dotted underlines copy on click, with a `navigator.clipboard` call and a
+    `document.execCommand` fallback.
+- No database migration: the page is assembled from existing tables and services. Tests:
+  `tests/test_client_360.py` (9) — names, active/archive tiles and progress, coverage, timeline ordering,
+  three-column rendering, 404, redirect, edit/request links and no external assets.
+
+Verified on an isolated `check_51` schema with a full client (contacts, address, driver licence, vehicle, two
+requests, active KASKO and expired OSAGO, two documents, an open request task and status history): the page
+returned 200 with the policy tile «КАСКО · KASKO-778899», premium and commission, «Следующее действие»,
+request statuses «Андеррайтинг»/«Полис выпущен», timeline and coverage; `/clients?open=…` redirected (302) to
+the page; `&edit=1` opened the full client dialog; click-to-copy showed «Скопировано: +79991234567».
+Chromium at 1400 and 390 px in Standard, «Тихий люкс» and «Обсидиан и шампань»: three columns on desktop,
+one column on the phone, no horizontal page scroll. Full local run with `PYTHONUTF8=1`: 511 passed,
+1 environment-only failure, Ruff and `node --check` clean.

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
+<title>{{ overview.name }} — AutoInsurer</title>
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261118-7">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar"><div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM</div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item active" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a></nav><div class="sidebar-footer theme-entry"><span>Локальная CRM</span><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Оформление</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
+<main class="main-content client360-page">
+<header class="client360-header">
+<div class="client360-identity">
+<p class="pipeline-eyebrow">КАРТОЧКА КЛИЕНТА</p>
+<h1>{{ overview.name }}</h1>
+<div class="client360-subtitle">{{ overview.client_type_label }}{% if overview.client.birth_date %} · {{ overview.client.birth_date.strftime('%d.%m.%Y') }}{% endif %}{% if overview.primary_phone %} · {{ overview.primary_phone }}{% endif %}</div>
+<div class="client360-contacts">{% for contact in overview.contacts %}<button class="copy-value" type="button" data-copy="{{ contact.value }}" title="Скопировать">{{ contact.value }}</button>{% endfor %}</div>
+</div>
+<div class="client360-kpis">
+<div class="client360-kpi"><span>Активных полисов</span><strong>{{ overview.active_policies_count }}</strong></div>
+<div class="client360-kpi"><span>Премия</span><strong>{{ overview.premium_text }} ₽</strong></div>
+<div class="client360-kpi"><span>КВ</span><strong>{{ overview.commission_text }} ₽</strong></div>
+<div class="client360-kpi"><span>Задач в работе</span><strong>{{ overview.open_tasks_count }}</strong></div>
+</div>
+<div class="client360-actions">
+{% if overview.primary_phone %}<a class="button button-secondary" href="tel:{{ overview.primary_phone }}">Позвонить</a>{% endif %}
+{% if overview.whatsapp_url %}<a class="button button-secondary" href="{{ overview.whatsapp_url }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
+<a class="button button-primary" href="{{ overview.edit_url }}">Изменить карточку</a>
+</div>
+</header>
+
+<div class="client360-grid">
+<aside class="client360-col">
+<section class="client360-card">
+<h2>Личные данные</h2>
+<div class="client360-rows">
+<div class="client360-row"><span>Тип</span><b>{{ overview.client_type_label }}</b></div>
+{% if overview.client.birth_date %}<div class="client360-row"><span>Дата рождения</span><b>{{ overview.client.birth_date.strftime('%d.%m.%Y') }}</b></div>{% endif %}
+{% if overview.client.passport_series or overview.client.passport_number %}<div class="client360-row"><span>Паспорт</span><b class="copy-value" data-copy="{{ overview.client.passport_series or '' }} {{ overview.client.passport_number or '' }}">{{ overview.client.passport_series or '' }} {{ overview.client.passport_number or '' }}</b></div>{% endif %}
+{% if overview.client.passport_issued_by %}<div class="client360-row"><span>Кем выдан</span><b>{{ overview.client.passport_issued_by }}</b></div>{% endif %}
+{% if overview.client.organization_name %}<div class="client360-row"><span>Организация</span><b>{{ overview.client.organization_name }}</b></div>{% endif %}
+{% if overview.client.tax_id %}<div class="client360-row"><span>ИНН</span><b class="copy-value" data-copy="{{ overview.client.tax_id }}">{{ overview.client.tax_id }}</b></div>{% endif %}
+</div>
+</section>
+
+<section class="client360-card">
+<h2>Адреса</h2>
+{% if overview.addresses %}<div class="client360-rows">{% for address in overview.addresses[:3] %}<div class="client360-row"><span>{% if address.is_current %}Текущий{% else %}Адрес{% endif %}</span><b>{{ address.full_address }}</b></div>{% endfor %}</div>{% else %}<p class="client360-empty">Адреса не добавлены.</p>{% endif %}
+</section>
+
+<section class="client360-card">
+<h2>Водительское удостоверение</h2>
+{% set licence = overview.licenses[0] if overview.licenses else none %}
+{% if licence %}<div class="client360-rows">
+<div class="client360-row"><span>Серия / номер</span><b class="copy-value" data-copy="{{ licence.series or '' }} {{ licence.number }}">{{ licence.series or '' }} {{ licence.number }}</b></div>
+<div class="client360-row"><span>Выдано</span><b>{{ licence.issue_date.strftime('%d.%m.%Y') }}</b></div>
+<div class="client360-row"><span>Категории</span><b>{% for category in licence.categories %}{{ category.category }}{% if not loop.last %} · {% endif %}{% endfor %}</b></div>
+</div>{% else %}<p class="client360-empty">ВУ не добавлено.</p>{% endif %}
+</section>
+
+<section class="client360-card">
+<h2>Объекты страхования</h2>
+{% if overview.vehicles %}<div class="client360-objects">{% for vehicle in overview.vehicles %}<div class="client360-object"><div><b>{{ vehicle.make or 'Автомобиль' }} {{ vehicle.model or '' }}</b>{% if vehicle.year %} · {{ vehicle.year }}{% endif %}</div><div class="client360-object-meta">{{ vehicle.registration_number or 'без номера' }}{% if vehicle.vin %} · VIN {{ vehicle.vin }}{% endif %}</div></div>{% endfor %}</div>{% else %}<p class="client360-empty">Автомобили не добавлены.</p>{% endif %}
+</section>
+
+<section class="client360-card">
+<h2>Документы <span class="client360-count">{{ overview.documents|length }}</span></h2>
+{% if overview.documents %}<div class="client360-rows">{% for document in overview.documents[:6] %}<div class="client360-row"><span>{{ overview.document_labels.get(document.document_type, document.document_type) }}</span><b>{% if document.file %}<a href="/api/clients/{{ overview.client.id }}/documents/{{ document.id }}/file">{{ document.title }}</a>{% else %}{{ document.title }}{% endif %}</b></div>{% endfor %}</div>{% if overview.documents|length > 6 %}<p class="client360-empty">Ещё {{ overview.documents|length - 6 }} — в полной карточке.</p>{% endif %}{% else %}<p class="client360-empty">Документы не добавлены.</p>{% endif %}
+</section>
+</aside>
+
+<section class="client360-col client360-center">
+<section class="client360-card">
+<h2>Полисы</h2>
+{% if overview.policies_active %}<div class="policy-grid">{% for policy in overview.policies_active %}<article class="policy-tile">
+<div class="policy-tile-head"><span class="policy-insurer">{{ policy.insurer_name }}</span><span class="status-pill" data-tone="{% if policy.status == 'active' %}mint{% else %}neutral{% endif %}">{{ policy.status_label }}</span></div>
+<div class="policy-tile-title">{{ policy.product_name or 'Полис' }}{% if policy.policy_number %} · {{ policy.policy_number }}{% endif %}</div>
+{% if policy.vehicle_name %}<div class="policy-tile-meta">{{ policy.vehicle_name }}</div>{% endif %}
+<div class="policy-progress policy-progress-{{ policy.tone }}"><span style="width: {{ policy.progress }}%"></span></div>
+<div class="policy-tile-foot"><span>{{ policy.start_date.strftime('%d.%m.%Y') }} — {{ policy.end_date.strftime('%d.%m.%Y') }}</span><span class="policy-days policy-days-{{ policy.tone }}">{% if policy.days_left == 0 %}истекает сегодня{% else %}осталось {{ policy.days_left }} дн.{% endif %}</span></div>
+<div class="policy-tile-money">{{ policy.premium_text }} ₽{% if policy.commission_text %} · КВ {{ policy.commission_text }} ₽{% endif %}</div>
+</article>{% endfor %}</div>{% else %}<p class="client360-empty">Действующих полисов нет.</p>{% endif %}
+{% if overview.policies_archive %}<details class="policy-archive"><summary>Архив полисов ({{ overview.policies_archive|length }})</summary>{% for policy in overview.policies_archive %}<div class="client360-row"><span>{{ policy.insurer_name }} · {{ policy.product_name or 'полис' }}</span><b>{{ policy.status_label }} · до {{ policy.end_date.strftime('%d.%m.%Y') }}</b></div>{% endfor %}</details>{% endif %}
+</section>
+
+<section class="client360-card">
+<h2>Следующее действие</h2>
+{% if overview.next_step %}<div class="next-step">
+<div class="next-step-label">Задача</div>
+<div class="next-step-title">{{ overview.next_step.title }}</div>
+<div class="next-step-meta">до {{ overview.next_step.due_date.strftime('%d.%m.%Y') }}{% if overview.next_step_days is not none %} · {% if overview.next_step_days < 0 %}просрочено на {{ -overview.next_step_days }} дн.{% elif overview.next_step_days == 0 %}сегодня{% else %}через {{ overview.next_step_days }} дн.{% endif %}{% endif %}</div>
+<div class="next-step-actions"><a class="button button-secondary" href="/tasks">Открыть задачи</a></div>
+</div>{% else %}<p class="client360-empty">Активных задач нет.</p>{% endif %}
+</section>
+
+<section class="client360-card">
+<h2>Заявки</h2>
+{% if overview.requests %}<div class="client360-rows">{% for request in overview.requests[:6] %}<div class="client360-row"><span><a class="client360-link" href="/clients?open={{ overview.client.id }}&request={{ request.id }}">{{ request.title }}</a></span><b><span class="status-pill" data-tone="{{ request_tones.get(request.status, 'neutral') }}">{{ request_labels.get(request.status, request.status) }}</span></b></div>{% endfor %}</div>{% else %}<p class="client360-empty">Заявок ещё нет.</p>{% endif %}
+</section>
+
+<section class="client360-card">
+<h2>Лента событий</h2>
+{% if overview.timeline %}<div class="client360-timeline">{% for event in overview.timeline %}<div class="client360-event"><div class="client360-event-date">{% if event.when %}{{ event.when.strftime('%d.%m.%Y') }}{% endif %}</div><div class="client360-event-body"><div class="client360-event-kind">{{ event.kind_label }}</div><div class="client360-event-title">{% if event.url %}<a class="client360-link" href="{{ event.url }}">{{ event.title }}</a>{% else %}{{ event.title }}{% endif %}</div></div></div>{% endfor %}</div>{% else %}<p class="client360-empty">Событий пока нет.</p>{% endif %}
+</section>
+</section>
+
+<aside class="client360-col">
+<section class="client360-card">
+<h2>Покрытие</h2>
+<div class="coverage-list">{% for item in overview.coverage %}<div class="coverage-item{% if item.has %} has{% endif %}"><span class="coverage-mark">{% if item.has %}✓{% else %}○{% endif %}</span><span>{{ item.label }}</span></div>{% endfor %}</div>
+</section>
+
+<section class="client360-card">
+<h2>Активные расчёты</h2>
+{% if overview.quotes %}<div class="client360-rows">{% for quote in overview.quotes %}<div class="client360-row"><span>{{ quote.insurer_name }}{% if quote.product_name %} · {{ quote.product_name }}{% endif %}</span><b>{{ quote.premium_text }} ₽</b></div>{% endfor %}</div>{% else %}<p class="client360-empty">Активных расчётов нет.</p>{% endif %}
+</section>
+
+<section class="client360-card">
+<h2>Быстрые действия</h2>
+<div class="client360-quick">
+<a class="button button-secondary" href="{{ overview.edit_url }}">Изменить данные</a>
+<a class="button button-secondary" href="/tasks">Задачи</a>
+<a class="button button-secondary" href="/policies?q={{ overview.name }}">Полисы</a>
+{% if overview.primary_phone %}<a class="button button-secondary" href="tel:{{ overview.primary_phone }}">Позвонить</a>{% endif %}
+</div>
+</section>
+</aside>
+</div>
+</main></div>
+
+<div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option><option value="luxe">Тема № 3 — Тихий люкс</option><option value="obsidian">Тема № 4 — Обсидиан и шампань</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="royal">Королевский — индиго</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
+<script src="{{ url_for('static', path='/client-360.js') }}?v=20261118-2"></script>
+<script src="{{ url_for('static', path='/theme.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261117-1"></script>
+</body></html>

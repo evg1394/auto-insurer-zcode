@@ -280,7 +280,7 @@ async function loadTaskClients(selectedId) {
     if(!document.querySelector('.client-row[data-client-id]'))return;
     document.addEventListener('dblclick',e=>{const row=e.target.closest('.client-row[data-client-id]');if(!row)return;e.preventDefault();e.stopImmediatePropagation();openClientWithTasks(row.dataset.clientId);},true);
     const clientParam=new URLSearchParams(location.search).get('client');if(clientParam)setTimeout(()=>openClientWithTasks(clientParam),50);
-    document.querySelectorAll('[data-action="open"]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();openClientWithTasks(b.dataset.clientId);}));
+    document.querySelectorAll('[data-action="open"]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();window.location.href='/clients/'+encodeURIComponent(b.dataset.clientId);}));
     document.querySelectorAll('[data-action="task"]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openClientTaskCreate(b.dataset.clientId);}));
   }
 

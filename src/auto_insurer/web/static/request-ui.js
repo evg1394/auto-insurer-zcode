@@ -21,8 +21,8 @@
     underwriting: 'Андеррайтинг',
     awaiting_payment: 'Ожидает оплаты',
     issued: 'Полис выпущен',
-    refused: 'Отклонена',
-    cancelled: 'Отменена',
+    refused: 'Отклонена агентом',
+    cancelled: 'Отменена клиентом',
   };
   const purposeOptions = [
     ['personal', 'Личная'],

@@ -24,6 +24,8 @@ def test_stage_list_matches_the_owner_vocabulary():
     assert STATUS_LABELS["underwriting"] == "Андеррайтинг"
     assert STATUS_LABELS["awaiting_payment"] == "Ожидает оплаты"
     assert STATUS_LABELS["issued"] == "Полис выпущен"
+    assert STATUS_LABELS["refused"] == "Отклонена агентом"
+    assert STATUS_LABELS["cancelled"] == "Отменена клиентом"
     assert ACTIVE_STATUSES == tuple(STATUS_LABELS)[:5]
     assert TERMINAL_STATUSES == {"issued", "refused", "cancelled"}
 
@@ -69,6 +71,7 @@ def test_dashboard_and_pipeline_show_the_new_stages():
     for status, label in zip(ACTIVE_STATUSES, ("Черновик", "На расчёте", "Ожидает документы", "Андеррайтинг", "Ожидает оплаты")):
         assert f"id:'{status}',label:'{label}'" in pipeline
     assert "id:'new'" not in pipeline and "awaiting_decision" not in pipeline
+    assert "label:'Отклонена агентом'" in pipeline and "label:'Отменена клиентом'" in pipeline
 
 
 def test_request_and_client_views_use_the_new_labels():

@@ -10,8 +10,8 @@
     {id:'underwriting',label:'Андеррайтинг',tone:'violet'},
     {id:'awaiting_payment',label:'Ожидает оплаты',tone:'gold'},
     {id:'issued',label:'Полис выпущен',tone:'mint'},
-    {id:'refused',label:'Отклонена',tone:'burgundy'},
-    {id:'cancelled',label:'Отменена',tone:'burgundy'},
+    {id:'refused',label:'Отклонена агентом',tone:'burgundy'},
+    {id:'cancelled',label:'Отменена клиентом',tone:'burgundy'},
   ];
   let requests = [];
   let draggedId = null;
