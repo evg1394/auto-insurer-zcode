@@ -962,3 +962,33 @@ Verified in Chromium on an isolated `check_55` schema: from `/tasks` the request
 `/requests/6111…` with the request modal and **no** client modal in the DOM; closing it returned to `/tasks`;
 the old `/clients?open=…&request=…` link opened only the request. Full local run with `PYTHONUTF8=1`: 523
 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 56 — Policy drawer and renewals 60/30/14 (2026-11-19, fork branch `feature/policy-renewals`)
+
+Stage 3 of the redesign: the policy gets a real card without leaving the page, and expiring policies get a
+single place where the agent can call, decide and renew.
+
+- **Policy drawer** (`policy-drawer.js`, CSS in `app.css`): opens from the policy number on `/policies`, from
+  policy tiles and archive rows on the Customer 360° page and from «Карточка» on `/renewals`. It is a
+  slide-over with status, insurer, number, premium/commission, a term progress bar and days left, payment,
+  vehicle, request and client, plus «Продлить в 1 клик», «Открыть заявку», «Клиент» and «Задача по полису»
+  (creates a task due tomorrow through the existing task API). Closing by ×, backdrop or Escape keeps the page.
+- **Backend:** `services/renewals.py` builds the renewal rows (60/30/14, later-policy exclusion from the
+  dashboard rule), the policy card and the renewal request; `GET /api/policies/{id}` and
+  `POST /api/policies/{id}/renew` expose them. No migration.
+- **Renewal request:** one click creates a draft request titled «Продление: <insurer> — <client>» with the
+  policy's client, vehicle, participants and product data, and the automatic task; a second click returns the
+  existing open request instead of duplicating it. The policy term shifts by one year.
+- **Renewals page `/renewals`:** metrics for 14/30/60 and total premium, three sections with client, car,
+  end date, days left, premium/commission and actions; empty state; link in the sidebar on every page.
+- **Automatic renewal task** is now created 60 days before the policy ends (was 30), matching the tracker.
+- Tests: `tests/test_renewals.py` (8) — renewal dates, 60/30/14 grouping and premium sum, page rendering and
+  row actions, policy detail/renew API and 404s, drawer wiring on all three pages, sidebar link; the renewal
+  task test now expects the 60-day schedule.
+
+Verified on an isolated `check_56` schema with two active policies (10 and 46 days left) and one expired:
+`/renewals` showed 1 / 0 / 1 and 102 000,00 ₽, the red zone with «осталось 10 дн.», and the drawer opened from
+the renewals page, `/policies` and the 360° page with the right policy and actions. «Продлить» created the
+draft renewal request and navigated to its page; the participants were copied. Standard/Obsidian and 1400/390
+px showed no horizontal page overflow. Full local run with `PYTHONUTF8=1`: 531 passed, 1 environment-only
+failure, Ruff and `node --check` clean.

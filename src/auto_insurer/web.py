@@ -19,6 +19,7 @@ from .services.policy_directory import (
     PolicyFilter,
     policy_directory,
 )
+from .services.renewals import renewals_overview
 from .services.request_statuses import STATUS_LABELS, STATUS_TONES
 from .services.requests import get_request
 from .services.task_directory import (
@@ -83,6 +84,18 @@ def clients_page(request: Request):
 
 
 
+
+
+
+@router.get("/renewals", name="web_renewals")
+def renewals_page(request: Request):
+    with SessionLocal() as session:
+        overview = renewals_overview(session)
+    return templates.TemplateResponse(
+        request=request,
+        name="renewals.html",
+        context={"overview": overview, "shutdown_token": shutdown_token(request)},
+    )
 
 @router.get("/requests/{request_id}", name="web_request_page")
 def request_page(request: Request, request_id: UUID):

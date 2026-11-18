@@ -131,6 +131,7 @@ from .services.issued_policies import (
 )
 from .services.offers_export import get_request_offers_csv
 from .services.portfolio_export import build_portfolio_zip
+from .services.renewals import get_policy_detail, renew_policy
 from .services.request_documents import (
     list_request_document_options,
     replace_request_document_selections,
@@ -748,6 +749,26 @@ def client_requests(
         insurance_type=insurance_type,
         limit=limit,
     )
+
+
+@app.get("/api/policies/{policy_id}")
+def policy_card(
+    policy_id: UUID, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    result = get_policy_detail(session, policy_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Policy not found")
+    return result
+
+
+@app.post("/api/policies/{policy_id}/renew")
+def policy_renew(
+    policy_id: UUID, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    request_id = renew_policy(session, policy_id)
+    if request_id is None:
+        raise HTTPException(status_code=404, detail="Policy not found")
+    return {"request_id": request_id}
 
 
 @app.get("/api/clients/{client_id}/policies", response_model=list[ClientPolicyRead])
