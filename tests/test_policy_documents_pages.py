@@ -188,24 +188,24 @@ def test_organization_policies_show_the_company_name_not_bez_imeni():
 
 def test_document_filter_reads_checkbox_and_rejects_unknown_type():
     filters = DocumentFilter.from_query(
-        client=" Иванов ", vehicle=" Camry ", document_type="passport", current="1"
+        client=" Иванов ", vehicle=" Camry ", document_type="insurance_policy", current="1"
     )
     assert filters.client == "Иванов"
     assert filters.vehicle == "Camry"
-    assert filters.document_type == "passport"
+    assert filters.document_type == "insurance_policy"
     assert filters.current_only is True
     assert DocumentFilter.from_query(document_type="no-such-type").document_type == ""
 
 
 def test_document_row_maps_type_scan_size_and_links():
     row = DocumentRow(
-        id=uuid4(), client_id=uuid4(), client_name="Иванов Иван", document_type="passport",
-        title="Паспорт РФ", series="4512", number="345678", department_code="770-001",
+        id=uuid4(), client_id=uuid4(), client_name="Иванов Иван", document_type="insurance_policy",
+        title="Страховой полис ОСАГО", series="XXX", number="0123456789", department_code="770-001",
         issued_by="ОВД", issue_date=date(2015, 6, 1), expiry_date=None, is_current=True,
-        vehicle_name=None, file_name="паспорт.pdf", file_size=2048, created_at=None,
+        vehicle_name=None, file_name="полис.pdf", file_size=2048, created_at=None,
     )
-    assert row.type_label == "Паспорт"
-    assert row.number_text == "серия 4512, № 345678"
+    assert row.type_label == "Страховой полис"
+    assert row.number_text == "серия XXX, № 0123456789"
     assert row.scan_url.endswith(f"/api/clients/{row.client_id}/documents/{row.id}/file")
     assert row.size_text == "2,0 КБ"
     assert row.client_url == f"/clients?open={row.client_id}"
@@ -226,14 +226,14 @@ def test_document_without_scan_has_no_download_link():
 
 
 def test_document_query_joins_scans_and_applies_filters():
-    session = _CapturingSession(results=[[]], scalar_rows=[["passport", "other"]])
+    session = _CapturingSession(results=[[]], scalar_rows=[["insurance_policy", "other"]])
     directory = document_directory(
         session,
-        DocumentFilter(client="иванов", vehicle="camry", document_type="passport",
+        DocumentFilter(client="иванов", vehicle="camry", document_type="insurance_policy",
                        current_only=True),
     )
     assert directory.rows == []
-    assert directory.types == [("passport", "Паспорт"), ("other", "Другой документ")]
+    assert directory.types == [("insurance_policy", "Страховой полис"), ("other", "Другой документ")]
     sql = session.sql[0]
     assert "JOIN clients" in sql
     assert "LEFT OUTER JOIN vehicles" in sql
@@ -250,14 +250,14 @@ def test_document_directory_counts_scans_and_current_rows():
         "make": None, "model": None, "registration_number": None, "created_at": None,
     }
     rows = [
-        dict(id=uuid4(), client_id=uuid4(), document_type="passport",
-             title="Паспорт", series=None, number=None, is_current=True, file_name="a.pdf",
+        dict(id=uuid4(), client_id=uuid4(), document_type="insurance_policy",
+             title="Полис", series=None, number=None, is_current=True, file_name="a.pdf",
              size_bytes=10, **base),
         dict(id=uuid4(), client_id=uuid4(), document_type="other",
              title="Договор", series=None, number=None, is_current=False, file_name=None,
              size_bytes=None, **base),
     ]
-    session = _CapturingSession(results=[rows], scalar_rows=[["passport", "other"]])
+    session = _CapturingSession(results=[rows], scalar_rows=[["insurance_policy", "other"]])
     directory = document_directory(session)
     assert directory.total == 2
     assert directory.current_count == 1
@@ -275,13 +275,13 @@ def _policy_directory_payload():
 
 def _document_directory_payload():
     row = DocumentRow(
-        id=uuid4(), client_id=uuid4(), client_name="Иванов Иван", document_type="passport",
-        title="Паспорт РФ", series="4512", number="345678", department_code=None,
+        id=uuid4(), client_id=uuid4(), client_name="Иванов Иван", document_type="insurance_policy",
+        title="Страховой полис ОСАГО", series="XXX", number="0123456789", department_code=None,
         issued_by=None, issue_date=date(2015, 6, 1), expiry_date=None, is_current=True,
-        vehicle_name=None, file_name="паспорт.pdf", file_size=2048, created_at=None,
+        vehicle_name=None, file_name="полис.pdf", file_size=2048, created_at=None,
     )
     return DocumentDirectory(
-        rows=[row], types=[("passport", "Паспорт")], filter=DocumentFilter(),
+        rows=[row], types=[("insurance_policy", "Страховой полис")], filter=DocumentFilter(),
         total=1, current_count=1, scan_count=1,
     )
 
@@ -303,11 +303,11 @@ def test_documents_page_renders_rows_scans_and_links(monkeypatch):
     monkeypatch.setattr(
         web, "document_directory", lambda session, filters: _document_directory_payload()
     )
-    response = TestClient(api.app).get("/documents?document_type=passport")
+    response = TestClient(api.app).get("/documents?document_type=insurance_policy")
     assert response.status_code == 200
     body = response.text
-    assert "Паспорт РФ" in body and "Иванов Иван" in body
-    assert "паспорт.pdf" in body and "2,0 КБ" in body
+    assert "Страховой полис ОСАГО" in body and "Иванов Иван" in body
+    assert "полис.pdf" in body and "2,0 КБ" in body
     assert "/documents/" in body and "/file" in body
     assert 'action="/documents"' in body
     assert 'class="nav-item active" href="/documents"' in body
@@ -343,6 +343,6 @@ def test_directory_pages_have_no_external_scripts_and_use_current_assets():
     for name in ("policies.html", "documents.html"):
         page = (TEMPLATES / name).read_text(encoding="utf-8")
         assert "http://" not in page and "https://" not in page
-        assert "app.css') }}?v=20261118-1" in page
+        assert "app.css') }}?v=20261118-2" in page
         assert "/theme.js" in page and "/shutdown.js" in page
         assert "??" not in page

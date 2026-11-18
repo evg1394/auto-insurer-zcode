@@ -649,3 +649,41 @@ original Russian name and downloaded byte-for-byte; «Нет скана» shown 
 Chromium at 1280 and 390 px in Standard and Gloss: no horizontal page scroll (the table scrolls inside its
 card at 390 px). Full local run with `PYTHONUTF8=1`: 458 passed, 1 environment-only failure
 (`test_migration_chain_renders_offline_sql`), Ruff and `node --check` clean.
+
+## Step 45 — Themes «Тихий люкс» and «Обсидиан и шампань» (2026-11-18, fork branch `feature/premium-themes`)
+
+The owner asked for two more themes with palettes from his files; both are in «Оформление» now, so the
+theme list has four entries.
+
+- **«Тихий люкс»** (light, warm): alabaster `#f6f5f0` background, white cards, ink text `#1c1917`, warm
+  muted `#6f6862`, bronze accent `#9a7b2c` for bars/borders/focus. Primary buttons use a deeper bronze
+  `#7f6420` with off-white text (5.5:1) and text links use `#7a5f1f` (5.3:1 on alabaster), because the raw
+  bronze is only 3.7:1 on the background. The sidebar is warm ink.
+- **«Обсидиан и шампань»** (dark premium): obsidian `#0b0d10` with a faint static gold glow, surfaces
+  `#13161c`, champagne gold accent `#d4af37`, warm light text `#f2ede1`, muted `#a49c8d`; gold buttons carry
+  near-black text (9.3:1). Gold-tinted borders, dark re-skin for tables, cards, dialogs, keyboard search,
+  pipeline board, tags and status pills, the theme panel and the «Оформление» exit controls.
+- **Wiring:** theme options added to all eight pages with theme panels; `theme.js` now reports Obsidian as a
+  dark `color-scheme`; the accent and background pickers (and the gradient note) are hidden for both new
+  themes because their palettes are fixed. Asset version `20261118-2`.
+- **CSS:** both themes are expressed through the existing semantic variables (`--bg`, `--surface`, `--text`,
+  `--border`, `--accent`, …) plus targeted rules for the components that still hard-code light colours
+  (dashboard inline styles, `.pipeline-column`, `.global-client-search`, `.metric`, tables, dialogs, tags,
+  scan/current tags, toasts, `--field-*` controls). The shared status pills got dark tones for Obsidian.
+  Also fixed while checking: the directory pages' metric cards no longer stretch to a third of the screen
+  (`.directory-page { align-content: start; }`) and their money values stay on one line.
+- **Correction from step 44:** the document-type label map contained `passport`, which the CRM schema does
+  not allow (a passport lives in the client's passport block, not in `client_documents`). The invalid entry
+  is removed from `services/document_directory.py` and its tests now use the real `insurance_policy` type;
+  the demo data was corrected too.
+- Tests: `tests/test_premium_themes.py` (9) — exact palettes, four options and the asset version on every
+  page, Obsidian's dark scheme in `theme.js`, hidden fixed-palette pickers, computed WCAG AA contrast for
+  text/muted/link on luxe and text/muted/accent on obsidian, gold button contrast, dark re-skin of the
+  hard-coded components, no external assets.
+
+Verified in Chromium on the isolated `check_44` schema: all eight pages (`/`, `/clients`, `/pipeline`,
+`/analytics`, `/policies`, `/documents`, `/settings/integrations`, `/settings/data`) in both themes at 1280
+and 390 px — no horizontal page scroll; the client card and theme panel re-skin correctly, documents load
+inside the card, theme switching through the panel applies immediately and survives a reload
+(`localStorage`), and Obsidian sets `color-scheme: dark` (native form controls). Full local run with
+`PYTHONUTF8=1`: 468 passed, 1 environment-only failure, Ruff and `node --check` clean.

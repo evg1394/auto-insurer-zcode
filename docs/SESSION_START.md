@@ -19,14 +19,15 @@ there is the definition of done for every step.
 - One task = branch `feature/<task>` → local checks → merge into `fork-main` → push → watch GitHub Actions →
   write a step in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md` → report to the owner in Russian.
 
-## State on 2026-11-17
+## State on 2026-11-18
 
 - Database revision `0033_policy_commission`; `start-crm.cmd` applies migrations on every start.
-- 443 tests pass locally, one environment-only failure (see `docs/FORK_NOTES.md`), Ruff and `node --check`
-  clean, CI green.
-- Recently added (development log steps 32–42): backup and restore, the «Выход» button, the client card's
+- 468 tests pass locally with `$env:PYTHONUTF8='1'`, one environment-only failure (see `docs/FORK_NOTES.md`),
+  Ruff and `node --check` clean, CI green.
+- Recently added (development log steps 32–45): backup and restore, the «Выход» button, the client card's
   policies/history blocks, search across clients/requests/policies (Ctrl+K), client cards with numbers,
-  `/analytics`, commission (КВ), scans of client documents.
+  `/analytics`, commission (КВ), scans of client documents, the real «Полисы» and «Документы» pages with
+  filters/links/scan downloads, and the themes «Тихий люкс» and «Обсидиан и шампань».
 
 ## What to read first
 
@@ -37,20 +38,33 @@ there is the definition of done for every step.
 
 ## Next task
 
-Tabs **«Полисы»** and **«Документы»**: replace the placeholder sidebar links (`#policies`, `#documents`) with
-real pages — lists with filters, links into the client card/request, the scan where one exists. After that the
-owner asked for two more themes: «Тихий люкс» (light, warm alabaster and ink) and «Обсидиан и шампань» (dark
-obsidian with champagne gold); the palettes are written down in `docs/FORK_NOTES.md`.
+The four themes are done. The owner has not named the next task yet: ask him to pick from
+`docs/WISHLIST.md` (for example the renewal flow for expiring policies, background scheduled tasks, or Excel
+export). Do not start a large new area without his choice.
 
 ## How to work and verify
 
 ```powershell
 cd D:\AutoInsurer\fork-auto-insurer
+$env:PYTHONUTF8='1'
 .\.venv\Scripts\python -m pytest -q
 .\.venv\Scripts\python -m ruff check .
 foreach ($f in Get-ChildItem src\auto_insurer\web\static\*.js, tests\js\*.js) { node --check $f.FullName }
 ```
 
-For UI work, start the app on a test schema (see the end of `docs/AGENT_HANDOFF.md`), take Chromium screenshots
-at 1280 and 390 px in both themes, check there is no horizontal page scroll, then report in simple Russian:
-what became possible, what was checked and how, the exact commands for the owner's PC, what is needed from him.
+For UI work, keep the owner's data untouched: create a throw-away PostgreSQL schema (`check_<step>`), apply
+migrations and seed demo rows there, then start the app with that schema only:
+
+```powershell
+# once, in psql as the app user: create schema check_45;
+# Alembic gets the URL through configparser, so the percent sign must be doubled there:
+$env:AUTO_INSURER_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/auto_insurer?options=-csearch_path%%3Dcheck_45'
+.\.venv\Scripts\python -m alembic upgrade head
+# The app reads the URL directly, so here it is a normal %3D:
+$env:AUTO_INSURER_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/auto_insurer?options=-csearch_path%3Dcheck_45'
+.\.venv\Scripts\python -m uvicorn auto_insurer.api:app --port 8899
+```
+
+Then take Chromium screenshots at 1280 and 390 px in every theme, check there is no horizontal page scroll,
+and report in simple Russian: what became possible, what was checked and how, the exact commands for the
+owner's PC, what is needed from him. Drop the schema afterwards.
