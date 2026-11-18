@@ -1,0 +1,91 @@
+# Project Context: AutoInsurer CRM (fork)
+
+Локальная CRM страхового агента. Однопользовательская, работает на компьютере владельца, интерфейс — в
+браузере. Репозиторий форка: `D:\AutoInsurer\fork-auto-insurer`, ветка `fork-main`, GitHub
+`evg1394/auto-insurer-fork`. Основная копия `D:\AutoInsurer\auto-insurer` не трогается, upstream не
+мержится.
+
+## Tech Stack
+
+- **Backend:** Python 3.14, FastAPI, PostgreSQL, SQLAlchemy 2 (ORM), Alembic, Jinja2, Pydantic 2.
+- **Frontend:** Vanilla JavaScript (ES6+, классические IIFE-скрипты без сборщика), семантический HTML5,
+  CSS3 с переменными. React/Vue/Webpack/Vite не используются.
+- **Automation / Dev:** Windows Batch (`start-crm.cmd`) для запуска, проверки PostgreSQL и миграций;
+  pytest, Ruff и `node --check` для проверок; GitHub Actions (`ci.yml`) на каждый push.
+- **Тесты:** pytest, отдельные JS-проверки через Node. Полный прогон — с `PYTHONUTF8=1`.
+
+## Architecture & Conventions
+
+- **Структура backend:** плоская, без каталога `routers/`:
+  - `src/auto_insurer/api.py` — JSON API (`/api/...`);
+  - `src/auto_insurer/web.py` — HTML-страницы (Jinja2), редиректы, 404;
+  - `src/auto_insurer/services/` — бизнес-логика (клиенты, заявки, полисы, задачи, импорт, аналитика);
+  - `src/auto_insurer/models.py` — таблицы SQLAlchemy;
+  - `src/auto_insurer/schemas.py` — Pydantic-схемы и валидация;
+  - `src/auto_insurer/main.py` — запуск uvicorn, открытие браузера и токен выхода;
+  - `src/auto_insurer/ui.py` — устаревший PySide6-интерфейс, не основной; не расширять без просьбы;
+  - `alembic/versions/` — миграции;
+  - `src/auto_insurer/web/templates/` — страницы Jinja2;
+  - `src/auto_insurer/web/static/` — `app.css` и скрипты страниц.
+- **API Style:** RESTful JSON. Ошибки — через `HTTPException`, в теле `{"detail": "описание"}`. Ошибки
+  валидации FastAPI (422) остаются стандартными; на фронтенде разбирать и `detail`-строку, и массив.
+- **Frontend Style:** каждый самостоятельный скрипт — IIFE, общение с сервером только через `fetch` с
+  проверкой `response.ok` и показом русского текста ошибки. Стили — в `app.css` с CSS-переменными; новые
+  inline-стили не добавлять. Шаблоны наследуют общий каркас вручную (sidebar, theme panel, shutdown token).
+- **Темы:** `data-theme` на `<html>`, переменные `--bg`, `--surface`, `--border`, `--text`, `--muted`,
+  `--accent`. Новые элементы проверять в Standard, «Тихий люкс», «Обсидиан и шампань».
+- **Кэш статики:** у JS/CSS в шаблонах есть `?v=ГГГГММДД-N`. При изменении файла обязательно поднять версию
+  во всех шаблонах и обновить тесты, которые её проверяют.
+- **Batch Scripts:** `start-crm.cmd` — `@echo off`, проверка PostgreSQL, проверка `.venv`, миграции,
+  запуск через `.venv\Scripts\python.exe`, `pause` при ошибке. Активация venv не обязательна: скрипт
+  вызывает интерпретатор напрямую. Новые `.cmd` — в том же стиле.
+
+## Domain Invariants
+
+- Статусы заявок: `draft`, `calculating`, `awaiting_documents`, `underwriting`, `awaiting_payment`, `issued`,
+  `refused`, `cancelled`. Подписи и активные/терминальные наборы — только в
+  `services/request_statuses.py`; не дублировать их в JS и шаблонах.
+- Полис выпускается только записью полиса; из `issued` допустима только отмена.
+- Задача по заявке создаётся автоматически; задача по продлению — за 60 дней до окончания полиса.
+- Импорт клиентов/задач — стандартная библиотека (CSV + XLSX), без openpyxl/pandas.
+- Внешние LLM и мессенджеры по умолчанию выключены; любые автоматические действия — с подтверждением
+  агентом.
+
+## Workflow & Verification
+
+```powershell
+cd D:\AutoInsurer\fork-auto-insurer
+$env:PYTHONUTF8='1'
+.\.venv\Scripts\python -m pytest -q
+.\.venv\Scripts\python -m ruff check .
+foreach ($f in Get-ChildItem src\auto_insurer\web\static\*.js, tests\js\*.js) { node --check $f.FullName }
+git diff --check
+```
+
+- Изменения — в отдельной ветке, после зелёных проверок слияние в `fork-main` через `--no-ff`, push,
+  затем `gh run watch` до успешного CI. Владельцу — отчёт на русском.
+- Новые миграции: `alembic upgrade head`; `start-crm.cmd` применяет их автоматически.
+- Перед тестами БД использовать одноразовые схемы `check_<n>` (URL с `search_path`), не рабочую базу
+  владельца; после проверки схему удалять.
+- Тесты и проверки не должны зависеть от сети, внешних LLM и n8n.
+
+## Agent Rules (Strict)
+
+1. Перед созданием файла проверить структуру и существующие сервисы — не дублировать утилиты и логику.
+2. Писать лаконично, без комментариев к очевидным строкам; комментарии — только для неочевидных решений.
+3. При изменении схемы БД всегда создавать Alembic-миграцию с рабочим `downgrade`, обновлять тесты и
+   напоминать владельцу про `alembic upgrade head` / перезапуск `start-crm.cmd`.
+4. Не переписывать фронтенд на React/Vue и не добавлять сборщики (Webpack/Vite), если об этом прямо не
+   попросили. Не добавлять зависимости без явной необходимости и согласования.
+5. Не трогать `D:\AutoInsurer\auto-insurer`, не мержить upstream и не пушить в чужие ветки.
+6. Не редактировать UTF-8 файлы через PowerShell `Get-Content`/`Set-Content` — использовать write/edit
+   инструменты или Python с `encoding="utf-8"`; иначе появляются BOM и mojibake.
+7. Весь пользовательский текст — на русском; названия статусов, кнопок и ошибок должны совпадать с
+   существующим словарём.
+8. Любое изменение JS/CSS сопровождать подъёмом `?v=` и проверкой в браузере на 1400 и 390 px.
+9. Не выполнять разрушительные операции с рабочей БД; для проверок — только временная схема.
+10. Не отправлять данные клиентов во внешние сервисы и не включать LLM/n8n по умолчанию.
+11. Перед финальным ответом прогонять полный набор проверок; падение только известного
+    environment-only теста допустимо, новые падения — нет.
+12. Документация: обновлять `docs/SESSION_START.md`, `docs/FORK_NOTES.md` и журнал разработки; README —
+    на русском.
