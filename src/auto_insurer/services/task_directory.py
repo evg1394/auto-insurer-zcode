@@ -15,7 +15,8 @@ from sqlalchemy.orm import Session
 from .tasks import list_tasks, task_counts
 
 STATUS_LABELS = {
-    "open": "Открыта",
+    "open": "Новая",
+    "in_progress": "В работе",
     "completed": "Выполнена",
     "cancelled": "Отменена",
 }
@@ -26,7 +27,9 @@ TYPE_LABELS = {
     "follow_up": "Связаться с клиентом",
 }
 STATUS_OPTIONS = (
-    ("open", "Открытые"),
+    ("active", "Активные"),
+    ("open", "Новые"),
+    ("in_progress", "В работе"),
     ("completed", "Выполненные"),
     ("all", "Все задачи"),
 )
@@ -47,20 +50,20 @@ DEFAULT_LIMIT = 500
 
 @dataclass(frozen=True)
 class TaskFilter:
-    status: str = "open"
+    status: str = "active"
     period: str = "all"
     task_type: str = ""
     q: str = ""
 
     @classmethod
     def from_query(
-        cls, q: str = "", status: str = "open", period: str = "all", task_type: str = ""
+        cls, q: str = "", status: str = "active", period: str = "all", task_type: str = ""
     ) -> TaskFilter:
         statuses = {value for value, _ in STATUS_OPTIONS}
         periods = {value for value, _ in PERIOD_OPTIONS}
         types = {value for value, _ in TYPE_OPTIONS}
         return cls(
-            status=status if status in statuses else "open",
+            status=status if status in statuses else "active",
             period=period if period in periods else "all",
             task_type=task_type if task_type in types else "",
             q=" ".join(q.split())[:120],
@@ -92,16 +95,24 @@ class TaskRow:
         return TYPE_LABELS.get(self.task_type, self.task_type or "Обычная")
 
     @property
-    def is_open(self) -> bool:
+    def is_new(self) -> bool:
         return self.status == "open"
 
     @property
+    def is_in_progress(self) -> bool:
+        return self.status == "in_progress"
+
+    @property
+    def is_active(self) -> bool:
+        return self.status in {"open", "in_progress"}
+
+    @property
     def is_overdue(self) -> bool:
-        return self.is_open and self.days_left < 0
+        return self.is_active and self.days_left < 0
 
     @property
     def is_today(self) -> bool:
-        return self.is_open and self.days_left == 0
+        return self.is_active and self.days_left == 0
 
     @property
     def recurrence_label(self) -> str:
@@ -174,9 +185,14 @@ def task_directory(
     elif filters.period == "week":
         due_from = reference
         due_to = reference + timedelta(days=7)
+    statuses = None
+    if filters.status == "active":
+        statuses = ["open", "in_progress"]
+    elif filters.status != "all":
+        statuses = [filters.status]
     tasks = list_tasks(
         session,
-        status=None if filters.status == "all" else filters.status,
+        statuses=statuses,
         task_type=filters.task_type or None,
         due_from=due_from,
         due_to=due_to,

@@ -86,10 +86,12 @@ Tasks support:
 - visible completion feedback rather than silent state changes.
 
 Every insurance request now creates exactly one automatic task «Взять в работу: <заявка>» (type «По заявке»,
-due the next day). The request dialog opens with «Следующее действие» and two one-click buttons:
-«Сделано» completes the task, «Снять» cancels it without deleting the record. A request moving to `issued`,
-`refused` or `cancelled` closes its open automatic task, so no orphan reminders are left. Manual task
-creation inside a request is gone; manual tasks stay for work that is not tied to a request.
+due the next day). Such a task can be **taken into work** or **cancelled in one click** — on the tasks page,
+in the task dialog and in the request dialog. «Взять в работу» keeps the task in the active list and moves a
+new request forward (it starts the request work); «Завершить» closes the task when the work is done;
+«Отменить» stops the reminder without deleting the record. A request moving to `issued`, `refused` or
+`cancelled` closes its active automatic task, so no orphan reminders are left. Manual task creation inside a
+request is gone; manual tasks stay for work that is not tied to a request.
 Tests: `tests/test_request_auto_task.py`.
 
 For annual tasks, the recurrence engine uses calendar-year arithmetic rather than `+365 days`. The original schedule is preserved. If the user changes task dates manually, closing the task asks whether the next occurrence should follow the original schedule or the manually edited schedule.

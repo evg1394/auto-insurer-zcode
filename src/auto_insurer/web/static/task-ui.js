@@ -121,11 +121,13 @@ async function loadTaskClients(selectedId) {
   function ensureTaskDetailModal() {
     if (document.getElementById('task-detail-modal')) return;
     const el=document.createElement('div'); el.id='task-detail-modal'; el.className='modal-backdrop task-detail-modal'; el.hidden=true;
-    el.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="task-detail-title"><div class="modal-header"><div><h2 id="task-detail-title">Задача</h2><p id="task-detail-subtitle"></p></div><button class="icon-button" type="button" data-close-task-detail aria-label="Закрыть окно">×</button></div><div id="task-detail-content" class="task-detail-content"></div><div class="task-detail-actions"><button class="button button-secondary" type="button" data-close-task-detail>Закрыть окно</button><button class="button button-secondary" type="button" data-edit-task-detail>Редактировать</button><button class="button task-danger" type="button" data-delete-task-detail>Удалить</button><button class="button button-primary" type="button" data-complete-task-detail>Завершить</button></div></div>`;
+    el.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="task-detail-title"><div class="modal-header"><div><h2 id="task-detail-title">Задача</h2><p id="task-detail-subtitle"></p></div><button class="icon-button" type="button" data-close-task-detail aria-label="Закрыть окно">×</button></div><div id="task-detail-content" class="task-detail-content"></div><div class="task-detail-actions"><button class="button button-secondary" type="button" data-close-task-detail>Закрыть окно</button><button class="button button-secondary" type="button" data-edit-task-detail>Редактировать</button><button class="button task-danger" type="button" data-delete-task-detail>Удалить</button><button class="button button-secondary" type="button" data-cancel-task-detail>Отменить задачу</button><button class="button button-primary" type="button" data-start-task-detail>Взять в работу</button><button class="button button-primary" type="button" data-complete-task-detail>Завершить</button></div></div>`;
     document.body.appendChild(el);
     el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-close-task-detail]'))closeTaskDetails();});
     el.querySelector('[data-complete-task-detail]').addEventListener('click',async()=>{const id=el.dataset.taskId;if(id)await completeTaskFromUi(id,el);});
     el.querySelector('[data-edit-task-detail]').addEventListener('click',()=>openTaskEdit(el._task));
+    el.querySelector('[data-start-task-detail]').addEventListener('click',async()=>{const id=el.dataset.taskId;if(id)await startTaskFromUi(id,el);});
+    el.querySelector('[data-cancel-task-detail]').addEventListener('click',async()=>{const id=el.dataset.taskId;if(id)await cancelTaskFromUi(id,el);});
     el.querySelector('[data-delete-task-detail]').addEventListener('click',()=>deleteTaskFromUi(el.dataset.taskId,el._task?.title));
   }
 
@@ -145,7 +147,7 @@ async function loadTaskClients(selectedId) {
     try { const response=await fetch(`/api/tasks/${taskId}`); if(!response.ok)throw new Error(); const task=await response.json();
       modal._task=task; document.getElementById('task-detail-title').textContent=task.title; document.getElementById('task-detail-subtitle').textContent=task.status==='completed'?'Задача выполнена':(task.status==='cancelled'?'Задача снята':'Открытая задача');
       content.innerHTML=`<div class="task-detail-grid"><div class="task-detail-field"><div class="task-detail-label">Клиент</div><div class="task-detail-value">${escapeHtml(task.client_name||'Без клиента')}</div></div><div class="task-detail-field"><div class="task-detail-label">Заявка</div><div class="task-detail-value">${escapeHtml(task.request_title||'Без заявки')}</div></div><div class="task-detail-field"><div class="task-detail-label">Тип</div><div class="task-detail-value">${escapeHtml(formatTaskType(task.task_type))}</div></div><div class="task-detail-field"><div class="task-detail-label">Начало</div><div class="task-detail-value">${formatDate(task.start_date)}</div></div><div class="task-detail-field"><div class="task-detail-label">Окончание</div><div class="task-detail-value">${formatDate(task.due_date)}</div></div></div><div class="form-section"><div class="section-title">Комментарий</div><div class="task-detail-description">${escapeHtml(task.description||'Нет комментария')}</div></div>`;
-      const completeButton=modal.querySelector('[data-complete-task-detail]'); completeButton.hidden=task.status==='completed'; modal.querySelector('[data-edit-task-detail]').hidden=false; modal.querySelector('[data-delete-task-detail]').hidden=false;
+      const completeButton=modal.querySelector('[data-complete-task-detail]'); completeButton.hidden=task.status!=='in_progress'; modal.querySelector('[data-start-task-detail]').hidden=task.status!=='open'; modal.querySelector('[data-cancel-task-detail]').hidden=!['open','in_progress'].includes(task.status); modal.querySelector('[data-edit-task-detail]').hidden=false; modal.querySelector('[data-delete-task-detail]').hidden=false;
     } catch(e) { content.innerHTML='<div class="form-error">Не удалось загрузить задачу.</div>'; modal.querySelector('[data-complete-task-detail]').hidden=true; }
   }
 
@@ -177,8 +179,26 @@ async function loadTaskClients(selectedId) {
     } catch(err) { showToast(err.message); }
   }
 
+  async function startTaskFromUi(id,modal=null) {
+    try {
+      const r=await fetch(`/api/tasks/${id}/start`,{method:'POST'});const result=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(result.detail||'Не удалось взять задачу в работу.');
+      if(modal)modal.hidden=true;showToast('Задача взята в работу.');setTimeout(()=>location.reload(),600);
+    } catch(err){showToast(err.message);}
+  }
+
+  async function cancelTaskFromUi(id,modal=null) {
+    try {
+      const r=await fetch(`/api/tasks/${id}/dismiss`,{method:'POST'});const result=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(result.detail||'Не удалось отменить задачу.');
+      if(modal)modal.hidden=true;showToast('Задача отменена.');setTimeout(()=>location.reload(),600);
+    } catch(err){showToast(err.message);}
+  }
+
   function bindCompletionFeedback() {
     document.addEventListener('click',async e=>{
+      const start=e.target.closest('.task-start');if(start){e.preventDefault();e.stopImmediatePropagation();start.disabled=true;await startTaskFromUi(start.dataset.taskId);return;}
+      const cancel=e.target.closest('.task-cancel');if(cancel){e.preventDefault();e.stopImmediatePropagation();cancel.disabled=true;await cancelTaskFromUi(cancel.dataset.taskId);return;}
       const button=e.target.closest('.task-complete');if(!button)return;e.preventDefault();e.stopImmediatePropagation();const id=button.dataset.taskId;button.disabled=true;
       await completeTaskFromUi(id);button.disabled=false;
     },true);
@@ -198,17 +218,17 @@ async function loadTaskClients(selectedId) {
   async function showClientTasks(clientId) {
     ensureClientTasksModal();const modal=document.getElementById('client-tasks-modal');const content=document.getElementById('client-tasks-content');modal.hidden=false;content.innerHTML='<div class="empty-small">Загружаю задачи…</div>';
     try{
-      const r=await fetch(`/api/tasks?status=open&client_id=${clientId}&limit=100`);if(!r.ok)throw new Error();const tasks=await r.json();
-      const row=document.querySelector(`.client-row[data-client-id="${CSS.escape(clientId)}"]`);const name=row?.querySelector('.client-name')?.childNodes[0]?.textContent?.trim()||'Клиент';document.getElementById('client-tasks-title').textContent=`Задачи: ${name}`;document.getElementById('client-tasks-subtitle').textContent=tasks.length?`Открытых задач: ${tasks.length}`:'Открытых задач нет';
-      if(!tasks.length){content.innerHTML='<div class="client-task-empty">Открытых задач нет.</div>';return;}
-      content.innerHTML=`<div class="client-task-list">${tasks.map(t=>`<div class="client-task-item" data-task-id="${t.id}"><div class="client-task-main"><div class="client-task-title">${escapeHtml(t.title)}</div><div class="client-task-meta">${formatDate(t.start_date)} → ${formatDate(t.due_date)}${t.recurrence==='annually'?' · ежегодно':''}</div></div><button class="button button-secondary client-task-close" type="button" data-task-id="${t.id}">Завершить</button></div>`).join('')}</div>`;
-      bindTaskDetails();content.querySelectorAll('.client-task-close').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();completeTaskFromUi(b.dataset.taskId,modal);}));
+      const r=await fetch(`/api/tasks?status=active&client_id=${clientId}&limit=100`);if(!r.ok)throw new Error();const tasks=await r.json();
+      const row=document.querySelector(`.client-row[data-client-id="${CSS.escape(clientId)}"]`);const name=row?.querySelector('.client-name')?.childNodes[0]?.textContent?.trim()||'Клиент';document.getElementById('client-tasks-title').textContent=`Задачи: ${name}`;document.getElementById('client-tasks-subtitle').textContent=tasks.length?`Активных задач: ${tasks.length}`:'Активных задач нет';
+      if(!tasks.length){content.innerHTML='<div class="client-task-empty">Активных задач нет.</div>';return;}
+      content.innerHTML=`<div class="client-task-list">${tasks.map(t=>`<div class="client-task-item" data-task-id="${t.id}"><div class="client-task-main"><div class="client-task-title">${escapeHtml(t.title)}</div><div class="client-task-meta">${formatDate(t.start_date)} → ${formatDate(t.due_date)}${t.recurrence==='annually'?' · ежегодно':''}</div></div>${t.status==='open'?`<button class="button button-primary client-task-start" type="button" data-task-id="${t.id}">Взять в работу</button>`:`<button class="button button-secondary client-task-close" type="button" data-task-id="${t.id}">Завершить</button>`}</div>`).join('')}</div>`;
+      bindTaskDetails();content.querySelectorAll('.client-task-close').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();completeTaskFromUi(b.dataset.taskId,modal);}));content.querySelectorAll('.client-task-start').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();startTaskFromUi(b.dataset.taskId,modal);}));
     }catch(e){content.innerHTML='<div class="form-error">Не удалось загрузить задачи клиента.</div>';}
   }
 
   function loadClientTaskBadges() {
     if(!document.querySelector('.client-row[data-client-id]'))return;
-    fetch('/api/tasks?status=open&limit=500').then(r=>r.ok?r.json():[]).then(tasks=>{const counts={};tasks.forEach(t=>{if(t.client_id)counts[t.client_id]=(counts[t.client_id]||0)+1;});
+    fetch('/api/tasks?status=active&limit=500').then(r=>r.ok?r.json():[]).then(tasks=>{const counts={};tasks.forEach(t=>{if(t.client_id)counts[t.client_id]=(counts[t.client_id]||0)+1;});
       document.querySelectorAll('.client-row[data-client-id]').forEach(row=>{const id=row.dataset.clientId;const count=counts[id]||0;if(!count)return;const slot=row.querySelector('.client-type')||row.querySelector('.client-name');if(slot&&!slot.querySelector('.task-badge')){const badge=document.createElement('button');badge.type='button';badge.className='task-badge';badge.title='Открыть задачи клиента';badge.textContent=`Задач: ${count}`;badge.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();showClientTasks(id);});slot.appendChild(badge);}});
     }).catch(()=>{});
   }

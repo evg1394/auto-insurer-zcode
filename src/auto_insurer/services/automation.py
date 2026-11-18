@@ -128,7 +128,7 @@ def complete_request_tasks(session: Session, request_id) -> int:
         .where(
             Task.request_id == request_id,
             Task.task_type == REQUEST_TASK_TYPE,
-            Task.status == "open",
+            Task.status.in_(("open", "in_progress")),
         )
         .values(status="completed", completed_at=datetime.now(UTC))
     )

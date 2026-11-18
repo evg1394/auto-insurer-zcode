@@ -159,6 +159,7 @@ from .services.tasks import (
     dismiss_task,
     get_task,
     list_tasks,
+    start_task,
     update_task,
 )
 from .services.vehicle_catalog import VehicleCatalogUnavailable, get_vehicle_catalog
@@ -904,7 +905,15 @@ def tasks(
     limit: int = Query(default=100, ge=1, le=500),
     session: Session = Depends(get_session),
 ) -> list[TaskRead]:
-    return list_tasks(session, status=status, client_id=client_id, request_id=request_id, limit=limit)
+    statuses = ["open", "in_progress"] if status == "active" else None
+    return list_tasks(
+        session,
+        status=None if statuses else status,
+        statuses=statuses,
+        client_id=client_id,
+        request_id=request_id,
+        limit=limit,
+    )
 
 
 @app.get("/api/tasks/{task_id}", response_model=TaskRead)
@@ -944,6 +953,18 @@ def delete_task_endpoint(
 ) -> None:
     if not delete_task(session, task_id):
         raise HTTPException(status_code=404, detail="Task not found")
+
+
+@app.post("/api/tasks/{task_id}/start", response_model=TaskRead)
+def start_task_endpoint(task_id: UUID, session: Session = Depends(get_session)) -> TaskRead:
+    """«Взять в работу»: the task is accepted and stays in the active list."""
+    try:
+        result = start_task(session, task_id)
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return result
 
 
 @app.post("/api/tasks/{task_id}/dismiss", response_model=TaskRead)

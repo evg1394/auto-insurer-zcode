@@ -754,3 +754,30 @@ through the API; a third request moved to `refused` closed its task automaticall
 the request dialog showed «Следующее действие», «Сделано» and «Снять» in Standard and «Обсидиан и шампань»;
 clicking «Снять» replaced the block with the empty-state hint. Full local run with `PYTHONUTF8=1`: 491
 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 48 — «Взять в работу» / «Отменить» instead of «Сделано» / «Снять» (2026-11-18, fork branch `feature/redesign-step-1b`)
+
+The owner tried the new flow and got confused: «Сделано» looked like «take into work» but closed the task,
+and «Снять» was only in the request dialog, not on the task he was looking at. He also gave the target
+request statuses (saved in `docs/REDESIGN_PLAN.md`, stage 1b).
+
+- **Task statuses:** `open` (Новая) → `in_progress` (В работе) → `completed` (Выполнена); `cancelled`
+  (Отменена) can be reached from either active state. New endpoint `POST /api/tasks/{id}/start` moves a new
+  task into work and keeps it in the active list; `dismiss` remains the one-click cancel. Taking the
+  automatic request task into work also moves a `new` request to `data_collection` with a history entry, so
+  the request visibly leaves the draft state.
+- **Actions on the task itself:** the tasks page shows «Взять в работу» + «Отменить» for a new task and
+  «Завершить» + «Отменить» for a task in work. The task detail dialog has the same buttons, and the client's
+  task list too. The same two actions are mirrored in the request dialog under «Задача по заявке».
+  None of the actions is hidden in another screen any more.
+- **Lists:** the default task filter is «Активные» (new + in work); separate filters «Новые», «В работе»,
+  «Выполненные», «Все». The dashboard and client pages also load active tasks, and the API accepts
+  `status=active`. Counters use active tasks for overdue/today/week and count «Активных задач».
+- Tests: `tests/test_request_auto_task.py` grew to 13 (take-into-work moves the request, 409 for a closed
+  task), `tests/test_tasks_page.py` covers the new statuses, actions and counters.
+
+Verified on an isolated `check_48` schema: a new request's task started as `open`; `POST /start` returned
+`in_progress` and the request became `data_collection`; the tasks page showed a new row with «Взять в работу»
+and in-work rows with «Завершить»; clicking «Взять в работу» reloaded the page into the in-work state; the
+request dialog showed the same actions. Screenshots in Standard and «Обсидиан и шампань». Full local run with
+`PYTHONUTF8=1`: 494 passed, 1 environment-only failure, Ruff and `node --check` clean.

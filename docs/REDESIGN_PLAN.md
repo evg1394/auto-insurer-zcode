@@ -31,17 +31,42 @@ This document is the working agreement. New sessions continue from it; each stag
 
 ## Stages
 
-### Stage 1 — request → task (done, step 47)
+### Stage 1 — request → task (done, step 47; wording fixed in step 48)
 
 - Every new request gets exactly one task «Взять в работу: <заявка>», due the next day, linked to the
   client and the request. No manual linking.
-- The request dialog starts with «Следующее действие» and two buttons: «Сделано» (complete) and «Снять»
-  (dismiss, keeps the record as cancelled).
-- A request moving to `issued`, `refused` or `cancelled` closes its open automatic task.
+- A new task can be **taken into work** or **cancelled** in one click, on the tasks page, in the task
+  dialog and in the request dialog. Taking it into work keeps it in the active list and moves the request
+  out of the draft state; completing it closes it; cancelling keeps the record as cancelled.
+- A request moving to `issued`, `refused` or `cancelled` closes its active automatic task.
 - The manual «+ Задача» step inside the request is gone; manual tasks remain for work not tied to a request.
-- Tests: `tests/test_request_auto_task.py`.
+- Tests: `tests/test_request_auto_task.py`, `tests/test_tasks_page.py`.
 
-### Stage 2 — Customer 360° page (next, 2–3 steps)
+### Stage 1b — request statuses (next, agreed 2026-11-18)
+
+The owner's target list for a policy request: **Черновик → На расчете → Ожидает документы / На проверке →
+Андеррайтинг → Ожидает оплату → Полис выпущен**, plus final **Отклонена** / **Отменена**.
+
+New codes and the mapping from the current ones (the data migration rewrites requests and status history):
+
+| New label | New code | Old code(s) |
+|---|---|---|
+| Черновик | `draft` | `new` |
+| На расчете | `calculating` | `calculation` |
+| Ожидает документы | `awaiting_documents` | `data_collection` |
+| Андеррайтинг | `underwriting` | — (new state) |
+| Ожидает оплату | `awaiting_payment` | `offer_sent`, `awaiting_decision`, `issuance` |
+| Полис выпущен | `issued` | `issued` |
+| Отклонена | `refused` | `refused` |
+| Отменена | `cancelled` | `cancelled` |
+
+Rules to keep: `issued` is set **only** by recording a policy; from `issued` only `cancelled`; `refused` and
+`cancelled` are terminal; `awaiting_payment` requires a quote actually sent to the client; taking the
+automatic request task into work moves `draft` → `calculating`. Documents/underwriting are optional
+branches. This stage also updates the pipeline columns, dashboard buckets, request dialog labels and the
+history mapping.
+
+### Stage 2 — Customer 360° page (after the statuses, 2–3 steps)
 
 Replace the long client modal with a page `/clients/{client_id}`:
 
@@ -89,8 +114,9 @@ library (slower, heavier). Until then, scans and manual entry.
 
 | Stage | Content | Status |
 |---|---|---|
-| 1 | Request → automatic task, one-click done/dismiss | done (step 47, `tests/test_request_auto_task.py`) |
-| 2 | Customer 360° page | next |
+| 1 | Request → automatic task, one-click take/cancel | done (steps 47–48) |
+| 1b | Request statuses per the owner's list + data migration | next |
+| 2 | Customer 360° page | after 1b |
 | 3 | Policy drawer + renewals 60/30/14 | planned |
 | 4 | Timeline, notes, message templates | planned |
 | 5 | OCR / PDF import | needs owner decision |

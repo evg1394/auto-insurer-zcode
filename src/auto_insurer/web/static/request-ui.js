@@ -1486,24 +1486,26 @@
       const response=await fetch('/api/tasks?request_id='+requestId+'&limit=100');
       const result=await response.json().catch(()=>[]);
       if(!response.ok)throw new Error(apiErrorMessage(result,'Не удалось загрузить задачи заявки.'));
-      const open=result.filter(task=>task.status==='open');
-      const auto=open.find(task=>task.task_type==='request');
-      const others=open.filter(task=>task.task_type!=='request');
+      const active=result.filter(task=>['open','in_progress'].includes(task.status));
+      const auto=active.find(task=>task.task_type==='request');
+      const others=active.filter(task=>task.task_type!=='request');
       let html='';
       if(auto){
         html+='<div class="request-next-step" data-task-id="'+auto.id+'">'+
           '<div class="request-next-main">'+
-            '<div class="request-next-label">Следующее действие</div>'+
+            '<div class="request-next-label">'+(auto.status==='in_progress'?'Задача в работе':'Следующее действие')+'</div>'+
             '<div class="request-next-title">'+escapeHtml(auto.title)+'</div>'+
-            '<div class="request-next-meta">срок '+formatDate(auto.due_date)+' · создана автоматически</div>'+
+            '<div class="request-next-meta">'+(auto.status==='in_progress'?'взята в работу':'новая задача')+' · срок '+formatDate(auto.due_date)+'</div>'+
           '</div>'+
           '<div class="request-next-actions">'+
-            '<button class="button button-primary" type="button" data-complete-request-task="'+auto.id+'">Сделано</button>'+
-            '<button class="button button-secondary" type="button" data-dismiss-request-task="'+auto.id+'">Снять</button>'+
+            (auto.status==='in_progress'
+              ? '<button class="button button-primary" type="button" data-complete-request-task="'+auto.id+'">Завершить</button>'
+              : '<button class="button button-primary" type="button" data-start-request-task="'+auto.id+'">Взять в работу</button>')+
+            '<button class="button button-secondary" type="button" data-cancel-request-task="'+auto.id+'">Отменить</button>'+
           '</div>'+
         '</div>';
       } else {
-        html+='<div class="request-next-empty">Открытой задачи по заявке нет. Она создаётся автоматически вместе с каждой новой заявкой.</div>';
+        html+='<div class="request-next-empty">Активной задачи по заявке нет. Она создаётся автоматически вместе с каждой новой заявкой.</div>';
       }
       if(others.length){
         html+='<div class="request-next-other">Другие задачи по заявке</div>';
@@ -1526,11 +1528,19 @@
           await loadRequestTasks(requestId);
         });
       });
-      list.querySelectorAll('[data-dismiss-request-task]').forEach(button => {
+      list.querySelectorAll('[data-start-request-task]').forEach(button => {
         button.addEventListener('click', async () => {
           button.disabled=true;
-          const done=await fetch('/api/tasks/'+button.dataset.dismissRequestTask+'/dismiss',{method:'POST'});
-          if(!done.ok){button.disabled=false;list.innerHTML='<div class="form-error">Не удалось снять задачу.</div>';return;}
+          const done=await fetch('/api/tasks/'+button.dataset.startRequestTask+'/start',{method:'POST'});
+          if(!done.ok){button.disabled=false;list.innerHTML='<div class="form-error">Не удалось взять задачу в работу.</div>';return;}
+          await loadRequestTasks(requestId);
+        });
+      });
+      list.querySelectorAll('[data-cancel-request-task]').forEach(button => {
+        button.addEventListener('click', async () => {
+          button.disabled=true;
+          const done=await fetch('/api/tasks/'+button.dataset.cancelRequestTask+'/dismiss',{method:'POST'});
+          if(!done.ok){button.disabled=false;list.innerHTML='<div class="form-error">Не удалось отменить задачу.</div>';return;}
           await loadRequestTasks(requestId);
         });
       });
@@ -1546,7 +1556,7 @@
     const section=document.createElement('section');
     section.id='request-tasks-section';
     section.className='form-section request-tasks-section';
-    section.innerHTML='<div class="section-title">Следующее действие</div><div class="section-hint">Задача по заявке создаётся автоматически. «Сделано» закрывает её, «Снять» — больше не напоминать.</div><div class="request-task-list request-list"><div class="request-empty">Загружаю задачи…</div></div>';
+    section.innerHTML='<div class="section-title">Задача по заявке</div><div class="section-hint">Задача создаётся автоматически. «Взять в работу» — вы занимаетесь заявкой, «Отменить» — не берёте её.</div><div class="request-task-list request-list"><div class="request-empty">Загружаю задачи…</div></div>';
     host.insertAdjacentElement('afterbegin', section);
   }
 
