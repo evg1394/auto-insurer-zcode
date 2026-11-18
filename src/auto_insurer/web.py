@@ -9,6 +9,14 @@ from .db import SessionLocal
 from .services.analytics import analytics_overview
 from .services.clients import list_clients
 from .services.dashboard import get_sales_overview
+from .services.document_directory import DocumentFilter, document_directory
+from .services.policy_directory import (
+    EXPIRY_OPTIONS,
+    PAYMENT_STATUS_LABELS,
+    POLICY_STATUS_LABELS,
+    PolicyFilter,
+    policy_directory,
+)
 from .services.tasks import list_tasks
 
 WEB_DIR = Path(__file__).parent / "web"
@@ -66,6 +74,59 @@ def analytics_page(request: Request):
         request=request,
         name="analytics.html",
         context={"data": data, "shutdown_token": shutdown_token(request)},
+    )
+
+
+@router.get("/policies", name="web_policies")
+def policies_page(
+    request: Request,
+    q: str = "",
+    insurer: str = "",
+    status: str = "",
+    payment: str = "",
+    expiry: str = "all",
+    end_before: str = "",
+):
+    filters = PolicyFilter.from_query(
+        q=q, insurer=insurer, status=status, payment=payment, expiry=expiry, end_before=end_before
+    )
+    with SessionLocal() as session:
+        directory = policy_directory(session, filters)
+    return templates.TemplateResponse(
+        request=request,
+        name="policies.html",
+        context={
+            "directory": directory,
+            "filter": filters,
+            "status_options": list(POLICY_STATUS_LABELS.items()),
+            "payment_options": list(PAYMENT_STATUS_LABELS.items()),
+            "expiry_options": EXPIRY_OPTIONS,
+            "shutdown_token": shutdown_token(request),
+        },
+    )
+
+
+@router.get("/documents", name="web_documents")
+def documents_page(
+    request: Request,
+    client: str = "",
+    vehicle: str = "",
+    document_type: str = "",
+    current: str = "",
+):
+    filters = DocumentFilter.from_query(
+        client=client, vehicle=vehicle, document_type=document_type, current=current
+    )
+    with SessionLocal() as session:
+        directory = document_directory(session, filters)
+    return templates.TemplateResponse(
+        request=request,
+        name="documents.html",
+        context={
+            "directory": directory,
+            "filter": filters,
+            "shutdown_token": shutdown_token(request),
+        },
     )
 
 

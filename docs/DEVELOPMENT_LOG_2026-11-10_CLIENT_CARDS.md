@@ -617,3 +617,35 @@ The owner plans to continue in a fresh chat. Added docs/SESSION_START.md (where 
 read, current state, the next task, how to verify) and put «Current state», «Known limitations» and «Next tasks,
 in the owner's order» into docs/FORK_NOTES.md. docs/FORK_BRIEF.md now points to them, because the fork is
 independent and no longer follows the original brief's merge instructions.
+
+## Step 44 — «Полисы» and «Документы» become real pages (2026-11-18, fork branch `feature/policies-documents-pages`)
+
+The sidebar had placeholder links (`#policies`, `#documents`) since the fork started. They are pages now.
+
+- **`/policies`** — every issued policy in one server-rendered list, with five totals above it: policies in
+  the list, active now, ending within 30 days, premium sum, commission (КВ) sum. Filters: free text (client,
+  policy number, insurer, product, car), insurer (real insurers from the database), policy status, payment
+  status, end-date window (all / active / ending in 30 days / expired) and a «заканчиваются до» date. Each row
+  shows the number with a status pill, insurer and product, client (link to the card), car, request link,
+  dates with days left, premium and commission, and the payment status. Organization clients show their
+  company name instead of «Без имени». Filters live in the query string, so the page needs no JavaScript.
+- **`/documents`** — every client document: title, type, series/number, issuer, client link, car, issue and
+  expiry dates, scan name and size with a download link (`…/documents/{id}/file`), and a current/archive
+  pill. Filters by client name, car (make, model, plate, VIN), document type and «только текущие».
+- Both pages reuse the sidebar, theme panel and «Выход»; the old `#policies` / `#documents` links are replaced
+  on all six pages, and the pages have an active nav item. Data comes from two new services,
+  `services/policy_directory.py` and `services/document_directory.py`; rows are plain dataclasses, money is
+  formatted like analytics.
+- CSS: filter bar, compact directory table (horizontal scroll inside the card on narrow screens), shared
+  `.status-pill` tones (light palette for Standard, re-skinned for Gloss).
+- Tests: `tests/test_policy_documents_pages.py` (16) — query parsing, row formatting and links, SQL joins and
+  every filter, organization names, totals and money, both pages rendered through `TestClient` (rows, scan
+  link, empty scan text, preselected filters, active nav), no placeholder links left, no external scripts.
+
+Verified against a real PostgreSQL schema (a separate `check_44` schema, so the owner's data is untouched):
+4 seeded policies and 3 documents rendered; `?expiry=expiring` returned 1 row, `?insurer=Согласие` 1 row,
+`?document_type=passport` 1 row; a PDF scan uploaded through the API appeared on `/documents` with its
+original Russian name and downloaded byte-for-byte; «Нет скана» shown for documents without a file.
+Chromium at 1280 and 390 px in Standard and Gloss: no horizontal page scroll (the table scrolls inside its
+card at 390 px). Full local run with `PYTHONUTF8=1`: 458 passed, 1 environment-only failure
+(`test_migration_chain_renders_offline_sql`), Ruff and `node --check` clean.
