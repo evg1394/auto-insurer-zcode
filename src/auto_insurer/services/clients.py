@@ -291,7 +291,9 @@ def update_client(session: Session, client_id: UUID, data: ClientUpdate) -> Clie
     return get_client(session, client.id)
 
 
-def _client_name(client: Client) -> str:
+def client_display_name(client: Client) -> str:
+    if getattr(client, "client_type", "person") == "organization":
+        return client.organization_name or "Без имени"
     name = " ".join(
         part for part in (client.last_name, client.first_name, client.middle_name) if part
     ).strip()
@@ -321,7 +323,7 @@ def list_client_relationships(
         ClientRelationshipRead(
             id=relationship.id,
             related_client_id=related_client.id,
-            related_client_name=_client_name(related_client),
+            related_client_name=client_display_name(related_client),
             relationship_type=relationship.relationship_type,
             created_at=relationship.created_at,
         )
@@ -352,7 +354,7 @@ def add_client_relationship(
         return ClientRelationshipRead(
             id=existing.id,
             related_client_id=related_client.id,
-            related_client_name=_client_name(related_client),
+            related_client_name=client_display_name(related_client),
             relationship_type=existing.relationship_type,
             created_at=existing.created_at,
         )
@@ -368,7 +370,7 @@ def add_client_relationship(
     return ClientRelationshipRead(
         id=relationship.id,
         related_client_id=related_client.id,
-        related_client_name=_client_name(related_client),
+        related_client_name=client_display_name(related_client),
         relationship_type=relationship.relationship_type,
         created_at=relationship.created_at,
     )

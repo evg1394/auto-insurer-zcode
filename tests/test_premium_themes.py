@@ -42,7 +42,7 @@ def test_both_themes_are_offered_on_every_page():
         assert 'value="obsidian"' in page, f"{name} has no «Обсидиан и шампань» option"
         assert "Тема № 3 — Тихий люкс" in page
         assert "Тема № 4 — Обсидиан и шампань" in page
-        assert "app.css') }}?v=20261119-2" in page
+        assert "app.css') }}?v=20261119-3" in page
 
 
 def test_quiet_luxe_palette_follows_the_owner_file():

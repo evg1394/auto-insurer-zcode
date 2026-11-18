@@ -36,6 +36,8 @@ from .schemas import (
     ClientSearchResult,
     ClientStatsRead,
     ClientUpdate,
+    ComposeMessageRead,
+    ComposeMessageRequest,
     DriverLicenseCreate,
     DriverLicenseRead,
     ExtensionResultsIn,
@@ -49,6 +51,9 @@ from .schemas import (
     IssuedPolicyCreate,
     IssuedPolicyRead,
     IssuedPolicyUpdate,
+    MessageTemplateCreate,
+    MessageTemplateRead,
+    MessageTemplateUpdate,
     RequestDataSnapshotRead,
     RequestDocumentOptionRead,
     RequestDocumentSelectionUpdate,
@@ -58,6 +63,8 @@ from .schemas import (
     RequestParticipantRead,
     RequestStatusHistoryRead,
     SearchResultRead,
+    SentMessageCreate,
+    SentMessageRead,
     TaskCompleteResult,
     TaskCreate,
     TaskRead,
@@ -138,6 +145,14 @@ from .services.issued_policies import (
     create_issued_policy,
     list_request_policies,
     update_issued_policy,
+)
+from .services.message_templates import (
+    compose_message,
+    create_template,
+    delete_template,
+    list_templates,
+    log_sent_message,
+    update_template,
 )
 from .services.offers_export import get_request_offers_csv
 from .services.portfolio_export import build_portfolio_zip
@@ -490,6 +505,56 @@ def delete_client_note_endpoint(
 ) -> None:
     if not delete_client_note(session, client_id, note_id):
         raise HTTPException(status_code=404, detail="Note not found")
+
+
+@app.get("/api/message-templates", response_model=list[MessageTemplateRead])
+def message_templates_endpoint(session: Session = Depends(get_session)) -> list[MessageTemplateRead]:
+    return list_templates(session)
+
+
+@app.post("/api/message-templates", response_model=MessageTemplateRead, status_code=201)
+def create_message_template_endpoint(
+    data: MessageTemplateCreate, session: Session = Depends(get_session)
+) -> MessageTemplateRead:
+    return create_template(session, data)
+
+
+@app.put("/api/message-templates/{template_id}", response_model=MessageTemplateRead)
+def update_message_template_endpoint(
+    template_id: UUID, data: MessageTemplateUpdate, session: Session = Depends(get_session)
+) -> MessageTemplateRead:
+    result = update_template(session, template_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Message template not found")
+    return result
+
+
+@app.delete("/api/message-templates/{template_id}", status_code=204)
+def delete_message_template_endpoint(
+    template_id: UUID, session: Session = Depends(get_session)
+) -> None:
+    if not delete_template(session, template_id):
+        raise HTTPException(status_code=404, detail="Message template not found")
+
+
+@app.post("/api/clients/{client_id}/compose-message", response_model=ComposeMessageRead)
+def compose_message_endpoint(
+    client_id: UUID, data: ComposeMessageRequest, session: Session = Depends(get_session)
+) -> ComposeMessageRead:
+    result = compose_message(session, client_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Client, template or linked record not found")
+    return result
+
+
+@app.post("/api/clients/{client_id}/messages", response_model=SentMessageRead, status_code=201)
+def log_sent_message_endpoint(
+    client_id: UUID, data: SentMessageCreate, session: Session = Depends(get_session)
+) -> SentMessageRead:
+    result = log_sent_message(session, client_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return result
 
 
 @app.get("/api/clients/{client_id}/documents", response_model=list[ClientDocumentRead])
