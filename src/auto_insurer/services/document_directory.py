@@ -15,7 +15,6 @@ from sqlalchemy.orm import Session
 from ..models import Client, ClientDocument, ClientDocumentFile, Vehicle
 
 DOCUMENT_TYPE_LABELS = {
-    "passport": "Паспорт",
     "vehicle_registration_certificate": "СТС",
     "vehicle_passport": "ПТС",
     "electronic_vehicle_passport": "ЭПТС",
