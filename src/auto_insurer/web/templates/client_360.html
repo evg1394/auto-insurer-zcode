@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>{{ overview.name }} — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-1">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-2">
 </head>
 <body>
 <div class="app-shell">
@@ -115,6 +115,26 @@
 {% if overview.quotes %}<div class="client360-rows">{% for quote in overview.quotes %}<div class="client360-row"><span>{{ quote.insurer_name }}{% if quote.product_name %} · {{ quote.product_name }}{% endif %}</span><b>{{ quote.premium_text }} ₽</b></div>{% endfor %}</div>{% else %}<p class="client360-empty">Активных расчётов нет.</p>{% endif %}
 </section>
 
+<section class="client360-card" data-client-notes data-client-id="{{ overview.client.id }}">
+<h2>Заметки агента <button class="client360-note-add" type="button" data-note-new>+ Заметка</button></h2>
+<form class="note-form" data-note-form hidden>
+<textarea name="body" rows="3" maxlength="2000" placeholder="Что важно помнить о клиенте" aria-label="Текст заметки" required></textarea>
+<div class="note-form-actions"><button class="button button-primary" type="submit" data-note-submit>Добавить</button><button class="button button-secondary" type="button" data-note-cancel>Отмена</button></div>
+</form>
+<div class="note-list" data-note-list>
+{% for note in overview.notes %}
+<article class="note-item{% if note.pinned %} is-pinned{% endif %}" data-note-id="{{ note.id }}">
+<div class="note-head"><span class="note-date">{{ note.created_at.strftime('%d.%m.%Y %H:%M') }}</span>{% if note.pinned %}<span class="note-pinned-label">Закреплено</span>{% endif %}</div>
+<p class="note-body">{{ note.body }}</p>
+<div class="note-actions"><button type="button" data-note-pin>{% if note.pinned %}Открепить{% else %}Закрепить{% endif %}</button><button type="button" data-note-edit>Изменить</button><button class="note-delete" type="button" data-note-delete>Удалить</button></div>
+</article>
+{% else %}
+<p class="client360-empty">Заметок нет. Добавьте, что важно помнить о клиенте.</p>
+{% endfor %}
+</div>
+<p class="note-status" data-note-status role="status" hidden></p>
+</section>
+
 <section class="client360-card">
 <h2>Быстрые действия</h2>
 <div class="client360-quick">
@@ -130,6 +150,7 @@
 
 <div class="policy-drawer-backdrop" data-policy-drawer hidden><aside class="policy-drawer" role="dialog" aria-modal="true" aria-labelledby="policy-drawer-title"><div class="policy-drawer-head"><div><p class="pipeline-eyebrow">ПОЛИС</p><h2 id="policy-drawer-title">Карточка полиса</h2></div><button class="icon-button" type="button" data-policy-close aria-label="Закрыть">×</button></div><div class="policy-drawer-body" data-policy-body><p class="muted">Загружаю…</p></div></aside></div>
 <div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option><option value="luxe">Тема № 3 — Тихий люкс</option><option value="obsidian">Тема № 4 — Обсидиан и шампань</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="royal">Королевский — индиго</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
-<script src="{{ url_for('static', path='/client-360.js') }}?v=20261118-2"></script>
+<script src="{{ url_for('static', path='/client-360.js') }}?v=20261119-1"></script>
+<script src="{{ url_for('static', path='/client-notes.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/theme.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/policy-drawer.js') }}?v=20261118-1"></script>
 </body></html>

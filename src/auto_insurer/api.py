@@ -25,6 +25,9 @@ from .schemas import (
     ClientDocumentFileRead,
     ClientDocumentRead,
     ClientHistoryEntryRead,
+    ClientNoteCreate,
+    ClientNoteRead,
+    ClientNoteUpdate,
     ClientPhoneMatch,
     ClientPolicyRead,
     ClientRead,
@@ -103,6 +106,12 @@ from .services.client_documents import (
     update_client_document,
 )
 from .services.client_messages import get_request_client_message
+from .services.client_notes import (
+    create_client_note,
+    delete_client_note,
+    list_client_notes,
+    update_client_note,
+)
 from .services.client_stats import client_stats
 from .services.clients import (
     add_client_relationship,
@@ -441,6 +450,46 @@ def archive_client_endpoint(
     if not archive_client(session, client_id):
         raise HTTPException(status_code=404, detail="Client not found")
     return {"deleted": True, "archived": True}
+
+
+@app.get("/api/clients/{client_id}/notes", response_model=list[ClientNoteRead])
+def client_notes(
+    client_id: UUID, session: Session = Depends(get_session)
+) -> list[ClientNoteRead]:
+    if get_client(session, client_id) is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return list_client_notes(session, client_id)
+
+
+@app.post("/api/clients/{client_id}/notes", response_model=ClientNoteRead, status_code=201)
+def create_client_note_endpoint(
+    client_id: UUID, data: ClientNoteCreate, session: Session = Depends(get_session)
+) -> ClientNoteRead:
+    result = create_client_note(session, client_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return result
+
+
+@app.put("/api/clients/{client_id}/notes/{note_id}", response_model=ClientNoteRead)
+def update_client_note_endpoint(
+    client_id: UUID,
+    note_id: UUID,
+    data: ClientNoteUpdate,
+    session: Session = Depends(get_session),
+) -> ClientNoteRead:
+    result = update_client_note(session, client_id, note_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Note not found")
+    return result
+
+
+@app.delete("/api/clients/{client_id}/notes/{note_id}", status_code=204)
+def delete_client_note_endpoint(
+    client_id: UUID, note_id: UUID, session: Session = Depends(get_session)
+) -> None:
+    if not delete_client_note(session, client_id, note_id):
+        raise HTTPException(status_code=404, detail="Note not found")
 
 
 @app.get("/api/clients/{client_id}/documents", response_model=list[ClientDocumentRead])

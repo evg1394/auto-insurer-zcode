@@ -1025,3 +1025,31 @@ error 1 (bad phone) and imported exactly that; tasks matched a client by phone, 
 the unknown client; the UI imported two clients from CSV and one from `.xlsx` (Excel date read as
 18.02.1982), and the database ended with five clients and one task. Full local run with `PYTHONUTF8=1`: 541
 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 58 — Agent notes on the client card (2026-11-19, fork branch `feature/client-notes`)
+
+Stage 4 of the redesign, first part: the agent can write down what must not be forgotten about a client, next
+to the client's policies and timeline.
+
+- **New table `client_notes`** (migration `0036_client_notes`, working `downgrade`): client, text (up to 2 000
+  characters), pinned flag, timestamps; deleting a client removes its notes. The generic backup picks the table
+  up automatically, so notes travel with the rest of the data.
+- **Service `services/client_notes.py`:** list (pinned first, then newest), create, update (text and/or pin),
+  delete; nothing leaves the PC.
+- **API:** `GET/POST /api/clients/{id}/notes`, `PUT/DELETE /api/clients/{id}/notes/{note_id}`; 404 for an
+  unknown client or note, 422 for empty text and for an update without fields.
+- **Customer 360° page:** a «Заметки агента» card in the right column — textarea form («+ Заметка»), notes with
+  time, a pinned marker, «Закрепить/Открепить», «Изменить» and «Удалить» with confirmation; a status line
+  confirms each action. The block is server-rendered for the first paint and refreshed through the API after
+  every change (`client-notes.js`).
+- **Timeline:** every note is an event «Заметка» with a one-line preview, so the client history stays in one
+  place.
+- Tests: `tests/test_client_notes.py` (9) — preview/truncation, notes in the timeline, schema validation, page
+  rendering with a pinned note, API list/create/update/delete, 404/422 paths, template and asset wiring,
+  migration chain. All other asset versions were bumped to `?v=20261119-2`.
+
+Checked in Chromium on a `check_58` schema (migration applied, downgraded to `0035` and upgraded again): three
+notes showed in the card and the timeline, adding, pinning, editing and deleting through the UI worked, the
+backup JSON contained the note rows. Standard/Obsidian at 1400 and 390 px had no horizontal overflow and no
+console errors. Full local run with `PYTHONUTF8=1`: 550 passed, 1 environment-only failure, Ruff and
+`node --check` clean.

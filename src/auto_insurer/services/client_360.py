@@ -19,6 +19,7 @@ from .analytics import money
 from .client_addresses import list_client_addresses
 from .client_card import list_client_history, list_client_policies
 from .client_documents import list_client_documents
+from .client_notes import list_client_notes
 from .clients import get_client
 from .driver_licenses import list_driver_licenses
 from .request_statuses import STATUS_LABELS
@@ -125,6 +126,7 @@ class ClientOverview:
     open_tasks_count: int
     next_step: dict | None
     next_step_days: int | None
+    notes: list[Any] = field(default_factory=list)
     today: date = field(default_factory=date.today)
 
     @property
@@ -211,6 +213,7 @@ def _timeline(
     documents: list[Any],
     history: list[Any],
     quotes: list[Any],
+    notes: list[Any] = (),
 ) -> list[TimelineEvent]:
     events: list[TimelineEvent] = []
     request_url = lambda request_id: f"/requests/{request_id}"
@@ -270,8 +273,21 @@ def _timeline(
                 url=request_url(quote.request_id),
             )
         )
+    for note in notes:
+        events.append(
+            TimelineEvent(
+                when=note.created_at.date() if note.created_at else None,
+                kind="note", kind_label="Заметка",
+                title=_note_preview(note.body),
+            )
+        )
     events.sort(key=lambda item: (item.when or date.min), reverse=True)
     return events[:25]
+
+
+def _note_preview(body: str, limit: int = 90) -> str:
+    text = " ".join((body or "").split())
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
 def _quotes(session: Session, client_id: Any) -> list[QuoteRow]:
@@ -313,6 +329,7 @@ def client_overview(
     documents = list_client_documents(session, client_id)
     history = list_client_history(session, client_id, limit=25) or []
     quotes = _quotes(session, client_id)
+    notes = list_client_notes(session, client_id)
     contacts = list(client.contacts)
     phones = [contact for contact in contacts if contact.contact_type == "phone"]
     primary_phone = next((contact.value for contact in phones if contact.is_primary), None)
@@ -334,7 +351,7 @@ def client_overview(
         policies_archive=archive,
         tasks=tasks,
         requests=requests,
-        timeline=_timeline(client_id, requests, policies, tasks, documents, history, quotes),
+        timeline=_timeline(client_id, requests, policies, tasks, documents, history, quotes, notes),
         coverage=_coverage(requests, policies),
         quotes=quotes,
         premium_text=money(sum((item.premium_amount for item in active), Decimal(0))),
@@ -345,5 +362,6 @@ def client_overview(
         open_tasks_count=len(tasks),
         next_step=next_step,
         next_step_days=(next_step["due_date"] - reference).days if next_step else None,
+        notes=notes,
         today=reference,
     )
