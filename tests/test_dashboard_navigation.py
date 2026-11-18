@@ -67,7 +67,7 @@ def _task(**overrides):
 
 def test_dashboard_task_links_to_its_request():
     html = _render_dashboard([_task(request_id="r9", request_title="ОСАГО Toyota")])
-    assert 'href="/clients?open=c1&amp;request=r9"' in html
+    assert 'href="/requests/r9"' in html
     assert "Заявка: ОСАГО Toyota" in html
 
 
@@ -79,13 +79,14 @@ def test_dashboard_task_without_request_has_no_request_link():
 
 def test_pipeline_card_opens_the_exact_request():
     script = (STATIC / "pipeline.js").read_text(encoding="utf-8")
-    assert "'&request='+encodeURIComponent(item.id)" in script
+    assert "'/requests/'+encodeURIComponent(item.id)" in script
 
 
 def test_request_deep_link_opens_client_then_request_and_cleans_the_url():
     script = (STATIC / "request-ui.js").read_text(encoding="utf-8")
     block = script[script.index("const requestToOpen"):]
-    assert block.index("await window.openClient") < block.index("await openRequestEditor(requestToOpen)")
+    assert "await openRequestEditor(requestToOpen)" in block
+    assert "window.openClient" not in block  # a request never opens the client card behind it
     assert "searchParams.delete('request')" in block
     app = (STATIC / "app.js").read_text(encoding="utf-8")
     assert "clientIdToOpen && !clientOpenParams.get('request')" in app

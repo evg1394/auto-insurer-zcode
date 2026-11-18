@@ -92,8 +92,8 @@ def test_dashboard_renders_sales_with_links_and_empty_states():
     for item in sales["awaiting"]["items"] + sales["expiring"]["items"]:
         item["client_name"] = "Иванов Пётр"
     html = _render(sales)
-    assert 'href="/clients?open=c-r9&amp;request=r9"' in html and "ждём 2 дн." in html
-    assert 'href="/clients?open=c1&amp;request=r7"' in html and "через 4 дн." in html
+    assert 'href="/requests/r9"' in html and "ждём 2 дн." in html
+    assert 'href="/requests/r7"' in html and "через 4 дн." in html
     assert 'class="sales-stage" href="/pipeline"' in html
 
 

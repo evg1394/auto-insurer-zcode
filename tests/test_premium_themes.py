@@ -9,7 +9,7 @@ CSS = (WEB / "static/app.css").read_text(encoding="utf-8")
 THEME_JS = (WEB / "static/theme.js").read_text(encoding="utf-8")
 PAGES = [
     "index.html", "clients.html", "pipeline.html", "analytics.html", "tasks.html", "data.html",
-    "integrations.html", "policies.html", "documents.html", "client_360.html",
+    "integrations.html", "policies.html", "documents.html", "client_360.html", "request_page.html",
 ]
 
 

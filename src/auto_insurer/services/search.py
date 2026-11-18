@@ -41,7 +41,7 @@ def request_results(session: Session, text: str, limit: int) -> list[SearchResul
                 id=request_id,
                 title=title or "Заявка",
                 subtitle=client_name,
-                url=f"/clients?open={client_id}&request={request_id}",
+                url=f"/requests/{request_id}",
                 match_type="Заявка",
                 match_value=title or "",
             )
@@ -85,9 +85,7 @@ def policy_results(session: Session, text: str, limit: int) -> list[SearchResult
             subtitle = f"№ {number_text} — {client_name}"
         else:
             subtitle = f"{insurer} — {client_name}"
-        url = f"/clients?open={client_id}"
-        if request_id:
-            url += f"&request={request_id}"
+        url = f"/requests/{request_id}" if request_id else f"/clients?open={client_id}"
         results.append(
             SearchResultRead(
                 kind="policy",

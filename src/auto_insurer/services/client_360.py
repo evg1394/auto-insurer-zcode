@@ -213,7 +213,7 @@ def _timeline(
     quotes: list[Any],
 ) -> list[TimelineEvent]:
     events: list[TimelineEvent] = []
-    request_url = lambda request_id: f"/clients?open={client_id}&request={request_id}"
+    request_url = lambda request_id: f"/requests/{request_id}"
     for request in requests:
         events.append(
             TimelineEvent(

@@ -938,3 +938,27 @@ Verified in Chromium on an isolated `check_54` schema: the box starts ticked wit
 unticking hides the previous fields and stays unticked after the row is re-rendered by the foreign-licence
 checkbox; choosing a saved licence from the list still fills and ticks it. Full local run with
 `PYTHONUTF8=1`: 519 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 55 — A request opens on its own page (2026-11-19, fork branch `feature/request-page`)
+
+The owner opened a request from a task or the dashboard and got a chain: the clients tab, the client card and
+then the request card. Closing the request left the client card open, and closing that left him on the clients
+tab — not where he was working.
+
+- **New page `/requests/{request_id}`** (`request_page.html`): only the request card, the sidebar and the theme
+  controls; there is no client card and no client list behind it. The page includes the existing request modal,
+  `request-ui.js` and `task-ui.js`, and exports `window.openRequestEditor` so the page opens the request itself.
+- **Closing returns to the source:** `closeRequest` in page mode calls `history.back()` when the referrer is
+  the same site, otherwise `/clients`. Closing by the ×, the «Закрыть» buttons or the backdrop all follow it.
+- **Every request link points to the page:** search results (requests and policies), the tasks page and
+  directory `request_url`, the dashboard task/awaiting/expiring blocks, the policy directory, the client-360
+  requests list, the client workspace policy/history links and the pipeline card («Открыть заявку»).
+- **Old links:** `/clients?open=…&request=…` no longer opens the client card first; the request dialog is the
+  only thing that opens. The redundant client-opening step was removed from the deep-link handler.
+- Tests: `tests/test_request_page.py` (4) — page rendering and 404, close-returns behaviour, no client modal,
+  and links on dashboard/pipeline; existing link tests updated.
+
+Verified in Chromium on an isolated `check_55` schema: from `/tasks` the request link opened
+`/requests/6111…` with the request modal and **no** client modal in the DOM; closing it returned to `/tasks`;
+the old `/clients?open=…&request=…` link opened only the request. Full local run with `PYTHONUTF8=1`: 523
+passed, 1 environment-only failure, Ruff and `node --check` clean.

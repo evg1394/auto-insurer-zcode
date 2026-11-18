@@ -95,7 +95,7 @@
 
 <section class="client360-card">
 <h2>Заявки</h2>
-{% if overview.requests %}<div class="client360-rows">{% for request in overview.requests[:6] %}<div class="client360-row"><span><a class="client360-link" href="/clients?open={{ overview.client.id }}&request={{ request.id }}">{{ request.title }}</a></span><b><span class="status-pill" data-tone="{{ request_tones.get(request.status, 'neutral') }}">{{ request_labels.get(request.status, request.status) }}</span></b></div>{% endfor %}</div>{% else %}<p class="client360-empty">Заявок ещё нет.</p>{% endif %}
+{% if overview.requests %}<div class="client360-rows">{% for request in overview.requests[:6] %}<div class="client360-row"><span><a class="client360-link" href="/requests/{{ request.id }}">{{ request.title }}</a></span><b><span class="status-pill" data-tone="{{ request_tones.get(request.status, 'neutral') }}">{{ request_labels.get(request.status, request.status) }}</span></b></div>{% endfor %}</div>{% else %}<p class="client360-empty">Заявок ещё нет.</p>{% endif %}
 </section>
 
 <section class="client360-card">
