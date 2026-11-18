@@ -251,6 +251,6 @@ def test_dashboard_task_rows_carry_status_and_one_click_actions():
 def test_tasks_page_has_no_external_scripts_and_current_assets():
     page = (TEMPLATES / "tasks.html").read_text(encoding="utf-8")
     assert "http://" not in page and "https://" not in page
-    assert "app.css') }}?v=20261119-1" in page
+    assert "app.css') }}?v=20261119-2" in page
     assert "/theme.js" in page and "/shutdown.js" in page
     assert "????" not in page

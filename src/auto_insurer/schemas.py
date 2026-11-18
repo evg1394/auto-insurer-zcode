@@ -217,6 +217,45 @@ class ClientRelationshipRead(BaseModel):
     created_at: datetime
 
 
+NOTE_MAX_LENGTH = 2000
+
+
+class ClientNoteCreate(BaseModel):
+    body: str = Field(min_length=1, max_length=NOTE_MAX_LENGTH)
+    pinned: bool = False
+
+    @model_validator(mode="after")
+    def validate_body(self) -> ClientNoteCreate:
+        self.body = self.body.strip()
+        if not self.body:
+            raise ValueError("Заметка не может быть пустой.")
+        return self
+
+
+class ClientNoteUpdate(BaseModel):
+    body: str | None = Field(default=None, min_length=1, max_length=NOTE_MAX_LENGTH)
+    pinned: bool | None = None
+
+    @model_validator(mode="after")
+    def validate_body(self) -> ClientNoteUpdate:
+        if self.body is not None:
+            self.body = self.body.strip()
+            if not self.body:
+                raise ValueError("Заметка не может быть пустой.")
+        if self.body is None and self.pinned is None:
+            raise ValueError("Нечего изменять.")
+        return self
+
+
+class ClientNoteRead(ClientNoteCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    client_id: UUID
+    created_at: datetime
+    updated_at: datetime
+
+
 VEHICLE_CATEGORY_PATTERN = r"^(A|B|C|D)$"
 
 

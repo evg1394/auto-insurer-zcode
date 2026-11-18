@@ -67,6 +67,10 @@ class Client(Base):
     documents: Mapped[list[ClientDocument]] = relationship(
         back_populates="client", cascade="all, delete-orphan"
     )
+    notes: Mapped[list[ClientNote]] = relationship(
+        back_populates="client", cascade="all, delete-orphan",
+        order_by="ClientNote.created_at.desc()"
+    )
 
 
 class ClientDocument(Base):
@@ -604,6 +608,27 @@ class IssuedPolicy(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class ClientNote(Base):
+    """A free-form note of the agent on a client card; pinned notes stay on top of the list."""
+    __tablename__ = "client_notes"
+    __table_args__ = (Index("ix_client_notes_client_id", "client_id"),)
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    client_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
+    )
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    pinned: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    client: Mapped[Client] = relationship(back_populates="notes")
 
 
 class IntegrationSetting(Base):
