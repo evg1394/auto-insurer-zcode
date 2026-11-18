@@ -60,12 +60,13 @@ shared, but the second instance does not disturb the first one on port 8765.
 
 - Branch `fork-main`, database revision `0033_policy_commission`. `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
-- Done since the fork became independent (steps 32–44 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
+- Done since the fork became independent (steps 32–45 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
   full-data backup and restore («Данные»), «Выход» with a graceful shutdown, the client card's policies and
   history blocks, search across clients/requests/policies with Ctrl+K, client cards with policy/request
   numbers, the `/analytics` page, commission (КВ) on policies and in analytics, scans of client documents,
-  and the real «Полисы» and «Документы» pages with filters, client/request links and scan downloads.
-- Checks: 458 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
+  the real «Полисы» and «Документы» pages with filters, client/request links and scan downloads, and two new
+  themes: «Тихий люкс» (light, warm, alabaster/bronze) and «Обсидиан и шампань» (dark, obsidian/champagne).
+- Checks: 468 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
   `node --check` clean, GitHub Actions green.
 
 Known limitations / debt:
@@ -75,8 +76,6 @@ Known limitations / debt:
 
 ## Next tasks, in the owner's order
 
-1. **Third theme «Тихий люкс»** — light and warm: alabaster background `#f6f5f0`, white cards, ink text
-   `#1c1917`, bronze accent `#9a7b2c` (owner's file «Светлый "тихий люкс" (Warm Alabaster & Ink)»).
-2. **Fourth theme «Обсидиан и шампань»** — dark premium: obsidian `#0b0d10`, surfaces `#13161c`, champagne gold
-   `#d4af37` (owner's file «Тёмный премиум (Dark Obsidian & Champagne)»).
-3. Later ideas from `docs/WISHLIST.md`.
+1. Ideas from `docs/WISHLIST.md` — the owner has not named the next task yet. Sensible candidates: the
+   «Продление полиса» flow for policies ending soon (the analytics/полисы lists already surface them),
+   background scheduled tasks, and Excel export from `docs/WISHLIST.md`.

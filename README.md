@@ -179,12 +179,23 @@ Install and use: `extension/README.md`; design and limits: `docs/BROWSER_ASSISTA
 
 `docs/FORK_BRIEF.md` is the task brief for another agent that works in its own fork (rules, workflow, priorities, report format).
 
-### Dark theme
+### Themes
 
-Dark theme («Оформление» → gloss): page fields and dialog forms are dark glass with light text; the dialogs
-re-skin the panels that scripts draw themselves (task details, request vehicle/document cards) and the
-«Оформление» panel. Text inside dialogs is checked for WCAG AA contrast (4.5:1); history:
-`docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md` (steps 26–28).
+Four themes under «Оформление», all static (no animation):
+
+- **«Standard»** — the original light interface.
+- **«Gloss / Glass»** — dark glass with selectable accent colours and static background presets; page fields
+  and dialog forms are re-skinned, text inside dialogs is checked for WCAG AA contrast (history:
+  `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`, steps 26–28).
+- **«Тихий люкс»** — light and warm: alabaster `#f6f5f0`, white cards, ink text `#1c1917`, bronze accent
+  `#9a7b2c` (buttons use a deeper bronze so white text stays readable; links use `#7a5f1f`).
+- **«Обсидиан и шампань»** — dark premium: obsidian `#0b0d10`, surfaces `#13161c`, champagne gold
+  `#d4af37`. Cards, tables, dialogs, the keyboard search, the pipeline board and the new directory pages are
+  re-skinned; the gold accent and near-black button text keep WCAG AA contrast.
+
+The last two themes have a fixed palette, so the accent/background pickers are hidden for them. Coverage:
+`tests/test_premium_themes.py` checks the exact colours, the four options on every page, the dark
+`color-scheme` for Obsidian and the text/background contrast ratios.
 
 ### Documents and scans
 
