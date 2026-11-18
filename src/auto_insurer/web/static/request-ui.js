@@ -412,6 +412,118 @@
     if (!isTrailerAvailable) trailerInput.checked = false;
   }
 
+
+  const driverLicenseCache = new Map();
+
+  function driverLicenseLabel(license) {
+    const kind = license.is_current ? 'Актуальное' : 'Прежнее';
+    const number = [license.series, license.number].filter(Boolean).join(' ');
+    const when = license.issue_date
+      ? new Date(license.issue_date + 'T00:00:00').toLocaleDateString('ru-RU')
+      : '';
+    return kind + ' ВУ ' + number + (when ? ' от ' + when : '');
+  }
+
+  async function loadDriverLicenses(clientId) {
+    if (!clientId) return [];
+    if (!driverLicenseCache.has(clientId)) {
+      try {
+        const response = await fetch('/api/clients/' + clientId + '/driver-licenses');
+        driverLicenseCache.set(clientId, response.ok ? await response.json() : []);
+      } catch (_) {
+        driverLicenseCache.set(clientId, []);
+      }
+    }
+    return driverLicenseCache.get(clientId);
+  }
+
+  function fillCurrentLicense(row, license) {
+    if (!license) return;
+    const foreign = Boolean(license.is_foreign);
+    row.querySelector('.driver-license-foreign').checked = foreign;
+    row.querySelector('.driver-license-country').value = license.license_country || '';
+    row.querySelector('.driver-license-series').value = license.series || '';
+    row.querySelector('.driver-license-number').value = license.number || '';
+    row.querySelector('.driver-license-date').value = license.issue_date || '';
+    const categories = license.categories || [];
+    row.querySelectorAll('.driver-category-start').forEach(input => {
+      const category = categories.find(item => item.category === input.dataset.category);
+      input.value = category ? category.experience_start_date : '';
+    });
+    syncDriverFields(row);
+  }
+
+  function fillPreviousLicense(row, license) {
+    if (!license) return;
+    row.querySelector('.previous-license-enabled').checked = true;
+    const foreign = Boolean(license.is_foreign);
+    row.querySelector('.previous-license-foreign').checked = foreign;
+    row.querySelector('.previous-license-country').value = license.license_country || '';
+    row.querySelector('.previous-license-series').value = license.series || '';
+    row.querySelector('.previous-license-number').value = license.number || '';
+    const client = (allClients || []).find(item => item.id === row.querySelector('.request-client-select')?.value) || {};
+    const holder = {
+      last: license.holder_last_name || '', first: license.holder_first_name || '',
+      middle: license.holder_middle_name || '',
+    };
+    const unchanged = (!holder.last && !holder.first && !holder.middle) ||
+      (holder.last === (client.last_name || '') &&
+       holder.first === (client.first_name || '') &&
+       holder.middle === (client.middle_name || ''));
+    row.querySelector('.previous-name-unchanged').checked = unchanged;
+    row.querySelector('.previous-name-last').value = holder.last || client.last_name || '';
+    row.querySelector('.previous-name-first').value = holder.first || client.first_name || '';
+    row.querySelector('.previous-name-middle').value = holder.middle || client.middle_name || '';
+    syncDriverFields(row);
+  }
+
+  async function hydrateDriverLicenses(row, data = {}) {
+    const clientId = row.querySelector('.request-client-select')?.value;
+    if (!clientId) return;
+    const licenses = await loadDriverLicenses(clientId);
+    if (!row.isConnected) return;
+    const currentSelect = row.querySelector('.driver-saved-license');
+    const previousSelect = row.querySelector('.previous-saved-license');
+    if (!currentSelect || !previousSelect) return;
+    const option = license => '<option value="' + escapeHtml(license.id) + '">' + escapeHtml(driverLicenseLabel(license)) + '</option>';
+    currentSelect.innerHTML = '<option value="">Заполнить вручную</option>' + licenses.map(option).join('');
+    previousSelect.innerHTML = '<option value="">Заполнить вручную</option>' + licenses.map(option).join('');
+    currentSelect.addEventListener('change', () => {
+      const license = licenses.find(item => item.id === currentSelect.value);
+      if (license) fillCurrentLicense(row, license);
+    });
+    previousSelect.addEventListener('change', () => {
+      const license = licenses.find(item => item.id === previousSelect.value);
+      if (license) fillPreviousLicense(row, license);
+    });
+    const current = licenses.find(item => item.is_current);
+    const history = licenses
+      .filter(item => !item.is_current)
+      .sort((a, b) => String(b.issue_date).localeCompare(String(a.issue_date)));
+    const numberInput = row.querySelector('.driver-license-number');
+    if (numberInput && !numberInput.value && !row.querySelector('.driver-license-series').value && current) {
+      fillCurrentLicense(row, current);
+      currentSelect.value = current.id;
+    }
+    const previousNumber = row.querySelector('.previous-license-number');
+    if (previousNumber && !previousNumber.value && history.length &&
+        !row.querySelector('.previous-license-enabled').checked) {
+      fillPreviousLicense(row, history[0]);
+      previousSelect.value = history[0].id;
+    }
+    const currentValue = row.querySelector('.driver-license-series')?.value + '|' +
+      row.querySelector('.driver-license-number')?.value + '|' +
+      row.querySelector('.driver-license-date')?.value;
+    const matchingCurrent = licenses.find(item =>
+      (item.series || '') + '|' + item.number + '|' + item.issue_date === currentValue);
+    if (matchingCurrent) currentSelect.value = matchingCurrent.id;
+    const previousValue = row.querySelector('.previous-license-series')?.value + '|' +
+      row.querySelector('.previous-license-number')?.value;
+    const matchingPrevious = licenses.find(item =>
+      (item.series || '') + '|' + item.number === previousValue);
+    if (matchingPrevious) previousSelect.value = matchingPrevious.id;
+  }
+
   function previousLicenseHtml(data = {}, client = {}) {
     const previous = data.previous_license || {};
     const previousForeign = Boolean(previous.is_foreign);
@@ -425,6 +537,8 @@
       '<label class="request-checkbox"><input class="previous-license-enabled" type="checkbox" ' +
       (data.previous_license ? 'checked' : '') + '>Указать предыдущее ВУ</label>' +
       '<div class="previous-license-fields" ' + (data.previous_license ? '' : 'hidden') + '>' +
+      '<label class="driver-saved-license-label">Прежнее ВУ из карточки' +
+      '<select class="previous-saved-license"><option value="">Заполнить вручную</option></select></label>' +
       '<div class="driver-previous-grid">' +
       '<label class="request-checkbox"><input class="previous-license-foreign" type="checkbox" ' +
       (previousForeign ? 'checked' : '') + '>Иностранное ВУ</label>' +
@@ -455,6 +569,8 @@
       currentRequest?.objects?.[0]?.vehicle_id === vehicle?.id && data.application_experience_start_date
     ) ? data.application_experience_start_date : (category ? (categoryDates[category] || '') : '');
     return (
+      '<label class="driver-saved-license-label">ВУ из карточки клиента' +
+      '<select class="driver-saved-license"><option value="">Заполнить вручную</option></select></label>' +
       '<div class="driver-license-grid">' +
       '<label class="request-checkbox"><input class="driver-license-foreign" type="checkbox" ' +
       (foreign ? 'checked' : '') + '>Иностранное ВУ</label>' +
@@ -489,6 +605,7 @@
     host.hidden = false;
     host.innerHTML = currentLicenseHtml(data, client);
     syncDriverFields(row);
+    hydrateDriverLicenses(row, data);
   }
 
   function collectParticipantData(row) {
@@ -1711,8 +1828,7 @@
       return;
     }
     if (event.target.classList.contains('request-client-select')) {
-      const data = collectParticipantData(row) || {};
-      renderDriverData(row, data);
+      renderDriverData(row, {});
     }
   });
 

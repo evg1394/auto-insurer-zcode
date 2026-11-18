@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
 from ..models import (
@@ -33,6 +35,7 @@ from ..schemas import (
     RequestParticipantRead,
 )
 from .automation import safe_ensure_request_task
+from .driver_licenses import save_current_driver_license_from_request
 from .request_statuses import TERMINAL_STATUSES
 from .status_history import change_request_status
 
@@ -370,6 +373,13 @@ def add_request_participant(
     session.commit()
     session.refresh(participant)
     participant.client = client
+    if data.role == "driver":
+        # The ВУ typed in the request is the freshest data: keep the client card's current licence in sync.
+        try:
+            save_current_driver_license_from_request(session, data.client_id, participant.role_data_json)
+        except (ValueError, SQLAlchemyError) as error:
+            session.rollback()
+            logging.getLogger(__name__).warning("Driver licence was not updated: %s", error)
     return _participant_read(participant)
 
 

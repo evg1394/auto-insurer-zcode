@@ -4,7 +4,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session, selectinload
 
 from ..models import Client, DriverLicense, DriverLicenseCategory
-from ..schemas import DriverLicenseCreate
+from ..schemas import DriverLicenseCategoryCreate, DriverLicenseCreate
 
 
 def list_driver_licenses(session: Session, client_id: UUID) -> list[DriverLicense]:
@@ -112,3 +112,70 @@ def delete_driver_license(session: Session, license_id: UUID) -> bool:
     session.delete(license_record)
     session.commit()
     return True
+
+
+def _request_license_payload(role_data: dict | None) -> DriverLicenseCreate | None:
+    """Build a current-licence payload from a request driver's saved role data."""
+    if not isinstance(role_data, dict):
+        return None
+    number = (role_data.get("license_number") or "").strip()
+    issue_date = role_data.get("license_issue_date")
+    if not number or not issue_date:
+        return None
+    dates = role_data.get("category_experience_start_dates") or {}
+    categories = [
+        DriverLicenseCategoryCreate(category=category, experience_start_date=value)
+        for category, value in dates.items()
+        if category in {"A", "B", "C", "D"} and value
+    ]
+    return DriverLicenseCreate(
+        is_current=True,
+        is_foreign=bool(role_data.get("is_foreign")),
+        license_country=role_data.get("license_country"),
+        series=role_data.get("license_series"),
+        number=number,
+        issue_date=issue_date,
+        categories=categories,
+    )
+
+
+def _same_current_license(current: DriverLicense, payload: DriverLicenseCreate) -> bool:
+    same = (
+        current.is_foreign, current.license_country, current.series, current.number, current.issue_date,
+    ) == (
+        payload.is_foreign, payload.license_country, payload.series, payload.number, payload.issue_date,
+    )
+    if not same:
+        return False
+    current_categories = {
+        (item.category, item.experience_start_date) for item in current.categories
+    }
+    payload_categories = {
+        (item.category, item.experience_start_date) for item in payload.categories
+    }
+    return current_categories == payload_categories
+
+
+def save_current_driver_license_from_request(
+    session: Session, client_id: UUID, role_data: dict | None
+) -> DriverLicense | None:
+    """Keep the client card's current licence in sync with what the agent entered in a request.
+
+    Identical data is left alone; changed data becomes a new current licence and the previous one stays in
+    history. Returns the current licence (existing or created), or None when the request has no licence data.
+    """
+    payload = _request_license_payload(role_data)
+    if payload is None:
+        return None
+    client = session.scalar(
+        select(Client).where(Client.id == client_id, Client.archived_at.is_(None))
+    )
+    if client is None:
+        return None
+    current = next((item for item in list_driver_licenses(session, client_id) if item.is_current), None)
+    if current is not None and _same_current_license(current, payload):
+        return current
+    payload.holder_last_name = client.last_name
+    payload.holder_first_name = client.first_name
+    payload.holder_middle_name = client.middle_name
+    return create_driver_license(session, client_id, payload)
