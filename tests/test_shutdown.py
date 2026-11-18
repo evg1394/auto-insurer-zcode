@@ -15,7 +15,8 @@ class FakeServer:
 
 
 def test_every_page_has_the_exit_control_and_the_token():
-    for name in ("index.html", "clients.html", "pipeline.html", "integrations.html", "data.html"):
+    for name in ("index.html", "clients.html", "pipeline.html", "integrations.html", "data.html",
+                 "client_360.html", "request_page.html"):
         page = (WEB / "templates" / name).read_text(encoding="utf-8")
         assert 'name="crm-shutdown-token"' in page, f"{name} has no shutdown token"
         assert "data-exit" in page, f"{name} has no exit button"

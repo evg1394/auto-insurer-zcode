@@ -55,9 +55,9 @@ def test_clients_requests_and_policies_are_found(monkeypatch):
     results = search_everything(session, "иванов")
     kinds = [item.kind for item in results]
     assert kinds == ["client", "request", "policy"]
-    assert results[1].url == f"/clients?open={client_id}&request={request_id}"
+    assert results[1].url == f"/requests/{request_id}"
     assert results[2].subtitle == "№ XXX 0123456789 — Иванов Иван"
-    assert results[2].url.endswith(f"open={client_id}&request={request_id}")
+    assert results[2].url == f"/requests/{request_id}"
 
 
 def test_too_short_query_returns_nothing():

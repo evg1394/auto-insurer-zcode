@@ -137,6 +137,11 @@ The long-term renewal design is to bind renewal tasks to the actual policy end d
   If the agent changes the licence data in the request, saving the request makes it the client's new current
   ВУ (the old one stays in history); identical data does not create a duplicate. Changing the driver to another
   client clears the previous client's licence and loads the new one's saved data.
+- **Requests open on their own page.** `/requests/{request_id}` shows only the request card (sidebar and theme
+  available, no client tab and no client card behind it). Closing the card returns to the page the agent came
+  from (`history.back`), or to `/clients` when the page was opened directly. Dashboard, task, policy, search,
+  pipeline and client-360 links all use this page; old `/clients?open=…&request=…` links also open only the
+  request now.
 
 ### Client identity and document history
 
@@ -278,7 +283,7 @@ due in 30/60/90 days. Everything is rendered on the server from
 The dashboard search box (Ctrl+K) looks through **clients** (name, phone, e-mail, passport with or without
 spaces, VIN, plate), **requests** (title) and **policies** (number with or without spaces, insurer) in one
 list, grouped by type. Arrow keys move through
-the results, Enter opens the first/selected one: a client card, or the request dialog for a request/policy.
+the results, Enter opens the first/selected one: a client card, or the request page for a request/policy.
 Endpoint: `GET /api/search?q=…`; the client-only `GET /api/clients/search` stays for other screens.
 
 ### Closing the CRM

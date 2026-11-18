@@ -119,7 +119,7 @@ def test_policy_row_formats_labels_days_and_links():
     assert row.premium_text == "8 450,50"
     assert row.commission_text == "1 690,10"
     assert row.client_url == f"/clients?open={row.client_id}"
-    assert row.request_url == f"/clients?open={row.client_id}&request={row.request_id}"
+    assert row.request_url == f"/requests/{row.request_id}"
 
 
 def test_policy_row_without_request_or_number_is_safe():

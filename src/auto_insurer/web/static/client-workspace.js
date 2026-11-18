@@ -99,7 +99,7 @@
     if (policy.request_id && clientId) {
       const link = document.createElement('a');
       link.className = 'button button-secondary';
-      link.href = `/clients?open=${clientId}&request=${policy.request_id}`;
+      link.href = `/requests/${policy.request_id}`;
       link.textContent = 'Открыть заявку';
       row.append(link);
     }
@@ -115,7 +115,7 @@
     const what = document.createElement('span');
     what.className = 'client-history-what';
     const link = document.createElement('a');
-    link.href = `/clients?open=${clientId}&request=${entry.request_id}`;
+    link.href = `/requests/${entry.request_id}`;
     link.textContent = entry.request_title || 'Заявка';
     const move = document.createElement('span');
     const from = entry.from_status ? (STATUS[entry.from_status] || entry.from_status) : 'начало';

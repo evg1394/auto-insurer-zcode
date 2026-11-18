@@ -141,7 +141,7 @@ class PolicyRow:
     def request_url(self) -> str | None:
         if self.request_id is None:
             return None
-        return f"/clients?open={self.client_id}&request={self.request_id}"
+        return f"/requests/{self.request_id}"
 
 
 @dataclass

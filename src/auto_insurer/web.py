@@ -20,6 +20,7 @@ from .services.policy_directory import (
     policy_directory,
 )
 from .services.request_statuses import STATUS_LABELS, STATUS_TONES
+from .services.requests import get_request
 from .services.task_directory import (
     PERIOD_OPTIONS,
     STATUS_OPTIONS,
@@ -80,6 +81,25 @@ def clients_page(request: Request):
         clients = list_clients(session)
     return render_with_task_ui(request, "clients.html", {"clients": clients})
 
+
+
+
+@router.get("/requests/{request_id}", name="web_request_page")
+def request_page(request: Request, request_id: UUID):
+    with SessionLocal() as session:
+        result = get_request(session, request_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return templates.TemplateResponse(
+        request=request,
+        name="request_page.html",
+        context={
+            "request_id": request_id,
+            "request_title": result.title,
+            "request_status": STATUS_LABELS.get(result.status, result.status),
+            "shutdown_token": shutdown_token(request),
+        },
+    )
 
 @router.get("/clients/{client_id}", name="web_client_360")
 def client_360_page(request: Request, client_id: UUID):

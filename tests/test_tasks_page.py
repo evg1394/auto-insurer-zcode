@@ -92,7 +92,7 @@ def test_task_row_labels_days_and_links():
     assert row.days_text == "просрочено на 2 дн."
     assert row.recurrence_label == " · ежегодно"
     assert row.client_url == f"/clients?open={row.client_id}"
-    assert row.request_url == f"/clients?open={row.client_id}&request={row.request_id}"
+    assert row.request_url == f"/requests/{row.request_id}"
 
 
 def test_completed_task_is_not_overdue_and_has_no_request_link_without_client():
