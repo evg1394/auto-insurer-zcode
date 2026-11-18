@@ -687,3 +687,38 @@ and 390 px — no horizontal page scroll; the client card and theme panel re-ski
 inside the card, theme switching through the panel applies immediately and survives a reload
 (`localStorage`), and Obsidian sets `color-scheme: dark` (native form controls). Full local run with
 `PYTHONUTF8=1`: 468 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 46 — «Задачи» becomes a real page (2026-11-18, fork branch `feature/tasks-page`)
+
+The owner noticed that «Задачи» in the sidebar was not a page: it was `/#tasks`, so it opened the dashboard
+and scrolled to the task block, which looked like the same page twice.
+
+- **New page `/tasks`** — the whole task notebook, not the day view. The dashboard keeps «Требует внимания»,
+  «На сегодня» and «Следующие 7 дней»; the page lists every task with filters: status (open/completed/all),
+  due-date window (any/overdue/today/next 7 days), task type, and free-text search across the task title,
+  client name (persons and organizations) and request title. Five counters (overdue, today, next 7 days,
+  open, completed) are links to the matching filter. Rows show type, client and request links, dates, days
+  left and annual recurrence; clicking a row opens the existing task dialog («Редактировать», «Удалить»,
+  «Завершить»), and «Завершить» is also on the row. «+ Новая задача» opens the home page's creation dialog
+  through the existing `/?newTask=1` deep link, so task creation lives in one place.
+- **Services:** `list_tasks` now accepts `task_type`, `due_from`, `due_to` and a search `query` (joins
+  clients/requests only when searching); new `task_counts` returns the six counters; `_client_name` shows an
+  organization's name instead of an empty person name. Page rows and filters live in
+  `services/task_directory.py`.
+- **Navigation:** every page's «Задачи» item now points to `/tasks`; the dashboard keeps its `id="tasks"`
+  block for the day overview, so the anchor is gone but the block stays. Asset version `20261118-3`.
+- **CSS:** `.metric` and `.task-item` finally have base styles in `app.css` (previously only in the home
+  page's inline `<style>`), so the tasks page and the directory pages look the same in Standard; the task
+  detail/edit dialogs that `task-ui.js` draws at runtime get dark re-skins for Luxe and Obsidian.
+- Tests: `tests/test_tasks_page.py` (12) — filter defaults/validation, row labels/links/days, organization
+  names, SQL joins and every filter, counters against a fixed date, page rendering with counters and
+  actions, no «Завершить» on completed tasks, `/tasks` links on every page, dashboard keeps the day view.
+
+Verified in Chromium on an isolated `check_46` schema with five seeded tasks (overdue annual renewal,
+today's follow-up, this week, far future, completed): filters returned the expected rows
+(`completed` 1, `overdue` 1, `today` 1, `week` 2, `type=renewal` 1, organization search 1); the detail
+dialog showed client/request/type; completing the overdue annual task created next year's open task (open
+count stayed 4, completed grew to 2) while a non-recurring task disappeared from the open list (1 → 0);
+«+ Новая задача» opened the creation modal. Screenshots of `/tasks` in all four themes at 1280 and 390 px:
+no horizontal page scroll. Full local run with `PYTHONUTF8=1`: 480 passed, 1 environment-only failure, Ruff
+and `node --check` clean.

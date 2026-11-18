@@ -17,6 +17,13 @@ from .services.policy_directory import (
     PolicyFilter,
     policy_directory,
 )
+from .services.task_directory import (
+    PERIOD_OPTIONS,
+    STATUS_OPTIONS,
+    TYPE_OPTIONS,
+    TaskFilter,
+    task_directory,
+)
 from .services.tasks import list_tasks
 
 WEB_DIR = Path(__file__).parent / "web"
@@ -74,6 +81,30 @@ def analytics_page(request: Request):
         request=request,
         name="analytics.html",
         context={"data": data, "shutdown_token": shutdown_token(request)},
+    )
+
+
+@router.get("/tasks", name="web_tasks")
+def tasks_page(
+    request: Request,
+    q: str = "",
+    status: str = "open",
+    period: str = "all",
+    task_type: str = "",
+):
+    filters = TaskFilter.from_query(q=q, status=status, period=period, task_type=task_type)
+    with SessionLocal() as session:
+        directory = task_directory(session, filters)
+    return render_with_task_ui(
+        request,
+        "tasks.html",
+        {
+            "directory": directory,
+            "filter": filters,
+            "status_options": STATUS_OPTIONS,
+            "period_options": PERIOD_OPTIONS,
+            "type_options": TYPE_OPTIONS,
+        },
     )
 
 
