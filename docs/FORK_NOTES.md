@@ -56,11 +56,11 @@ cd D:\AutoInsurer\fork-auto-insurer
 Then open http://127.0.0.1:8898. It uses the same local PostgreSQL as the main copy (same `.env`), so data is
 shared, but the second instance does not disturb the first one on port 8765.
 
-## Current state — 2026-11-18
+## Current state — 2026-11-19
 
-- Branch `fork-main`, database revision `0035_request_stages`. `start-crm.cmd` runs
+- Branch `fork-main`, database revision `0037_message_templates`. `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
-- Done since the fork became independent (steps 32–57 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
+- Done since the fork became independent (steps 32–61 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
   full-data backup and restore («Данные»), «Выход» with a graceful shutdown, the client card's policies and
   history blocks, search across clients/requests/policies with Ctrl+K, client cards with policy/request
   numbers, the `/analytics` page, commission (КВ) on policies and in analytics, scans of client documents,
@@ -68,8 +68,11 @@ shared, but the second instance does not disturb the first one on port 8765.
   themes («Тихий люкс», «Обсидиан и шампань»), a real «Задачи» page, automatic request tasks with one-click
   «Взять в работу / Отменить», the agent's request stages (Черновик … Ожидает оплаты … Полис выпущен)
   with the final labels «Отклонена агентом» / «Отменена клиентом», and the Customer 360° client page.
+  Stage 4 (steps 58–61) added agent notes, message templates with WhatsApp/Telegram sending and a send log,
+  per-block editing drawers on the client card with the endorsement warning (a task when a passport or a
+  vehicle changes while active policies exist), and timeline filters.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: 541 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
+- Checks: 574 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
   `node --check` clean, GitHub Actions green.
 
 Known limitations / debt:
@@ -81,7 +84,7 @@ Known limitations / debt:
 
 The owner agreed the redesign plan in `docs/REDESIGN_PLAN.md`:
 
-1. **Stage 4** — agent notes, message templates, remaining 360° edits in per-block drawers.
-2. **Stage 5** — OCR/PDF import, only after the owner decides about external services.
+1. **Stage 5** — OCR/PDF import, only after the owner decides about external services.
+2. Optional: saved import column profiles, so the same file format is not mapped twice.
 
 Other ideas remain in `docs/WISHLIST.md`.
