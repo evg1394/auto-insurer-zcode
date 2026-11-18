@@ -232,6 +232,14 @@ def integrations_page(request: Request):
     )
 
 
+
+
+@router.get("/settings/import", name="web_import")
+def import_page(request: Request):
+    return templates.TemplateResponse(
+        request=request, name="import.html", context={"shutdown_token": shutdown_token(request)}
+    )
+
 @router.get("/settings/data", name="web_data")
 def data_page(request: Request):
     return templates.TemplateResponse(

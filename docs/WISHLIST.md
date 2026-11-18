@@ -23,3 +23,18 @@ Ideas live here until they are promoted to a roadmap stage.
 - Real insurer / aggregator access (contracts, personal-account logins or API keys) — needed before any real calculation connector.
 - Decision whether and which external LLM may ever receive client data (the design will default to «off» and anonymised).
 - Real-browser check of: automatic tasks, the new policy form (number later, autofill), DaData outage notes.
+
+## n8n и LLM — сценарии (план, не реализовано)
+
+Подробный разбор и порядок внедрения: `docs/N8N_LLM_SCENARIOS.md`.
+
+- **n8n, первая очередь:** утренняя сводка задач/просрочек/продлений в Telegram; ежедневная проверка
+  полисов 60/30/14; автоматическая резервная копия в облако; недельный отчёт в чат.
+- **n8n, вторая очередь:** заявка с формы сайта (webhook → клиент → заявка), календарь задач, документы из
+  почты, эскалация просрочек, сообщения клиенту по шаблону.
+- **LLM:** черновики сообщений (продление, документы, оплата), сводка «перед звонком», проверка полноты
+  заявки, приоритет продлений с объяснением, классификация входящих, итог звонка; разбор сканов — только на
+  этапе OCR.
+- **Условия:** сначала API-токен, журнал событий и идемпотентность; n8n локально; внешняя LLM — только с
+  явного разрешения владельца, по умолчанию локальная модель; любые сообщения и изменения — после
+  подтверждения агентом; аудит каждого действия.
