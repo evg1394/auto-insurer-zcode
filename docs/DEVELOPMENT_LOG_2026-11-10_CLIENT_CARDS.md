@@ -1053,3 +1053,39 @@ notes showed in the card and the timeline, adding, pinning, editing and deleting
 backup JSON contained the note rows. Standard/Obsidian at 1400 and 390 px had no horizontal overflow and no
 console errors. Full local run with `PYTHONUTF8=1`: 550 passed, 1 environment-only failure, Ruff and
 `node --check` clean.
+
+## Step 59 — Message templates and «Написать клиенту» (2026-11-19, fork branch `feature/message-templates`)
+
+Stage 4, second part: reusable client texts with placeholders, a panel to prepare a message from a client card,
+and a log of what the agent actually sent.
+
+- **New tables** (migration `0037_message_templates`, working `downgrade`): `message_templates` (name, body) and
+  `sent_messages` (client, optional template, channel, text, time; deleting a client removes its log). The
+  migration seeds three starting templates — «Продление полиса», «Запрос документов», «Оплата полиса» — so the
+  owner has something to work with from the first launch.
+- **Placeholders:** `{{client_name}}`, `{{first_name}}`, `{{last_name}}`, `{{phone}}`, `{{today}}`,
+  `{{insurer}}`, `{{product}}`, `{{policy_number}}`, `{{premium}}`, `{{policy_end_date}}`, `{{vehicle}}`,
+  `{{request_title}}`. Unknown placeholders are left visible instead of silently disappearing.
+- **Service `services/message_templates.py`:** local rendering, values from the client plus an optional policy
+  or request, WhatsApp/Telegram links, template CRUD and the send log. The CRM sends nothing by itself.
+- **API:** `GET/POST /api/message-templates`, `PUT/DELETE /api/message-templates/{id}`,
+  `POST /api/clients/{id}/compose-message`, `POST /api/clients/{id}/messages`; validation errors stay 422, an
+  unknown client/template/foreign policy or request is 404.
+- **«Написать клиенту» drawer** on the Customer 360° page: template, context (client only, an active policy or
+  a request), editable text, «WhatsApp», «Telegram», «Скопировать текст», a link to the templates page. Opening
+  a messenger and recording the fact are separate steps, so nothing is logged when the agent just copies a
+  draft. Sent messages appear in the timeline as «Сообщение».
+- **Templates page `/settings/templates`** (linked from «Данные» and from the drawer): list, create, edit,
+  delete, and one-click variable chips that insert `{{placeholders}}` at the cursor.
+- **Shared helper:** `clients.client_display_name` now holds the person/organisation name rule used by the
+  client page, renewals and messages instead of a fourth copy.
+- Tests: `tests/test_message_templates.py` (12) — rendering and unknown placeholders, link normalisation,
+  schema validation, templates page, CRUD API, compose API, message log API, drawer wiring, migration chain,
+  shared name helper, placeholder values.
+
+Checked in Chromium on a `check_59` schema (migration applied, downgraded and applied again): the three seeded
+templates loaded, «Продление полиса» + policy produced the real text with insurer, product, number, premium and
+end date; WhatsApp and Telegram links were built from the client's contacts; «Скопировать текст» logged the send
+and it appeared in the timeline. The templates page created, renamed and deleted a template through the UI.
+Standard/Obsidian at 1400 and 390 px had no horizontal overflow and no console errors. Full local run with
+`PYTHONUTF8=1`: 562 passed, 1 environment-only failure, Ruff and `node --check` clean.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>Данные — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-2">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-3">
 </head>
 <body>
 <div class="app-shell">
@@ -34,6 +34,12 @@
 <h2>Импорт клиентов и задач</h2>
 <p class="section-hint">Перенос из Excel или CSV: CRM предложит соответствие колонок, покажет предпросмотр и проверит дубликаты до записи.</p>
 <div class="backup-actions"><a class="button button-secondary" href="/settings/import">Открыть импорт</a></div>
+</section>
+
+<section class="dashboard-card">
+<h2>Шаблоны сообщений</h2>
+<p class="section-hint">Готовые тексты клиенту с переменными. Шаблон подставляет имя, полис и даты, а CRM открывает WhatsApp или Telegram с готовым текстом.</p>
+<div class="backup-actions"><a class="button button-secondary" href="/settings/templates">Открыть шаблоны</a></div>
 </section>
 
 <p class="pipeline-footnote">Восстановление заменяет текущие данные целиком. Если что-то пойдёт не так, вернитесь к страховочной копии, которая сохраняется перед каждой заменой.</p>

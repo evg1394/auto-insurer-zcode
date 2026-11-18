@@ -256,6 +256,93 @@ class ClientNoteRead(ClientNoteCreate):
     updated_at: datetime
 
 
+MESSAGE_CHANNELS = ("whatsapp", "telegram", "copy", "sms")
+MESSAGE_CHANNEL_PATTERN = r"^(whatsapp|telegram|copy|sms)$"
+
+
+class MessageTemplateCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    body: str = Field(min_length=1, max_length=4000)
+
+    @model_validator(mode="after")
+    def validate_template(self) -> MessageTemplateCreate:
+        self.name = self.name.strip()
+        self.body = self.body.strip()
+        if not self.name:
+            raise ValueError("Укажите название шаблона.")
+        if not self.body:
+            raise ValueError("Текст шаблона не может быть пустым.")
+        return self
+
+
+class MessageTemplateUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    body: str | None = Field(default=None, min_length=1, max_length=4000)
+
+    @model_validator(mode="after")
+    def validate_template(self) -> MessageTemplateUpdate:
+        if self.name is not None:
+            self.name = self.name.strip()
+            if not self.name:
+                raise ValueError("Укажите название шаблона.")
+        if self.body is not None:
+            self.body = self.body.strip()
+            if not self.body:
+                raise ValueError("Текст шаблона не может быть пустым.")
+        if self.name is None and self.body is None:
+            raise ValueError("Нечего изменять.")
+        return self
+
+
+class MessageTemplateRead(MessageTemplateCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    created_at: datetime
+    updated_at: datetime
+
+
+class SentMessageCreate(BaseModel):
+    template_id: UUID | None = None
+    channel: str = Field(default="copy", pattern=MESSAGE_CHANNEL_PATTERN)
+    body: str = Field(min_length=1, max_length=4000)
+
+    @model_validator(mode="after")
+    def validate_body(self) -> SentMessageCreate:
+        self.body = self.body.strip()
+        if not self.body:
+            raise ValueError("Текст сообщения не может быть пустым.")
+        return self
+
+
+class SentMessageRead(SentMessageCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    client_id: UUID
+    channel_label: str
+    template_name: str | None
+    created_at: datetime
+
+
+class ComposeMessageRequest(BaseModel):
+    template_id: UUID
+    policy_id: UUID | None = None
+    request_id: UUID | None = None
+
+
+class ComposeMessageRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    template_name: str
+    text: str
+    client_name: str
+    phone: str | None = None
+    telegram_contact: str | None = None
+    whatsapp_url: str | None = None
+    telegram_url: str | None = None
+
+
 VEHICLE_CATEGORY_PATTERN = r"^(A|B|C|D)$"
 
 

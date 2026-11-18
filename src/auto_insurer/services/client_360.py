@@ -20,8 +20,9 @@ from .client_addresses import list_client_addresses
 from .client_card import list_client_history, list_client_policies
 from .client_documents import list_client_documents
 from .client_notes import list_client_notes
-from .clients import get_client
+from .clients import client_display_name, get_client
 from .driver_licenses import list_driver_licenses
+from .message_templates import list_sent_messages
 from .request_statuses import STATUS_LABELS
 from .requests import list_requests
 from .tasks import list_tasks
@@ -144,10 +145,7 @@ class ClientOverview:
 
 
 def _client_name(client: Any) -> str:
-    if getattr(client, "client_type", "person") == "organization":
-        return client.organization_name or "Без имени"
-    parts = [client.last_name, client.first_name, client.middle_name]
-    return " ".join(part for part in parts if part).strip() or "Без имени"
+    return client_display_name(client)
 
 
 def _policy_tiles(policies: list[Any], today: date) -> tuple[list[PolicyTile], list[PolicyTile]]:
@@ -214,6 +212,7 @@ def _timeline(
     history: list[Any],
     quotes: list[Any],
     notes: list[Any] = (),
+    messages: list[Any] = (),
 ) -> list[TimelineEvent]:
     events: list[TimelineEvent] = []
     request_url = lambda request_id: f"/requests/{request_id}"
@@ -281,6 +280,17 @@ def _timeline(
                 title=_note_preview(note.body),
             )
         )
+    for message in messages:
+        channel = {"whatsapp": "WhatsApp", "telegram": "Telegram", "sms": "SMS"}.get(
+            message.channel, "Сообщение"
+        )
+        events.append(
+            TimelineEvent(
+                when=message.created_at.date() if message.created_at else None,
+                kind="message", kind_label="Сообщение",
+                title=f"{channel}: {_note_preview(message.body, 80)}",
+            )
+        )
     events.sort(key=lambda item: (item.when or date.min), reverse=True)
     return events[:25]
 
@@ -330,6 +340,7 @@ def client_overview(
     history = list_client_history(session, client_id, limit=25) or []
     quotes = _quotes(session, client_id)
     notes = list_client_notes(session, client_id)
+    messages = list_sent_messages(session, client_id)
     contacts = list(client.contacts)
     phones = [contact for contact in contacts if contact.contact_type == "phone"]
     primary_phone = next((contact.value for contact in phones if contact.is_primary), None)
@@ -351,7 +362,9 @@ def client_overview(
         policies_archive=archive,
         tasks=tasks,
         requests=requests,
-        timeline=_timeline(client_id, requests, policies, tasks, documents, history, quotes, notes),
+        timeline=_timeline(
+            client_id, requests, policies, tasks, documents, history, quotes, notes, messages
+        ),
         coverage=_coverage(requests, policies),
         quotes=quotes,
         premium_text=money(sum((item.premium_amount for item in active), Decimal(0))),

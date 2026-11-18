@@ -12,6 +12,7 @@ from .services.client_360 import client_overview
 from .services.clients import list_clients
 from .services.dashboard import get_sales_overview
 from .services.document_directory import DocumentFilter, document_directory
+from .services.message_templates import VARIABLES, list_templates
 from .services.policy_directory import (
     EXPIRY_OPTIONS,
     PAYMENT_STATUS_LABELS,
@@ -238,6 +239,21 @@ def integrations_page(request: Request):
 def import_page(request: Request):
     return templates.TemplateResponse(
         request=request, name="import.html", context={"shutdown_token": shutdown_token(request)}
+    )
+
+
+@router.get("/settings/templates", name="web_templates")
+def templates_page(request: Request):
+    with SessionLocal() as session:
+        rows = list_templates(session)
+    return templates.TemplateResponse(
+        request=request,
+        name="templates.html",
+        context={
+            "templates": rows,
+            "variables": VARIABLES,
+            "shutdown_token": shutdown_token(request),
+        },
     )
 
 @router.get("/settings/data", name="web_data")

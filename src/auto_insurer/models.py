@@ -631,6 +631,43 @@ class ClientNote(Base):
     client: Mapped[Client] = relationship(back_populates="notes")
 
 
+class MessageTemplate(Base):
+    """A reusable client message with {{placeholders}}; rendered locally, never sent by the CRM."""
+
+    __tablename__ = "message_templates"
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class SentMessage(Base):
+    """A record that the agent handed a prepared message to the client through a chosen channel."""
+
+    __tablename__ = "sent_messages"
+    __table_args__ = (
+        Index("ix_sent_messages_client_id", "client_id", "created_at"),
+        Index("ix_sent_messages_template_id", "template_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    client_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
+    )
+    template_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("message_templates.id", ondelete="SET NULL")
+    )
+    channel: Mapped[str] = mapped_column(String(20), nullable=False, default="copy")
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    template: Mapped[MessageTemplate | None] = relationship()
+
+
 class IntegrationSetting(Base):
     """Per-provider integration switch, non-secret options and encrypted credential."""
 

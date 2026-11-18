@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>{{ overview.name }} — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-2">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-3">
 </head>
 <body>
 <div class="app-shell">
@@ -25,6 +25,7 @@
 <div class="client360-actions">
 {% if overview.primary_phone %}<a class="button button-secondary" href="tel:{{ overview.primary_phone }}">Позвонить</a>{% endif %}
 {% if overview.whatsapp_url %}<a class="button button-secondary" href="{{ overview.whatsapp_url }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
+<button class="button button-secondary" type="button" data-message-open>Написать клиенту</button>
 <a class="button button-primary" href="{{ overview.edit_url }}">Изменить карточку</a>
 </div>
 </header>
@@ -149,8 +150,17 @@
 </main></div>
 
 <div class="policy-drawer-backdrop" data-policy-drawer hidden><aside class="policy-drawer" role="dialog" aria-modal="true" aria-labelledby="policy-drawer-title"><div class="policy-drawer-head"><div><p class="pipeline-eyebrow">ПОЛИС</p><h2 id="policy-drawer-title">Карточка полиса</h2></div><button class="icon-button" type="button" data-policy-close aria-label="Закрыть">×</button></div><div class="policy-drawer-body" data-policy-body><p class="muted">Загружаю…</p></div></aside></div>
+<div class="message-drawer-backdrop" data-message-drawer data-client-id="{{ overview.client.id }}" hidden><aside class="message-drawer" role="dialog" aria-modal="true" aria-labelledby="message-drawer-title"><div class="message-drawer-head"><div><p class="pipeline-eyebrow">СООБЩЕНИЕ КЛИЕНТУ</p><h2 id="message-drawer-title">Написать клиенту</h2></div><button class="icon-button" type="button" data-message-close aria-label="Закрыть">×</button></div>
+<label class="message-field">Шаблон<select data-message-template></select></label>
+<label class="message-field">С чем связано<select data-message-context><option value="">Просто клиент</option>{% for policy in overview.policies_active %}<option value="policy:{{ policy.id }}">{{ policy.insurer_name }}{% if policy.product_name %} · {{ policy.product_name }}{% endif %}{% if policy.policy_number %} · {{ policy.policy_number }}{% endif %}</option>{% endfor %}{% for request in overview.requests %}<option value="request:{{ request.id }}">Заявка: {{ request.title }}</option>{% endfor %}</select></label>
+<label class="message-field">Текст<textarea data-message-text rows="10" maxlength="4000"></textarea></label>
+<p class="message-hint">CRM откроет WhatsApp или Telegram с готовым текстом — отправить нужно вам. Факт отправки сохранится в ленте клиента.</p>
+<div class="message-actions"><button class="button button-primary" type="button" data-message-whatsapp>WhatsApp</button><button class="button button-secondary" type="button" data-message-telegram>Telegram</button><button class="button button-secondary" type="button" data-message-copy>Скопировать текст</button><a class="button button-secondary" href="/settings/templates" target="_blank" rel="noopener">Шаблоны</a></div>
+<p class="message-status" data-message-status role="status" hidden></p>
+</aside></div>
 <div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option><option value="luxe">Тема № 3 — Тихий люкс</option><option value="obsidian">Тема № 4 — Обсидиан и шампань</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="royal">Королевский — индиго</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
 <script src="{{ url_for('static', path='/client-360.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/client-notes.js') }}?v=20261119-1"></script>
+<script src="{{ url_for('static', path='/client-message.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/theme.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/policy-drawer.js') }}?v=20261118-1"></script>
 </body></html>
