@@ -920,3 +920,21 @@ previous 9809 654321, with both selects pointing at the saved records. Editing t
 the request made 9909 777777 the new current licence while 9909 123456 and 9809 654321 stayed in history.
 The request modal closed normally (no «Leave site?» prompt). Full local run with `PYTHONUTF8=1`: 519 passed,
 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 54 — The previous-licence checkbox can be unticked (2026-11-19, fork branch `fix/previous-license-uncheck`)
+
+The owner could not remove the tick from «Указать предыдущее ВУ»: unticking re-rendered the driver row, and
+the auto-fill logic immediately put the saved previous licence back into the empty fields and ticked it again.
+
+- `hydrateDriverLicenses` now auto-fills the current and previous licences **only on the first render for a
+  client** (`row.dataset.licenseAutoFilled`). Later re-renders (unticking the box, toggling «Иностранное ВУ»,
+  and so on) keep the agent's choice.
+- The marker is cleared only when the driver is changed to another client, so the new client's saved licences
+  are pre-filled again.
+- Choosing a saved licence from the dropdown still enables and fills the previous block deliberately.
+- Tests: `tests/test_request_driver_license.py` asserts the one-time marker and the reset on driver change.
+
+Verified in Chromium on an isolated `check_54` schema: the box starts ticked with the saved previous licence;
+unticking hides the previous fields and stays unticked after the row is re-rendered by the foreign-licence
+checkbox; choosing a saved licence from the list still fills and ticks it. Full local run with
+`PYTHONUTF8=1`: 519 passed, 1 environment-only failure, Ruff and `node --check` clean.
