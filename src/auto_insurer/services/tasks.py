@@ -133,6 +133,9 @@ def start_task(session: Session, task_id: UUID) -> dict | None:
     if task.status == "open":
         task.status = "in_progress"
         task.completed_at = None
+    # Legacy automatic tasks were named as an instruction; once accepted it must not ask to be accepted.
+    if task.title.startswith("Взять в работу:"):
+        task.title = task.title.replace("Взять в работу:", "Заявка:", 1)
     if task.task_type == "request" and task.request_id is not None:
         from ..models import InsuranceRequest
         from .status_history import change_request_status

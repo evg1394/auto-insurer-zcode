@@ -895,6 +895,10 @@ textarea { resize: vertical; }
 .task-title { font-weight: 600; }
 .task-meta { margin-top: 4px; color: var(--muted); font-size: 13px; }
 .task-actions { display: flex; gap: 6px; }
+/* The dashboard columns are narrow: let the action buttons drop below the task text instead of squeezing it. */
+#task-list > .task-item, #today-task-list > .task-item, #next-task-list > .task-item { flex-wrap: wrap; }
+#task-list > .task-item .task-actions, #today-task-list > .task-item .task-actions,
+#next-task-list > .task-item .task-actions { margin-left: auto; }
 .task-overdue { color: #b42318; }
 
 /* Tasks page: the whole notebook, not the dashboard's day view. */

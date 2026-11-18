@@ -781,3 +781,26 @@ Verified on an isolated `check_48` schema: a new request's task started as `open
 and in-work rows with «Завершить»; clicking «Взять в работу» reloaded the page into the in-work state; the
 request dialog showed the same actions. Screenshots in Standard and «Обсидиан и шампань». Full local run with
 `PYTHONUTF8=1`: 494 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 49 — taken tasks leave «Требует внимания»; no instruction in the task title (2026-11-18, fork branch `feature/redesign-step-1c`)
+
+The owner took a task into work and saw two leftovers: it stayed in the dashboard's «Требует внимания», and
+its title still said «Взять в работу: …».
+
+- **Dashboard attention:** `/` now carries the task status in `data-status`. «Требует внимания» shows overdue
+  active tasks and **new** tasks whose start date has come; a task already in work is not a decision any more,
+  so it disappears from that block and appears only in «На сегодня» / «Следующие 7 дней». The counters and
+  the metric filters use the same status-aware logic; the in-work task also gets «Завершить» / «Отменить» in
+  the dashboard lists instead of the old single button.
+- **Title:** the automatic task is created as «Заявка: <название>» — a neutral name, not an instruction.
+  Migration `0034_request_task_title` renames existing automatic tasks from «Взять в работу: …» to
+  «Заявка: …» (downgrade reverses it); `start_task` also renames a legacy title it meets, defensively.
+- Tests: the dashboard harness now includes an in-work task and asserts it is not in the attention list but
+  is still in today's/next lists; the tasks-page tests assert the dashboard rows carry status and one-click
+  actions. Full local run with `PYTHONUTF8=1`: 495 passed, 1 environment-only failure, Ruff and `node --check`
+  clean.
+
+Verified on a schema stopped at revision 0033 with a legacy task: after `alembic upgrade head` its title
+became «Заявка: ОСАГО — старая». In Chromium the home page showed a new task in «Требует внимания» with
+«Взять в работу / Отменить»; after taking it, the attention block became empty, the task stayed in
+«Следующие 7 дней» with «Завершить / Отменить», and every title read «Заявка: …».

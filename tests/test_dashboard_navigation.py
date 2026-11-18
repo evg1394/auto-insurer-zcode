@@ -29,9 +29,11 @@ def test_dashboard_day_windows_are_correct_in_every_time_zone(timezone):
     )
     assert completed.returncode == 0, completed.stderr
     result = json.loads(completed.stdout)
-    assert [str(result[key]) for key in ("overdue", "todayCount", "weekCount")] == ["1", "1", "7"]
+    assert [str(result[key]) for key in ("overdue", "todayCount", "weekCount")] == ["1", "2", "8"]
     assert result["todayList"] == result["expectedToday"]
     assert result["nextList"] == result["expectedNext"]
+    # A task already taken into work is not «requires attention», but it is still today's work.
+    assert result["attention"] == ["t-1", "t0"]
 
 
 def test_local_dates_are_never_taken_from_raw_utc_iso_strings():

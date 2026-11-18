@@ -64,7 +64,7 @@ def test_request_task_is_created_once_with_the_next_day_deadline():
     assert task is not None
     assert task.request_id == request.id and task.client_id == request.client_id
     assert task.task_type == "request" and task.status == "open"
-    assert task.title == "Взять в работу: ОСАГО — Иванов Иван"
+    assert task.title == "Заявка: ОСАГО — Иванов Иван"
     assert task.start_date == date(2026, 11, 18)
     assert task.due_date == date(2026, 11, 19)
     assert task.base_due_date == task.due_date
@@ -223,6 +223,7 @@ def test_taking_a_request_task_into_work_moves_the_request_forward():
     result = start_task(session, task.id)
     assert result["status"] == "in_progress"
     assert task.status == "in_progress"
+    assert task.title == "Заявка: ОСАГО"  # the instruction in a legacy title is gone
     assert request.status == "data_collection"
     assert session.commits == 1
 

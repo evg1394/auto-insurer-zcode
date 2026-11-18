@@ -100,7 +100,7 @@ def ensure_request_task(
     due = start + timedelta(days=1)
     task = Task(
         id=uuid4(), client_id=request.client_id, request_id=request.id,
-        title=f"Взять в работу: {request.title}"[:255],
+        title=f"Заявка: {request.title}"[:255],
         description=REQUEST_TASK_DESCRIPTION,
         task_type=REQUEST_TASK_TYPE, start_date=start, due_date=due,
         base_start_date=start, base_due_date=due, recurrence="none", recurrence_years=1,

@@ -240,9 +240,17 @@ def test_dashboard_keeps_the_day_overview():
     assert "/static/task-ui.js" not in page  # injected by render_with_task_ui
 
 
+def test_dashboard_task_rows_carry_status_and_one_click_actions():
+    page = (TEMPLATES / "index.html").read_text(encoding="utf-8")
+    assert 'data-status="{{ task.status }}"' in page
+    assert "task-start" in page and "task-cancel" in page and "task-complete" in page
+    assert "const status=item.dataset.status||'open'" in page
+    assert "status==='open'&&start<=today" in page
+
+
 def test_tasks_page_has_no_external_scripts_and_current_assets():
     page = (TEMPLATES / "tasks.html").read_text(encoding="utf-8")
     assert "http://" not in page and "https://" not in page
-    assert "app.css') }}?v=20261118-5" in page
+    assert "app.css') }}?v=20261118-6" in page
     assert "/theme.js" in page and "/shutdown.js" in page
     assert "????" not in page
