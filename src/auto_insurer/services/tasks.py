@@ -33,6 +33,7 @@ def _task_read(task: Task) -> dict:
         "client_name": _client_name(task.client),
         "request_id": task.request_id,
         "request_title": task.request.title if task.request else None,
+        "policy_id": getattr(task, "policy_id", None),
         "title": task.title,
         "description": task.description,
         "status": task.status,
@@ -171,6 +172,7 @@ def create_task(session: Session, data: TaskCreate) -> dict:
         id=uuid4(),
         client_id=client_id,
         request_id=request.id if request else None,
+        policy_id=data.policy_id,
         title=data.title.strip(),
         description=data.description,
         task_type=data.task_type,
@@ -216,6 +218,7 @@ def update_task(session: Session, task_id: UUID, data: TaskUpdate) -> dict | Non
     client_id, request = _resolve_request(session, data.client_id, data.request_id)
     task.client_id = client_id
     task.request_id = request.id if request else None
+    task.policy_id = data.policy_id
     task.title = data.title.strip()
     task.description = data.description
     task.task_type = data.task_type
@@ -265,6 +268,7 @@ def create_next_task_from_current(session: Session, task: Task, mode: str) -> di
         id=uuid4(),
         client_id=task.client_id,
         request_id=task.request_id,
+        policy_id=task.policy_id,
         title=task.title,
         description=task.description,
         task_type=task.task_type,

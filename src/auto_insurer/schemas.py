@@ -880,6 +880,7 @@ class InsuranceRequestRead(BaseModel):
 class TaskCreate(BaseModel):
     client_id: UUID | None = None
     request_id: UUID | None = None
+    policy_id: UUID | None = None
     title: str = Field(min_length=1, max_length=255)
     description: str | None = None
     task_type: str = Field(default="general", max_length=30)
@@ -908,6 +909,7 @@ class TaskRead(BaseModel):
     client_name: str | None = None
     request_id: UUID | None
     request_title: str | None = None
+    policy_id: UUID | None = None
     title: str
     description: str | None
     status: str

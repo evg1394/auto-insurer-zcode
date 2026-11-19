@@ -61,6 +61,12 @@ def create_issued_policy(
     if data.status in {"issued", "active"}:
         change_request_status(session, request, "issued", "policy")
         request.needs_fresh_calculation = False
+    try:
+        # Surface a duplicate insurer+number here, before the optional renewal task touches the session.
+        session.flush()
+    except IntegrityError as error:
+        session.rollback()
+        raise ValueError("Полис этой страховой компании с таким номером уже записан.") from error
     safe_ensure_renewal_task(session, request, policy)
     record_event(
         session, "policy.issued",

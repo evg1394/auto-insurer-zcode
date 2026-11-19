@@ -37,7 +37,7 @@ class FakeSession:
 
 def _policy(end=date(2027, 3, 1), status="issued"):
     return SimpleNamespace(
-        insurer_name="Демо", policy_number="123", status=status, end_date=end
+        id=uuid4(), insurer_name="Демо", policy_number="123", status=status, end_date=end
     )
 
 
@@ -55,10 +55,12 @@ def test_dates_never_in_the_past_and_none_for_ended_policy():
 
 def test_creates_linked_untyped_free_renewal_task():
     session = FakeSession()
-    task = automation.ensure_renewal_task(session, REQUEST, _policy(), TODAY)
+    policy = _policy()
+    task = automation.ensure_renewal_task(session, REQUEST, policy, TODAY)
     assert session.added == [task]
     assert task.task_type == "renewal" and task.request_id == REQUEST.id
     assert task.client_id == REQUEST.client_id and task.recurrence == "none"
+    assert task.policy_id == policy.id
     assert task.due_date == date(2026, 12, 31) and "до 01.03.2027" in task.title and "№" not in task.title
 
 

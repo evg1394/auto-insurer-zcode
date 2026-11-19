@@ -465,6 +465,9 @@ class Task(Base):
         PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="SET NULL")
     )
     request: Mapped[InsuranceRequest | None] = relationship(back_populates="tasks")
+    policy_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("issued_policies.id", ondelete="SET NULL"), index=True
+    )
 
 
 class RequestDataSnapshot(Base):
