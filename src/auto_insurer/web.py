@@ -10,6 +10,7 @@ from .db import SessionLocal
 from .services.analytics import analytics_overview
 from .services.client_360 import TIMELINE_FILTERS, TIMELINE_GROUPS, client_overview
 from .services.clients import list_clients
+from .services.daily_summary import build_daily_summary
 from .services.dashboard import get_sales_overview
 from .services.document_directory import DocumentFilter, document_directory
 from .services.message_templates import VARIABLES, list_templates
@@ -132,6 +133,17 @@ def client_360_page(request: Request, client_id: UUID):
             "timeline_groups": TIMELINE_GROUPS,
             "shutdown_token": shutdown_token(request),
         },
+    )
+
+
+@router.get("/summary", name="web_summary")
+def summary_page(request: Request):
+    with SessionLocal() as session:
+        summary = build_daily_summary(session)
+    return templates.TemplateResponse(
+        request=request,
+        name="summary.html",
+        context={"summary": summary, "shutdown_token": shutdown_token(request)},
     )
 
 

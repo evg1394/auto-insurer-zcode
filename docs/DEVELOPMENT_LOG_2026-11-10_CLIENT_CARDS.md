@@ -1199,3 +1199,29 @@ endpoint returned 401, with the generated bearer token 200 and the expected labe
 button, produced a 43-character token and stayed within the screen at 390 px in Standard and Obsidian (a wide
 token input was fixed with `max-width: 100%`). Full local run with `PYTHONUTF8=1`: 594 passed, 1
 environment-only failure, Ruff and `node --check` clean.
+
+## Step 64 — «Сводка дня» and the n8n example workflow (2026-11-19, fork branch `feature/daily-summary`)
+
+The owner confirmed n8n runs locally, so the CRM now has the «сводка дня» endpoint promised by the automation
+plan, the same summary as a page, and an importable workflow.
+
+- **Service `services/daily_summary.py`:** overdue and today's tasks (from `list_tasks`), renewals 60/30/14
+  (the same `list_renewal_candidates` as the renewals page), and requests without movement for more than three
+  days (non-terminal, `updated_at` older than the cutoff). Builds counts, a ready-to-send Russian text and a
+  JSON payload — one source of truth for the page and n8n.
+- **Page `/summary`:** metrics, overdue/today lists with links to requests, renewal table with the red 14-day
+  zone, stalled requests; «Скопировать текстом» copies the summary for Telegram or an e-mail; a footnote names
+  the automation endpoint. The page is in the sidebar on every page.
+- **API `GET /api/automation/daily`** (same bearer token, 401 without it) returns `today`, `counts`, `text`,
+  `overdue`, `today_tasks`, `renewals`, `stalled`.
+- **n8n example** `docs/n8n/daily-summary.workflow.json`: schedule at 08:00 → HTTP Request to the daily endpoint
+  → Telegram with `{{ $json.text }}`. `docs/N8N_LLM_SCENARIOS.md` explains the Header-Auth credential, marks the
+  finished prerequisites and what is still missing (idempotency keys for write scenarios).
+- Tests: `tests/test_daily_summary.py` (7) — counts and text, JSON payload, task splitting with reused
+  renewals, page rendering, token-protected endpoint, sidebar link on every page, the copy script.
+
+Checked on the `check_63` schema with two overdue and three today's tasks, one policy 10 days from the end and
+one stalled request: the endpoint and the page showed the same 2 / 3 / 1 / 0 / 0 / 1; copying worked; Standard
+and Obsidian at 1400 and 390 px had no page overflow and no console errors (the summary cards got their own
+scoped styles because the home page keeps its legacy inline block). Full local run with `PYTHONUTF8=1`: 601
+passed, 1 environment-only failure, Ruff and `node --check` clean.

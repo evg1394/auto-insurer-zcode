@@ -138,5 +138,5 @@ def test_licence_category_rows_are_reused_on_update():
 
 def test_client_card_asset_version_was_bumped():
     page = (TEMPLATES / "client_360.html").read_text(encoding="utf-8")
-    assert "app.css') }}?v=20261119-7" in page
+    assert "app.css') }}?v=20261119-8" in page
     assert "client-blocks.js') }}?v=20261119-1" in page

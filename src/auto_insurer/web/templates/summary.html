@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
+<title>Сводка дня — AutoInsurer</title>
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-8">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar"><div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM</div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item active" href="/summary">Сводка дня</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item" href="/renewals">Продления</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a></nav><div class="sidebar-footer theme-entry"><span>Локальная CRM</span><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Оформление</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
+<main class="main-content summary-page">
+<header class="topbar"><div><p class="pipeline-eyebrow">СВОДКА</p><h1>Сводка дня</h1><p>{{ summary.today.strftime('%d.%m.%Y') }} · что требует внимания сегодня. Данные только из локальной CRM.</p></div><div class="topbar-actions"><button class="button button-secondary" type="button" data-summary-copy>Скопировать текстом</button></div></header>
+
+<div id="summary-message" class="pipeline-message" role="status" aria-live="polite" hidden></div>
+
+<div class="dashboard-grid">
+<div class="metric metric-danger"><div class="metric-label">Просрочено</div><div class="metric-value">{{ summary.counts.overdue }}</div></div>
+<div class="metric"><div class="metric-label">На сегодня</div><div class="metric-value">{{ summary.counts.today }}</div></div>
+<div class="metric"><div class="metric-label">Продления до 14</div><div class="metric-value">{{ summary.counts.renewals_14 }}</div></div>
+<div class="metric"><div class="metric-label">До 30</div><div class="metric-value">{{ summary.counts.renewals_30 }}</div></div>
+<div class="metric"><div class="metric-label">До 60</div><div class="metric-value">{{ summary.counts.renewals_60 }}</div></div>
+<div class="metric"><div class="metric-label">Заявки без движения</div><div class="metric-value">{{ summary.counts.stalled }}</div></div>
+</div>
+
+<div class="dashboard-columns">
+<section class="dashboard-card" id="summary-overdue"><h2>Просрочено ({{ summary.counts.overdue }})</h2>{% for task in summary.overdue %}<div class="task-item"><div class="task-main"><div class="task-title">{% if task.request_id %}<a class="task-request-link" href="/requests/{{ task.request_id }}">{{ task.title }}</a>{% else %}{{ task.title }}{% endif %}</div><div class="task-meta">{% if task.client_name %}{{ task.client_name }} · {% endif %}срок был {{ task.due_date.strftime('%d.%m.%Y') }}</div></div></div>{% else %}<div class="empty-small">Просроченных задач нет.</div>{% endfor %}</section>
+<section class="dashboard-card" id="summary-today"><h2>На сегодня ({{ summary.counts.today }})</h2>{% for task in summary.today_tasks %}<div class="task-item"><div class="task-main"><div class="task-title">{% if task.request_id %}<a class="task-request-link" href="/requests/{{ task.request_id }}">{{ task.title }}</a>{% else %}{{ task.title }}{% endif %}</div><div class="task-meta">{% if task.client_name %}{{ task.client_name }} · {% endif %}{{ task.due_date.strftime('%d.%m.%Y') }}</div></div></div>{% else %}<div class="empty-small">Задач на сегодня нет.</div>{% endfor %}</section>
+</div>
+
+<div class="dashboard-columns">
+<section class="dashboard-card" id="summary-renewals"><h2>Продления 60/30/14 ({{ summary.renewals|length }})</h2>{% if summary.renewals %}<div class="table-wrap"><table class="directory-table"><thead><tr><th>Клиент</th><th>Страховая</th><th>Полис</th><th>До</th><th>Дней</th></tr></thead><tbody>{% for row in summary.renewals[:15] %}<tr><td><a class="task-request-link" href="/clients/{{ row.client_id }}">{{ row.client_name }}</a></td><td>{{ row.insurer_name }}</td><td>{{ row.product_name or 'полис' }}{% if row.policy_number %} · {{ row.policy_number }}{% endif %}</td><td>{{ row.end_date.strftime('%d.%m.%Y') }}</td><td>{% if row.bucket == 14 %}<span class="renewal-days is-urgent">{{ row.days_left }}</span>{% else %}{{ row.days_left }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-small">Продлений в ближайшие 60 дней нет.</div>{% endif %}</section>
+<section class="dashboard-card" id="summary-stalled"><h2>Заявки без движения ({{ summary.counts.stalled }})</h2>{% for item in summary.stalled %}<div class="task-item"><div class="task-main"><div class="task-title"><a class="task-request-link" href="/requests/{{ item.id }}">{{ item.title }}</a></div><div class="task-meta">{{ item.client_name }} · {{ item.status_label }} · без изменений {{ item.days }} дн.</div></div></div>{% else %}<div class="empty-small">Все заявки двигаются.</div>{% endfor %}</section>
+</div>
+
+<p class="pipeline-footnote">Это же содержимое доступно n8n: <code>GET /api/automation/daily</code> с заголовком <code>Authorization: Bearer &lt;API-токен&gt;</code>. Токен создаётся в «Интеграциях».</p>
+<textarea data-summary-text hidden>{{ summary.as_text() }}</textarea>
+</main></div>
+
+<div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option><option value="luxe">Тема № 3 — Тихий люкс</option><option value="obsidian">Тема № 4 — Обсидиан и шампань</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="royal">Королевский — индиго</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
+<script src="{{ url_for('static', path='/theme.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/summary.js') }}?v=20261119-1"></script>
+</body></html>
