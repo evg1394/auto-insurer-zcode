@@ -19,6 +19,7 @@ EVENT_LABELS = {
     "request.created": "Заявка создана",
     "request.status_changed": "Статус заявки изменён",
     "policy.issued": "Полис выпущен",
+    "policy.added": "Добавлен внешний полис",
     "task.completed": "Задача завершена",
     "message.sent": "Сообщение клиенту",
 }

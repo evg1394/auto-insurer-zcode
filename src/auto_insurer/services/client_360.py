@@ -94,6 +94,7 @@ class PolicyTile:
     progress: int
     tone: str
     request_id: Any
+    source: str = "crm"
 
 
 @dataclass(frozen=True)
@@ -181,6 +182,7 @@ def _policy_tiles(policies: list[Any], today: date) -> tuple[list[PolicyTile], l
                     id=policy.id, insurer_name=policy.insurer_name,
                     product_name=policy.product_name, policy_number=policy.policy_number,
                     status=policy.status, status_label=POLICY_STATUS_LABELS.get(policy.status, policy.status),
+                    source=getattr(policy, "source", "crm"),
                     payment_status=policy.payment_status,
                     start_date=policy.start_date, end_date=policy.end_date,
                     premium_amount=policy.premium_amount,
@@ -197,6 +199,7 @@ def _policy_tiles(policies: list[Any], today: date) -> tuple[list[PolicyTile], l
                     id=policy.id, insurer_name=policy.insurer_name,
                     product_name=policy.product_name, policy_number=policy.policy_number,
                     status=policy.status, status_label=POLICY_STATUS_LABELS.get(policy.status, policy.status),
+                    source=getattr(policy, "source", "crm"),
                     payment_status=policy.payment_status,
                     start_date=policy.start_date, end_date=policy.end_date,
                     premium_amount=policy.premium_amount,
@@ -260,7 +263,8 @@ def _timeline(
         events.append(
             TimelineEvent(
                 when=policy.issued_at,
-                kind="policy", kind_label="Полис",
+                kind="policy",
+                kind_label="Внешний полис" if getattr(policy, "source", "crm") == "external" else "Полис",
                 title=f"{policy.insurer_name} · {policy.product_name or 'полис'} · {money(policy.premium_amount)} ₽",
                 url=request_url(policy.request_id) if policy.request_id else None,
             )
@@ -386,9 +390,21 @@ def client_overview(
         ),
         coverage=_coverage(requests, policies),
         quotes=quotes,
-        premium_text=money(sum((item.premium_amount for item in active), Decimal(0))),
+        premium_text=money(
+            sum(
+                (item.premium_amount for item in active if item.source != "external"),
+                Decimal(0),
+            )
+        ),
         commission_text=money(
-            sum((item.commission_amount for item in active if item.commission_amount is not None), Decimal(0))
+            sum(
+                (
+                    item.commission_amount
+                    for item in active
+                    if item.commission_amount is not None and item.source != "external"
+                ),
+                Decimal(0),
+            )
         ),
         active_policies_count=len(active),
         open_tasks_count=len(tasks),

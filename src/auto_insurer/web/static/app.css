@@ -975,6 +975,7 @@ textarea { resize: vertical; }
 .policy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
 .policy-tile { display: grid; gap: 7px; min-width: 0; padding: 13px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-soft); }
 .policy-tile-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.policy-tile-badges { display: flex; align-items: center; gap: 6px; }
 .policy-insurer { font-weight: 700; overflow-wrap: anywhere; }
 .policy-tile-title { font-size: 13px; }
 .policy-tile-meta { color: var(--muted); font-size: 12px; }

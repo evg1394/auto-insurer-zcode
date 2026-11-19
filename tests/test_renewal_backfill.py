@@ -20,6 +20,9 @@ class FakeSession:
     def scalar(self, statement):
         return self.seen_before
 
+    def scalars(self, statement):
+        return SimpleNamespace(all=list)
+
     def add(self, obj):
         self.added.append(obj)
 

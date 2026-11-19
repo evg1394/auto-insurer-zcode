@@ -1287,3 +1287,39 @@ file; deleting one selected client removed only it; the full reset left `message
 safety copies. In Chromium the buttons worked with confirmations and the «УДАЛИТЬ» prompt, the result message
 showed the copy path; Standard/Obsidian at 1400 and 390 px had no page overflow and no console errors. Full
 local run with `PYTHONUTF8=1`: 624 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 67 — A client's policy from another agent (2026-11-19, fork branch `feature/external-policy`)
+
+A new client often already has a policy bought elsewhere and ending in half a year. The agent needs to record
+it, see it on the card, and be reminded before it expires.
+
+- **New column `issued_policies.source`** (migration `0041_policy_source`, working `downgrade`): `crm` for
+  policies issued through a request, `external` for the ones the client brought. Existing rows become `crm`.
+- **Adding a policy to a client:** «Карточка клиента» → «Полисы» → «+ Полис» opens a drawer with insurer,
+  product, number, premium, optional commission, issue date, start and end dates, payment status, optional car
+  from the client's vehicles and a comment. `POST /api/clients/{id}/policies` creates it with no request;
+  duplicate insurer+number is reported as a normal 400. No migration of the request structure is needed.
+- **Reminder:** a renewal task is created immediately with the standard 60-day-before-the-end due date (the
+  same rule as CRM policies) and linked to the policy (`policy_id`, no request); the backfill on
+  «Интеграции» also covers external policies. So the policy appears on `/renewals` in the 60/30/14 buckets and
+  in the daily summary when its time comes.
+- **Renewal:** «Продлить в 1 клик» on an external policy now creates a renewal request and fills in the client
+  as policyholder/owner and the car from the policy (previously it only worked for policies with a request).
+- **Where the policy shows up:** the client card's policy tile with a «внешний» tag, the archive, the policy
+  drawer («Источник: внешний полис»), the `/policies` catalog and `/renewals`; the timeline labels its event
+  «Внешний полис».
+- **Sales numbers stay honest:** external premiums and commissions are excluded from the analytics premium,
+  commission, monthly chart, insurers and products, and from the client card's «Премия»/«КВ» KPI (tooltips
+  explain that only CRM policies count). Active-policy counts, coverage, renewals and reminders include them.
+  The portfolio ZIP gained a «Источник» column.
+- Tests: `tests/test_external_policy.py` (11) — schema, renewal task dates and idempotency, API 201/400/404,
+  drawer markup and script, analytics filter, renewal row marking, portfolio source column, migration chain.
+
+Checked on a `check_67` schema (migration applied, downgraded to `0040`, applied again): a policy ending
+19.05.2027 was added to a client with a car and got a renewal task due 20.03.2027; the card showed the
+«внешний» tag, the drawer «Внешний полис», `/renewals` showed a short external policy; «Продлить» produced a
+request with 2 participants and the car; analytics premium counted only the CRM policy (10 000,00, not
+67 450,50) and the backup stored both sources. In Chromium the drawer pre-filled today's date and a one-year
+term, saved the policy, and the card/policies page showed it; Standard/Obsidian at 1400 and 390 px had no
+overflow and no console errors. Full local run with `PYTHONUTF8=1`: 634 passed, 1 environment-only failure,
+Ruff and `node --check` clean.

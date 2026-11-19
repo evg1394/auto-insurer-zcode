@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>{{ overview.name }} — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-9">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-10">
 </head>
 <body>
 <div class="app-shell">
@@ -18,8 +18,8 @@
 </div>
 <div class="client360-kpis">
 <div class="client360-kpi"><span>Активных полисов</span><strong>{{ overview.active_policies_count }}</strong></div>
-<div class="client360-kpi"><span>Премия</span><strong>{{ overview.premium_text }} ₽</strong></div>
-<div class="client360-kpi"><span>КВ</span><strong>{{ overview.commission_text }} ₽</strong></div>
+<div class="client360-kpi" title="Только полисы, оформленные через CRM. Внешние полисы видны в блоке «Полисы»."><span>Премия</span><strong>{{ overview.premium_text }} ₽</strong></div>
+<div class="client360-kpi" title="Только полисы, оформленные через CRM."><span>КВ</span><strong>{{ overview.commission_text }} ₽</strong></div>
 <div class="client360-kpi"><span>Задач в работе</span><strong>{{ overview.open_tasks_count }}</strong></div>
 </div>
 <div class="client360-actions">
@@ -72,16 +72,16 @@
 
 <section class="client360-col client360-center">
 <section class="client360-card">
-<h2>Полисы</h2>
+<h2>Полисы <button class="client360-block-edit" type="button" data-policy-add>+ Полис</button></h2>
 {% if overview.policies_active %}<div class="policy-grid">{% for policy in overview.policies_active %}<article class="policy-tile policy-tile-clickable" role="button" tabindex="0" data-policy-open="{{ policy.id }}">
-<div class="policy-tile-head"><span class="policy-insurer">{{ policy.insurer_name }}</span><span class="status-pill" data-tone="{% if policy.status == 'active' %}mint{% else %}neutral{% endif %}">{{ policy.status_label }}</span></div>
+<div class="policy-tile-head"><span class="policy-insurer">{{ policy.insurer_name }}</span><span class="policy-tile-badges"><span class="status-pill" data-tone="{% if policy.status == 'active' %}mint{% else %}neutral{% endif %}">{{ policy.status_label }}</span>{% if policy.source == 'external' %}<span class="tag">внешний</span>{% endif %}</span></div>
 <div class="policy-tile-title">{{ policy.product_name or 'Полис' }}{% if policy.policy_number %} · {{ policy.policy_number }}{% endif %}</div>
 {% if policy.vehicle_name %}<div class="policy-tile-meta">{{ policy.vehicle_name }}</div>{% endif %}
 <div class="policy-progress policy-progress-{{ policy.tone }}"><span style="width: {{ policy.progress }}%"></span></div>
 <div class="policy-tile-foot"><span>{{ policy.start_date.strftime('%d.%m.%Y') }} — {{ policy.end_date.strftime('%d.%m.%Y') }}</span><span class="policy-days policy-days-{{ policy.tone }}">{% if policy.days_left == 0 %}истекает сегодня{% else %}осталось {{ policy.days_left }} дн.{% endif %}</span></div>
 <div class="policy-tile-money">{{ policy.premium_text }} ₽{% if policy.commission_text %} · КВ {{ policy.commission_text }} ₽{% endif %}</div>
 </article>{% endfor %}</div>{% else %}<p class="client360-empty">Действующих полисов нет.</p>{% endif %}
-{% if overview.policies_archive %}<details class="policy-archive"><summary>Архив полисов ({{ overview.policies_archive|length }})</summary>{% for policy in overview.policies_archive %}<div class="client360-row policy-archive-row" role="button" tabindex="0" data-policy-open="{{ policy.id }}"><span>{{ policy.insurer_name }} · {{ policy.product_name or 'полис' }}</span><b>{{ policy.status_label }} · до {{ policy.end_date.strftime('%d.%m.%Y') }}</b></div>{% endfor %}</details>{% endif %}
+{% if overview.policies_archive %}<details class="policy-archive"><summary>Архив полисов ({{ overview.policies_archive|length }})</summary>{% for policy in overview.policies_archive %}<div class="client360-row policy-archive-row" role="button" tabindex="0" data-policy-open="{{ policy.id }}"><span>{{ policy.insurer_name }} · {{ policy.product_name or 'полис' }}{% if policy.source == 'external' %} · внешний{% endif %}</span><b>{{ policy.status_label }} · до {{ policy.end_date.strftime('%d.%m.%Y') }}</b></div>{% endfor %}</details>{% endif %}
 </section>
 
 <section class="client360-card">
@@ -163,11 +163,31 @@
 <p class="message-status" data-block-status role="status" hidden></p>
 <div class="block-warning" data-block-warning hidden></div>
 </aside></div>
+<div class="block-drawer-backdrop" data-policy-add-drawer data-client-id="{{ overview.client.id }}" hidden><aside class="block-drawer" role="dialog" aria-modal="true" aria-labelledby="policy-add-title"><div class="block-drawer-head"><div><p class="pipeline-eyebrow">ПОЛИС КЛИЕНТА</p><h2 id="policy-add-title">Добавить полис</h2></div><button class="icon-button" type="button" data-policy-add-close aria-label="Закрыть">×</button></div>
+<form class="block-form" data-policy-add-form>
+<div class="block-grid">
+<label class="block-field">Страховая<input name="insurer_name" maxlength="255" required placeholder="Например, Росгосстрах"></label>
+<label class="block-field">Продукт<input name="product_name" maxlength="255" placeholder="ОСАГО, КАСКО…"></label>
+<label class="block-field">Номер полиса<input name="policy_number" maxlength="100" placeholder="Можно заполнить позже"></label>
+<label class="block-field">Премия, ₽<input name="premium_amount" type="number" min="0.01" step="0.01" required></label>
+<label class="block-field">КВ, ₽<input name="commission_amount" type="number" min="0" step="0.01"></label>
+<label class="block-field">Дата выдачи<input name="issued_at" type="date" required></label>
+<label class="block-field">Начало действия<input name="start_date" type="date" required></label>
+<label class="block-field">Окончание<input name="end_date" type="date" required></label>
+<label class="block-field">Оплата<select name="payment_status"><option value="paid">Оплачен</option><option value="unpaid">Не оплачен</option><option value="partial">Частично</option><option value="refunded">Возврат</option></select></label>
+<label class="block-field">Автомобиль<select name="vehicle_id"><option value="">Без автомобиля</option>{% for vehicle in overview.vehicles %}<option value="{{ vehicle.id }}">{{ vehicle.make or 'Авто' }} {{ vehicle.model or '' }}{% if vehicle.registration_number %} · {{ vehicle.registration_number }}{% endif %}</option>{% endfor %}</select></label>
+</div>
+<label class="block-field block-field-wide">Комментарий<textarea name="notes" placeholder="Где оформлен, детали"></textarea></label>
+<div class="block-actions"><button class="button button-primary" type="submit">Сохранить полис</button><button class="button button-secondary" type="button" data-policy-add-cancel>Отмена</button></div>
+</form>
+<p class="message-status" data-policy-add-status role="status" hidden></p>
+</aside></div>
 <div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option><option value="luxe">Тема № 3 — Тихий люкс</option><option value="obsidian">Тема № 4 — Обсидиан и шампань</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="royal">Королевский — индиго</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
 <script src="{{ url_for('static', path='/client-360.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/client-notes.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/client-message.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/client-blocks.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/client-timeline.js') }}?v=20261119-1"></script>
-<script src="{{ url_for('static', path='/theme.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/policy-drawer.js') }}?v=20261119-2"></script>
+<script src="{{ url_for('static', path='/client-policy.js') }}?v=20261119-1"></script>
+<script src="{{ url_for('static', path='/theme.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/policy-drawer.js') }}?v=20261119-3"></script>
 </body></html>

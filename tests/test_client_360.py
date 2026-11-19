@@ -150,5 +150,5 @@ def test_template_has_no_external_assets():
         encoding="utf-8"
     )
     assert "http://" not in page and "https://" not in page
-    assert "app.css') }}?v=20261119-9" in page
+    assert "app.css') }}?v=20261119-10" in page
     assert "????" not in page

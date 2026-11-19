@@ -6,10 +6,16 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ..models import ClientVehicleLink, InsuranceQuote, InsuranceRequest, IssuedPolicy
-from ..schemas import IssuedPolicyCreate, IssuedPolicyRead, IssuedPolicyUpdate
+from ..models import (
+    Client,
+    ClientVehicleLink,
+    InsuranceQuote,
+    InsuranceRequest,
+    IssuedPolicy,
+)
+from ..schemas import ExternalPolicyCreate, IssuedPolicyCreate, IssuedPolicyRead, IssuedPolicyUpdate
 from .activity import record_event
-from .automation import safe_ensure_renewal_task
+from .automation import safe_ensure_client_renewal_task, safe_ensure_renewal_task
 from .status_history import change_request_status
 
 
@@ -89,6 +95,54 @@ def _commit_policy(session: Session) -> None:
     except IntegrityError as error:
         session.rollback()
         raise ValueError("Полис этой страховой компании с таким номером уже записан.") from error
+
+
+def create_client_policy(
+    session: Session, client_id: UUID, data: ExternalPolicyCreate
+) -> IssuedPolicyRead | None:
+    """Add a policy the client already has from another agent: no request, only the client's data."""
+    client = session.scalar(
+        select(Client).where(Client.id == client_id, Client.archived_at.is_(None))
+    )
+    if client is None:
+        return None
+    if data.vehicle_id is not None and session.scalar(
+        select(ClientVehicleLink.id).where(
+            ClientVehicleLink.client_id == client_id,
+            ClientVehicleLink.vehicle_id == data.vehicle_id,
+        )
+    ) is None:
+        raise ValueError("Выбранный автомобиль не связан с клиентом.")
+    policy = IssuedPolicy(
+        id=uuid4(), request_id=None, client_id=client_id, vehicle_id=data.vehicle_id,
+        quote_id=None, insurer_name=data.insurer_name, product_name=data.product_name,
+        policy_number=data.policy_number, status="active", payment_status=data.payment_status,
+        source="external", premium_amount=data.premium_amount,
+        commission_amount=data.commission_amount, currency="RUB",
+        issued_at=data.issued_at, start_date=data.start_date, end_date=data.end_date,
+        notes=data.notes,
+    )
+    session.add(policy)
+    try:
+        session.flush()
+    except IntegrityError as error:
+        session.rollback()
+        raise ValueError("Полис этой страховой компании с таким номером уже записан.") from error
+    safe_ensure_client_renewal_task(session, policy)
+    record_event(
+        session, "policy.added",
+        entity_type="policy", entity_id=policy.id, client_id=client_id,
+        title=f"{data.insurer_name} · {data.product_name or 'полис'}",
+        payload={
+            "policy_number": data.policy_number,
+            "premium": str(data.premium_amount),
+            "end_date": data.end_date.isoformat(),
+            "source": "external",
+        },
+    )
+    _commit_policy(session)
+    session.refresh(policy)
+    return IssuedPolicyRead.model_validate(policy)
 
 
 def update_issued_policy(

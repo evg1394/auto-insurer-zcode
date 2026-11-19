@@ -600,6 +600,10 @@ class IssuedPolicy(Base):
     policy_number: Mapped[str | None] = mapped_column(String(100))
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="issued")
     payment_status: Mapped[str] = mapped_column(String(20), nullable=False, default="unpaid")
+    # «crm» — issued through a CRM request; «external» — a client's policy from another agent/insurer.
+    source: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="crm", server_default=text("'crm'")
+    )
     premium_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     commission_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="RUB")

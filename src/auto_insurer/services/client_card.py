@@ -47,6 +47,7 @@ def list_client_policies(
             policy_number=policy.policy_number,
             status=policy.status,
             payment_status=policy.payment_status,
+            source=getattr(policy, "source", "crm"),
             premium_amount=policy.premium_amount,
             commission_amount=policy.commission_amount,
             currency=policy.currency,

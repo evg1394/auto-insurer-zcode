@@ -85,6 +85,50 @@ def safe_ensure_renewal_task(
         logger.warning("Renewal task was not created: %s", type(error).__name__)
 
 
+def ensure_client_renewal_task(
+    session: Session, policy: IssuedPolicy, today: date | None = None
+) -> Task | None:
+    """Renewal task for a policy that has no CRM request (brought from another agent)."""
+    if policy.status not in {"issued", "active"} or policy.request_id is not None:
+        return None
+    dates = renewal_task_dates(policy.end_date, today or date.today())
+    if dates is None:
+        return None
+    existing = session.scalar(
+        select(Task.id).where(
+            Task.policy_id == policy.id,
+            Task.task_type == "renewal",
+            Task.status == "open",
+        )
+    )
+    if existing is not None:
+        return None
+    start, due = dates
+    task = Task(
+        id=uuid4(), client_id=policy.client_id, request_id=None, policy_id=policy.id,
+        title=_renewal_title(policy),
+        description=f"Полис действует до {policy.end_date.strftime('%d.%m.%Y')}. "
+        "Оформлен не у нас: предложить продление заранее.",
+        task_type="renewal", start_date=start, due_date=due, base_start_date=start,
+        base_due_date=due, recurrence="none", recurrence_years=1,
+    )
+    session.add(task)
+    return task
+
+
+def safe_ensure_client_renewal_task(
+    session: Session, policy: IssuedPolicy, today: date | None = None
+) -> None:
+    """Never raises: a failed reminder must not lose the policy the agent just added."""
+    if not resolve_credentials(session, "auto_renewal_task").available:
+        return
+    try:
+        with session.begin_nested():
+            ensure_client_renewal_task(session, policy, today)
+    except SQLAlchemyError as error:
+        logger.warning("Client renewal task was not created: %s", type(error).__name__)
+
+
 def ensure_request_task(
     session: Session, request: InsuranceRequest, today: date | None = None
 ) -> Task | None:
@@ -201,5 +245,20 @@ def backfill_renewal_tasks(session: Session, today: date | None = None) -> int:
         if done_before is not None:
             continue
         if ensure_renewal_task(session, request, policy, today) is not None:
+            created += 1
+    external = session.scalars(
+        select(IssuedPolicy).where(
+            IssuedPolicy.status.in_(("issued", "active")),
+            IssuedPolicy.end_date >= today,
+            IssuedPolicy.request_id.is_(None),
+        )
+    ).all()
+    for policy in external:
+        done_before = session.scalar(
+            select(Task.id).where(Task.policy_id == policy.id).limit(1)
+        )
+        if done_before is not None:
+            continue
+        if ensure_client_renewal_task(session, policy, today) is not None:
             created += 1
     return created

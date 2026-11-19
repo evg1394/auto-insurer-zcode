@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>Полисы — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-9">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-10">
 </head>
 <body>
 <div class="app-shell">
@@ -37,9 +37,9 @@
 <tbody>
 {% for row in directory.rows %}
 <tr class="directory-row">
-<td><div class="directory-main"><button class="policy-link-button" type="button" data-policy-open="{{ row.id }}">{% if row.policy_number %}{{ row.policy_number }}{% else %}Без номера{% endif %}</button></div><span class="status-pill" data-tone="{% if row.status in ('issued', 'active') %}mint{% elif row.status == 'expired' %}gold{% else %}burgundy{% endif %}">{{ row.status_label }}</span></td>
+<td><div class="directory-main"><button class="policy-link-button" type="button" data-policy-open="{{ row.id }}">{% if row.policy_number %}{{ row.policy_number }}{% else %}Без номера{% endif %}</button></div><span class="status-pill" data-tone="{% if row.status in ('issued', 'active') %}mint{% elif row.status == 'expired' %}gold{% else %}burgundy{% endif %}">{{ row.status_label }}</span>{% if row.is_external %} <span class="tag">внешний</span>{% endif %}</td>
 <td><div class="directory-main">{{ row.insurer_name }}</div><div class="directory-meta">{{ row.product_name or 'Продукт не указан' }}</div></td>
-<td><div><a class="directory-link" href="{{ row.client_url }}">{{ row.client_name }}</a></div>{% if row.vehicle_name %}<div class="directory-meta">Авто: {{ row.vehicle_name }}</div>{% endif %}<div class="directory-meta">{% if row.request_url %}<a href="{{ row.request_url }}">Заявка {{ row.request_title or '' }}</a>{% else %}Заявка не указана{% endif %}</div></td>
+<td><div><a class="directory-link" href="{{ row.client_url }}">{{ row.client_name }}</a></div>{% if row.vehicle_name %}<div class="directory-meta">Авто: {{ row.vehicle_name }}</div>{% endif %}<div class="directory-meta">{% if row.request_url %}<a href="{{ row.request_url }}">Заявка {{ row.request_title or '' }}</a>{% elif row.is_external %}Полис оформлен не у нас{% else %}Заявка не указана{% endif %}</div></td>
 <td class="directory-nowrap"><div>{{ row.start_date.strftime('%d.%m.%Y') }} — {{ row.end_date.strftime('%d.%m.%Y') }}</div><div class="directory-meta{% if row.status in ('issued', 'active') and row.days_left <= 30 %} is-urgent{% endif %}">{{ row.days_text }}</div></td>
 <td class="directory-number">{{ row.premium_text }}<div class="directory-meta">{% if row.commission_amount is not none %}КВ {{ row.commission_text }}{% else %}КВ не указан{% endif %}</div></td>
 <td><span class="status-pill" data-tone="{% if row.payment_status == 'paid' %}mint{% elif row.payment_status == 'refunded' %}burgundy{% else %}gold{% endif %}">{{ row.payment_label }}</span></td>
@@ -57,5 +57,5 @@
 
 <div class="policy-drawer-backdrop" data-policy-drawer hidden><aside class="policy-drawer" role="dialog" aria-modal="true" aria-labelledby="policy-drawer-title"><div class="policy-drawer-head"><div><p class="pipeline-eyebrow">ПОЛИС</p><h2 id="policy-drawer-title">Карточка полиса</h2></div><button class="icon-button" type="button" data-policy-close aria-label="Закрыть">×</button></div><div class="policy-drawer-body" data-policy-body><p class="muted">Загружаю…</p></div></aside></div>
 <div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option><option value="luxe">Тема № 3 — Тихий люкс</option><option value="obsidian">Тема № 4 — Обсидиан и шампань</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="royal">Королевский — индиго</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
-<script src="{{ url_for('static', path='/theme.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/policy-drawer.js') }}?v=20261119-2"></script>
+<script src="{{ url_for('static', path='/theme.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/policy-drawer.js') }}?v=20261119-3"></script>
 </body></html>
