@@ -58,7 +58,7 @@ shared, but the second instance does not disturb the first one on port 8765.
 
 ## Current state — 2026-11-19
 
-- Branch `fork-main`, database revision `0040_task_policy_link`. `start-crm.cmd` runs
+- Branch `fork-main`, database revision `0041_policy_source`. `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
 - Done since the fork became independent (steps 32–65 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
   full-data backup and restore («Данные»), «Выход» with a graceful shutdown, the client card's policies and
@@ -74,9 +74,11 @@ shared, but the second instance does not disturb the first one on port 8765.
   local n8n, the «Сводка дня» page and `GET /api/automation/daily` with an importable workflow example, and
   policy-linked tasks (including the renewal task) with a friendly duplicate-policy error. Step 66 added the
   client base export (CSV/XLSX, import-compatible columns) and the «Опасная зона» on `/settings/data` with
-  bulk deletion and a full reset, each preceded by an automatic safety copy.
+  bulk deletion and a full reset, each preceded by an automatic safety copy. Step 67 lets the agent add a
+  policy a client brought from another agent: it is marked «внешний», tracked in coverage and renewals with a
+  reminder task, and excluded from sales analytics.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: 607 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
+- Checks: 634 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
   `node --check` clean, GitHub Actions green.
 
 Known limitations / debt:

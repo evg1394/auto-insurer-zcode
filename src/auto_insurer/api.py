@@ -43,6 +43,7 @@ from .schemas import (
     DriverLicenseCreate,
     DriverLicenseRead,
     ExtensionResultsIn,
+    ExternalPolicyCreate,
     ImportProfileCreate,
     ImportProfileRead,
     ImportProfileUpdate,
@@ -164,6 +165,7 @@ from .services.import_profiles import (
     update_import_profile,
 )
 from .services.issued_policies import (
+    create_client_policy,
     create_issued_policy,
     list_request_policies,
     update_issued_policy,
@@ -1064,6 +1066,24 @@ def client_policies(
 ) -> list[ClientPolicyRead]:
     """Every policy of the client, newest expiry first — the «Полисы клиента» block."""
     result = list_client_policies(session, client_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return result
+
+
+@app.post(
+    "/api/clients/{client_id}/policies",
+    response_model=IssuedPolicyRead,
+    status_code=201,
+)
+def create_client_policy_endpoint(
+    client_id: UUID, data: ExternalPolicyCreate, session: Session = Depends(get_session)
+) -> IssuedPolicyRead:
+    """A policy the client brought from another agent: no request, renewals still track it."""
+    try:
+        result = create_client_policy(session, client_id, data)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     if result is None:
         raise HTTPException(status_code=404, detail="Client not found")
     return result

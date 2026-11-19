@@ -46,7 +46,11 @@ def analytics_overview(
     ) or 0
     premium_total, premium_count = session.execute(
         select(func.coalesce(func.sum(IssuedPolicy.premium_amount), 0), func.count())
-        .where(IssuedPolicy.issued_at >= period_start, IssuedPolicy.issued_at <= reference)
+        .where(
+            IssuedPolicy.issued_at >= period_start,
+            IssuedPolicy.issued_at <= reference,
+            IssuedPolicy.source == "crm",
+        )
     ).one()
     average_premium = (Decimal(premium_total) / premium_count) if premium_count else Decimal(0)
     commission_total, commission_base = session.execute(
@@ -59,7 +63,11 @@ def analytics_overview(
                 0,
             ),
         )
-        .where(IssuedPolicy.issued_at >= period_start, IssuedPolicy.issued_at <= reference)
+        .where(
+            IssuedPolicy.issued_at >= period_start,
+            IssuedPolicy.issued_at <= reference,
+            IssuedPolicy.source == "crm",
+        )
     ).one()
     commission_rate = (
         round(Decimal(commission_total) * 100 / Decimal(commission_base)) if commission_base else 0
@@ -84,7 +92,11 @@ def analytics_overview(
             func.count(),
             func.coalesce(func.sum(IssuedPolicy.premium_amount), 0),
         )
-        .where(IssuedPolicy.issued_at >= period_start, IssuedPolicy.issued_at <= reference)
+        .where(
+            IssuedPolicy.issued_at >= period_start,
+            IssuedPolicy.issued_at <= reference,
+            IssuedPolicy.source == "crm",
+        )
         .group_by("month")
         .order_by("month")
     ).all()
@@ -114,7 +126,11 @@ def analytics_overview(
                 func.coalesce(func.sum(IssuedPolicy.premium_amount), 0),
                 func.coalesce(func.sum(IssuedPolicy.commission_amount), 0),
             )
-            .where(IssuedPolicy.issued_at >= period_start, IssuedPolicy.issued_at <= reference)
+            .where(
+                IssuedPolicy.issued_at >= period_start,
+                IssuedPolicy.issued_at <= reference,
+                IssuedPolicy.source == "crm",
+            )
             .group_by(column)
             .order_by(func.sum(IssuedPolicy.premium_amount).desc())
         ).all()

@@ -78,7 +78,11 @@
         '<div><dt>Заявка</dt><dd>' + escapeHtml(policy.request_title || 'Не указана') + '</dd></div>' +
         '<div><dt>Клиент</dt><dd>' + escapeHtml(policy.client_name) + '</dd></div>' +
       '</dl>' +
-      (policy.notes ? '<div class="policy-notes"><h4>Заметки</h4><p>' + escapeHtml(policy.notes) + '</p></div>' : '');
+      (policy.notes ? '<div class="policy-notes"><h4>Заметки</h4><p>' + escapeHtml(policy.notes) + '</p></div>' : '') +
+      (policy.is_external
+        ? '<div class="policy-notes"><h4>Источник</h4><p>Внешний полис: оформлен не у нас. ' +
+          'CRM напомнит о продлении, когда подойдёт срок.</p></div>'
+        : '');
     body.querySelector('[data-drawer-renew]').addEventListener('click', event => renew(policy, event.currentTarget));
     body.querySelector('[data-drawer-task]').addEventListener('click', event => createTask(policy, event.currentTarget));
     backdrop.hidden = false;

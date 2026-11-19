@@ -98,6 +98,11 @@ class PolicyRow:
     issued_at: date
     vehicle_name: str | None
     days_left: int
+    source: str = "crm"
+
+    @property
+    def is_external(self) -> bool:
+        return self.source == "external"
 
     @property
     def status_label(self) -> str:
@@ -246,6 +251,7 @@ def _select_columns():
         IssuedPolicy.policy_number,
         IssuedPolicy.status,
         IssuedPolicy.payment_status,
+        IssuedPolicy.source,
         IssuedPolicy.premium_amount,
         IssuedPolicy.commission_amount,
         IssuedPolicy.start_date,
@@ -292,6 +298,7 @@ def list_policies(
                 policy_number=row["policy_number"],
                 status=row["status"],
                 payment_status=row["payment_status"],
+                source=row.get("source", "crm"),
                 premium_amount=row["premium_amount"],
                 commission_amount=row["commission_amount"],
                 start_date=row["start_date"],

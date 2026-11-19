@@ -44,7 +44,8 @@ PAYMENT_STATUSES = {"unpaid": "Не оплачен", "partial": "Частичн�
 CLIENTS_HEADER = ["Клиент", "Тип", "Дата рождения", "Телефон", "E-mail", "Паспорт",
                   "Кем выдан", "Код подразделения", "Комментарий", "Создан"]
 POLICIES_HEADER = ["Клиент", "Страховая", "Продукт", "Номер полиса", "Статус", "Оплата",
-                   "Премия, ₽", "Дата выдачи", "Начало", "Окончание", "Автомобиль", "Заметки"]
+                   "Премия, ₽", "Дата выдачи", "Начало", "Окончание", "Автомобиль", "Заметки",
+                   "Источник"]
 REQUESTS_HEADER = ["Клиент", "Заявка", "Вид страхования", "Статус", "Канал", "Начало",
                    "Окончание", "Создана"]
 
@@ -152,6 +153,7 @@ def build_policies_csv(rows: list[dict[str, Any]]) -> str:
             _date(row.get("end_date")),
             _text(_vehicle_title(row.get("vehicle"))),
             _text(row.get("notes")),
+            "Внешний" if row.get("source") == "external" else "CRM",
         ])
     return _csv(POLICIES_HEADER, table)
 
@@ -261,6 +263,7 @@ def build_portfolio_zip(session: Session) -> bytes:
             "end_date": policy.end_date,
             "vehicle": vehicles.get(policy.vehicle_id),
             "notes": policy.notes,
+            "source": getattr(policy, "source", "crm"),
         }
         for policy in policies
     ]

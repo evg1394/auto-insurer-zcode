@@ -60,6 +60,11 @@ class RenewalRow:
     commission_amount: Decimal
     request_id: Any
     bucket: int
+    source: str = "crm"
+
+    @property
+    def is_external(self) -> bool:
+        return self.source == "external"
 
     @property
     def client_url(self) -> str:
@@ -163,6 +168,7 @@ def list_renewal_candidates(
                 commission_amount=policy.commission_amount or Decimal(0),
                 request_id=policy.request_id,
                 bucket=bucket,
+                source=policy.source,
             )
         )
     rows.sort(key=lambda row: (row.end_date, row.client_name))
@@ -198,6 +204,9 @@ def get_policy_detail(session: Session, policy_id: UUID, *, today: date | None =
         "policy_number": policy.policy_number,
         "status": policy.status,
         "status_label": POLICY_STATUS_LABELS.get(policy.status, policy.status),
+        "source": policy.source,
+        "source_label": "Внешний полис" if policy.source == "external" else "Полис CRM",
+        "is_external": policy.source == "external",
         "payment_status": policy.payment_status,
         "payment_label": PAYMENT_STATUS_LABELS.get(policy.payment_status, policy.payment_status),
         "premium_text": money(policy.premium_amount),
@@ -305,6 +314,21 @@ def renew_policy(session: Session, policy_id: UUID, *, today: date | None = None
                 except ValueError:
                     continue
         if not copied_vehicle and policy.vehicle_id:
+            try:
+                add_request_object(
+                    session, new_request.id, RequestObjectCreate(vehicle_id=policy.vehicle_id)
+                )
+            except ValueError:
+                pass
+    else:
+        # A policy brought from another agent has no request to copy from: fill in the client and the car.
+        for role in ("policyholder", "owner"):
+            add_request_participant(
+                session,
+                new_request.id,
+                RequestParticipantCreate(client_id=policy.client_id, role=role, is_primary=True),
+            )
+        if policy.vehicle_id:
             try:
                 add_request_object(
                     session, new_request.id, RequestObjectCreate(vehicle_id=policy.vehicle_id)
