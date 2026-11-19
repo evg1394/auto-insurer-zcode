@@ -34,6 +34,7 @@ from ..schemas import (
     RequestParticipantCreate,
     RequestParticipantRead,
 )
+from .activity import record_event
 from .automation import safe_ensure_request_task
 from .driver_licenses import save_current_driver_license_from_request
 from .request_statuses import TERMINAL_STATUSES
@@ -228,6 +229,14 @@ def create_request(
         product_data_json=data.product_data_json,
     )
     session.add(request)
+    session.flush()
+    record_event(
+        session, "request.created",
+        entity_type="request", entity_id=request.id,
+        client_id=client_id, request_id=request.id,
+        title=title,
+        payload={"insurance_type": data.insurance_type, "status": "draft"},
+    )
     session.commit()
     # Every new request gets exactly one «take it into work» task; the request itself is already saved.
     safe_ensure_request_task(session, request)

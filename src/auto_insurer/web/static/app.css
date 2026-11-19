@@ -674,6 +674,8 @@ textarea { resize: vertical; }
 .integrations-list { display: grid; gap: 16px; max-width: 760px; margin-top: 18px; }
 .integration-card { border: 1px solid rgba(120,140,180,0.32); border-radius: 14px; padding: 18px 20px; display: grid; gap: 10px; background: var(--surface); }
 .integration-card h2 { margin: 0; font-size: 18px; }
+.integration-code { display: grid; gap: 8px; }
+.integration-code input { width: 100%; max-width: 100%; box-sizing: border-box; font-family: ui-monospace, Consolas, monospace; }
 .integration-status, .integration-check, .integration-hint { margin: 0; color: var(--muted, inherit); font-size: 14px; }
 .integration-key { display: grid; gap: 6px; font-size: 14px; }
 .integration-key input { padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-soft); color: var(--text); }

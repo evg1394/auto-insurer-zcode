@@ -52,7 +52,9 @@ def _quote(status="offered", sent=None):
 
 
 def _request(status):
-    return SimpleNamespace(id="r1", status=status)
+    return SimpleNamespace(
+        id="r1", status=status, client_id="c1", title="ОСАГО — Иванов"
+    )
 
 
 def test_column_exists_and_is_nullable():

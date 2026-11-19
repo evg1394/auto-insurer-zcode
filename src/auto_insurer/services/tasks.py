@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..models import Client, InsuranceRequest, Task
 from ..schemas import TaskCreate, TaskUpdate
+from .activity import record_event
 
 
 def add_years(value: date, years: int) -> date:
@@ -287,6 +288,12 @@ def complete_task(session: Session, task_id: UUID, *, create_next: bool = False,
         return None, None, False, None
     task.status = "completed"
     task.completed_at = datetime.now(UTC)
+    record_event(
+        session, "task.completed",
+        entity_type="task", entity_id=task.id,
+        client_id=task.client_id, request_id=task.request_id,
+        title=task.title,
+    )
     if task.recurrence != "annually":
         session.commit()
         session.refresh(task)

@@ -75,24 +75,37 @@
       return box;
     }
     if (item.generated_secret) {
-      box.appendChild(el('p', 'integration-hint', item.configured
-        ? 'Код сопряжения создан. Новый код отключит расширение, пока вы не введёте его там.'
-        : 'Код сопряжения ещё не создан.'));
+      const isAutomation = item.provider === 'automation';
+      box.appendChild(el('p', 'integration-hint', isAutomation
+        ? (item.configured
+          ? 'API-токен создан. Новый токен отключит старые сценарии, пока вы не обновите его в n8n.'
+          : 'API-токен ещё не создан. Он нужен n8n и другим локальным сценариям.')
+        : (item.configured
+          ? 'Код сопряжения создан. Новый код отключит расширение, пока вы не введёте его там.'
+          : 'Код сопряжения ещё не создан.')));
+      if (isAutomation) {
+        box.appendChild(el('p', 'integration-check',
+          'Заголовок Authorization: Bearer <токен>. Чтение событий: GET /api/automation/events, проверка: GET /api/automation/ping.'));
+      }
       const codeBox = el('div', 'integration-code');
       codeBox.hidden = true;
-      const makeButton = el('button', 'button button-primary', item.configured ? 'Создать новый код' : 'Создать код сопряжения');
+      const makeButton = el('button', 'button button-primary', isAutomation
+        ? (item.configured ? 'Создать новый API-токен' : 'Создать API-токен')
+        : (item.configured ? 'Создать новый код' : 'Создать код сопряжения'));
       makeButton.type = 'button';
       makeButton.addEventListener('click', async () => {
         try {
           const result = await api('POST', '/api/integrations/' + item.provider + '/token');
-          codeBox.replaceChildren(el('p', 'integration-hint', 'Скопируйте код и вставьте его в расширение. Он показывается один раз:'));
+          codeBox.replaceChildren(el('p', 'integration-hint', isAutomation
+            ? 'Скопируйте токен и вставьте его в n8n. Он показывается один раз:'
+            : 'Скопируйте код и вставьте его в расширение. Он показывается один раз:'));
           const field = document.createElement('input');
           field.readOnly = true; field.value = result.token; field.size = 48;
           field.addEventListener('focus', () => field.select());
           codeBox.appendChild(field);
           codeBox.hidden = false;
         } catch (error) {
-          say('Не удалось создать код.', true);
+          say(isAutomation ? 'Не удалось создать токен.' : 'Не удалось создать код.', true);
         }
       });
       box.append(makeButton, codeBox);

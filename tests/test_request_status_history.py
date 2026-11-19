@@ -1,8 +1,9 @@
 import subprocess
 import sys
 from types import SimpleNamespace
+from uuid import uuid4
 
-from auto_insurer.models import RequestStatusHistory
+from auto_insurer.models import ActivityEvent, RequestStatusHistory
 from auto_insurer.services.status_history import change_request_status
 
 
@@ -15,16 +16,20 @@ class FakeSession:
 
 
 def _request(status="draft"):
-    return SimpleNamespace(id="req-1", status=status)
+    return SimpleNamespace(
+        id="req-1", status=status, client_id=uuid4(), title="ОСАГО — Иванов"
+    )
 
 
 def test_status_change_is_logged_with_source():
     session, request = FakeSession(), _request("draft")
     assert change_request_status(session, request, "awaiting_documents", "manual") is True
     assert request.status == "awaiting_documents"
-    (row,) = session.added
-    assert isinstance(row, RequestStatusHistory)
+    (row,) = [item for item in session.added if isinstance(item, RequestStatusHistory)]
     assert (row.from_status, row.to_status, row.source) == ("draft", "awaiting_documents", "manual")
+    (event,) = [item for item in session.added if isinstance(item, ActivityEvent)]
+    assert event.kind == "request.status_changed"
+    assert event.payload == {"from": "draft", "to": "awaiting_documents", "source": "manual"}
 
 
 def test_unchanged_status_writes_nothing():

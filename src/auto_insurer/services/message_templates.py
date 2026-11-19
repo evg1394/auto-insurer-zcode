@@ -23,6 +23,7 @@ from ..schemas import (
     MessageTemplateUpdate,
     SentMessageCreate,
 )
+from .activity import record_event
 from .analytics import money
 from .client_card import _vehicle_name
 from .clients import client_display_name
@@ -263,6 +264,16 @@ def log_sent_message(
         client_id=client_id, template_id=data.template_id, channel=data.channel, body=data.body
     )
     session.add(message)
+    session.flush()
+    record_event(
+        session, "message.sent",
+        entity_type="message", entity_id=message.id, client_id=client_id,
+        title=f"{CHANNEL_LABELS.get(data.channel, data.channel)}: {client_display_name(client)}",
+        payload={
+            "channel": data.channel,
+            "template_id": str(data.template_id) if data.template_id else None,
+        },
+    )
     session.commit()
     session.refresh(message)
     message = session.scalar(

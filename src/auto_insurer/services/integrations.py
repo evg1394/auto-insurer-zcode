@@ -28,6 +28,10 @@ SPECS: dict[str, ProviderSpec] = {
         "Браузерное расширение — расчёты в личных кабинетах страховых (код сопряжения)",
         generated=True,
     ),
+    "automation": ProviderSpec(
+        "Автоматизация — n8n и другие локальные сценарии (API-токен)",
+        generated=True,
+    ),
     "auto_renewal_task": ProviderSpec(
         "Автозадача: продление полиса (создаётся при записи полиса)",
         needs_secret=False,

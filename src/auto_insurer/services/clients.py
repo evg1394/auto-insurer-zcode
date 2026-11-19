@@ -19,6 +19,7 @@ from ..schemas import (
     ClientSearchResult,
     ClientUpdate,
 )
+from .activity import record_event
 
 
 def list_clients(session: Session, limit: int = 100) -> list[Client]:
@@ -277,6 +278,12 @@ def create_client(session: Session, data: ClientCreate) -> Client:
     _apply_client_data(client, data)
     _replace_contacts(client, data)
     session.add(client)
+    session.flush()
+    record_event(
+        session, "client.created",
+        entity_type="client", entity_id=client.id, client_id=client.id,
+        title=client_display_name(client),
+    )
     session.commit()
     return get_client(session, client.id)
 

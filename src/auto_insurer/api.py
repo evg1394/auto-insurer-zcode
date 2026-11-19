@@ -2,6 +2,7 @@ import asyncio
 import logging
 import secrets
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import unquote
 from uuid import UUID
@@ -76,11 +77,13 @@ from .schemas import (
     VehicleRead,
     VehicleSearchResult,
 )
+from .services import api_access as api_access_service
 from .services import automation as automation_service
 from .services import browser_extension as extension_service
 from .services import document_files
 from .services import imports as import_service
 from .services import integrations as integrations_service
+from .services.activity import list_events, serialize_event
 from .services.backup import (
     DEFAULT_SAFETY_DIR,
     BackupError,
@@ -1611,7 +1614,50 @@ def integration_generate_token(
             raise HTTPException(status_code=400, detail="Этот источник не использует код сопряжения.")
     except integrations_service.UnknownProvider as error:
         raise HTTPException(status_code=404, detail="Integration not found") from error
+    if provider == api_access_service.PROVIDER:
+        return {"token": api_access_service.generate_api_token(session)}
     return {"token": extension_service.generate_pairing_token(session)}
+
+
+def require_automation_token(
+    authorization: str | None = Header(default=None),
+    x_automation_token: str | None = Header(default=None),
+    session: Session = Depends(get_session),
+) -> None:
+    token = x_automation_token
+    if not token and authorization and authorization.lower().startswith("bearer "):
+        token = authorization[7:].strip()
+    if not api_access_service.verify_api_token(session, token):
+        raise HTTPException(status_code=401, detail="Нужен API-токен автоматизации.")
+
+
+@app.get("/api/automation/ping", dependencies=[Depends(require_automation_token)])
+def automation_ping() -> dict[str, object]:
+    return {"ok": True, "api": 1}
+
+
+@app.get("/api/automation/events", dependencies=[Depends(require_automation_token)])
+def automation_events(
+    since: str | None = Query(default=None),
+    kind: str | None = Query(default=None),
+    client_id: UUID | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+    session: Session = Depends(get_session),
+) -> list[dict[str, object]]:
+    parsed_since = None
+    if since:
+        try:
+            parsed_since = datetime.fromisoformat(since)
+        except ValueError as error:
+            raise HTTPException(
+                status_code=400, detail="Дата since должна быть в формате ISO 8601."
+            ) from error
+        if parsed_since.tzinfo is None:
+            parsed_since = parsed_since.replace(tzinfo=UTC)
+    events = list_events(
+        session, since=parsed_since, kind=kind, client_id=client_id, limit=limit
+    )
+    return [serialize_event(event) for event in events]
 
 
 @app.get("/api/extension/ping", dependencies=[Depends(require_extension_token)])
