@@ -1418,3 +1418,26 @@ client with `n8n-client-0001` returned the same client id, one row in `clients` 
 `Idempotent-Replay: true` on the second answer; the same key on `/api/tasks` returned 409; an invalid key was
 ignored and both requests executed; the backup contained the stored key. Full local run with `PYTHONUTF8=1`:
 660 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 72 — Month calendar of tasks (2026-11-19, fork branch `feature/task-calendar`)
+
+The task list showed dates but not the shape of the month; the owner asked for a calendar.
+
+- **Page `/calendar`** (sidebar entry on every page, link from `/tasks`): a Monday-first month grid of open and
+  in-progress tasks, today highlighted, overdue tasks red, in-progress tasks marked with an accent stripe, up to
+  three per day plus «ещё N». Clicking a task opens its request (or the task list); arrows switch months, «Сегодня»
+  returns to the current one.
+- **Service `services/task_calendar.py`:** one query for the visible grid (`list_tasks` with
+  `due_from`/`due_to`), grouping by due date, Monday-first weeks, only in-month tasks counted in the header.
+  A pure `build_month_view` makes the grid testable without a database; an invalid `?month=` falls back to the
+  current month.
+- **Styles:** scoped `.calendar-page` rules in `app.css` (compact cells on phones); all asset versions were
+  bumped to `?v=20261119-11`.
+- Tests: `tests/test_task_calendar.py` (7) — month parsing/shifting, Monday-first grid and month boundaries,
+  grouping and in-month counting, query range, page rendering and navigation links, sidebar links, styles.
+
+Checked on a `check_72` schema with four tasks (overdue, today, in progress, end of month) plus the automatic
+request task: November 2026 showed 5 tasks in 42 cells, the 17th red, the 19th highlighted and the 20th with the
+in-progress stripe; «→» opened December and «Сегодня» returned to November; Standard/Obsidian at 1400 and 390 px
+had no overflow and no console errors. Full local run with `PYTHONUTF8=1`: 667 passed, 1 environment-only
+failure, Ruff and `node --check` clean.

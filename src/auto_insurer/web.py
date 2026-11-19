@@ -25,6 +25,7 @@ from .services.refusal_reasons import list_refusal_reasons
 from .services.renewals import renewals_overview
 from .services.request_statuses import STATUS_LABELS, STATUS_TONES
 from .services.requests import get_request
+from .services.task_calendar import TASK_TYPE_LABELS, WEEKDAYS, calendar_overview
 from .services.task_directory import (
     PERIOD_OPTIONS,
     STATUS_OPTIONS,
@@ -184,6 +185,22 @@ def tasks_page(
             "status_options": STATUS_OPTIONS,
             "period_options": PERIOD_OPTIONS,
             "type_options": TYPE_OPTIONS,
+        },
+    )
+
+
+@router.get("/calendar", name="web_calendar")
+def calendar_page(request: Request, month: str = ""):
+    with SessionLocal() as session:
+        view = calendar_overview(session, month=month or None)
+    return templates.TemplateResponse(
+        request=request,
+        name="calendar.html",
+        context={
+            "view": view,
+            "weekdays": WEEKDAYS,
+            "task_type_labels": TASK_TYPE_LABELS,
+            "shutdown_token": shutdown_token(request),
         },
     )
 
