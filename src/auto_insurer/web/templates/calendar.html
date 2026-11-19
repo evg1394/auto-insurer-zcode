@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
+<title>Календарь задач — AutoInsurer</title>
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-11">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar"><div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM</div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/summary">Сводка дня</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item active" href="/calendar">Календарь</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item" href="/renewals">Продления</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a></nav><div class="sidebar-footer theme-entry"><span>Локальная CRM</span><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Оформление</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
+<main class="main-content calendar-page">
+<header class="topbar"><div><p class="pipeline-eyebrow">ПЛАНИРОВАНИЕ</p><h1>Календарь задач</h1><p>Открытые задачи по дням. Цветом выделены просроченные и взятые в работу. Всего в месяце: {{ view.task_count }}.</p></div><div class="topbar-actions"><a class="button button-secondary" href="/tasks">Список задач</a></div></header>
+
+<div class="calendar-toolbar">
+<a class="button button-secondary" href="/calendar?month={{ view.prev_month }}" aria-label="Предыдущий месяц">←</a>
+<span class="calendar-month">{{ view.month_label }}</span>
+<a class="button button-secondary" href="/calendar?month={{ view.next_month }}" aria-label="Следующий месяц">→</a>
+<a class="button button-secondary" href="/calendar">Сегодня</a>
+</div>
+
+<div class="calendar-grid">
+{% for weekday in weekdays %}<div class="calendar-weekday">{{ weekday }}</div>{% endfor %}
+{% for week in view.weeks %}{% for cell in week %}<div class="calendar-day{% if not cell.in_month %} is-outside{% endif %}{% if cell.is_today %} is-today{% endif %}">
+<div class="calendar-day-number">{{ cell.day.day }}</div>
+{% for task in cell.tasks[:3] %}<a class="calendar-task{% if task.due_date < view.today %} is-overdue{% endif %}{% if task.status == 'in_progress' %} is-in-progress{% endif %}" href="{% if task.request_id %}/requests/{{ task.request_id }}{% else %}/tasks{% endif %}" title="{{ task.title }}{% if task.client_name %} · {{ task.client_name }}{% endif %}">{{ task.title }}</a>{% endfor %}
+{% if cell.tasks|length > 3 %}<span class="calendar-more">ещё {{ cell.tasks|length - 3 }}</span>{% endif %}
+</div>{% endfor %}{% endfor %}
+</div>
+
+<p class="pipeline-footnote">Показаны открытые и взятые в работу задачи. Просроченные выделены красным, задачи в работе — синей полосой. Нажмите на задачу, чтобы открыть заявку, или перейдите в «Задачи» для полного списка.</p>
+</main></div>
+
+<div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option><option value="luxe">Тема № 3 — Тихий люкс</option><option value="obsidian">Тема № 4 — Обсидиан и шампань</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="royal">Королевский — индиго</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
+<script src="{{ url_for('static', path='/theme.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script>
+</body></html>

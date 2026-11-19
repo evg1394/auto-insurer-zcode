@@ -1542,3 +1542,24 @@ body.message-drawer-open { overflow: hidden; }
 .danger-client { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 13px; }
 .danger-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .danger-zone .pipeline-message { margin: 10px 0 0; }
+
+/* Month calendar of open tasks */
+.calendar-page .calendar-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 6px 0 16px; }
+.calendar-page .calendar-month { font-size: 20px; font-weight: 700; min-width: 160px; }
+.calendar-page .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.calendar-page .calendar-weekday { padding: 4px 0; color: var(--muted); font-size: 12px; font-weight: 600; text-align: center; }
+.calendar-page .calendar-day { display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 104px; padding: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.calendar-page .calendar-day.is-outside { background: var(--surface-soft); opacity: .55; }
+.calendar-page .calendar-day.is-today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.calendar-page .calendar-day-number { color: var(--muted); font-size: 12px; font-weight: 700; }
+.calendar-page .calendar-day.is-today .calendar-day-number { color: var(--accent); }
+.calendar-page .calendar-task { display: block; padding: 3px 6px; border-radius: 6px; background: var(--surface-soft); color: var(--text); font-size: 11px; line-height: 1.3; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calendar-page .calendar-task:hover, .calendar-page .calendar-task:focus-visible { color: var(--accent); outline: none; }
+.calendar-page .calendar-task.is-overdue { background: rgba(176, 58, 46, .12); color: #b03a2e; }
+.calendar-page .calendar-task.is-in-progress { border-left: 2px solid var(--accent); }
+.calendar-page .calendar-more { color: var(--muted); font-size: 10px; }
+@media (max-width: 760px) {
+  .calendar-page .calendar-grid { gap: 3px; }
+  .calendar-page .calendar-day { min-height: 78px; padding: 4px; }
+  .calendar-page .calendar-task { font-size: 10px; padding: 2px 4px; }
+}

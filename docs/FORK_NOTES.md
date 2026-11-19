@@ -76,9 +76,10 @@ shared, but the second instance does not disturb the first one on port 8765.
   client base export (CSV/XLSX, import-compatible columns) and the «Опасная зона» on `/settings/data` with
   bulk deletion and a full reset, each preceded by an automatic safety copy. Step 67 lets the agent add a
   policy a client brought from another agent: it is marked «внешний», tracked in coverage and renewals with a
-  reminder task, and excluded from sales analytics.
+  reminder task, and excluded from sales analytics. Steps 69–72 added policy editing/deleting, configurable
+  refusal reasons with analytics, idempotency keys for n8n writes, and a month calendar of open tasks.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: 634 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
+- Checks: 667 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
   `node --check` clean, GitHub Actions green.
 
 Known limitations / debt:
