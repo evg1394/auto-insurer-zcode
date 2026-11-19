@@ -1336,3 +1336,30 @@ and for an old row without a date.
 - Verified on a `check_68` schema with a real snapshot, calculation attempt and quote: `/clients/<id>` opened
   with 200 and the timeline showed «Согласие · 42 000,00 ₽» as «Расчёт». Full local run with `PYTHONUTF8=1`:
   635 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 69 — Editing and deleting a policy (2026-11-19, fork branch `feature/policy-edit`)
+
+The policy drawer could only be looked at; a wrong date or number had no way back. Now it has «Изменить» and
+«Удалить». No migration.
+
+- **Edit (`PUT /api/policies/{id}`):** insurer, product, number, status, payment, premium, commission, issue
+  date, start and end dates, car and notes. A duplicate insurer+number is the usual 400 with the Russian
+  message. Editing does not change the linked request's status. The open renewal reminder follows the policy:
+  its title and dates are recalculated, it is created if missing and cancelled when the policy becomes
+  cancelled/expired or already ended. The event «Полис изменён» goes to the journal.
+- **Delete (`POST /api/policies/{id}/delete`, `confirm: true`):** writes a full safety copy first (409 if it
+  cannot be written), cancels open reminders linked to the policy, journals «Полис удалён» and removes the
+  record. The request (if any) stays as it was; the car is untouched.
+- **Drawer:** the action bar has «Изменить» and «Удалить»; the edit form is pre-filled (car select loaded from
+  the client's vehicles, empty commission stays empty), shows server validation errors, and reloads the page
+  after save/delete. Both actions work from `/policies`, `/renewals` and the client card.
+- Tests: `tests/test_policy_edit.py` (8) — schema, PUT/DELETE API paths and errors, service wiring for the
+  reminder sync, safety copy and journal, the vehicle in the policy card, drawer markup and script.
+
+Checked on a `check_69` schema: editing the end date from 01.06.2027 to 01.08.2027 moved the reminder from
+02.04.2027 to 02.06.2027; setting the policy cancelled cancelled the reminder; the duplicate edit returned 400;
+delete without confirmation returned 400, and with it the policy disappeared, the reminder was cancelled and a
+safety copy was written. In Chromium the drawer form was pre-filled (status «Действует»), the new premium
+11 111,00 appeared after saving, and the delete removed the policy with a confirmation; Standard/Obsidian at
+1400 and 390 px had no overflow and no console errors. Full local run with `PYTHONUTF8=1`: 643 passed, 1
+environment-only failure, Ruff and `node --check` clean.

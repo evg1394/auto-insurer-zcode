@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
@@ -12,10 +13,25 @@ from ..models import (
     InsuranceQuote,
     InsuranceRequest,
     IssuedPolicy,
+    Task,
 )
-from ..schemas import ExternalPolicyCreate, IssuedPolicyCreate, IssuedPolicyRead, IssuedPolicyUpdate
+from ..schemas import (
+    ExternalPolicyCreate,
+    IssuedPolicyCreate,
+    IssuedPolicyRead,
+    IssuedPolicyUpdate,
+    PolicyEdit,
+)
 from .activity import record_event
-from .automation import safe_ensure_client_renewal_task, safe_ensure_renewal_task
+from .automation import (
+    _renewal_title,
+    ensure_client_renewal_task,
+    ensure_renewal_task,
+    renewal_task_dates,
+    safe_ensure_client_renewal_task,
+    safe_ensure_renewal_task,
+)
+from .maintenance import write_safety_copy
 from .status_history import change_request_status
 
 
@@ -143,6 +159,114 @@ def create_client_policy(
     _commit_policy(session)
     session.refresh(policy)
     return IssuedPolicyRead.model_validate(policy)
+
+
+def _sync_renewal_task(session: Session, policy: IssuedPolicy) -> None:
+    """Keep the open renewal task of the policy in line with its dates and status."""
+    task = session.scalar(
+        select(Task).where(
+            Task.policy_id == policy.id,
+            Task.task_type == "renewal",
+            Task.status == "open",
+        )
+    )
+    if policy.status not in {"issued", "active"}:
+        if task is not None:
+            task.status = "cancelled"
+            task.completed_at = datetime.now(UTC)
+        return
+    dates = renewal_task_dates(policy.end_date, date.today())
+    if dates is None:
+        if task is not None:
+            task.status = "cancelled"
+            task.completed_at = datetime.now(UTC)
+        return
+    start, due = dates
+    if task is not None:
+        task.client_id = policy.client_id
+        task.title = _renewal_title(policy)
+        task.start_date = start
+        task.due_date = due
+        task.base_start_date = start
+        task.base_due_date = due
+        return
+    if policy.request_id:
+        request = session.get(InsuranceRequest, policy.request_id)
+        if request is not None:
+            ensure_renewal_task(session, request, policy)
+    else:
+        ensure_client_renewal_task(session, policy)
+
+
+def update_policy(session: Session, policy_id: UUID, data: PolicyEdit) -> IssuedPolicyRead | None:
+    """Correct the data of any recorded policy; no request status changes."""
+    policy = session.get(IssuedPolicy, policy_id)
+    if policy is None:
+        return None
+    if data.vehicle_id is not None and session.scalar(
+        select(ClientVehicleLink.id).where(
+            ClientVehicleLink.client_id == policy.client_id,
+            ClientVehicleLink.vehicle_id == data.vehicle_id,
+        )
+    ) is None:
+        raise ValueError("Выбранный автомобиль не связан с клиентом.")
+    policy.insurer_name = data.insurer_name
+    policy.product_name = data.product_name
+    policy.policy_number = data.policy_number
+    policy.status = data.status
+    policy.payment_status = data.payment_status
+    policy.premium_amount = data.premium_amount
+    policy.commission_amount = data.commission_amount
+    policy.issued_at = data.issued_at
+    policy.start_date = data.start_date
+    policy.end_date = data.end_date
+    policy.vehicle_id = data.vehicle_id
+    policy.notes = data.notes
+    try:
+        session.flush()
+    except IntegrityError as error:
+        session.rollback()
+        raise ValueError("Полис этой страховой компании с таким номером уже записан.") from error
+    _sync_renewal_task(session, policy)
+    record_event(
+        session, "policy.updated",
+        entity_type="policy", entity_id=policy.id,
+        client_id=policy.client_id, request_id=policy.request_id,
+        title=f"{policy.insurer_name} · {policy.product_name or 'полис'}",
+        payload={"policy_number": policy.policy_number, "end_date": policy.end_date.isoformat()},
+    )
+    _commit_policy(session)
+    session.refresh(policy)
+    return IssuedPolicyRead.model_validate(policy)
+
+
+def delete_policy(session: Session, policy_id: UUID) -> dict[str, object] | None:
+    """Remove a policy after a safety copy; its open reminders are cancelled, the request stays."""
+    policy = session.get(IssuedPolicy, policy_id)
+    if policy is None:
+        return None
+    safety = write_safety_copy(session)
+    title = f"{policy.insurer_name} · {policy.product_name or 'полис'}"
+    payload = {"policy_number": policy.policy_number, "source": policy.source}
+    tasks = session.scalars(
+        select(Task).where(Task.policy_id == policy.id, Task.status.in_(("open", "in_progress")))
+    ).all()
+    for task in tasks:
+        task.status = "cancelled"
+        task.completed_at = datetime.now(UTC)
+    record_event(
+        session, "policy.deleted",
+        entity_type="policy", entity_id=policy.id,
+        client_id=policy.client_id, request_id=policy.request_id,
+        title=title, payload=payload,
+    )
+    session.delete(policy)
+    session.commit()
+    return {
+        "deleted": True,
+        "tasks_cancelled": len(tasks),
+        "safety_copy": str(safety),
+    }
 
 
 def update_issued_policy(

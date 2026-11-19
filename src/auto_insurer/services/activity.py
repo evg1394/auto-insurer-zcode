@@ -20,6 +20,8 @@ EVENT_LABELS = {
     "request.status_changed": "Статус заявки изменён",
     "policy.issued": "Полис выпущен",
     "policy.added": "Добавлен внешний полис",
+    "policy.updated": "Полис изменён",
+    "policy.deleted": "Полис удалён",
     "task.completed": "Задача завершена",
     "message.sent": "Сообщение клиенту",
 }

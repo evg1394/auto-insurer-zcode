@@ -61,6 +61,7 @@ from .schemas import (
     MessageTemplateCreate,
     MessageTemplateRead,
     MessageTemplateUpdate,
+    PolicyEdit,
     RequestDataSnapshotRead,
     RequestDocumentOptionRead,
     RequestDocumentSelectionUpdate,
@@ -167,8 +168,10 @@ from .services.import_profiles import (
 from .services.issued_policies import (
     create_client_policy,
     create_issued_policy,
+    delete_policy,
     list_request_policies,
     update_issued_policy,
+    update_policy,
 )
 from .services.maintenance import (
     CONFIRM_PHRASE,
@@ -1045,6 +1048,36 @@ def policy_card(
     policy_id: UUID, session: Session = Depends(get_session)
 ) -> dict[str, object]:
     result = get_policy_detail(session, policy_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Policy not found")
+    return result
+
+
+@app.put("/api/policies/{policy_id}", response_model=IssuedPolicyRead)
+def update_policy_endpoint(
+    policy_id: UUID, data: PolicyEdit, session: Session = Depends(get_session)
+) -> IssuedPolicyRead:
+    """Correct a policy's data; the linked request status is left as it is."""
+    try:
+        result = update_policy(session, policy_id, data)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="Policy not found")
+    return result
+
+
+@app.post("/api/policies/{policy_id}/delete")
+def delete_policy_endpoint(
+    policy_id: UUID, payload: MaintenanceConfirm, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    """Delete a policy with a safety copy; open reminders are cancelled."""
+    if not payload.confirm:
+        raise HTTPException(status_code=400, detail="Удаление полиса не подтверждено.")
+    try:
+        result = delete_policy(session, policy_id)
+    except MaintenanceError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
     if result is None:
         raise HTTPException(status_code=404, detail="Policy not found")
     return result

@@ -1137,6 +1137,34 @@ class ExternalPolicyCreate(BaseModel):
         return self
 
 
+class PolicyEdit(BaseModel):
+    """Full edit of a recorded policy: corrections of number, dates, money and the car."""
+
+    insurer_name: str = Field(min_length=1, max_length=255)
+    product_name: str | None = Field(default=None, max_length=255)
+    policy_number: str | None = Field(default=None, max_length=100)
+    status: str = Field(default="active", pattern=r"^(issued|active|expired|cancelled)$")
+    payment_status: str = Field(default="paid", pattern=r"^(unpaid|partial|paid|refunded)$")
+    premium_amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    commission_amount: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    issued_at: date
+    start_date: date
+    end_date: date
+    vehicle_id: UUID | None = None
+    notes: str | None = Field(default=None, max_length=10000)
+
+    @model_validator(mode="after")
+    def normalize_policy(self) -> PolicyEdit:
+        self.insurer_name = self.insurer_name.strip()
+        self.product_name = (self.product_name or "").strip() or None
+        self.policy_number = (self.policy_number or "").strip() or None
+        if not self.insurer_name:
+            raise ValueError("Укажите страховую компанию.")
+        if self.end_date < self.start_date:
+            raise ValueError("Дата окончания полиса не может быть раньше даты начала.")
+        return self
+
+
 class IssuedPolicyUpdate(BaseModel):
     """Fields that usually become known after the policy was first recorded."""
 
