@@ -1393,3 +1393,28 @@ and `/settings/reasons` listed the list; the backup contained the reasons and th
 refused request page showed the block, the reason was changed and saved («Сохранено.»); the settings page
 created, hid and deleted a reason; Standard/Obsidian at 1400 and 390 px had no overflow and no console errors.
 Full local run with `PYTHONUTF8=1`: 652 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 71 — Idempotency keys for n8n write requests (2026-11-19, fork branch `feature/idempotency`)
+
+n8n can retry after a timeout. Without protection a retry would create a second client, request or task.
+
+- **New table `idempotency_keys`** (migration `0043_idempotency_keys`, working `downgrade`): key (primary),
+  method, path, stored status/type/body and time; the generic backup includes it.
+- **HTTP middleware** on `/api/` writes (POST/PUT/PATCH/DELETE) when the request carries
+  `Idempotency-Key: <8–120 chars, letters/digits/_.:->`:
+  - the first successful (2xx) answer is stored; a retry with the same key and the same method/path returns
+    exactly that status and body with `Idempotent-Replay: true` and never touches the service;
+  - the same key for another method/path returns 409 with a Russian explanation;
+  - non-2xx answers are not stored (the agent can fix the payload and retry);
+  - an invalid/missing key is simply ignored, so the browser UI is unaffected;
+  - keys older than 7 days are deleted on the next write.
+- **UI unchanged:** the browser sends no key, so nothing changes for the agent; only automation opts in.
+- **Docs:** README and `docs/N8N_LLM_SCENARIOS.md` explain the header and the replay behaviour.
+- Tests: `tests/test_idempotency.py` (8) — key validation, replay without a second service call, key reuse 409,
+  client errors not stored, retention cleanup, UTF-8 storage, docs mentions and the migration chain.
+
+Checked on a `check_71` schema (migration applied, downgraded to `0042`, applied again): two POSTs of the same
+client with `n8n-client-0001` returned the same client id, one row in `clients` and
+`Idempotent-Replay: true` on the second answer; the same key on `/api/tasks` returned 409; an invalid key was
+ignored and both requests executed; the backup contained the stored key. Full local run with `PYTHONUTF8=1`:
+660 passed, 1 environment-only failure, Ruff and `node --check` clean.

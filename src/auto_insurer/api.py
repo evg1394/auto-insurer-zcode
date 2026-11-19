@@ -8,7 +8,7 @@ from urllib.parse import unquote
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import text
@@ -90,6 +90,7 @@ from .services import api_access as api_access_service
 from .services import automation as automation_service
 from .services import browser_extension as extension_service
 from .services import document_files
+from .services import idempotency as idempotency_service
 from .services import imports as import_service
 from .services import integrations as integrations_service
 from .services.activity import list_events, serialize_event
@@ -272,6 +273,56 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(WEB_DIR / "static")), name="static")
 app.include_router(web_router)
+
+IDEMPOTENT_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+@app.middleware("http")
+async def idempotency_middleware(request: Request, call_next):
+    """Replay the first successful answer when n8n retries a write with the same Idempotency-Key."""
+    key = idempotency_service.normalize_key(request.headers.get("Idempotency-Key"))
+    if (
+        key is None
+        or request.method not in IDEMPOTENT_METHODS
+        or not request.url.path.startswith("/api/")
+    ):
+        return await call_next(request)
+    with SessionLocal() as session:
+        try:
+            stored = idempotency_service.find(
+                session, key, method=request.method, path=request.url.path
+            )
+        except idempotency_service.KeyReuse as error:
+            return JSONResponse({"detail": str(error)}, status_code=409)
+    if stored is not None:
+        return Response(
+            content=stored.body,
+            status_code=stored.status_code,
+            media_type=stored.content_type,
+            headers={"Idempotent-Replay": "true"},
+        )
+    response = await call_next(request)
+    if 200 <= response.status_code < 300:
+        body = b"".join([chunk async for chunk in response.body_iterator])
+        content_type = response.headers.get("content-type", "application/json")
+        with SessionLocal() as session:
+            idempotency_service.remember(
+                session, key,
+                method=request.method, path=request.url.path,
+                status_code=response.status_code, body=body, content_type=content_type,
+            )
+        headers = {
+            name: value for name, value in response.headers.items()
+            if name.lower() != "content-length"
+        }
+        return Response(
+            content=body,
+            status_code=response.status_code,
+            headers=headers,
+            media_type=content_type,
+        )
+    return response
+
 
 logger = logging.getLogger(__name__)
 
