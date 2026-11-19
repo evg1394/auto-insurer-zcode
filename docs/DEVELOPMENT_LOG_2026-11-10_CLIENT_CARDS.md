@@ -1138,3 +1138,31 @@ Stage 4 closes with the timeline filters promised in the plan: the client histor
 Checked in Chromium at 1400 and 390 px: 12 events showed under «Все», «Заметки» left exactly the one note,
 «Документы» showed the empty message, «Все» restored all 12; no page overflow and no console errors. Full local
 run with `PYTHONUTF8=1`: 574 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 62 — Saved import column profiles (2026-11-19, fork branch `feature/import-profiles`)
+
+The owner imports from the same sources repeatedly; mapping the same columns by hand every time was the last
+friction of the import flow.
+
+- **New table `import_profiles`** (migration `0038_import_profiles`, working `downgrade`): name (unique),
+  kind (clients/tasks), the field → header mapping, import options (duplicate mode, task defaults) and
+  timestamps. The generic backup includes it automatically.
+- **Service `services/import_profiles.py`:** list (by kind), create, update, delete with a duplicate-name
+  error in Russian; `apply_profile_mapping` matches the saved header names to a new file through the same
+  normalisation as the importer (`ё`→`е`, punctuation and case ignored) and reports the headers that are not
+  there.
+- **API:** `GET /api/import-profiles?kind=…`, `POST`, `PUT /api/import-profiles/{id}`,
+  `DELETE /api/import-profiles/{id}`; 400 for a duplicate name, 404 for an unknown profile, 422 for an empty
+  mapping.
+- **Import page:** a «Профиль колонок» block — choose a profile, «Применить профиль», «Сохранить текущее
+  сопоставление» under a name (a matching name asks to replace), «Удалить профиль». Applying a profile
+  overrides the fields it knows, keeps automatic suggestions for the rest, names the missing columns and
+  refreshes the preview; the options (duplicates, task defaults) come from the profile too.
+- Tests: `tests/test_import_profiles.py` (9) — schema validation and cleanup, loose header matching with
+  `ё`/punctuation, kind field sets, CRUD API and its error paths, page/script wiring, migration chain.
+
+Checked in Chromium on a `check_62` schema (migration applied, downgraded to `0037`, applied again): saving a
+profile from the first CSV, then applying it to a second file with the same columns restored manually changed
+mapping and reported the missing «Почта»/«Комментарий»; the profile was listed by the API and deleted through
+the UI. Standard/Obsidian at 1400 and 390 px had no horizontal overflow and no console errors. Full local run
+with `PYTHONUTF8=1`: 583 passed, 1 environment-only failure, Ruff and `node --check` clean.

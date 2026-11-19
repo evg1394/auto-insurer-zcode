@@ -41,6 +41,9 @@ from .schemas import (
     DriverLicenseCreate,
     DriverLicenseRead,
     ExtensionResultsIn,
+    ImportProfileCreate,
+    ImportProfileRead,
+    ImportProfileUpdate,
     InsuranceQuoteCreate,
     InsuranceQuoteRead,
     InsuranceQuoteSentUpdate,
@@ -140,6 +143,12 @@ from .services.driver_licenses import (
     get_driver_license,
     list_driver_licenses,
     update_driver_license,
+)
+from .services.import_profiles import (
+    create_import_profile,
+    delete_import_profile,
+    list_import_profiles,
+    update_import_profile,
 )
 from .services.issued_policies import (
     create_issued_policy,
@@ -965,6 +974,46 @@ def import_run(
     options = _import_options(payload.get("options") if isinstance(payload.get("options"), dict) else None)
     result = import_service.run_import(session, kind, table, mapping, options)
     return {"kind": kind, "result": result, "kind_label": import_service.KIND_LABELS[kind]}
+
+
+@app.get("/api/import-profiles", response_model=list[ImportProfileRead])
+def import_profiles(
+    kind: str | None = Query(default=None), session: Session = Depends(get_session)
+) -> list[ImportProfileRead]:
+    if kind is not None:
+        kind = _import_kind(kind)
+    return list_import_profiles(session, kind)
+
+
+@app.post("/api/import-profiles", response_model=ImportProfileRead, status_code=201)
+def create_import_profile_endpoint(
+    data: ImportProfileCreate, session: Session = Depends(get_session)
+) -> ImportProfileRead:
+    try:
+        return create_import_profile(session, data)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@app.put("/api/import-profiles/{profile_id}", response_model=ImportProfileRead)
+def update_import_profile_endpoint(
+    profile_id: UUID, data: ImportProfileUpdate, session: Session = Depends(get_session)
+) -> ImportProfileRead:
+    try:
+        result = update_import_profile(session, profile_id, data)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="Import profile not found")
+    return result
+
+
+@app.delete("/api/import-profiles/{profile_id}", status_code=204)
+def delete_import_profile_endpoint(
+    profile_id: UUID, session: Session = Depends(get_session)
+) -> None:
+    if not delete_import_profile(session, profile_id):
+        raise HTTPException(status_code=404, detail="Import profile not found")
 
 
 @app.get("/api/policies/{policy_id}")

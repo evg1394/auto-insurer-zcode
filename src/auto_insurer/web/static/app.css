@@ -1402,6 +1402,7 @@ body.policy-drawer-open { overflow: hidden; }
 .import-checkbox { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
 .import-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
 .import-hint { color: var(--muted); font-size: 12px; }
+.import-hint.is-error { color: #b03a2e; }
 .import-mapping-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 14px; margin-bottom: 18px; }
 .import-options { padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-soft); margin-bottom: 8px; }
 .import-counts { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 10px 0; font-size: 13px; font-weight: 600; }
@@ -1412,6 +1413,10 @@ body.policy-drawer-open { overflow: hidden; }
 .import-message { color: var(--muted); font-size: 11px; margin-top: 3px; }
 .import-ok { color: #1f8a5b; font-weight: 600; }
 .import-file-field input { padding: 7px; background: var(--surface); }
+.import-profiles { display: grid; gap: 10px; margin-bottom: 16px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-soft); }
+.import-profile-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.import-profile-row .import-field { flex: 1 1 240px; margin: 0; }
+.import-profile-row .import-hint { flex: 1 1 100%; }
 @media (max-width: 760px) { .import-head { flex-direction: column; } }
 
 /* Agent notes in the client card */

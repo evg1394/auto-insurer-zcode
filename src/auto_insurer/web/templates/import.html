@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>Импорт из Excel/CSV — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-5">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261119-6">
 </head>
 <body>
 <div class="app-shell">
@@ -25,6 +25,18 @@
 
 <section class="content-card import-card" id="import-setup-card" hidden>
 <div class="import-head"><div><h2>2. Проверьте колонки и параметры</h2><p class="import-summary" id="import-summary"></p></div><button class="button button-secondary" type="button" id="import-again">Другой файл</button></div>
+<div class="import-profiles">
+<div class="import-profile-row">
+<label class="import-field">Профиль колонок<select id="import-profile-select"><option value="">— профиль не выбран —</option></select></label>
+<button class="button button-secondary" type="button" id="import-profile-apply">Применить профиль</button>
+<button class="button button-secondary" type="button" id="import-profile-delete" disabled>Удалить профиль</button>
+</div>
+<div class="import-profile-row">
+<label class="import-field">Название профиля<input id="import-profile-name" maxlength="120" placeholder="Например, выгрузка из старой CRM"></label>
+<button class="button button-secondary" type="button" id="import-profile-save">Сохранить текущее сопоставление</button>
+<span class="import-hint" id="import-profile-hint"></span>
+</div>
+</div>
 <div class="import-mapping" id="import-mapping"></div>
 <div class="import-options" id="import-options"></div>
 <div class="import-actions"><button class="button button-secondary" type="button" id="import-repreview">Обновить предпросмотр</button><button class="button button-primary" type="button" id="import-run">Импортировать</button></div>
@@ -39,5 +51,5 @@
 </main></div>
 
 <div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option><option value="luxe">Тема № 3 — Тихий люкс</option><option value="obsidian">Тема № 4 — Обсидиан и шампань</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
-<script src="{{ url_for('static', path='/theme.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/import.js') }}?v=20261119-1"></script>
+<script src="{{ url_for('static', path='/theme.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/import.js') }}?v=20261119-2"></script>
 </body></html>

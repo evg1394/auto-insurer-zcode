@@ -14,9 +14,16 @@
   const summary = document.getElementById('import-summary');
   const runButton = document.getElementById('import-run');
   const resultBox = document.getElementById('import-result');
+  const profileSelect = document.getElementById('import-profile-select');
+  const profileApply = document.getElementById('import-profile-apply');
+  const profileDelete = document.getElementById('import-profile-delete');
+  const profileSave = document.getElementById('import-profile-save');
+  const profileName = document.getElementById('import-profile-name');
+  const profileHint = document.getElementById('import-profile-hint');
   if (!kindSelect || !fileInput || !checkButton) return;
 
   let state = null;
+  let profiles = [];
 
   const escapeHtml = value => String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -99,8 +106,7 @@
     skip: ['Пропустить', 'neutral'], error: ['Ошибка', 'burgundy'],
   };
 
-  function renderPreview() {
-    const preview = state.preview;
+  function renderPreview() {    const preview = state.preview;
     const parts = [state.filename, 'строк: ' + preview.total, kindLabel()];
     if (state.delimiter) parts.push('разделитель «' + (state.delimiter === '\t' ? 'табуляция' : state.delimiter) + '»');
     if (state.encoding) parts.push('кодировка ' + state.encoding);
@@ -130,6 +136,118 @@
     }
   }
 
+  function setProfileHint(message, isError = false) {
+    profileHint.textContent = message || '';
+    profileHint.classList.toggle('is-error', Boolean(message) && isError);
+  }
+
+  function normalizeHeader(value) {
+    return String(value || '').toLowerCase().replaceAll('ё', 'е').replace(/[^a-zа-я0-9]+/g, ' ').trim();
+  }
+
+  function selectedProfile() {
+    return profiles.find(item => item.id === profileSelect.value) || null;
+  }
+
+  function renderProfiles() {
+    profileSelect.innerHTML = '<option value="">— профиль не выбран —</option>' +
+      profiles.map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.name) +
+        ' · колонок: ' + Object.keys(item.mapping || {}).length + '</option>').join('');
+    profileDelete.disabled = true;
+  }
+
+  async function loadProfiles(kind) {
+    const response = await fetch('/api/import-profiles?kind=' + encodeURIComponent(kind));
+    const result = await response.json().catch(() => []);
+    profiles = response.ok && Array.isArray(result) ? result : [];
+    renderProfiles();
+    setProfileHint(profiles.length ? '' : 'Профилей пока нет — сохраните текущее сопоставление.');
+  }
+
+  async function applyProfile() {
+    const profile = selectedProfile();
+    if (!profile) return setProfileHint('Выберите профиль.', true);
+    const available = {};
+    state.headers.forEach(header => { available[normalizeHeader(header)] = header; });
+    const applied = {};
+    const missing = [];
+    const unknownFields = [];
+    const fieldKeys = new Set(state.fields.map(field => field.key));
+    Object.entries(profile.mapping || {}).forEach(([field, header]) => {
+      const actual = available[normalizeHeader(header)];
+      if (!actual) missing.push(header);
+      else if (!fieldKeys.has(field)) unknownFields.push(field);
+      else applied[field] = actual;
+    });
+    state.mapping = { ...currentMapping(), ...applied };
+    state.options = { ...state.options, ...(profile.options || {}) };
+    renderMapping();
+    renderOptions();
+    const notes = [];
+    if (missing.length) notes.push('не найдены колонки: ' + missing.join(', '));
+    if (unknownFields.length) notes.push('поля другого импорта: ' + unknownFields.join(', '));
+    setProfileHint(
+      'Применён профиль «' + profile.name + '»' +
+      (notes.length ? '; ' + notes.join('; ') : '; остальные поля — из автоматического сопоставления.'),
+    );
+    await repreview();
+  }
+
+  async function saveProfile() {
+    const name = profileName.value.trim();
+    if (!name) {
+      profileName.focus();
+      return setProfileHint('Укажите название профиля.', true);
+    }
+    const mapping = currentMapping();
+    if (!Object.keys(mapping).length) {
+      return setProfileHint('Сначала сопоставьте хотя бы одну колонку.', true);
+    }
+    const existing = profiles.find(item => item.name.toLowerCase() === name.toLowerCase());
+    if (existing && !window.confirm('Профиль «' + existing.name + '» уже есть. Заменить его?')) return;
+    profileSave.disabled = true;
+    try {
+      const response = await fetch(
+        existing ? '/api/import-profiles/' + existing.id : '/api/import-profiles',
+        {
+          method: existing ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name, kind: state.kind, mapping, options: currentOptions(),
+          }),
+        },
+      );
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.detail || 'Не удалось сохранить профиль.');
+      await loadProfiles(state.kind);
+      profileSelect.value = result.id;
+      profileDelete.disabled = false;
+      setProfileHint('Профиль «' + result.name + '» сохранён.');
+    } catch (error) {
+      setProfileHint(error.message || 'Не удалось сохранить профиль.', true);
+    } finally {
+      profileSave.disabled = false;
+    }
+  }
+
+  async function deleteProfile() {
+    const profile = selectedProfile();
+    if (!profile || !window.confirm('Удалить профиль «' + profile.name + '»?')) return;
+    profileDelete.disabled = true;
+    try {
+      const response = await fetch('/api/import-profiles/' + profile.id, { method: 'DELETE' });
+      if (!response.ok && response.status !== 204) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.detail || 'Не удалось удалить профиль.');
+      }
+      await loadProfiles(state.kind);
+      setProfileHint('Профиль удалён.');
+    } catch (error) {
+      setProfileHint(error.message || 'Не удалось удалить профиль.', true);
+      profileDelete.disabled = false;
+    }
+  }
+
   async function checkFile() {
     showError('');
     const file = fileInput.files[0];
@@ -148,6 +266,7 @@
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.detail || 'Не удалось прочитать файл.');
       state = result;
+      await loadProfiles(result.kind);
       renderMapping();
       renderOptions();
       renderPreview();
@@ -222,9 +341,20 @@
     uploadCard.hidden = false;
     setupCard.hidden = true;
     resultCard.hidden = true;
+    profileName.value = '';
+    profileDelete.disabled = true;
+    setProfileHint('');
     showError('');
     uploadCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+
+  profileSelect.addEventListener('change', () => {
+    profileDelete.disabled = !selectedProfile();
+    setProfileHint('');
+  });
+  profileApply.addEventListener('click', applyProfile);
+  profileSave.addEventListener('click', saveProfile);
+  profileDelete.addEventListener('click', deleteProfile);
 
   checkButton.addEventListener('click', checkFile);
   document.getElementById('import-repreview').addEventListener('click', repreview);

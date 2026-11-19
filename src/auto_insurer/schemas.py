@@ -343,6 +343,68 @@ class ComposeMessageRead(BaseModel):
     telegram_url: str | None = None
 
 
+IMPORT_KIND_PATTERN = r"^(clients|tasks)$"
+IMPORT_PROFILE_FIELDS_LIMIT = 60
+
+
+def _clean_import_mapping(mapping: dict[str, str]) -> dict[str, str]:
+    if len(mapping) > IMPORT_PROFILE_FIELDS_LIMIT:
+        raise ValueError("В профиле слишком много полей.")
+    cleaned: dict[str, str] = {}
+    for field, header in mapping.items():
+        key = str(field).strip()
+        value = str(header).strip()
+        if key and value:
+            cleaned[key] = value
+    return cleaned
+
+
+class ImportProfileCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    kind: str = Field(pattern=IMPORT_KIND_PATTERN)
+    mapping: dict[str, str] = Field(default_factory=dict)
+    options: dict[str, object] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_profile(self) -> ImportProfileCreate:
+        self.name = self.name.strip()
+        if not self.name:
+            raise ValueError("Укажите название профиля.")
+        self.mapping = _clean_import_mapping(self.mapping)
+        if not self.mapping:
+            raise ValueError("В профиле нет ни одной сопоставленной колонки.")
+        return self
+
+
+class ImportProfileUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    kind: str | None = Field(default=None, pattern=IMPORT_KIND_PATTERN)
+    mapping: dict[str, str] | None = None
+    options: dict[str, object] | None = None
+
+    @model_validator(mode="after")
+    def validate_profile(self) -> ImportProfileUpdate:
+        if self.name is not None:
+            self.name = self.name.strip()
+            if not self.name:
+                raise ValueError("Укажите название профиля.")
+        if self.mapping is not None:
+            self.mapping = _clean_import_mapping(self.mapping)
+            if not self.mapping:
+                raise ValueError("В профиле нет ни одной сопоставленной колонки.")
+        if all(value is None for value in (self.name, self.kind, self.mapping, self.options)):
+            raise ValueError("Нечего изменять.")
+        return self
+
+
+class ImportProfileRead(ImportProfileCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    created_at: datetime
+    updated_at: datetime
+
+
 VEHICLE_CATEGORY_PATTERN = r"^(A|B|C|D)$"
 
 

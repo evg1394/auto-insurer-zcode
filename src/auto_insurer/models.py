@@ -668,6 +668,27 @@ class SentMessage(Base):
     template: Mapped[MessageTemplate | None] = relationship()
 
 
+class ImportProfile(Base):
+    """Saved column mapping for a recurring import source (same file layout next time)."""
+
+    __tablename__ = "import_profiles"
+    __table_args__ = (UniqueConstraint("name", name="uq_import_profiles_name"),)
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False, default="clients")
+    mapping: Mapped[dict] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+    options: Mapped[dict] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
 class IntegrationSetting(Base):
     """Per-provider integration switch, non-secret options and encrypted credential."""
 
