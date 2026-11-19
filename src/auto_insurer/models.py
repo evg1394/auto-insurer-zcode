@@ -366,6 +366,20 @@ class InsuranceRequest(Base):
     tasks: Mapped[list[Task]] = relationship(back_populates="request")
 
 
+class IdempotencyKey(Base):
+    """A completed write request, so a retry with the same key returns the first answer."""
+
+    __tablename__ = "idempotency_keys"
+
+    key: Mapped[str] = mapped_column(String(200), primary_key=True)
+    method: Mapped[str] = mapped_column(String(10), nullable=False)
+    path: Mapped[str] = mapped_column(String(500), nullable=False)
+    status_code: Mapped[int] = mapped_column(Integer, nullable=False)
+    content_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    response_body: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class RefusalReason(Base):
     """A configurable reason for «Отклонена агентом» / «Отменена клиентом»."""
 
