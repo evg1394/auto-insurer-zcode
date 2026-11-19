@@ -61,6 +61,24 @@ def test_coverage_uses_active_policies_only():
     assert items[0].has is True and items[1].has is False
 
 
+def test_timeline_sorted_newest_first_and_accepts_prepared_quote_rows():
+    from datetime import datetime
+
+    from auto_insurer.services.client_360 import QuoteRow
+
+    quote = QuoteRow(
+        "Согласие", "КАСКО", "42 000,00", "offered", "Предложено", "r1",
+        datetime(2026, 11, 18, 10),
+    )
+    events = _timeline("c1", [], [], [], [], [], [quote], [])
+    assert [event.kind for event in events] == ["quote"]
+    assert events[0].when == date(2026, 11, 18)
+    assert events[0].title == "Согласие · 42 000,00 ₽"
+
+    without_date = QuoteRow("Альфа", None, "1 000,00", "offered", "Предложено", "r2")
+    assert _timeline("c1", [], [], [], [], [], [without_date], [])[0].when is None
+
+
 def test_timeline_is_sorted_newest_first():
     requests = [SimpleNamespace(
         id="r1", title="ОСАГО — Иванов", created_at=__import__("datetime").datetime(2026, 11, 10, 12),

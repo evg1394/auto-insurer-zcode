@@ -1323,3 +1323,16 @@ request with 2 participants and the car; analytics premium counted only the CRM 
 term, saved the policy, and the card/policies page showed it; Standard/Obsidian at 1400 and 390 px had no
 overflow and no console errors. Full local run with `PYTHONUTF8=1`: 634 passed, 1 environment-only failure,
 Ruff and `node --check` clean.
+
+## Step 68 — Client card opens again when a calculation is active (2026-11-19, fork branch `fix/timeline-quote-row`)
+
+Right after the update the owner opened a client with an active quote and got a 500. The timeline used to read
+`created_at` and `premium_amount` from a live quote, but the client card passes prepared `QuoteRow` objects
+(they have `premium_text` instead). Both reads now come from the prepared row, with a fallback for an ORM quote
+and for an old row without a date.
+
+- Tests: the client-360 timeline test now feeds a `QuoteRow` with a date and without one, so a regression
+  fails in pytest instead of in the browser.
+- Verified on a `check_68` schema with a real snapshot, calculation attempt and quote: `/clients/<id>` opened
+  with 200 and the timeline showed «Согласие · 42 000,00 ₽» as «Расчёт». Full local run with `PYTHONUTF8=1`:
+  635 passed, 1 environment-only failure, Ruff and `node --check` clean.

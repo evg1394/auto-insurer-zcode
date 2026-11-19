@@ -120,6 +120,7 @@ class QuoteRow:
     status: str
     status_label: str
     request_id: Any
+    created_at: Any = None
 
 
 @dataclass
@@ -287,11 +288,14 @@ def _timeline(
             )
         )
     for quote in quotes:
+        premium_text = getattr(quote, "premium_text", None) or money(
+            getattr(quote, "premium_amount", 0)
+        )
         events.append(
             TimelineEvent(
                 when=quote.created_at.date() if quote.created_at else None,
                 kind="quote", kind_label="Расчёт",
-                title=f"{quote.insurer_name} · {money(quote.premium_amount)} ₽",
+                title=f"{quote.insurer_name} · {premium_text} ₽",
                 url=request_url(quote.request_id),
             )
         )
@@ -343,6 +347,7 @@ def _quotes(session: Session, client_id: Any) -> list[QuoteRow]:
             status=quote.status,
             status_label=labels.get(quote.status, quote.status),
             request_id=quote.request_id,
+            created_at=quote.created_at,
         )
         for quote in rows
     ]
