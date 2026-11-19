@@ -1,6 +1,7 @@
 from datetime import date
 from types import SimpleNamespace
 
+from auto_insurer.models import Task
 from auto_insurer.services import tasks
 from auto_insurer.services.tasks import complete_task
 
@@ -21,6 +22,8 @@ class FakeSession:
         return None
 
     def add(self, obj):
+        if not isinstance(obj, Task):
+            return
         obj.status = obj.status or "open"
         obj.created_at = obj.updated_at = None
         obj.completed_at = None

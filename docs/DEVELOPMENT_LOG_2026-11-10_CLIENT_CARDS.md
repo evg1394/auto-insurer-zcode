@@ -1166,3 +1166,36 @@ profile from the first CSV, then applying it to a second file with the same colu
 mapping and reported the missing «Почта»/«Комментарий»; the profile was listed by the API and deleted through
 the UI. Standard/Obsidian at 1400 and 390 px had no horizontal overflow and no console errors. Full local run
 with `PYTHONUTF8=1`: 583 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 63 — API token and activity journal for n8n (2026-11-19, fork branch `feature/api-events`)
+
+The owner keeps n8n locally, so the CRM now has the two prerequisites from `docs/N8N_LLM_SCENARIOS.md`: a
+token that proves an automation request comes from the owner, and a journal of what happens in the CRM.
+
+- **Provider `automation`** in the integrations registry: «Интеграции» → «Автоматизация — n8n и другие
+  локальные сценарии (API-токен)». «Создать API-токен» generates a random bearer token, stores it encrypted
+  (same mechanism as the browser-extension pairing code) and shows it once; a new token invalidates the old
+  one. The card explains `Authorization: Bearer <токен>` / `X-Automation-Token` and the endpoints.
+- **New table `activity_events`** (migration `0039_activity_events`, working `downgrade`): kind,
+  entity/client/request links, title, JSON payload, source and timestamp, indexed by time and kind. The generic
+  backup includes it automatically.
+- **Journal writes** happen inside the caller's transaction (a rolled-back action leaves no trace):
+  `client.created`, `request.created`, `request.status_changed` (from/to/source), `policy.issued`
+  (number/premium/status), `task.completed`, `message.sent` (channel/template).
+- **Protected automation API**: `GET /api/automation/ping` and `GET /api/automation/events` with `since`
+  (ISO 8601), `kind`, `client_id` and `limit` filters; 401 without a valid token, 400 for a bad `since`.
+- Tests: `tests/test_activity_events.py` (11) — journal row building and title limit, serialization with
+  Russian labels, status-change journaling, the provider registry, token generation, 401/200 paths, the `since`
+  filter, page wiring and the migration chain. Existing fake-session tests learned that a session may now
+  receive an `ActivityEvent` next to a task/history row.
+- Found while testing: a repeated policy (`insurer_name` + `policy_number`) could leave the session in a
+  failed transaction and return 500 instead of the friendly «Полис уже записан» — noted for the wishlist; the
+  normal duplicate path still reports it as before.
+
+Checked on a `check_63` schema (migration applied, downgraded to `0038`, applied again): a client, request,
+status change, policy, task completion and sent message produced six journal kinds; without a token the events
+endpoint returned 401, with the generated bearer token 200 and the expected labels; `kind` filtering and a bad
+`since` behaved; the backup contained the journal rows. In Chromium the integration card showed the token
+button, produced a 43-character token and stayed within the screen at 390 px in Standard and Obsidian (a wide
+token input was fixed with `max-width: 100%`). Full local run with `PYTHONUTF8=1`: 594 passed, 1
+environment-only failure, Ruff and `node --check` clean.

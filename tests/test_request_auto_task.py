@@ -40,6 +40,9 @@ class FakeSession:
     def add(self, entity):
         self.added.append(entity)
 
+    def flush(self):
+        pass
+
     def commit(self):
         self.commits += 1
 
@@ -200,6 +203,9 @@ class StartSession:
 
     def add(self, entity):
         self.added.append(entity)
+
+    def flush(self):
+        pass
 
     def commit(self):
         self.commits += 1

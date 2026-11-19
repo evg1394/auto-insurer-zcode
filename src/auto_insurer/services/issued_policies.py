@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..models import ClientVehicleLink, InsuranceQuote, InsuranceRequest, IssuedPolicy
 from ..schemas import IssuedPolicyCreate, IssuedPolicyRead, IssuedPolicyUpdate
+from .activity import record_event
 from .automation import safe_ensure_renewal_task
 from .status_history import change_request_status
 
@@ -61,6 +62,16 @@ def create_issued_policy(
         change_request_status(session, request, "issued", "policy")
         request.needs_fresh_calculation = False
     safe_ensure_renewal_task(session, request, policy)
+    record_event(
+        session, "policy.issued",
+        entity_type="policy", entity_id=policy.id, client_id=client_id, request_id=request_id,
+        title=f"{data.insurer_name} · {data.product_name or 'полис'}",
+        payload={
+            "policy_number": data.policy_number,
+            "premium": str(data.premium_amount),
+            "status": data.status,
+        },
+    )
     _commit_policy(session)
     session.refresh(policy)
     return IssuedPolicyRead.model_validate(policy)
