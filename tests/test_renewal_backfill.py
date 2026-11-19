@@ -25,7 +25,10 @@ class FakeSession:
 
 
 def _row():
-    policy = SimpleNamespace(insurer_name="Демо", policy_number=None, status="issued", end_date=date(2027, 3, 1))
+    policy = SimpleNamespace(
+        id=uuid4(), insurer_name="Демо", policy_number=None, status="issued",
+        end_date=date(2027, 3, 1),
+    )
     request = SimpleNamespace(id=uuid4(), client_id=uuid4())
     return policy, request
 

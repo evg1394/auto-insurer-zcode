@@ -5,7 +5,7 @@ import logging
 from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
-from sqlalchemy import select, update
+from sqlalchemy import and_, or_, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -54,14 +54,15 @@ def ensure_renewal_task(
             Task.request_id == request.id,
             Task.task_type == "renewal",
             Task.status == "open",
-            Task.title == title,
+            or_(Task.policy_id == policy.id, and_(Task.policy_id.is_(None), Task.title == title)),
         )
     )
     if existing is not None:
         return None
     start, due = dates
     task = Task(
-        id=uuid4(), client_id=request.client_id, request_id=request.id, title=title,
+        id=uuid4(), client_id=request.client_id, request_id=request.id, policy_id=policy.id,
+        title=title,
         description=f"Полис действует до {policy.end_date.strftime('%d.%m.%Y')}. "
         "Создано автоматически при оформлении полиса.",
         task_type="renewal", start_date=start, due_date=due, base_start_date=start,
@@ -191,7 +192,10 @@ def backfill_renewal_tasks(session: Session, today: date | None = None) -> int:
             select(Task.id).where(
                 Task.request_id == request.id,
                 Task.task_type == "renewal",
-                Task.title == _renewal_title(policy),
+                or_(
+                    Task.policy_id == policy.id,
+                    and_(Task.policy_id.is_(None), Task.title == _renewal_title(policy)),
+                ),
             ).limit(1)
         )
         if done_before is not None:

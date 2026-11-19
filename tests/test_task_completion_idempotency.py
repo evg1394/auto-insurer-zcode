@@ -38,7 +38,8 @@ class FakeSession:
 
 def _annual_task(**overrides):
     values = {
-        "id": "t1", "client_id": "c1", "request_id": "r1", "title": "Продление ОСАГО", "description": None,
+        "id": "t1", "client_id": "c1", "request_id": "r1", "policy_id": None,
+        "title": "Продление ОСАГО", "description": None,
         "task_type": "renewal", "status": "open", "start_date": date(2026, 10, 1), "due_date": date(2026, 10, 31),
         "base_start_date": date(2026, 10, 1), "base_due_date": date(2026, 10, 31),
         "recurrence": "annually", "recurrence_years": 1, "schedule_manually_edited": False,

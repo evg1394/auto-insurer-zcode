@@ -131,6 +131,7 @@
         body: JSON.stringify({
           client_id: policy.client_id,
           request_id: policy.request_id || null,
+          policy_id: policy.id || null,
           title: 'Полис ' + (policy.policy_number || '') + ': связаться с клиентом',
           description: 'Создано из карточки полиса.',
           task_type: 'policy',

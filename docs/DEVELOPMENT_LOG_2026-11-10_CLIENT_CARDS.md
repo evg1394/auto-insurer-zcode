@@ -1225,3 +1225,26 @@ one stalled request: the endpoint and the page showed the same 2 / 3 / 1 / 0 / 0
 and Obsidian at 1400 and 390 px had no page overflow and no console errors (the summary cards got their own
 scoped styles because the home page keeps its legacy inline block). Full local run with `PYTHONUTF8=1`: 601
 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 65 — Two small wishes: policy-linked tasks and a friendly duplicate policy (2026-11-19, fork branch `feature/wishlist-small`)
+
+Two items from `docs/WISHLIST.md` that the owner hit in practice.
+
+- **Renewal tasks now know their policy.** `tasks.policy_id` (migration `0040_task_policy_link`, working
+  `downgrade`, FK to `issued_policies` with `SET NULL`) is filled by the automatic renewal task, by the «Задача
+  по полису» button in the policy drawer, and can be set in the tasks API; follow-up annual tasks keep the link.
+  Duplicate detection for renewal tasks now uses the policy id, with a title fallback for tasks created before
+  the migration and for the backfill. `TaskRead` exposes `policy_id`.
+- **Duplicate policy is a normal error, not a 500.** When the same insurer + policy number is recorded twice,
+  the service now flushes the policy before the optional renewal task touches the session and rolls back, so the
+  agent sees «Полис этой страховой компании с таким номером уже записан.» with a 400 instead of an internal
+  error. (Previously a failed renewal-task savepoint could leave the session unusable.)
+- Tests: `tests/test_task_policy_link.py` (6) — schema and service carry the link, creating/clearing it, the
+  drawer payload, the flush ordering and the migration chain; renewal-task and backfill fakes now include a
+  policy id, and `_task_read` tolerates old task doubles without the column.
+
+Checked on a `check_65` schema (migration applied, downgraded to `0039`, applied again): recording a policy
+created a renewal task whose `policy_id` matched it; booking the same insurer+number returned 400 with the
+Russian message; a manual task created with `policy_id` kept it in the API and in the backup JSON. In Chromium
+the policy drawer's «Задача по полису» created a task with the policy link and a toast, no console errors. Full
+local run with `PYTHONUTF8=1`: 607 passed, 1 environment-only failure, Ruff and `node --check` clean.
