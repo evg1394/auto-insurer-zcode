@@ -140,6 +140,7 @@ from .services.clients import (
 )
 from .services.connectors import CONNECTORS
 from .services.dadata import DaDataUnavailable, suggest_addresses, suggest_fms_units
+from .services.daily_summary import build_daily_summary
 from .services.driver_licenses import (
     create_driver_license,
     delete_driver_license,
@@ -1658,6 +1659,12 @@ def automation_events(
         session, since=parsed_since, kind=kind, client_id=client_id, limit=limit
     )
     return [serialize_event(event) for event in events]
+
+
+@app.get("/api/automation/daily", dependencies=[Depends(require_automation_token)])
+def automation_daily(session: Session = Depends(get_session)) -> dict[str, object]:
+    """«Сводка дня» for n8n: tasks, renewals and stalled requests in one JSON."""
+    return build_daily_summary(session).as_payload()
 
 
 @app.get("/api/extension/ping", dependencies=[Depends(require_extension_token)])
