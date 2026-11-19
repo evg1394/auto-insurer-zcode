@@ -72,7 +72,9 @@ shared, but the second instance does not disturb the first one on port 8765.
   per-block editing drawers on the client card with the endorsement warning, and timeline filters.
   Steps 62–65 added saved import column profiles, the automation API token and activity journal for the
   local n8n, the «Сводка дня» page and `GET /api/automation/daily` with an importable workflow example, and
-  policy-linked tasks (including the renewal task) with a friendly duplicate-policy error.
+  policy-linked tasks (including the renewal task) with a friendly duplicate-policy error. Step 66 added the
+  client base export (CSV/XLSX, import-compatible columns) and the «Опасная зона» on `/settings/data` with
+  bulk deletion and a full reset, each preceded by an automatic safety copy.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
 - Checks: 607 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
   `node --check` clean, GitHub Actions green.

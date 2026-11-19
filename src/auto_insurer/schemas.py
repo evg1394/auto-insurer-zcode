@@ -405,6 +405,19 @@ class ImportProfileRead(ImportProfileCreate):
     updated_at: datetime
 
 
+class MaintenanceConfirm(BaseModel):
+    confirm: bool = False
+
+
+class ClientsDeleteRequest(BaseModel):
+    confirm: bool = False
+    client_ids: list[UUID] | None = None
+
+
+class ResetEverythingRequest(BaseModel):
+    confirm: str = ""
+
+
 VEHICLE_CATEGORY_PATTERN = r"^(A|B|C|D)$"
 
 
