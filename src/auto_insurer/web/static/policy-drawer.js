@@ -69,6 +69,8 @@
         (policy.request_url ? '<a class="button button-secondary" href="' + policy.request_url + '">Открыть заявку</a>' : '') +
         '<a class="button button-secondary" href="' + policy.client_url + '">Клиент</a>' +
         '<button class="button button-secondary" type="button" data-drawer-task>Задача по полису</button>' +
+        '<button class="button button-secondary" type="button" data-drawer-edit>Изменить</button>' +
+        '<button class="button button-danger" type="button" data-drawer-delete>Удалить</button>' +
       '</div>' +
       '<dl class="policy-facts">' +
         '<div><dt>Срок</dt><dd>' + formatDate(policy.start_date) + ' — ' + formatDate(policy.end_date) + '</dd></div>' +
@@ -85,8 +87,123 @@
         : '');
     body.querySelector('[data-drawer-renew]').addEventListener('click', event => renew(policy, event.currentTarget));
     body.querySelector('[data-drawer-task]').addEventListener('click', event => createTask(policy, event.currentTarget));
+    body.querySelector('[data-drawer-edit]').addEventListener('click', () => renderEdit(policy));
+    body.querySelector('[data-drawer-delete]').addEventListener('click', () => deletePolicy(policy));
     backdrop.hidden = false;
     document.body.classList.add('policy-drawer-open');
+  }
+
+  const STATUS_OPTIONS = [
+    ['issued', 'Выдан'], ['active', 'Действует'], ['expired', 'Истёк'], ['cancelled', 'Аннулирован'],
+  ];
+  const PAYMENT_OPTIONS = [
+    ['unpaid', 'Не оплачен'], ['partial', 'Частично'], ['paid', 'Оплачен'], ['refunded', 'Возврат'],
+  ];
+
+  function selectOptions(options, selected) {
+    return options.map(([value, label]) =>
+      '<option value="' + value + '"' + (value === selected ? ' selected' : '') + '>' +
+      escapeHtml(label) + '</option>').join('');
+  }
+
+  async function renderEdit(policy) {
+    title.textContent = 'Изменить полис';
+    body.innerHTML = '<p class="muted">Загружаю…</p>';
+    let vehicles = [];
+    try {
+      const response = await fetch('/api/clients/' + policy.client_id + '/vehicles');
+      vehicles = response.ok ? await response.json() : [];
+    } catch (_) {
+      vehicles = [];
+    }
+    const vehicleOptions = '<option value="">Без автомобиля</option>' + vehicles.map(vehicle =>
+      '<option value="' + escapeHtml(vehicle.id) + '"' +
+      (vehicle.id === policy.vehicle_id ? ' selected' : '') + '>' +
+      escapeHtml([vehicle.make, vehicle.model, vehicle.registration_number].filter(Boolean).join(' ')) +
+      '</option>').join('');
+    body.innerHTML =
+      '<div class="block-grid">' +
+        '<label class="block-field">Страховая<input name="insurer_name" maxlength="255" value="' + escapeHtml(policy.insurer_name) + '"></label>' +
+        '<label class="block-field">Продукт<input name="product_name" maxlength="255" value="' + escapeHtml(policy.product_name || '') + '"></label>' +
+        '<label class="block-field">Номер полиса<input name="policy_number" maxlength="100" value="' + escapeHtml(policy.policy_number || '') + '"></label>' +
+        '<label class="block-field">Статус<select name="status">' + selectOptions(STATUS_OPTIONS, policy.status) + '</select></label>' +
+        '<label class="block-field">Оплата<select name="payment_status">' + selectOptions(PAYMENT_OPTIONS, policy.payment_status) + '</select></label>' +
+        '<label class="block-field">Премия, ₽<input name="premium_amount" type="number" min="0.01" step="0.01" value="' + escapeHtml(policy.premium_text.replace(/\s/g, '').replace(',', '.')) + '"></label>' +
+        '<label class="block-field">КВ, ₽<input name="commission_amount" type="number" min="0" step="0.01" value="' +
+          (policy.commission_amount === null || policy.commission_amount === undefined
+            ? ''
+            : escapeHtml(String(policy.commission_amount))) + '"></label>' +
+        '<label class="block-field">Дата выдачи<input name="issued_at" type="date" value="' + escapeHtml(policy.issued_at) + '"></label>' +
+        '<label class="block-field">Начало<input name="start_date" type="date" value="' + escapeHtml(policy.start_date) + '"></label>' +
+        '<label class="block-field">Окончание<input name="end_date" type="date" value="' + escapeHtml(policy.end_date) + '"></label>' +
+        '<label class="block-field">Автомобиль<select name="vehicle_id">' + vehicleOptions + '</select></label>' +
+      '</div>' +
+      '<label class="block-field block-field-wide">Комментарий<textarea name="notes">' + escapeHtml(policy.notes || '') + '</textarea></label>' +
+      '<div class="block-actions"><button class="button button-primary" type="button" data-edit-save>Сохранить</button>' +
+      '<button class="button button-secondary" type="button" data-edit-cancel>Отмена</button></div>' +
+      '<div class="form-error" data-edit-error hidden></div>';
+    const form = body;
+    body.querySelector('[data-edit-cancel]').addEventListener('click', () => render(policy));
+    body.querySelector('[data-edit-save]').addEventListener('click', async event => {
+      const button = event.currentTarget;
+      const errorBox = form.querySelector('[data-edit-error]');
+      const value = name => form.querySelector('[name="' + name + '"]').value.trim();
+      const payload = {
+        insurer_name: value('insurer_name'),
+        product_name: value('product_name') || null,
+        policy_number: value('policy_number') || null,
+        status: value('status'),
+        payment_status: value('payment_status'),
+        premium_amount: value('premium_amount'),
+        commission_amount: value('commission_amount') || null,
+        issued_at: value('issued_at'),
+        start_date: value('start_date'),
+        end_date: value('end_date'),
+        vehicle_id: value('vehicle_id') || null,
+        notes: value('notes') || null,
+      };
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/policies/' + policy.id, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const detail = Array.isArray(result.detail)
+            ? result.detail.map(item => item.msg).join('; ')
+            : result.detail;
+          throw new Error(detail || 'Не удалось сохранить полис.');
+        }
+        close();
+        window.setTimeout(() => window.location.reload(), 300);
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.hidden = false;
+        button.disabled = false;
+      }
+    });
+    backdrop.hidden = false;
+    document.body.classList.add('policy-drawer-open');
+  }
+
+  async function deletePolicy(policy) {
+    if (!window.confirm('Удалить полис ' + (policy.policy_number || 'без номера') +
+      '? Это действие нельзя отменить; страховочная копия будет сохранена.')) return;
+    try {
+      const response = await fetch('/api/policies/' + policy.id + '/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirm: true }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.detail || 'Не удалось удалить полис.');
+      close();
+      window.setTimeout(() => window.location.reload(), 300);
+    } catch (error) {
+      toast(error.message || 'Не удалось удалить полис.', true);
+    }
   }
 
   async function openPolicy(policyId) {
