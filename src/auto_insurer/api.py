@@ -34,6 +34,7 @@ from .schemas import (
     ClientRead,
     ClientRelationshipCreate,
     ClientRelationshipRead,
+    ClientsDeleteRequest,
     ClientSearchResult,
     ClientStatsRead,
     ClientUpdate,
@@ -55,6 +56,7 @@ from .schemas import (
     IssuedPolicyCreate,
     IssuedPolicyRead,
     IssuedPolicyUpdate,
+    MaintenanceConfirm,
     MessageTemplateCreate,
     MessageTemplateRead,
     MessageTemplateUpdate,
@@ -66,6 +68,7 @@ from .schemas import (
     RequestParticipantCreate,
     RequestParticipantRead,
     RequestStatusHistoryRead,
+    ResetEverythingRequest,
     SearchResultRead,
     SentMessageCreate,
     SentMessageRead,
@@ -138,6 +141,12 @@ from .services.clients import (
     search_clients,
     update_client,
 )
+from .services.clients_export import (
+    build_clients_csv,
+    build_clients_xlsx,
+    collect_client_rows,
+    export_file_name,
+)
 from .services.connectors import CONNECTORS
 from .services.dadata import DaDataUnavailable, suggest_addresses, suggest_fms_units
 from .services.daily_summary import build_daily_summary
@@ -158,6 +167,15 @@ from .services.issued_policies import (
     create_issued_policy,
     list_request_policies,
     update_issued_policy,
+)
+from .services.maintenance import (
+    CONFIRM_PHRASE,
+    MaintenanceError,
+    delete_all_documents,
+    delete_all_requests,
+    delete_all_tasks,
+    delete_clients,
+    reset_all,
 )
 from .services.message_templates import (
     compose_message,
@@ -1536,6 +1554,32 @@ def portfolio_export_endpoint(session: Session = Depends(get_session)) -> Respon
     )
 
 
+@app.get("/api/export/clients.csv")
+def clients_export_csv_endpoint(session: Session = Depends(get_session)) -> Response:
+    """All clients as an Excel-friendly CSV that can also be imported back into this CRM."""
+    rows = collect_client_rows(session)
+    return Response(
+        content=build_clients_csv(rows).encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{export_file_name("csv")}"'
+        },
+    )
+
+
+@app.get("/api/export/clients.xlsx")
+def clients_export_xlsx_endpoint(session: Session = Depends(get_session)) -> Response:
+    """The same client list as a real .xlsx workbook, built without third-party libraries."""
+    rows = collect_client_rows(session)
+    return Response(
+        content=build_clients_xlsx(rows),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": f'attachment; filename="{export_file_name("xlsx")}"'
+        },
+    )
+
+
 @app.get("/api/backup.json")
 def backup_endpoint(session: Session = Depends(get_session)) -> Response:
     """Every table as one JSON file — a copy the owner can keep outside the app."""
@@ -1573,6 +1617,74 @@ def backup_restore_endpoint(
         return restore_backup(session, payload.backup, safety_dir=DEFAULT_SAFETY_DIR)
     except BackupError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@app.post("/api/maintenance/tasks/delete")
+def maintenance_delete_tasks(
+    payload: MaintenanceConfirm, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    """Delete every task, after an automatic safety copy."""
+    if not payload.confirm:
+        raise HTTPException(status_code=400, detail="Удаление задач не подтверждено.")
+    try:
+        return delete_all_tasks(session)
+    except MaintenanceError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+
+@app.post("/api/maintenance/requests/delete")
+def maintenance_delete_requests(
+    payload: MaintenanceConfirm, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    """Delete every request, after an automatic safety copy. Policies and tasks are kept."""
+    if not payload.confirm:
+        raise HTTPException(status_code=400, detail="Удаление заявок не подтверждено.")
+    try:
+        return delete_all_requests(session)
+    except MaintenanceError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+
+@app.post("/api/maintenance/documents/delete")
+def maintenance_delete_documents(
+    payload: MaintenanceConfirm, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    """Delete every client document and its scan file, after an automatic safety copy."""
+    if not payload.confirm:
+        raise HTTPException(status_code=400, detail="Удаление документов не подтверждено.")
+    try:
+        return delete_all_documents(session)
+    except MaintenanceError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+
+@app.post("/api/maintenance/clients/delete")
+def maintenance_delete_clients(
+    payload: ClientsDeleteRequest, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    """Hard-delete selected clients (or all when the list is absent) with their data."""
+    if not payload.confirm:
+        raise HTTPException(status_code=400, detail="Удаление клиентов не подтверждено.")
+    try:
+        return delete_clients(session, payload.client_ids)
+    except MaintenanceError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+
+@app.post("/api/maintenance/reset")
+def maintenance_reset(
+    payload: ResetEverythingRequest, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    """Wipe every business record; settings, templates and import profiles stay."""
+    if payload.confirm.strip().upper() != CONFIRM_PHRASE:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Для полного сброса введите слово {CONFIRM_PHRASE}.",
+        )
+    try:
+        return reset_all(session)
+    except MaintenanceError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
 
 
 @app.post("/api/automation/renewal-backfill")

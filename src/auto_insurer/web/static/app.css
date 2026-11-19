@@ -1530,3 +1530,14 @@ body.message-drawer-open { overflow: hidden; }
 @media (max-width: 560px) {
   .summary-page .dashboard-grid { grid-template-columns: 1fr; }
 }
+
+/* Danger zone on the «Данные» page */
+.danger-zone { border-color: rgba(176, 58, 46, .45); }
+.danger-zone h2 { color: #b03a2e; }
+.danger-zone h3 { margin: 0 0 4px; font-size: 15px; }
+.danger-block { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.danger-total { border-top-color: rgba(176, 58, 46, .45); }
+.danger-clients { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; max-height: 220px; overflow-y: auto; margin: 10px 0 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft); }
+.danger-client { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 13px; }
+.danger-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.danger-zone .pipeline-message { margin: 10px 0 0; }

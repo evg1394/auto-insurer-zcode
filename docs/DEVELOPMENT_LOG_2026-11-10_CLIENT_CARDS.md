@@ -1248,3 +1248,42 @@ created a renewal task whose `policy_id` matched it; booking the same insurer+nu
 Russian message; a manual task created with `policy_id` kept it in the API and in the backup JSON. In Chromium
 the policy drawer's «Задача по полису» created a task with the policy link and a toast, no console errors. Full
 local run with `PYTHONUTF8=1`: 607 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 66 — Client export and the «Опасная зона» (2026-11-19, fork branch `feature/danger-zone`)
+
+The owner asked for two things on the «Данные» page: a way to move the whole client base somewhere else, and a
+place to really delete data instead of only archiving clients. No migration in this step.
+
+- **Client export** (`services/clients_export.py`): `GET /api/export/clients.csv` and
+  `GET /api/export/clients.xlsx`. CSV is UTF-8 with BOM and «;», so Excel opens it with a double click; XLSX is
+  a real workbook built with the standard library only (content types, workbook, styles, inline-string sheet).
+  Columns match the import synonyms (Фамилия, Имя, Отчество, Организация, Дата рождения, Телефон, E-mail,
+  Серия/Номер паспорта, Дата выдачи, Кем выдан, Комментарий) plus type, address and creation date. Values that
+  Excel would treat as formulas are prefixed with an apostrophe. The exported XLSX is parsed by the CRM's own
+  importer in tests, so the round-trip is guaranteed.
+- **Danger zone** (`services/maintenance.py`, «Данные» → «Опасная зона»): buttons «Удалить выбранных» /
+  «Удалить всех клиентов», «Удалить все заявки», «Удалить все задачи», «Удалить все документы» and «Удалить
+  всё» (full reset). Each action writes a full JSON safety copy to `data/backups` first; if the copy cannot be
+  written, the action is refused (409). Every action needs a confirmation: a `confirm: true` flag or, for the
+  full reset, the typed word «УДАЛИТЬ».
+- **What is deleted:** selected clients go with their requests (status history, calculations, quotes), policies,
+  tasks, contacts, notes, messages, documents and scan files; vehicles without another client and not used by
+  an insured object are removed too. «Все заявки» keeps issued policies and tasks (they lose only the request
+  link). «Все документы» removes the rows, the request-document selections and the files on disk. The full reset
+  wipes all business tables and document files but keeps `integration_settings`, `message_templates` and
+  `import_profiles` — the CRM is clean, the n8n token and the owner's texts survive. The safety copy timestamp
+  includes microseconds, so several actions in one minute do not overwrite each other.
+- **API:** `POST /api/maintenance/clients/delete`, `/requests/delete`, `/tasks/delete`, `/documents/delete`
+  and `/reset`, all 400 without confirmation and 409 when the safety copy fails.
+- Tests: `tests/test_clients_export.py` (7) and `tests/test_maintenance.py` (10) — CSV/XLSX content and import
+  round-trip, endpoints, safety-copy writing and refusal, preserved configuration, confirmations and the page
+  wiring.
+
+Checked on a `check_66` schema with two clients, a request, a policy, three tasks, a document with a scan, a
+note, a sent message, an import profile and an automation token: the export contained both clients (XLSX parsed
+back with the same headers); deleting tasks, requests and documents removed exactly those rows and the scan
+file; deleting one selected client removed only it; the full reset left `message_templates = 3`,
+`import_profiles = 1`, `integration_settings = 1` and zero business rows. Five actions produced five distinct
+safety copies. In Chromium the buttons worked with confirmations and the «УДАЛИТЬ» prompt, the result message
+showed the copy path; Standard/Obsidian at 1400 and 390 px had no page overflow and no console errors. Full
+local run with `PYTHONUTF8=1`: 624 passed, 1 environment-only failure, Ruff and `node --check` clean.
