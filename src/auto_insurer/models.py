@@ -345,6 +345,10 @@ class InsuranceRequest(Base):
     end_date: Mapped[date | None] = mapped_column(Date)
     comment: Mapped[str | None] = mapped_column(Text)
     product_data_json: Mapped[dict | None] = mapped_column(JSONB)
+    refusal_reason_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("refusal_reasons.id", ondelete="SET NULL")
+    )
+    refusal_comment: Mapped[str | None] = mapped_column(Text)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     needs_fresh_calculation: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -360,6 +364,24 @@ class InsuranceRequest(Base):
         back_populates="request", cascade="all, delete-orphan", order_by="RequestObject.created_at"
     )
     tasks: Mapped[list[Task]] = relationship(back_populates="request")
+
+
+class RefusalReason(Base):
+    """A configurable reason for «Отклонена агентом» / «Отменена клиентом»."""
+
+    __tablename__ = "refusal_reasons"
+    __table_args__ = (UniqueConstraint("label", name="uq_refusal_reasons_label"),)
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    label: Mapped[str] = mapped_column(String(120), nullable=False)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
 
 
 class RequestStatusHistory(Base):

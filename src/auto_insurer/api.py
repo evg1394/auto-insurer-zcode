@@ -62,6 +62,9 @@ from .schemas import (
     MessageTemplateRead,
     MessageTemplateUpdate,
     PolicyEdit,
+    RefusalReasonCreate,
+    RefusalReasonRead,
+    RefusalReasonUpdate,
     RequestDataSnapshotRead,
     RequestDocumentOptionRead,
     RequestDocumentSelectionUpdate,
@@ -69,6 +72,7 @@ from .schemas import (
     RequestObjectRead,
     RequestParticipantCreate,
     RequestParticipantRead,
+    RequestRefusalUpdate,
     RequestStatusHistoryRead,
     ResetEverythingRequest,
     SearchResultRead,
@@ -192,6 +196,12 @@ from .services.message_templates import (
 )
 from .services.offers_export import get_request_offers_csv
 from .services.portfolio_export import build_portfolio_zip
+from .services.refusal_reasons import (
+    create_refusal_reason,
+    delete_refusal_reason,
+    list_refusal_reasons,
+    update_refusal_reason,
+)
 from .services.renewals import get_policy_detail, renew_policy
 from .services.request_documents import (
     list_request_document_options,
@@ -209,6 +219,7 @@ from .services.requests import (
     list_requests,
     remove_request_object,
     remove_request_participant,
+    set_request_refusal,
     update_request,
 )
 from .services.search import search_everything
@@ -1080,6 +1091,57 @@ def delete_policy_endpoint(
         raise HTTPException(status_code=409, detail=str(error)) from error
     if result is None:
         raise HTTPException(status_code=404, detail="Policy not found")
+    return result
+
+
+@app.get("/api/refusal-reasons", response_model=list[RefusalReasonRead])
+def refusal_reasons(
+    active: bool = Query(default=False), session: Session = Depends(get_session)
+) -> list[RefusalReasonRead]:
+    return list_refusal_reasons(session, active_only=active)
+
+
+@app.post("/api/refusal-reasons", response_model=RefusalReasonRead, status_code=201)
+def create_refusal_reason_endpoint(
+    data: RefusalReasonCreate, session: Session = Depends(get_session)
+) -> RefusalReasonRead:
+    try:
+        return create_refusal_reason(session, data)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@app.put("/api/refusal-reasons/{reason_id}", response_model=RefusalReasonRead)
+def update_refusal_reason_endpoint(
+    reason_id: UUID, data: RefusalReasonUpdate, session: Session = Depends(get_session)
+) -> RefusalReasonRead:
+    try:
+        result = update_refusal_reason(session, reason_id, data)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="Refusal reason not found")
+    return result
+
+
+@app.delete("/api/refusal-reasons/{reason_id}", status_code=204)
+def delete_refusal_reason_endpoint(
+    reason_id: UUID, session: Session = Depends(get_session)
+) -> None:
+    if not delete_refusal_reason(session, reason_id):
+        raise HTTPException(status_code=404, detail="Refusal reason not found")
+
+
+@app.post("/api/requests/{request_id}/refusal", response_model=InsuranceRequestRead)
+def set_request_refusal_endpoint(
+    request_id: UUID, data: RequestRefusalUpdate, session: Session = Depends(get_session)
+) -> InsuranceRequestRead:
+    try:
+        result = set_request_refusal(session, request_id, data)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
     return result
 
 

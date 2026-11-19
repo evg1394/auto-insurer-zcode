@@ -7,7 +7,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..models import InsuranceRequest, IssuedPolicy
+from ..models import InsuranceRequest, IssuedPolicy, RefusalReason
 
 ACTIVE_POLICY_STATUSES = ("issued", "active")
 TERMINAL_REQUEST_STATUSES = {"issued", "refused", "cancelled"}
@@ -168,6 +168,38 @@ def analytics_overview(
             )
         ) or 0
 
+    refusal_rows = session.execute(
+        select(RefusalReason.label, func.count())
+        .join(InsuranceRequest, InsuranceRequest.refusal_reason_id == RefusalReason.id)
+        .where(
+            InsuranceRequest.status.in_(("refused", "cancelled")),
+            InsuranceRequest.updated_at >= period_start,
+        )
+        .group_by(RefusalReason.label)
+        .order_by(func.count().desc())
+    ).all()
+    refused_total = session.scalar(
+        select(func.count())
+        .select_from(InsuranceRequest)
+        .where(
+            InsuranceRequest.status.in_(("refused", "cancelled")),
+            InsuranceRequest.updated_at >= period_start,
+        )
+    ) or 0
+    labeled = sum(int(row[1]) for row in refusal_rows)
+    refusals = {
+        "rows": [
+            {
+                "label": row[0],
+                "count": int(row[1]),
+                "share": round(int(row[1]) * 100 / refused_total) if refused_total else 0,
+            }
+            for row in refusal_rows
+        ],
+        "total": refused_total,
+        "without_reason": max(refused_total - labeled, 0),
+    }
+
     return {
         "totals": {
             "active_policies": active_policies,
@@ -182,5 +214,6 @@ def analytics_overview(
         "insurers": grouped(IssuedPolicy.insurer_name),
         "products": grouped(IssuedPolicy.product_name),
         "renewals": renewals,
+        "refusals": refusals,
         "period": f"{_month_label(period_start)} — {_month_label(reference)}",
     }

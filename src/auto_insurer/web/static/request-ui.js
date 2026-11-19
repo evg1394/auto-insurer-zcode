@@ -805,6 +805,7 @@
     document.getElementById('request-tasks-section')?.remove();
     document.getElementById('request-policies-section')?.remove();
     document.getElementById('request-status-history')?.remove();
+    document.getElementById('request-refusal-section')?.remove();
     document.getElementById('request-calculations-section').hidden = true;
     resetForm();
     await loadClients();
@@ -885,6 +886,7 @@
       ensureRequestPoliciesSection();
       loadRequestPolicies(request.id);
       loadRequestStatusHistory(request.id);
+      renderRefusalSection(request);
       deleteRequestButton.hidden = false;
       modal.hidden = false;
     } catch (err) {
@@ -898,6 +900,7 @@
     document.getElementById('request-tasks-section')?.remove();
     document.getElementById('request-policies-section')?.remove();
     document.getElementById('request-status-history')?.remove();
+    document.getElementById('request-refusal-section')?.remove();
     if (document.body.dataset.requestPage === '1') {
       // Standalone request page: closing the card returns to the page the agent came from.
       let sameOrigin = false;
@@ -1679,6 +1682,69 @@
     }catch(err){
       list.innerHTML='<div class="form-error">'+escapeHtml(err.message||'Не удалось загрузить задачи заявки.')+'</div>';
     }
+  }
+
+  let refusalReasonsCache = null;
+
+  async function loadRefusalReasons() {
+    if (refusalReasonsCache) return refusalReasonsCache;
+    try {
+      const response = await fetch('/api/refusal-reasons?active=true');
+      refusalReasonsCache = response.ok ? await response.json() : [];
+    } catch (_) {
+      refusalReasonsCache = [];
+    }
+    return refusalReasonsCache;
+  }
+
+  async function renderRefusalSection(request) {
+    document.getElementById('request-refusal-section')?.remove();
+    if (!['refused', 'cancelled'].includes(request.status)) return;
+    const host = document.getElementById('request-form');
+    if (!host) return;
+    const reasons = await loadRefusalReasons();
+    const section = document.createElement('section');
+    section.id = 'request-refusal-section';
+    section.className = 'form-section';
+    section.innerHTML =
+      '<div class="section-title">Причина отказа/отмены</div>' +
+      '<div class="section-hint">Помогает понять, почему теряем клиентов. Список настраивается в «Данных».</div>' +
+      '<div class="form-grid two-columns">' +
+      '<label>Причина<select data-refusal-reason><option value="">Не указана</option>' +
+      reasons.map(reason => '<option value="' + escapeHtml(reason.id) + '"' +
+        (reason.id === request.refusal_reason_id ? ' selected' : '') + '>' +
+        escapeHtml(reason.label) + '</option>').join('') +
+      '</select></label>' +
+      '<label>Комментарий<input data-refusal-comment maxlength="1000" value="' +
+        escapeHtml(request.refusal_comment || '') + '"></label>' +
+      '</div>' +
+      '<div class="request-actions"><button class="button button-secondary" type="button" data-save-refusal>Сохранить причину</button>' +
+      '<span class="section-hint" data-refusal-status></span></div>';
+    host.appendChild(section);
+    section.querySelector('[data-save-refusal]').addEventListener('click', async event => {
+      const button = event.currentTarget;
+      const status = section.querySelector('[data-refusal-status]');
+      button.disabled = true;
+      status.textContent = 'Сохраняю…';
+      try {
+        const response = await fetch('/api/requests/' + request.id + '/refusal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            refusal_reason_id: section.querySelector('[data-refusal-reason]').value || null,
+            refusal_comment: section.querySelector('[data-refusal-comment]').value.trim() || null,
+          }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось сохранить причину.'));
+        currentRequest = result;
+        status.textContent = 'Сохранено.';
+      } catch (err) {
+        status.textContent = err.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
   }
 
   function ensureRequestTasksSection() {

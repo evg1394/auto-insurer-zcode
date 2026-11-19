@@ -857,6 +857,50 @@ class InsuranceRequestCreate(BaseModel):
 
 class InsuranceRequestUpdate(InsuranceRequestCreate):
     status: str = Field(default="draft", pattern=REQUEST_STATUS_PATTERN)
+    refusal_reason_id: UUID | None = None
+    refusal_comment: str | None = Field(default=None, max_length=1000)
+
+
+class RefusalReasonCreate(BaseModel):
+    label: str = Field(min_length=1, max_length=120)
+    is_active: bool = True
+    sort_order: int = Field(default=0, ge=0, le=1000)
+
+    @model_validator(mode="after")
+    def validate_label(self) -> RefusalReasonCreate:
+        self.label = self.label.strip()
+        if not self.label:
+            raise ValueError("Укажите причину.")
+        return self
+
+
+class RefusalReasonUpdate(BaseModel):
+    label: str | None = Field(default=None, min_length=1, max_length=120)
+    is_active: bool | None = None
+    sort_order: int | None = Field(default=None, ge=0, le=1000)
+
+    @model_validator(mode="after")
+    def validate_label(self) -> RefusalReasonUpdate:
+        if self.label is not None:
+            self.label = self.label.strip()
+            if not self.label:
+                raise ValueError("Укажите причину.")
+        if all(value is None for value in (self.label, self.is_active, self.sort_order)):
+            raise ValueError("Нечего изменять.")
+        return self
+
+
+class RefusalReasonRead(RefusalReasonCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    created_at: datetime
+    updated_at: datetime
+
+
+class RequestRefusalUpdate(BaseModel):
+    refusal_reason_id: UUID | None = None
+    refusal_comment: str | None = Field(default=None, max_length=1000)
 
 
 class RequestStatusHistoryRead(BaseModel):
@@ -882,6 +926,8 @@ class InsuranceRequestRead(BaseModel):
     end_date: date | None
     comment: str | None
     product_data_json: dict[str, object] | None
+    refusal_reason_id: UUID | None = None
+    refusal_comment: str | None = None
     closed_at: datetime | None
     needs_fresh_calculation: bool = False
     created_at: datetime

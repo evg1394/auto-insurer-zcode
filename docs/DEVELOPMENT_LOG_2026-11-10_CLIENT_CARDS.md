@@ -1363,3 +1363,33 @@ safety copy was written. In Chromium the drawer form was pre-filled (status «Д
 11 111,00 appeared after saving, and the delete removed the policy with a confirmation; Standard/Obsidian at
 1400 and 390 px had no overflow and no console errors. Full local run with `PYTHONUTF8=1`: 643 passed, 1
 environment-only failure, Ruff and `node --check` clean.
+
+## Step 70 — Configurable refusal reasons and analytics (2026-11-19, fork branch `feature/refusal-reasons`)
+
+The owner wanted to know why clients leave. Requests could be moved to «Отклонена»/«Отменена» without any
+reason, and analytics said nothing about it.
+
+- **New table `refusal_reasons`** (migration `0042_refusal_reasons`, working `downgrade`) with six seeded
+  reasons («Слишком дорого», «Выбрал другую компанию», «Передумал страховаться», «Не подошли условия»,
+  «Отказ страховой», «Другое»); `requests` gained `refusal_reason_id` (FK `SET NULL`) and
+  `refusal_comment`.
+- **Settings page `/settings/reasons`** (linked from «Данные»): add, rename, hide/show and delete reasons;
+  hidden reasons are not offered for new choices but stay in old requests.
+- **Request card:** for refused/cancelled requests a «Причина отказа/отмены» block appears with the active
+  reasons and a comment; saving calls `POST /api/requests/{id}/refusal` (400 for a non-terminal request).
+  The main request save also stores a reason when the status becomes terminal and clears it otherwise.
+- **Analytics:** a «Причины отказа и отмены» block groups terminal requests of the period by reason, showing
+  count, share and how many have no reason.
+- **API:** `GET/POST /api/refusal-reasons`, `PUT/DELETE /api/refusal-reasons/{id}`,
+  `POST /api/requests/{id}/refusal`; duplicate labels give 400.
+- Tests: `tests/test_refusal_reasons.py` (9) — schema, settings page, reasons CRUD/errors, request refusal
+  endpoint, service terminal-only rule, request UI block, analytics rendering, data-page link, migration.
+  Analytics tests learned the new query order and the refusal block.
+
+Checked on a `check_70` schema (migration applied, downgraded to `0041`, applied again): six seeded reasons
+loaded; refusing a request with «Слишком дорого» and a comment stored both; a reason sent to a non-terminal
+request returned 400; a new reason was created, hidden and deleted; `/analytics` showed the reason distribution
+and `/settings/reasons` listed the list; the backup contained the reasons and the request link. In Chromium the
+refused request page showed the block, the reason was changed and saved («Сохранено.»); the settings page
+created, hid and deleted a reason; Standard/Obsidian at 1400 and 390 px had no overflow and no console errors.
+Full local run with `PYTHONUTF8=1`: 652 passed, 1 environment-only failure, Ruff and `node --check` clean.

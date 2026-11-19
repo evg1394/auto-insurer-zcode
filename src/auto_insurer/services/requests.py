@@ -18,6 +18,7 @@ from ..models import (
     InsuranceRequest,
     InsuredObject,
     IssuedPolicy,
+    RefusalReason,
     RequestDataSnapshot,
     RequestDocumentSelection,
     RequestObject,
@@ -33,6 +34,7 @@ from ..schemas import (
     RequestObjectRead,
     RequestParticipantCreate,
     RequestParticipantRead,
+    RequestRefusalUpdate,
 )
 from .activity import record_event
 from .automation import safe_ensure_request_task
@@ -146,6 +148,8 @@ def _request_read(request: InsuranceRequest) -> InsuranceRequestRead:
         end_date=request.end_date,
         comment=request.comment,
         product_data_json=request.product_data_json,
+        refusal_reason_id=request.refusal_reason_id,
+        refusal_comment=request.refusal_comment,
         closed_at=request.closed_at,
         created_at=request.created_at,
         updated_at=request.updated_at,
@@ -264,6 +268,12 @@ def update_request(
     request.end_date = data.end_date
     request.comment = data.comment
     request.product_data_json = data.product_data_json
+    if data.status in {"refused", "cancelled"}:
+        request.refusal_reason_id = data.refusal_reason_id
+        request.refusal_comment = (data.refusal_comment or "").strip() or None
+    else:
+        request.refusal_reason_id = None
+        request.refusal_comment = None
     if data.status != request.status:
         has_policy = (
             session.scalar(
@@ -293,6 +303,24 @@ def update_request(
         )
     change_request_status(session, request, data.status, "manual")
     request.closed_at = datetime.now(UTC) if data.status in TERMINAL_STATUSES else None
+    session.commit()
+    return get_request(session, request_id)
+
+
+def set_request_refusal(
+    session: Session, request_id: UUID, data: RequestRefusalUpdate
+) -> InsuranceRequestRead | None:
+    request = session.get(InsuranceRequest, request_id)
+    if request is None:
+        return None
+    if request.status not in {"refused", "cancelled"}:
+        raise ValueError(
+            "Причину можно указать только для отклонённой или отменённой заявки."
+        )
+    if data.refusal_reason_id is not None and session.get(RefusalReason, data.refusal_reason_id) is None:
+        raise ValueError("Причина не найдена.")
+    request.refusal_reason_id = data.refusal_reason_id
+    request.refusal_comment = (data.refusal_comment or "").strip() or None
     session.commit()
     return get_request(session, request_id)
 

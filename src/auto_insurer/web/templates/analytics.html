@@ -59,6 +59,17 @@
 <div class="renewal-item"><span class="renewal-days">90 дней</span><strong>{{ data.renewals['90'] }}</strong></div>
 </div>
 </section>
+
+<section class="dashboard-card analytics-card">
+<h2>Причины отказа и отмены</h2>
+<p class="section-hint">Заявки, завершённые за период · <a href="/settings/reasons">настроить причины</a>.</p>
+{% if data.refusals.total %}
+<div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Причина</th><th>Заявок</th><th>Доля</th></tr></thead><tbody>
+{% for row in data.refusals.rows %}<tr><td>{{ row.label }}</td><td>{{ row.count }}</td><td><span class="share-bar"><span style="width: {{ row.share }}%"></span></span>{{ row.share }}%</td></tr>{% endfor %}
+{% if data.refusals.without_reason %}<tr><td>Не указана</td><td>{{ data.refusals.without_reason }}</td><td>—</td></tr>{% endif %}
+</tbody></table></div>
+{% else %}<p class="empty-small">За период нет отклонённых или отменённых заявок.</p>{% endif %}
+</section>
 </main></div>
 
 <div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option><option value="luxe">Тема № 3 — Тихий люкс</option><option value="obsidian">Тема № 4 — Обсидиан и шампань</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="royal">Королевский — индиго</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>

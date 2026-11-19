@@ -21,6 +21,7 @@ from .services.policy_directory import (
     PolicyFilter,
     policy_directory,
 )
+from .services.refusal_reasons import list_refusal_reasons
 from .services.renewals import renewals_overview
 from .services.request_statuses import STATUS_LABELS, STATUS_TONES
 from .services.requests import get_request
@@ -247,6 +248,17 @@ def integrations_page(request: Request):
     )
 
 
+
+
+@router.get("/settings/reasons", name="web_reasons")
+def refusal_reasons_page(request: Request):
+    with SessionLocal() as session:
+        reasons = list_refusal_reasons(session)
+    return templates.TemplateResponse(
+        request=request,
+        name="reasons.html",
+        context={"reasons": reasons, "shutdown_token": shutdown_token(request)},
+    )
 
 
 @router.get("/settings/import", name="web_import")

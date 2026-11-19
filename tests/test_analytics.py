@@ -45,11 +45,12 @@ class ScriptedSession:
 
 def _session(scalars=None, results=None):
     return ScriptedSession(
-        scalars=scalars or [3, 1, 4, 1, 1, 2, 3],
+        scalars=scalars or [3, 1, 4, 1, 1, 2, 3, 0],
         results=results or [
             [(Decimal(25500), 3)],
             [(Decimal(5100), Decimal(25500))],
             [(date(2026, 10, 1), 2, Decimal(17000)), (date(2026, 11, 1), 1, Decimal(8500))],
+            [],
             [("Росгосстрах", 2, Decimal(17000), Decimal(3400)),
              ("Согласие", 1, Decimal(8500), Decimal(1700))],
             [("ОСАГО", 3, Decimal(25500), Decimal(5100))],
@@ -83,13 +84,14 @@ def test_overview_builds_totals_months_and_groups():
     assert data["products"][0]["share"] == 100
     assert data["products"][0]["commission"] == "5 100,00"
     assert data["renewals"] == {"30": 1, "60": 2, "90": 3}
+    assert data["refusals"] == {"rows": [], "total": 0, "without_reason": 0}
     assert data["period"] == "дек 25 — ноя 26"
 
 
 def test_zero_premium_does_not_divide_by_zero():
     session = ScriptedSession(
-        scalars=[0, 0, 0, 0, 0, 0, 0],
-        results=[[(0, 0)], [(0, 0)], [], [], []],
+        scalars=[0, 0, 0, 0, 0, 0, 0, 0],
+        results=[[(0, 0)], [(0, 0)], [], [], [], []],
     )
     data = analytics_overview(session, today=date(2026, 11, 17))
     assert data["totals"]["average_premium"] == "0,00"
@@ -115,6 +117,10 @@ def test_page_renders_the_numbers(monkeypatch):
         "products": [{"name": "ОСАГО", "policies": 3, "premium": "25 500,00",
                       "commission": "5 100,00", "share": 100}],
         "renewals": {"30": 1, "60": 2, "90": 3},
+        "refusals": {
+            "rows": [{"label": "Слишком дорого", "count": 2, "share": 67}],
+            "total": 3, "without_reason": 1,
+        },
         "period": "дек 25 — ноя 26",
     }
     monkeypatch.setattr(web, "analytics_overview", lambda session: payload)
