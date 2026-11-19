@@ -129,6 +129,7 @@ library (slower, heavier). Until then, scans and manual entry.
 | 3 | Policy drawer + renewals 60/30/14 | done (step 56) |
 | 4 | Timeline filters, notes, message templates, per-block editing | done (steps 58–61) |
 | 5 | OCR / PDF import | needs owner decision |
+| — | Automation for the local n8n: import profiles, API token, event journal, daily summary | done (steps 62–65) |
 
 Every stage ends with local checks (`pytest`, Ruff, `node --check`), a development-log step, a merge into
 `fork-main`, a push, green CI and a short report in Russian.
