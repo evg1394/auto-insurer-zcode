@@ -1468,3 +1468,22 @@ Verified in Chromium on a `check_73` schema with a client, an external policy an
 six options; Deep Emerald and Carbon & Electric Blue apply and persist, `color-scheme` becomes `dark`, the exit
 button contrast measured 8.91 / 10.76 / 10 with no console errors and no horizontal overflow at 1400 and 390 px.
 Full local run with `PYTHONUTF8=1`: 671 passed, 1 environment-only failure, Ruff and `node --check` clean.
+
+## Step 74 — Task rows no longer stick to the block borders (2026-11-20, fork branch `feature/task-spacing`)
+
+The owner saw task titles and action buttons touching the border of the task blocks on the home dashboard.
+
+- **Cause:** `.task-item` used `padding: 12px 0` — no horizontal gutter at all. In Gloss, those rows are drawn
+  as their own bordered cards, so the text and buttons sat right on the inner border. The home page also has an
+  inline `<style>` block that repeated `padding:12px 0` and therefore overrode the shared stylesheet.
+- **Fix:** every task row now has a **14px horizontal gutter** — base `.task-item`, the Gloss card, the summary
+  page rows and the task directory (16px); the home inline rule was aligned and the stray `}}` in the
+  `search-ui.js` URL was removed. Buttons and text now keep the same 14–16px gap from the edge in all themes
+  (small screens wrap the buttons inside the same gutter). Asset version bumped to `?v=20261120-2`.
+- Tests: `tests/test_task_spacing.py` (5) — base gutter, Gloss inner card, directory/summary rows, the home
+  inline style, and a guard against zero horizontal padding on task rows.
+
+Verified in Chromium on a `check_74` schema with overdue/today/in-progress tasks: all six themes at 1400 and
+390 px report `padding-left: 14px`, `padding-right: 14px`, text gap 14–16px and button gap 14–15px, no horizontal
+overflow and no console errors. Full local run with `PYTHONUTF8=1`: 675 passed, 1 environment-only migration
+failure (the extension e2e test also flaked once and passed on retry), Ruff and `node --check` clean.
