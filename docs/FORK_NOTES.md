@@ -78,8 +78,10 @@ shared, but the second instance does not disturb the first one on port 8765.
   policy a client brought from another agent: it is marked «внешний», tracked in coverage and renewals with a
   reminder task, and excluded from sales analytics. Steps 69–72 added policy editing/deleting, configurable
   refusal reasons with analytics, idempotency keys for n8n writes, and a month calendar of open tasks.
+  Step 73 added two premium themes (Deep Emerald, Carbon & Electric Blue) and fixed the low-contrast «Выход»
+  button in «Тихом люксе».
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: 667 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
+- Checks: 671 tests pass locally with `PYTHONUTF8=1` (one environment-only failure, see above), Ruff and
   `node --check` clean, GitHub Actions green.
 
 Known limitations / debt:

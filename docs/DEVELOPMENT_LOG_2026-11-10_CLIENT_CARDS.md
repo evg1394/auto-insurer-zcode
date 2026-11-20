@@ -1441,3 +1441,30 @@ request task: November 2026 showed 5 tasks in 42 cells, the 17th red, the 19th h
 in-progress stripe; «→» opened December and «Сегодня» returned to November; Standard/Obsidian at 1400 and 390 px
 had no overflow and no console errors. Full local run with `PYTHONUTF8=1`: 667 passed, 1 environment-only
 failure, Ruff and `node --check` clean.
+
+## Step 73 — Two new themes and a readable «Выход» in «Тихом люксе» (2026-11-20, fork branch `feature/new-themes`)
+
+- **«Выход» in «Тихом люксе»:** the exit label used the dark muted colour on the dark sidebar. The footer now
+  keeps full opacity and the label uses a warm light `#d8cbb4` (hover stays rose), measured contrast **8.91:1**.
+  The same check was applied to the dark themes: their footers use 85% opacity and the sidebar text, with
+  measured contrasts of 10.76:1 (Deep Emerald) and 10:1 (Carbon & Electric Blue).
+- **Theme 5 — Deep Emerald** (private banking): the owner's pine palette (`#060b09` canvas, `#0f1a16`
+  surfaces, `#10b981` emerald action, sand secondary accents) with a subtle emerald glow, emerald navigation,
+  a dark label on the mint primary button, emerald-tinted separators and table headers.
+- **Theme 6 — Carbon & Electric Blue** (high-tech): cold graphite (`#080a0f` canvas, `#121620` surfaces), cobalt
+  `#3b82f6` highlights, white text, a colder glow and a 2px accent strip on task/policy/pipeline cards. The
+  primary button uses `#2563eb` so white text reaches **5.17:1** contrast (the pure `#3b82f6` was 3.68:1).
+- Both themes are offered in the theme panel on every page (17 templates), are marked as dark in `theme.js`
+  (native controls get the dark color scheme), and hide the accent/gradient pickers because their palette is
+  fixed. All existing premium rules (`:is(luxe, obsidian, …)`) were extended to cover the new themes; the
+  shared dark secondary button and accent strips are reused. Asset versions were bumped to
+  `?v=20261120-1` (CSS, theme script).
+- Tests: `tests/test_premium_themes.py` was expanded — palettes match the owner's CSS, both new themes appear
+  with labels on all pages, text/button contrast is ≥ 4.5:1, the dark color-scheme list includes them, the
+  fixed-palette pickers are hidden, the shared dark rules apply and the exit-button contrast rules exist
+  (13 tests total).
+
+Verified in Chromium on a `check_73` schema with a client, an external policy and tasks: the theme panel shows
+six options; Deep Emerald and Carbon & Electric Blue apply and persist, `color-scheme` becomes `dark`, the exit
+button contrast measured 8.91 / 10.76 / 10 with no console errors and no horizontal overflow at 1400 and 390 px.
+Full local run with `PYTHONUTF8=1`: 671 passed, 1 environment-only failure, Ruff and `node --check` clean.

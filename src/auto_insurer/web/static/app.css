@@ -938,11 +938,11 @@ textarea { resize: vertical; }
   .request-next-actions .button { flex: 1; }
 }
 
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .request-vehicle-option,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .request-document-option {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .request-vehicle-option,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .request-document-option {
   color: var(--text); background: var(--surface-soft); border-color: var(--border);
 }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .request-vehicle-option:hover {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .request-vehicle-option:hover {
   background: var(--surface);
 }
 
@@ -1138,111 +1138,175 @@ button.copy-value { color: var(--muted); font-size: 12px; }
   --field-muted: #938c7f;
 }
 
+
+/* Theme 5 — Deep Emerald (private banking): deep pine surfaces, mint-emerald action colour. */
+:root[data-theme="deep-emerald"] {
+  color-scheme: dark;
+  --bg: #060b09;
+  --surface: #0f1a16;
+  --surface-soft: #15241e;
+  --border: rgba(209, 250, 229, .12);
+  --text: #ecfdf5;
+  --muted: #86a397;
+  --accent: #10b981;
+  --accent-hover: #34d399;
+  --sidebar: #0a120f;
+  --sidebar-text: #d1fae5;
+  --danger: #fb7185;
+  --shadow: 0 20px 48px rgba(0, 0, 0, .5);
+  --accent-rgb: 16, 185, 129;
+  --field-bg: #0f1a16;
+  --field-text: #ecfdf5;
+  --field-border: rgba(209, 250, 229, .16);
+  --field-muted: #4d6b5f;
+  --link: #34d399;
+  --status-success-bg: rgba(16, 185, 129, .15);
+  --status-success-text: #34d399;
+  --status-warning-bg: rgba(245, 158, 11, .14);
+  --status-warning-text: #fbbf24;
+  --status-danger-bg: rgba(244, 63, 94, .14);
+  --status-danger-text: #fb7185;
+}
+/* Theme 6 — Carbon & Electric Blue (high-tech): cold graphite with an electric cobalt accent. */
+:root[data-theme="carbon-blue"] {
+  color-scheme: dark;
+  --bg: #080a0f;
+  --surface: #121620;
+  --surface-soft: #181e2c;
+  --border: rgba(226, 232, 240, .12);
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --sidebar: #0d1017;
+  --sidebar-text: #e2e8f0;
+  --danger: #f87171;
+  --shadow: 0 20px 48px rgba(0, 0, 0, .55);
+  --accent-rgb: 59, 130, 246;
+  --field-bg: #121620;
+  --field-text: #f8fafc;
+  --field-border: rgba(226, 232, 240, .16);
+  --field-muted: #526075;
+  --link: #60a5fa;
+  --status-success-bg: rgba(34, 197, 94, .14);
+  --status-success-text: #4ade80;
+  --status-warning-bg: rgba(234, 179, 8, .14);
+  --status-warning-text: #facc15;
+  --status-danger-bg: rgba(239, 68, 68, .14);
+  --status-danger-text: #f87171;
+}
+
 /* The palette is the theme's own, so accent and gradient pickers do not apply. */
 :root[data-theme="luxe"] .theme-setting:has([data-accent-choice]),
 :root[data-theme="luxe"] .theme-setting:has([data-background-choice]),
 :root[data-theme="luxe"] .theme-note,
 :root[data-theme="obsidian"] .theme-setting:has([data-accent-choice]),
 :root[data-theme="obsidian"] .theme-setting:has([data-background-choice]),
-:root[data-theme="obsidian"] .theme-note { display: none !important; }
+:root[data-theme="obsidian"] .theme-note,
+:root[data-theme="deep-emerald"] .theme-setting:has([data-accent-choice]),
+:root[data-theme="deep-emerald"] .theme-setting:has([data-background-choice]),
+:root[data-theme="deep-emerald"] .theme-note,
+:root[data-theme="carbon-blue"] .theme-setting:has([data-accent-choice]),
+:root[data-theme="carbon-blue"] .theme-setting:has([data-background-choice]),
+:root[data-theme="carbon-blue"] .theme-note { display: none !important; }
 
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) body { background: var(--bg); color: var(--text); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .content-card,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .dashboard-card,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .metric,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .modal,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .global-search-results,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .action-menu-popover,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .theme-panel {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) body { background: var(--bg); color: var(--text); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .content-card,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .dashboard-card,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .metric,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .modal,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .global-search-results,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .action-menu-popover,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .theme-panel {
   color: var(--text);
   background: var(--surface);
   border-color: var(--border);
   box-shadow: var(--shadow);
 }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .content-card,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .modal,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .theme-panel { border-radius: 15px; }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .metric,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .dashboard-card { border-radius: 14px; }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .metric {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .content-card,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .modal,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .theme-panel { border-radius: 15px; }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .metric,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .dashboard-card { border-radius: 14px; }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .metric {
   padding: 18px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow);
 }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .metric-label { color: var(--muted); font-size: 13px; }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .metric-value {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .metric-label { color: var(--muted); font-size: 13px; }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .metric-value {
   margin-top: 8px; color: var(--text); font-size: 30px; font-weight: 700; letter-spacing: -.6px;
 }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .theme-setting select {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .theme-setting select {
   color: var(--text); background: var(--surface-soft); border-color: var(--border);
 }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .theme-eyebrow { color: var(--accent); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .theme-note,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .theme-toggle small { color: var(--muted); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) label { color: var(--muted); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) label input,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) label select,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) textarea,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .contact-row input,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .contact-row select,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .relationship-editor input,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .relationship-editor select,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) #client-document-editor textarea,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .dashboard-select,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .directory-field input,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .directory-field select,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .search-box input {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .theme-eyebrow { color: var(--accent); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .theme-note,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .theme-toggle small { color: var(--muted); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) label { color: var(--muted); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) label input,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) label select,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) textarea,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .contact-row input,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .contact-row select,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .relationship-editor input,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .relationship-editor select,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) #client-document-editor textarea,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .dashboard-select,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .directory-field input,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .directory-field select,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .search-box input {
   background: var(--field-bg); color: var(--field-text); border-color: var(--field-border);
 }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .global-client-search input {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .global-client-search input {
   background: var(--field-bg); color: var(--field-text); border-color: var(--field-border);
 }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .global-search-results {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .global-search-results {
   background: var(--surface); border-color: var(--border); box-shadow: var(--shadow);
 }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .global-search-result { color: var(--text); border-color: var(--border); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .global-search-result:hover { background: var(--surface-soft); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .global-search-result-meta,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .global-search-empty { color: var(--muted); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .global-search-error { color: var(--danger); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .pipeline-search {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .global-search-result { color: var(--text); border-color: var(--border); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .global-search-result:hover { background: var(--surface-soft); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .global-search-result-meta,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .global-search-empty { color: var(--muted); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .global-search-error { color: var(--danger); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .pipeline-search {
   background: var(--field-bg); border-color: var(--field-border);
 }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .pipeline-summary > div {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .pipeline-summary > div {
   background: var(--surface); border-color: var(--border);
 }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .pipeline-column {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .pipeline-column {
   background: var(--surface-soft); border-color: var(--border);
 }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .pipeline-card {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .pipeline-card {
   background: var(--surface); border-color: var(--border);
 }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) input:focus,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) select:focus,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) textarea:focus,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .search-box input:focus {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) input:focus,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) select:focus,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) textarea:focus,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .search-box input:focus {
   border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .18);
 }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) ::placeholder { color: var(--field-muted); opacity: 1; }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .relationship-item,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .relationship-candidates,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .phone-match-panel { background: var(--surface-soft); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .relationship-candidate { background: var(--surface); color: var(--text); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .relationship-candidate:hover { background: var(--surface-soft); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .tag { background: var(--surface-soft); color: var(--muted); border: 1px solid var(--border); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) tbody tr.client-row:hover { background: var(--surface-soft); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .action-button:hover:not(:disabled) { background: var(--surface-soft); border-color: var(--accent); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .action-button:disabled { background: var(--surface-soft); color: var(--muted); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .share-bar { background: rgba(var(--accent-rgb), .18); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .global-search-result.is-active { background: var(--surface-soft); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .app-toast { background: var(--surface); color: var(--text); border-color: var(--border); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .app-toast.toast-error { color: var(--danger); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .form-error { background: rgba(163, 50, 63, .1); border: 1px solid rgba(163, 50, 63, .24); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .brand-mark { background: rgba(var(--accent-rgb), .16); color: var(--accent); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .directory-link,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .link-button,
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .client-name-button:hover { color: var(--link, var(--accent)); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .client-stat { color: var(--muted); border-color: var(--border); background: var(--surface-soft); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .client-policy { background: var(--surface-soft); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .task-item { border-color: var(--border); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) ::placeholder { color: var(--field-muted); opacity: 1; }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .relationship-item,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .relationship-candidates,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .phone-match-panel { background: var(--surface-soft); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .relationship-candidate { background: var(--surface); color: var(--text); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .relationship-candidate:hover { background: var(--surface-soft); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .tag { background: var(--surface-soft); color: var(--muted); border: 1px solid var(--border); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) tbody tr.client-row:hover { background: var(--surface-soft); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .action-button:hover:not(:disabled) { background: var(--surface-soft); border-color: var(--accent); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .action-button:disabled { background: var(--surface-soft); color: var(--muted); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .share-bar { background: rgba(var(--accent-rgb), .18); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .global-search-result.is-active { background: var(--surface-soft); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .app-toast { background: var(--surface); color: var(--text); border-color: var(--border); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .app-toast.toast-error { color: var(--danger); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .form-error { background: rgba(163, 50, 63, .1); border: 1px solid rgba(163, 50, 63, .24); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .brand-mark { background: rgba(var(--accent-rgb), .16); color: var(--accent); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .directory-link,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .link-button,
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .client-name-button:hover { color: var(--link, var(--accent)); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .client-stat { color: var(--muted); border-color: var(--border); background: var(--surface-soft); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .client-policy { background: var(--surface-soft); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .task-item { border-color: var(--border); }
 
 /* Quiet Luxe: warm ink sidebar, bronze button fill dark enough for white text. */
 :root[data-theme="luxe"] .sidebar { background: linear-gradient(180deg, #27231f 0%, #1b1815 100%); border-right: 1px solid rgba(246, 245, 240, .06); }
@@ -1313,25 +1377,25 @@ button.copy-value { color: var(--muted); font-size: 12px; }
 .directory-page .analytics-metrics .metric-value { font-size: 26px; }
 
 /* Task details/edit dialogs are drawn by task-ui.js at runtime (light inline styles). */
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .task-clickable:hover { background: var(--surface-soft); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .task-detail-field { background: var(--surface-soft); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .task-detail-label { color: var(--muted); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .task-detail-value { color: var(--text); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .task-toast {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .task-clickable:hover { background: var(--surface-soft); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .task-detail-field { background: var(--surface-soft); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .task-detail-label { color: var(--muted); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .task-detail-value { color: var(--text); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .task-toast {
   color: var(--text); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow);
 }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .task-badge {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .task-badge {
   color: var(--accent); background: rgba(var(--accent-rgb), .14);
 }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .task-badge:hover { background: rgba(var(--accent-rgb), .22); }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .task-danger { color: var(--danger); border-color: currentColor; }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .action-menu-popover {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .task-badge:hover { background: rgba(var(--accent-rgb), .22); }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .task-danger { color: var(--danger); border-color: currentColor; }
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .action-menu-popover {
   background: var(--surface); border-color: var(--border);
 }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .action-menu-popover button {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .action-menu-popover button {
   color: var(--text); background: transparent;
 }
-:is(:root[data-theme="luxe"], :root[data-theme="obsidian"]) .action-menu-popover button:hover:not(:disabled) {
+:is(:root[data-theme="luxe"], :root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .action-menu-popover button:hover:not(:disabled) {
   background: var(--surface-soft);
 }
 
@@ -1562,4 +1626,67 @@ body.message-drawer-open { overflow: hidden; }
   .calendar-page .calendar-grid { gap: 3px; }
   .calendar-page .calendar-day { min-height: 78px; padding: 4px; }
   .calendar-page .calendar-task { font-size: 10px; padding: 2px 4px; }
+}
+
+/* Fixes for the sidebar action buttons: «Выход» must stay readable on dark sidebars. */
+:root[data-theme="luxe"] .sidebar-footer { opacity: 1; color: #ece7dc; }
+:root[data-theme="luxe"] .exit-button { color: #d8cbb4; }
+:root[data-theme="luxe"] .exit-button:hover:not(:disabled) { color: #ffb4b4; background: rgba(255, 255, 255, .10); }
+:is(:root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .sidebar-footer { opacity: .85; }
+:is(:root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .exit-button { color: var(--sidebar-text); }
+:is(:root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .exit-button:hover:not(:disabled) { color: #ffb0b8; background: rgba(255, 255, 255, .10); }
+
+/* Deep Emerald: pine glow, emerald navigation, dark text on the mint button. */
+:root[data-theme="deep-emerald"] body {
+  background:
+    radial-gradient(ellipse at 84% -8%, rgba(16, 185, 129, .10), transparent 44%),
+    radial-gradient(ellipse at 6% 108%, rgba(16, 185, 129, .05), transparent 38%),
+    var(--bg);
+  background-attachment: fixed;
+}
+:root[data-theme="deep-emerald"] .sidebar { background: linear-gradient(180deg, #0a120f 0%, #060b09 100%); border-right: 1px solid rgba(16, 185, 129, .18); }
+:root[data-theme="deep-emerald"] .nav-item:hover { background: rgba(16, 185, 129, .10); color: #ecfdf5; }
+:root[data-theme="deep-emerald"] .nav-item.active { color: #ecfdf5; background: linear-gradient(100deg, rgba(16, 185, 129, .26), rgba(16, 185, 129, .05)); box-shadow: inset 2px 0 var(--accent); }
+:root[data-theme="deep-emerald"] .brand-mark { background: rgba(16, 185, 129, .16); color: #34d399; }
+:root[data-theme="deep-emerald"] .button-primary { color: #04130d; background: var(--accent); }
+:root[data-theme="deep-emerald"] .button-primary:hover { background: var(--accent-hover); }
+:root[data-theme="deep-emerald"] select option { color: #ecfdf5; background: #0f1a16; }
+:root[data-theme="deep-emerald"] th { color: #86a397; background: rgba(209, 250, 229, .04); }
+:root[data-theme="deep-emerald"] td { color: #ecfdf5; }
+:root[data-theme="deep-emerald"] .tag { border-color: rgba(16, 185, 129, .28); }
+:root[data-theme="deep-emerald"] .task-overdue,
+:root[data-theme="deep-emerald"] .directory-meta.is-urgent { color: #fb7185; }
+
+/* Carbon & Electric Blue: cold graphite, cobalt navigation, white text on the blue button. */
+:root[data-theme="carbon-blue"] body {
+  background:
+    radial-gradient(ellipse at 82% -10%, rgba(59, 130, 246, .12), transparent 44%),
+    radial-gradient(ellipse at 10% 110%, rgba(59, 130, 246, .05), transparent 36%),
+    var(--bg);
+  background-attachment: fixed;
+}
+:root[data-theme="carbon-blue"] .sidebar { background: linear-gradient(180deg, #0d1017 0%, #080a0f 100%); border-right: 1px solid rgba(59, 130, 246, .20); }
+:root[data-theme="carbon-blue"] .nav-item:hover { background: rgba(59, 130, 246, .10); color: #f8fafc; }
+:root[data-theme="carbon-blue"] .nav-item.active { color: #f8fafc; background: linear-gradient(100deg, rgba(59, 130, 246, .28), rgba(59, 130, 246, .05)); box-shadow: inset 2px 0 var(--accent); }
+:root[data-theme="carbon-blue"] .brand-mark { background: rgba(59, 130, 246, .18); color: #93c5fd; }
+/* Carbon & Electric Blue: cobalt button is one step darker so white text keeps 4.5:1 contrast. */
+:root[data-theme="carbon-blue"] .button-primary { color: #ffffff; background: #2563eb; }
+:root[data-theme="carbon-blue"] .button-primary:hover { background: var(--accent); }
+:root[data-theme="carbon-blue"] select option { color: #f8fafc; background: #121620; }
+:root[data-theme="carbon-blue"] th { color: #94a3b8; background: rgba(226, 232, 240, .04); }
+:root[data-theme="carbon-blue"] td { color: #f8fafc; }
+:root[data-theme="carbon-blue"] .task-overdue,
+:root[data-theme="carbon-blue"] .directory-meta.is-urgent { color: #f87171; }
+
+/* Dark themes share the translucent secondary button and the 2px accent strip on important cards. */
+:is(:root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .button-secondary {
+  color: var(--text); background: rgba(255, 255, 255, .045); border-color: var(--border);
+}
+:is(:root[data-theme="obsidian"], :root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .button-secondary:hover {
+  background: rgba(255, 255, 255, .09);
+}
+:is(:root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .task-item,
+:is(:root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .policy-tile,
+:is(:root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .pipeline-card {
+  border-left: 2px solid rgba(var(--accent-rgb), .35);
 }
