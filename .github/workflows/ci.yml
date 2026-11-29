@@ -17,13 +17,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install dependencies (PySide6 is only needed by the legacy desktop UI, not by tests)
+      - name: Install dependencies (from pyproject.toml; PySide6 lives in the optional `ui` extra)
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "alembic>=1.16,<2.0" "cryptography>=43,<60" "fastapi>=0.116,<1.0" "jinja2>=3.1,<4.0" \
-            "pydantic-settings>=2.10,<3.0" "psycopg[binary]>=3.2,<4.0" "SQLAlchemy>=2.0,<3.0" \
-            "uvicorn[standard]>=0.35,<1.0" "httpx" "pytest>=8.4,<9.0" "ruff>=0.12,<1.0"
-          python -m pip install -e . --no-deps
+          python -m pip install -e ".[dev]"
       - name: Pytest
         run: python -m pytest -q
       - name: Ruff
@@ -31,5 +28,3 @@ jobs:
       - name: JavaScript syntax
         run: |
           for f in src/auto_insurer/web/static/*.js tests/js/*.js extension/*.js extension/adapters/*.js; do node --check "$f"; done
-      - name: Whitespace check
-        run: git diff --check HEAD~1 HEAD || true

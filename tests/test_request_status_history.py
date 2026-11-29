@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -62,10 +63,14 @@ def test_every_status_writer_goes_through_the_history_helper():
 
 def test_migration_chain_renders_offline_sql():
     # Offline mode needs no database; it proves the revision chain and the new DDL are valid.
+    # Keep the system PATH: an empty one breaks winsock provider init on Windows.
+    # Offline mode never touches the database, so the dummy DATABASE_URL stays unreachable.
     result = subprocess.run(
         [sys.executable, "-m", "alembic", "upgrade", "0027_stale_calc_marker:head", "--sql"],
         capture_output=True, text=True, timeout=120, check=False,
-        env={"DATABASE_URL": "postgresql+psycopg://u:p@localhost/db", "PATH": ""},
+        encoding="utf-8", errors="replace",
+        env={"DATABASE_URL": "postgresql+psycopg://u:p@localhost/db", "PATH": os.environ.get("PATH", ""),
+             "SYSTEMROOT": os.environ.get("SYSTEMROOT", ""), "PYTHONIOENCODING": "utf-8"},
     )
     assert result.returncode == 0, result.stderr[-800:]
     assert "CREATE TABLE request_status_history" in result.stdout
