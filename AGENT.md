@@ -1,8 +1,8 @@
 # Project Context: AutoInsurer CRM (fork)
 
 Локальная CRM страхового агента. Однопользовательская, работает на компьютере владельца, интерфейс — в
-браузере. Репозиторий форка: `D:\AutoInsurer\fork-auto-insurer`, ветка `fork-main`, GitHub
-`evg1394/auto-insurer-fork`. Основная копия `D:\AutoInsurer\auto-insurer` не трогается, upstream не
+браузере. Репозиторий форка: `D:\AutoInsurer\auto-insurer-zcode`, ветка `fork-main`, GitHub
+`evg1394/auto-insurer-zcode`. Основная копия `D:\AutoInsurer\auto-insurer-fork` не трогается, upstream не
 мержится.
 
 ## Tech Stack
@@ -54,7 +54,7 @@
 ## Workflow & Verification
 
 ```powershell
-cd D:\AutoInsurer\fork-auto-insurer
+cd D:\AutoInsurer\auto-insurer-zcode
 $env:PYTHONUTF8='1'
 .\.venv\Scripts\python -m pytest -q
 .\.venv\Scripts\python -m ruff check .
@@ -77,7 +77,7 @@ git diff --check
    напоминать владельцу про `alembic upgrade head` / перезапуск `start-crm.cmd`.
 4. Не переписывать фронтенд на React/Vue и не добавлять сборщики (Webpack/Vite), если об этом прямо не
    попросили. Не добавлять зависимости без явной необходимости и согласования.
-5. Не трогать `D:\AutoInsurer\auto-insurer`, не мержить upstream и не пушить в чужие ветки.
+5. Не трогать `D:\AutoInsurer\auto-insurer-fork`, не мержить upstream и не пушить в чужие ветки.
 6. Не редактировать UTF-8 файлы через PowerShell `Get-Content`/`Set-Content` — использовать write/edit
    инструменты или Python с `encoding="utf-8"`; иначе появляются BOM и mojibake.
 7. Весь пользовательский текст — на русском; названия статусов, кнопок и ошибок должны совпадать с
