@@ -12,7 +12,7 @@
 Нужны PostgreSQL 16+ и Python 3.14. Один раз создайте виртуальное окружение и установите зависимости:
 
 ```powershell
-cd D:\AutoInsurer\fork-auto-insurer
+cd D:\AutoInsurer\auto-insurer-zcode
 py -3.14 -m venv .venv
 .\.venv\Scripts\pip install -e ".[dev]"
 ```
