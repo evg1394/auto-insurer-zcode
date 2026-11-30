@@ -1,7 +1,7 @@
 """Import clients and tasks from CSV/XLSX with configurable columns."""
 import io
 import zipfile
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
@@ -135,10 +135,8 @@ def test_run_import_creates_clients(monkeypatch):
     assert created[0].contacts[0].value == "+79997654321"
 
 
-def test_run_import_tasks_links_known_client_and_skips_unknown(monkeypatch):
-    table = imports.parse_csv(
-        "Название;Срок;Телефон клиента\nПозвонить;29.11.2026;+79997654321\nБез клиента;30.11.2026;+79990000000\n".encode()
-    )
+def _run_tasks_import(monkeypatch, text, options=None):
+    table = imports.parse_csv(text.encode())
     mapping = imports.suggest_mapping(table.headers, "tasks")
     created = []
     lookups = _lookups_with_client("+79997654321")
@@ -146,10 +144,27 @@ def test_run_import_tasks_links_known_client_and_skips_unknown(monkeypatch):
     monkeypatch.setattr(imports, "create_task", lambda session, payload: created.append(payload))
     result = imports.run_import(
         FakeSession(), "tasks", table, mapping,
-        {"match_by": "auto", "allow_without_client": False, "default_due_days": 7},
+        {"match_by": "auto", "allow_without_client": False, "default_due_days": 7, **(options or {})},
+    )
+    return result, created
+
+
+def test_run_import_tasks_links_known_client_and_skips_unknown(monkeypatch):
+    due = (date.today() + timedelta(days=3)).strftime("%d.%m.%Y")
+    result, created = _run_tasks_import(
+        monkeypatch, f"Название;Срок;Телефон клиента\nПозвонить;{due};+79997654321\nБез клиента;{due};+79990000000\n"
     )
     assert result["created"] == 1 and result["skipped"] == 1
     assert created[0].title == "Позвонить" and created[0].client_id is not None
+
+
+def test_run_import_tasks_keeps_overdue_task_as_overdue(monkeypatch):
+    overdue = (date.today() - timedelta(days=10)).strftime("%d.%m.%Y")
+    result, created = _run_tasks_import(
+        monkeypatch, f"Название;Срок;Телефон клиента\nПозвонить;{overdue};+79997654321\n"
+    )
+    assert result["created"] == 1 and result["errors"] == []
+    assert created[0].start_date == created[0].due_date == date.today() - timedelta(days=10)
 
 
 def test_import_page_and_data_page_link_are_present():
