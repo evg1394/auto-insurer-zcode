@@ -1,6 +1,6 @@
 # Fork notes — this is now an independent project
 
-Status: 2026-11-30. Read this together with `docs/AGENT_HANDOFF.md` (the product rules still apply).
+Status: 2026-11-30 (evening). Read this together with `docs/AGENT_HANDOFF.md` (the product rules still apply).
 
 ## What this folder is
 
@@ -81,20 +81,22 @@ shared, but the second instance does not disturb the first one on port 8765.
   button in «Тихом люксе». Step 74 gave task rows a horizontal gutter in every theme. Step 75 (2026-11-30)
   made the task import keep overdue tasks as overdue instead of rejecting them, and fixed a calendar-dependent
   test that had turned CI red on 2026-11-30.
+  Step 76 replaced the JSON-only backup with a ZIP archive that includes every document scan; a
+  scan-less archive is an explicit choice (a warning, a «noscans» file name suffix and a manifest flag),
+  and restore handles both. The backup round trip is covered by tests against a disposable PostgreSQL
+  schema (`tests/test_backup_archive.py`, skipped when `TEST_DATABASE_URL` is not set).
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: 670 tests pass locally with `PYTHONUTF8=1` (4 skipped: the extension e2e tests without Playwright),
-  Ruff and `node --check` clean, GitHub Actions green.
+- Checks: 681 tests pass locally with `PYTHONUTF8=1` (7 skipped: extension e2e without Playwright and the
+  backup round trip without `TEST_DATABASE_URL`), Ruff and `node --check` clean, GitHub Actions green.
 
 Known limitations / debt:
 
-- the backup JSON contains no scan files — a restore on another machine needs `data/documents` copied too.
 
 ## Next tasks, in the owner's order
 
 The owner confirmed n8n runs locally; the foundation is ready (token, event journal, daily summary).
 
-1. Backup together with the document scans (agreed with the owner on 2026-11-30).
-2. n8n scenarios «renewal control» and «overdue escalation»: they need API routes that do not exist yet.
+1. n8n scenarios «renewal control» and «overdue escalation»: they need API routes that do not exist yet.
 3. Connect the n8n daily summary to Telegram using `docs/N8N_LLM_SCENARIOS.md` and
    `docs/n8n/daily-summary.workflow.json` (owner's action in n8n; idempotency keys are ready, step 71).
 4. **Stage 5** — OCR/PDF import, only after the owner decides about external services.

@@ -15,15 +15,19 @@
 
 <section class="dashboard-card">
 <h2>Скачать резервную копию</h2>
-<p class="section-hint">Один файл со всеми данными: клиенты, заявки, полисы, задачи, документы и история. Даты и суммы внутри читаются без программы.</p>
-<div class="backup-actions"><a class="button button-primary" href="/api/backup.json" download>Скачать резервную копию</a></div>
+<p class="section-hint">Один архив со всеми данными: клиенты, заявки, полисы, задачи, история и сканы документов. Даты и суммы внутри читаются без программы.</p>
+<div class="backup-actions">
+<a class="button button-primary" id="download-backup" href="/api/backup.zip" download>Скачать резервную копию</a>
+<label class="backup-file"><input id="backup-scans" type="checkbox" checked> Включить сканы документов</label>
+</div>
+<p class="backup-warning" id="backup-scans-warning" hidden>Без сканов копия не восстановит паспорта, СТС и права клиентов — они хранятся только в папке <code>data/documents</code>. Такая копия подходит только для быстрой выгрузки базы; в имени файла будет пометка «noscans».</p>
 </section>
 
 <section class="dashboard-card">
 <h2>Восстановить из файла</h2>
-<p class="section-hint">Сначала выберите файл и нажмите «Проверить» — CRM покажет, что внутри и что будет заменено. Данные меняются только после подтверждения; перед заменой автоматически сохраняется страховочная копия текущей базы в папку <code>data/backups</code>.</p>
+<p class="section-hint">Сначала выберите файл (архив .zip или старый .json) и нажмите «Проверить» — CRM покажет, что внутри и что будет заменено. Данные меняются только после подтверждения; перед заменой автоматически сохраняется страховочная копия текущей базы в папку <code>data/backups</code>.</p>
 <div class="backup-actions">
-<label class="backup-file"><input id="backup-file" type="file" accept="application/json,.json" hidden><span class="button button-secondary">Выбрать файл</span><span class="backup-file-name" id="backup-file-name">Файл не выбран</span></label>
+<label class="backup-file"><input id="backup-file" type="file" accept=".zip,application/zip,application/json,.json" hidden><span class="button button-secondary">Выбрать файл</span><span class="backup-file-name" id="backup-file-name">Файл не выбран</span></label>
 <button class="button button-secondary" type="button" id="check-backup">Проверить</button>
 </div>
 <div id="backup-summary" class="backup-summary" aria-live="polite"></div>
@@ -95,5 +99,5 @@
 </main></div>
 
 <div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option><option value="luxe">Тема № 3 — Тихий люкс</option><option value="obsidian">Тема № 4 — Обсидиан и шампань</option><option value="deep-emerald">Тема № 5 — Deep Emerald (глубокий изумруд)</option><option value="carbon-blue">Тема № 6 — Carbon &amp; Electric Blue (карбон и электрик)</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="royal">Королевский — индиго</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
-<script src="{{ url_for('static', path='/theme.js') }}?v=20261120-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/data.js') }}?v=20261117-1"></script><script src="{{ url_for('static', path='/danger-zone.js') }}?v=20261119-1"></script>
+<script src="{{ url_for('static', path='/theme.js') }}?v=20261120-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/data.js') }}?v=20261130-1"></script><script src="{{ url_for('static', path='/danger-zone.js') }}?v=20261119-1"></script>
 </body></html>

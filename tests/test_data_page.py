@@ -1,9 +1,15 @@
-"""Data page: backup download, restore flow, and the safety rules around it."""
+"""Data page: backup archive download, restore flow, and the safety rules around it."""
+import base64
+import io
+import json
+import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 
 from auto_insurer import api
+from auto_insurer.db import get_session
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "src/auto_insurer/web"
@@ -47,3 +53,70 @@ def test_api_refuses_a_restore_without_confirmation():
     )
     assert response.status_code == 400
     assert "не подтверждено" in response.text.lower()
+
+
+class EmptySession:
+    """A database with no rows: enough for building and previewing an archive."""
+
+    def scalars(self, statement):
+        return SimpleNamespace(all=list)
+
+    def scalar(self, statement):
+        return 0
+
+
+def test_download_is_an_archive_with_scans_by_default():
+    response = TestClient(api.app).get("/settings/data")
+    assert 'id="download-backup" href="/api/backup.zip"' in response.text
+    assert 'id="backup-scans" type="checkbox" checked' in response.text
+    assert 'id="backup-scans-warning" hidden' in response.text
+    assert "noscans" in response.text and "data/documents" in response.text
+    assert "data.js?v=20261130-1" in response.text
+
+
+def test_home_page_offers_the_archive():
+    page = (WEB / "templates" / "index.html").read_text(encoding="utf-8")
+    assert 'href="/api/backup.zip" download' in page
+    assert "/api/backup.json" not in page
+
+
+def test_script_switches_the_link_and_reads_archives():
+    script = (WEB / "static" / "data.js").read_text(encoding="utf-8")
+    assert "'/api/backup.zip?scans=0'" in script
+    assert "scansWarning.hidden = withScans" in script
+    assert "'/api/backup/archive/preview'" in script and "'/api/backup/archive/restore'" in script
+    assert "{ backup, confirm: true }" in script  # the old JSON restore still works
+    assert "innerHTML" not in script
+
+
+def test_archive_endpoints():
+    client = TestClient(api.app)
+    client.app.dependency_overrides[get_session] = lambda: EmptySession()
+    try:
+        full = client.get("/api/backup.zip")
+        assert full.status_code == 200 and full.headers["content-type"].startswith("application/zip")
+        assert 'filename="backup-' in full.headers["content-disposition"]
+        assert "noscans" not in full.headers["content-disposition"]
+        names = zipfile.ZipFile(io.BytesIO(full.content)).namelist()
+        assert "backup.json" in names and "manifest.json" in names
+
+        lean = client.get("/api/backup.zip?scans=0")
+        assert "noscans" in lean.headers["content-disposition"]
+        archive = zipfile.ZipFile(io.BytesIO(lean.content))
+        assert sorted(archive.namelist()) == ["backup.json", "manifest.json"]
+        assert json.loads(archive.read("manifest.json"))["scans"] == "excluded"
+
+        encoded = base64.b64encode(full.content).decode()
+        preview = client.post("/api/backup/archive/preview", json={"archive": encoded})
+        assert preview.status_code == 200 and preview.json()["ok"] is True
+        assert preview.json().get("scans_count") == 0
+
+        assert client.post("/api/backup/archive/restore", json={"archive": encoded}).status_code == 400
+        bad = client.post("/api/backup/archive/preview", json={"archive": "not base64!"})
+        assert bad.status_code == 400 and "не читается" in bad.json()["detail"]
+        foreign = client.post(
+            "/api/backup/archive/preview", json={"archive": base64.b64encode(b"hello").decode()}
+        )
+        assert foreign.json() == {"ok": False, "errors": ["Это не ZIP-архив резервной копии Auto Insurer."]}
+    finally:
+        client.app.dependency_overrides.clear()

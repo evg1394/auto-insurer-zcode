@@ -5,7 +5,28 @@
   const restoreButton = document.getElementById('restore-backup');
   const summary = document.getElementById('backup-summary');
   const message = document.getElementById('data-message');
+  const scansToggle = document.getElementById('backup-scans');
+  const downloadLink = document.getElementById('download-backup');
+  const scansWarning = document.getElementById('backup-scans-warning');
   let backup = null;
+  let backupIsArchive = false;
+
+  const updateDownload = () => {
+    const withScans = scansToggle.checked;
+    downloadLink.href = withScans ? '/api/backup.zip' : '/api/backup.zip?scans=0';
+    scansWarning.hidden = withScans;
+  };
+  scansToggle.addEventListener('change', updateDownload);
+  updateDownload();
+
+  function toBase64(bytes) {
+    let binary = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
 
   fileInput.addEventListener('change', () => {
     const file = fileInput.files && fileInput.files[0];
@@ -23,6 +44,7 @@
     request_data_snapshots: 'Снимки данных',
     request_document_selections: 'Документы заявок',
     calculation_attempts: 'Попытки расчёта', insurance_quotes: 'Предложения',
+    client_document_files: 'Файлы сканов',
     issued_policies: 'Полисы', tasks: 'Задачи', integration_settings: 'Настройки интеграций',
   };
 
@@ -81,13 +103,18 @@
     }
     let parsed;
     try {
-      parsed = JSON.parse(await file.text());
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      backupIsArchive = bytes.length > 3 && bytes[0] === 0x50 && bytes[1] === 0x4b;
+      parsed = backupIsArchive ? toBase64(bytes) : JSON.parse(new TextDecoder().decode(bytes));
     } catch (error) {
-      showMessage('Не удалось прочитать файл: это не JSON.', 'error');
+      showMessage('Не удалось прочитать файл: это не резервная копия Auto Insurer.', 'error');
       return;
     }
     try {
-      const { ok, result } = await post('/api/backup/preview', { backup: parsed });
+      const { ok, result } = await post(
+        backupIsArchive ? '/api/backup/archive/preview' : '/api/backup/preview',
+        backupIsArchive ? { archive: parsed } : { backup: parsed },
+      );
       if (!ok || !result.ok) {
         showMessage((result.errors || ['Не удалось проверить файл.']).join(' '), 'error');
         return;
@@ -98,6 +125,9 @@
         result.created_at ? new Date(result.created_at).toLocaleString('ru-RU') : '—',
       ));
       summary.appendChild(summaryRow('Всего записей', result.total_rows));
+      if (result.scans_count !== undefined) summary.appendChild(
+        summaryRow('Сканы документов в копии', result.scans_count),
+      );
       Object.entries(result.incoming || {})
         .filter(([, count]) => count > 0)
         .sort((a, b) => b[1] - a[1])
@@ -117,14 +147,20 @@
     if (!confirmed) return;
     restoreButton.disabled = true;
     try {
-      const { ok, result } = await post('/api/backup/restore', { backup, confirm: true });
+      const { ok, result } = await post(
+        backupIsArchive ? '/api/backup/archive/restore' : '/api/backup/restore',
+        backupIsArchive ? { archive: backup, confirm: true } : { backup, confirm: true },
+      );
       if (!ok) {
         showMessage(result.detail || 'Не удалось восстановить данные.', 'error');
         restoreButton.disabled = false;
         return;
       }
+      const scans = result.scans_included
+        ? ' Сканы документов восстановлены: ' + result.scans_restored + '.'
+        : result.scans_included === false ? ' Сканы документов в копии не было.' : '';
       showMessage(
-        'Данные восстановлены. Страховочная копия: ' + (result.safety_copy || '—'),
+        'Данные восстановлены.' + scans + ' Страховочная копия: ' + (result.safety_copy || '—'),
         'ok',
       );
     } catch (error) {

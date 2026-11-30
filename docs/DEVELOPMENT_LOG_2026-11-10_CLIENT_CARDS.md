@@ -1505,3 +1505,31 @@ failure (the extension e2e test also flaked once and passed on retry), Ruff and 
   idempotency keys missing and marks the scenario routes that do not exist yet. `docs/WISHLIST.md` drops items
   that are done.
 - Full local run with `PYTHONUTF8=1`: 670 passed, 4 skipped, Ruff and `node --check` clean.
+
+## Step 76 — Backup archive with the document scans (2026-11-30, branch `feature/backup-with-scans`)
+
+The owner's copies never contained the scans: restoring on another machine meant copying `data/documents`
+by hand, and a lost folder meant lost passports and STS.
+
+- **Download.** «Данные» → «Скачать резервную копию» now returns `/api/backup.zip` — one archive with
+  `backup.json` (the usual JSON backup plus a `scans` flag), every scan under `scans/<stored_name>` and a
+  `manifest.json`. The checkbox «Включить сканы документов» is on by default; clearing it warns in the UI,
+  adds the «-noscans» suffix to the file name and records `scans: excluded` in the manifest. The old
+  `/api/backup.json` stays for compatibility.
+- **Restore.** The restore input accepts .zip (and the old .json). «Проверить» previews an archive through
+  `POST /api/backup/archive/preview`; restore goes through `POST /api/backup/archive/restore`: one safety
+  copy of the current database first, then the JSON restore, then the scans unpacked into
+  `data/documents`. A scan-less archive restores the database and leaves the files on disk untouched.
+  Path traversal in archive entries is neutralised (`scans/../../x` stays inside the directory).
+  Scans missing from disk at download time are listed in `manifest.json` (`scans_missing`) instead of
+  failing the download.
+- **Tests.** `tests/test_backup_archive.py` (10): file names, archive structure, the scanless flag, the
+  missing-scan manifest, foreign-file rejection and — against a disposable `check_<n>` schema with
+  `TEST_DATABASE_URL` (skipped without it) — the lossless round trip (client, document, file record, scan
+  bytes and stored name all come back), the scanless restore, and the traversal guard. `tests/test_data_page.py`
+  covers the UI wiring and the endpoints. The plain JSON backup keeps its format.
+- **Docs.** README explains the archive and the noscans warning; SESSION_START and FORK_NOTES are updated.
+- Verified in the running app: the page renders the checkbox and the hidden warning, `/api/backup.zip`
+  downloads a valid archive and `?scans=0` returns `backup-2026-11-30-noscans.zip`. Full local run with
+  `PYTHONUTF8=1`: 681 passed, 7 skipped, Ruff and `node --check` clean. Not verified: restoring in the
+  owner's real database (the tests use disposable schemas only).
