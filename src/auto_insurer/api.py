@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import logging
 import secrets
 from contextlib import asynccontextmanager
@@ -101,6 +102,14 @@ from .services.backup import (
     backup_file_name,
     preview_backup,
     restore_backup,
+)
+from .services.backup_archive import (
+    archive_preview,
+    build_archive,
+    restore_archive,
+)
+from .services.backup_archive import (
+    backup_file_name as archive_file_name,
 )
 from .services.calculation_runner import (
     ConnectorNotFound,
@@ -1754,6 +1763,57 @@ def backup_endpoint(session: Session = Depends(get_session)) -> Response:
         media_type="application/json; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{backup_file_name()}"'},
     )
+
+
+@app.get("/api/backup.zip")
+def backup_archive_endpoint(
+    scans: bool = True, session: Session = Depends(get_session)
+) -> Response:
+    """One ZIP archive: the database JSON plus the document scans (scans=0 leaves them out)."""
+    return Response(
+        content=build_archive(session, with_scans=scans),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="{archive_file_name(with_scans=scans)}"'
+        },
+    )
+
+
+class BackupArchivePayload(BaseModel):
+    archive: str
+
+
+class RestoreArchivePayload(BackupArchivePayload):
+    confirm: bool = False
+
+
+@app.post("/api/backup/archive/preview")
+def backup_archive_preview_endpoint(
+    payload: BackupArchivePayload, session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    """Show what a ZIP archive contains and what a restore would replace. Changes nothing."""
+    return archive_preview(session, _decode_archive(payload.archive))
+
+
+@app.post("/api/backup/archive/restore")
+def backup_archive_restore_endpoint(
+    payload: RestoreArchivePayload, session: Session = Depends(get_session)
+) -> dict[str, Any]:
+    """Replace all CRM data and scans with the archive; a safety copy is written first."""
+    if not payload.confirm:
+        raise HTTPException(status_code=400, detail="Восстановление не подтверждено.")
+    data = _decode_archive(payload.archive)
+    try:
+        return restore_archive(session, data, safety_dir=DEFAULT_SAFETY_DIR)
+    except BackupError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+def _decode_archive(value: str) -> bytes:
+    try:
+        return base64.b64decode(value, validate=True)
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail="Файл не читается как архив.") from None
 
 
 class BackupPayload(BaseModel):
