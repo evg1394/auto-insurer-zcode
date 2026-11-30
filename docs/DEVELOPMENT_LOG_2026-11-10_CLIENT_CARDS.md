@@ -1487,3 +1487,21 @@ Verified in Chromium on a `check_74` schema with overdue/today/in-progress tasks
 390 px report `padding-left: 14px`, `padding-right: 14px`, text gap 14–16px and button gap 14–15px, no horizontal
 overflow and no console errors. Full local run with `PYTHONUTF8=1`: 675 passed, 1 environment-only migration
 failure (the extension e2e test also flaked once and passed on retry), Ruff and `node --check` clean.
+
+## Step 75 — Overdue tasks survive the import; CI calendar fix; docs point at the new fork (2026-11-30, branch `fix/calendar-tests-import-overdue-docs`)
+
+- **Red CI since 2026-11-30.** `tests/test_imports.py::test_run_import_tasks_links_known_client_and_skips_unknown`
+  used the hard-coded dates 29–30.11.2026. Without a start column the import set the start date to today, so from
+  30 November the row failed with «срок раньше даты начала» and `created` stayed 0. The test now builds its dates
+  from `date.today()`. Other tests with future dates were checked: services take `today` as a parameter and the
+  tests pass it explicitly.
+- **Owner's decision:** tasks with a past due date must be imported. `_task_values` now uses the due date itself
+  as the start date when the file has no start column and the due date is in the past; such tasks are created
+  as overdue instead of going to `errors`. Future tasks keep today as the start. No migration.
+- Tests: the fixed test plus `test_run_import_tasks_keeps_overdue_task_as_overdue`. README explains the rule.
+- Docs: `docs/SESSION_START.md` and `docs/FORK_NOTES.md` now name the new folder and repository
+  (`D:\AutoInsurer\auto-insurer-zcode`, `evg1394/auto-insurer-zcode`), the real revision (0043) and test counts;
+  the fixed migration test is no longer listed as failing. `docs/N8N_LLM_SCENARIOS.md` no longer calls the
+  idempotency keys missing and marks the scenario routes that do not exist yet. `docs/WISHLIST.md` drops items
+  that are done.
+- Full local run with `PYTHONUTF8=1`: 670 passed, 4 skipped, Ruff and `node --check` clean.

@@ -379,13 +379,19 @@ def _task_values(row: list[str], headers: list[str], mapping: dict[str, str], op
     default_due = int(options.get("default_due_days") or 7)
     today = date.today()
     start_raw = _row_value(row, headers, mapping, "start_date")
-    start = parse_date(start_raw) if start_raw else today
-    if start_raw and start is None:
-        errors.append(f"не распознана дата начала: {start_raw}")
     due_raw = _row_value(row, headers, mapping, "due_date")
-    due = parse_date(due_raw) if due_raw else start + timedelta(days=default_due)
+    due = parse_date(due_raw) if due_raw else None
+    if not start_raw:
+        # No start column: a past due date becomes an overdue task instead of an error.
+        start = min(today, due) if due else today
+    else:
+        start = parse_date(start_raw)
+        if start is None:
+            errors.append(f"не распознана дата начала: {start_raw}")
     if due_raw and due is None:
         errors.append(f"не распознан срок: {due_raw}")
+    if due is None:
+        due = start + timedelta(days=default_due)
     if start and due and due < start:
         errors.append("срок раньше даты начала")
     return {
