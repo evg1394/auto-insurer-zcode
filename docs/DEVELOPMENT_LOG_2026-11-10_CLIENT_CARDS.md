@@ -1551,3 +1551,29 @@ title stayed light — the text disappeared (tasks page, hovered row).
   light rule is still the one being overridden.
 - Full local run with `PYTHONUTF8=1`: 682 passed, 7 skipped, Ruff and `node --check` clean. Verified by the
   owner in the running app (hover on «Задачи» reads correctly now).
+
+## Step 78 — n8n feeds: renewal control and overdue escalation (2026-12-01, branch `feature/n8n-renewals-overdue`)
+
+Agreed with the owner as task 4. Both scenarios only read data and never change the CRM.
+
+- **`GET /api/automation/renewals?window=60`** (`services/automation_feeds.py`): the same rows as the
+  «Продления» page (buckets 14/30/60), each with `has_renewal_task` / `renewal_task_id`, plus
+  `counts`, `total_premium` and the `without_task` list — the policies the workflow should remind about.
+  External policies are flagged (`is_external`); dates and money are text.
+- **`GET /api/automation/tasks/overdue?days=2`**: open and in-progress tasks overdue by at least `days`
+  days, oldest first, with `overdue_days`; `limit` caps the answer (200 by default, max 500).
+- Both live behind the existing automation token (`require_automation_token`); parameters are validated
+  (1–365, 422 on bad input).
+- **Workflows:** `docs/n8n/renewal-control.workflow.json` (09:00) and
+  `docs/n8n/overdue-escalation.workflow.json` (10:00): schedule → HTTP request with Header Auth → an «if»
+  node that skips empty days → Telegram. Same shape as the daily-summary workflow.
+- **Tests:** `tests/test_automation_feeds.py` (9): feed shape and task matching on fakes; SQL status/date
+  filters, ordering and limit against a disposable `check_<n>` schema (`TEST_DATABASE_URL`, skipped
+  without it); token required; parameter validation; workflows point at the routes.
+- **Docs:** README, `docs/N8N_LLM_SCENARIOS.md`, SESSION_START and FORK_NOTES updated.
+- Full local run with `PYTHONUTF8=1`: 688 passed, 10 skipped without a database; 694 passed, 4 skipped
+  with `TEST_DATABASE_URL`.
+- Verified on the owner's real database read-only: the feeds return JSON (3 tasks overdue by 10–12 days,
+  no policies in the 60-day window); the endpoints answer 401 without or with a wrong token. Not
+  verified: the workflows in a live n8n (the owner's token was not touched, a new one would disable the
+  old scenarios) and delivery to Telegram.
