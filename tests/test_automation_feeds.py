@@ -31,6 +31,9 @@ class FakeSession:
     def __init__(self, tasks=None):
         self.tasks = tasks or []
 
+    def get(self, model, key):
+        return None  # no integration row: the automation token is not set
+
     def scalars(self, statement):
         if statement.column_descriptions[0]["entity"] is Task:
             return SimpleNamespace(all=lambda: self.tasks)
@@ -173,9 +176,14 @@ def test_invalid_parameters_are_rejected():
 
 
 def test_endpoints_require_the_automation_token():
+    """No database is touched: the token check reads the registry through the fake session."""
     client = TestClient(api.app)
-    assert client.get("/api/automation/renewals").status_code == 401
-    assert client.get("/api/automation/tasks/overdue").status_code == 401
+    client.app.dependency_overrides[get_session] = lambda: FakeSession()
+    try:
+        assert client.get("/api/automation/renewals").status_code == 401
+        assert client.get("/api/automation/tasks/overdue").status_code == 401
+    finally:
+        client.app.dependency_overrides.clear()
 
 
 def test_endpoints_validate_parameters():
