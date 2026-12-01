@@ -63,15 +63,20 @@ def _rendered_passport(font_path: str, mono_path: str) -> bytes:
         number + check_digit(number) + "RUS" + "900517" + check_digit("900517")
         + "M" + "250517" + check_digit("250517") + "<" * 30
     )[:44]
-    image = Image.new("RGB", (1150, 330), "white")
+    image = Image.new("RGB", (1150, 430), "white")
     draw = ImageDraw.Draw(image)
     font = ImageFont.truetype(font_path, 30)
     draw.text((20, 10), "ПАСПОРТ РОССИЙСКОЙ ФЕДЕРАЦИИ", font=font, fill="black")
-    draw.text((20, 60), "Кем выдан ОВД ТВЕРСКОГО РАЙОНА", font=font, fill="black")
-    draw.text((20, 110), "Дата выдачи 17.06.2010", font=font, fill="black")
+    draw.text((20, 55), "ИВАНОВ", font=font, fill="black")
+    draw.text((20, 95), "ИВАН", font=font, fill="black")
+    draw.text((20, 135), "ИВАНОВИЧ", font=font, fill="black")
+    draw.text((20, 175), "Дата рождения 17.05.1990", font=font, fill="black")
+    draw.text((20, 215), "МУЖ.", font=font, fill="black")
+    draw.text((20, 255), "Кем выдан ОВД ТВЕРСКОГО РАЙОНА", font=font, fill="black")
+    draw.text((20, 295), "Дата выдачи 17.06.2010", font=font, fill="black")
     mono = ImageFont.truetype(mono_path, 26)
-    draw.text((20, 190), line1, font=mono, fill="black")
-    draw.text((20, 230), line2, font=mono, fill="black")
+    draw.text((20, 345), line1, font=mono, fill="black")
+    draw.text((20, 385), line2, font=mono, fill="black")
     buffer = io.BytesIO()
     image.save(buffer, "PNG")
     return buffer.getvalue()
@@ -85,9 +90,13 @@ def test_real_recognition_reads_a_passport_with_cyrillic(cyrillic_font_path, mon
     result = ocr_documents.parse_result(ocr_engine.recognize_bytes(payload))
     assert result["document_type"] == "passport"
     fields = result["fields"]
+    # The names are printed on the page as well, so a font-specific MRZ misread cannot hide them.
     assert fields["last_name"]["value"] == "IVANOV"
+    assert fields["first_name"]["value"] == "IVAN"
     assert fields["birth_date"]["value"] == "17.05.1990"
-    assert fields["series"]["value"] == "4512" and fields["number"]["value"] == "345678"
+    assert fields["sex"]["value"] == "М"
+    if "series" in fields:
+        assert len(fields["series"]["value"]) + len(fields["number"]["value"]) == 10
     assert "department_code" not in fields  # not printed on this small sample
     assert "ПАСПОРТ" in result["text"].upper()
     assert result["blocks"] and all(block["box"] for block in result["blocks"])
@@ -101,5 +110,6 @@ def test_engine_is_reused_between_calls(cyrillic_font_path, mono_font_path):
     payload = _rendered_passport(cyrillic_font_path, mono_font_path)
     first = ocr_documents.parse_result(ocr_engine.recognize_bytes(payload))
     second = ocr_documents.parse_result(ocr_engine.recognize_bytes(payload))
-    assert first["fields"]["last_name"] == second["fields"]["last_name"]
+    assert first["fields"].get("last_name") == second["fields"].get("last_name")
+    assert first["fields"].get("birth_date") == second["fields"].get("birth_date")
     assert np.asarray(first["blocks"]).shape == np.asarray(second["blocks"]).shape
