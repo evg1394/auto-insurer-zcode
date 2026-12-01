@@ -1666,3 +1666,26 @@ never sees them; the MRZ, read imperfectly, was the only source and it was wrong
 - On the owner's photo the result is now complete: ГРОМОВ / ЕВГЕНИЙ / ЕВГЕНЬЕВИЧ, 4619 / 628997,
   10.03.1975, М, ГУ МВД РОССИИ ПО МОСКОВСКОЙ ОБЛАСТИ, 02.04.2020, 500-084.
 - Full local run with `PYTHONUTF8=1`: 724 passed, 10 skipped.
+
+## Step 82 — Fast start and a faster retry (2026-12-01, branch `fix/ocr-startup-speed`)
+
+The owner reported two things after the OCR release.
+
+- **«Не удалось получить доступ к сайту» on start.** `main.py` opened the browser after a fixed 0.8 s,
+  while the server needed longer (imports, migrations, model loading). It now polls the port with
+  `socket.create_connection` for up to 60 s and opens the browser only when the server answers; if the
+  server never starts, no tab is opened.
+- **Model loading blocked the start.** The lifespan awaited the OCR warm-up, so every page waited for
+  ONNX. It now runs as a background task (`_ocr_warmup_task`); the first recognition itself still waits for
+  the engine, and a missing `.[ocr]` extra still never stops the CRM.
+- **A warning in the console.** A blank warm-up image made RapidOCR log «The text detection result is
+  empty». The library logger is muted to ERROR for the warm-up only.
+- **The rotated retry was slow.** It only looks for large printed numbers, so it now runs on a copy with a
+  1000-pixel long side: 4.8 s instead of 8.5 s on the owner's photo with the same result.
+- **A stale note.** When the number was found in the second pass, the «MRZ» and «неполно» warnings stayed;
+  they are now dropped once the series is known with confidence ≥ 0.6.
+- Tests: `tests/test_startup.py` — the browser opens when the port listens and never when it does not, and
+  the warm-up runs quietly.
+- Measured here: the API answers about 7 s after launch on a loaded 4-core machine (the only Python
+  process that matters is the CRM itself), and the browser opens right after that instead of too early.
+- Full local run with `PYTHONUTF8=1`: 727 passed, 10 skipped.

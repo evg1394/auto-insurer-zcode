@@ -261,6 +261,7 @@ from .web import router as web_router
 
 settings = get_settings()
 _stale_cleanup_task: asyncio.Task | None = None
+_ocr_warmup_task: asyncio.Task | None = None
 
 
 @asynccontextmanager
@@ -268,9 +269,11 @@ async def lifespan(app: FastAPI):
     global _stale_cleanup_task
     if _stale_cleanup_task is None or _stale_cleanup_task.done():
         _stale_cleanup_task = asyncio.create_task(_stale_calculation_cleanup_loop())
-    if settings.ocr_enabled:
-        # Load the OCR models once at start-up; a missing extra must not stop the CRM.
-        await asyncio.to_thread(ocr_engine.warm_up)
+    global _ocr_warmup_task
+    if settings.ocr_enabled and (_ocr_warmup_task is None or _ocr_warmup_task.done()):
+        # Load the OCR models in the background: the pages must open at once, and a missing extra
+        # must never stop the CRM. The first recognition waits for the engine itself.
+        _ocr_warmup_task = asyncio.create_task(asyncio.to_thread(ocr_engine.warm_up))
     try:
         yield
     finally:

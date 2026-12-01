@@ -130,8 +130,12 @@ def parse_result(result: OcrResult, extra: OcrResult | None = None) -> dict[str,
             parsed, parse_blocks(extra.blocks, extra.width, extra.height, force_type=known_type)
         )
         series_confidence = parsed["fields"].get("series", {}).get("confidence", 0)
-        if series_confidence >= 0.6:  # the number was found after all: the warning no longer applies
-            parsed["notes"] = [note for note in parsed["notes"] if "неполно" not in note]
+        if series_confidence >= 0.6:
+            # The number and names were found after all: the MRZ warnings no longer apply.
+            parsed["notes"] = [
+                note for note in parsed["notes"]
+                if not note.startswith("MRZ") and "неполно" not in note
+            ]
     blocks = result.blocks + (extra.blocks if extra is not None else [])
     parsed["text"] = "\n".join(block.text for block in blocks)
     parsed["blocks"] = [
