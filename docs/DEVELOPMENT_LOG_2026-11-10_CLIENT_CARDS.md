@@ -1533,3 +1533,21 @@ by hand, and a lost folder meant lost passports and STS.
   downloads a valid archive and `?scans=0` returns `backup-2026-11-30-noscans.zip`. Full local run with
   `PYTHONUTF8=1`: 681 passed, 7 skipped, Ruff and `node --check` clean. Not verified: restoring in the
   owner's real database (the tests use disposable schemas only).
+
+## Step 77 — Task hover stays dark in Gloss (2026-12-01, branch `fix/gloss-task-hover`)
+
+The owner reported that in Gloss/Glass hovering a task row turned its background almost white while the
+title stayed light — the text disappeared (tasks page, hovered row).
+
+- **Cause.** `task-ui.js` injects `.task-clickable:hover { background:#f6f8fb }` for the light theme. Dark
+  themes override it with `background: var(--surface-soft)` in `app.css`, but that selector listed only
+  luxe, obsidian, deep-emerald and carbon-blue — gloss was missing, so the injected light rule applied.
+- **Fix.** One gloss-scoped override next to the other gloss task-row rules:
+  `:root[data-theme="gloss"] .task-clickable:hover/:focus-visible { background: rgba(102,140,255,.1) }`
+  (specificity 0-4-0 beats the injected 0-2-0 regardless of order). The 92-wide dark-theme `:is()` selector
+  was deliberately left alone: gloss is styled by its own block, and widening all of it is a separate task.
+- Asset version bumped to `?v=20261130-1` in all 17 templates and the tests that pin it.
+- Tests: `tests/test_premium_themes.py` grew a guard that the gloss hover override exists and the injected
+  light rule is still the one being overridden.
+- Full local run with `PYTHONUTF8=1`: 682 passed, 7 skipped, Ruff and `node --check` clean. Verified by the
+  owner in the running app (hover on «Задачи» reads correctly now).
