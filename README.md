@@ -203,6 +203,34 @@ JSON-файл.
   может раз в несколько минут забирать их и раскладывать в Telegram/почту.
 - **Сводка дня для n8n**: `GET /api/automation/daily` — задачи, продления и заявки без движения; готовый
   текст лежит в поле `text`. Пример workflow — [`docs/n8n/daily-summary.workflow.json`](docs/n8n/daily-summary.workflow.json).
+- **Контроль продлений для n8n**: `GET /api/automation/renewals?window=60` — полисы, заканчивающиеся в
+  ближайшие 60 дней, с зонами 14/30/60 и пометкой, у каких из них ещё нет задачи на продление (поле
+  `without_task`). Пример workflow — [`docs/n8n/renewal-control.workflow.json`](docs/n8n/renewal-control.workflow.json).
+- **Эскалация просрочек для n8n**: `GET /api/automation/tasks/overdue?days=2` — активные задачи,
+  просроченные больше чем на 2 дня (число дней меняется параметром), самые старые первыми. Пример
+  workflow — [`docs/n8n/overdue-escalation.workflow.json`](docs/n8n/overdue-escalation.workflow.json).
+  Оба сценария только читают данные и ничего в CRM не меняют.
+- **Контроль продлений для n8n**: `GET /api/automation/renewals?window=60` — полисы, заканчивающиеся в
+  ближайшие 60 дней, с зонами 14/30/60 и пометкой, у каких из них ещё нет задачи на продление (поле
+  `without_task`). Пример workflow — [`docs/n8n/renewal-control.workflow.json`](docs/n8n/renewal-control.workflow.json).
+- **Эскалация просрочек для n8n**: `GET /api/automation/tasks/overdue?days=2` — активные задачи,
+  просроченные больше чем на 2 дня (число дней меняется параметром), самые старые первыми. Пример
+  workflow — [`docs/n8n/overdue-escalation.workflow.json`](docs/n8n/overdue-escalation.workflow.json).
+  Оба сценария только читают данные и ничего в CRM не меняют.
+- **Контроль продлений для n8n**: `GET /api/automation/renewals?window=60` — полисы, заканчивающиеся в
+  ближайшие 60 дней, с зонами 14/30/60 и пометкой, у каких из них ещё нет задачи на продление (поле
+  `without_task`). Пример workflow — [`docs/n8n/renewal-control.workflow.json`](docs/n8n/renewal-control.workflow.json).
+- **Эскалация просрочек для n8n**: `GET /api/automation/tasks/overdue?days=2` — активные задачи,
+  просроченные больше чем на 2 дня (число дней меняется параметром), самые старые первыми. Пример
+  workflow — [`docs/n8n/overdue-escalation.workflow.json`](docs/n8n/overdue-escalation.workflow.json).
+  Оба сценария только читают данные и ничего в CRM не меняют.
+- **Контроль продлений для n8n**: `GET /api/automation/renewals?window=60` — полисы, заканчивающиеся в
+  ближайшие 60 дней, с зонами 14/30/60 и пометкой, у каких из них ещё нет задачи на продление (поле
+  `without_task`). Пример workflow — [`docs/n8n/renewal-control.workflow.json`](docs/n8n/renewal-control.workflow.json).
+- **Эскалация просрочек для n8n**: `GET /api/automation/tasks/overdue?days=2` — активные задачи,
+  просроченные больше чем на 2 дня (число дней меняется параметром), самые старые первыми. Пример
+  workflow — [`docs/n8n/overdue-escalation.workflow.json`](docs/n8n/overdue-escalation.workflow.json).
+  Оба сценария только читают данные и ничего в CRM не меняют.
 - **Повторы без дублей**: на POST/PUT/PATCH/DELETE передавайте заголовок `Idempotency-Key: <уникальный
   ключ>` — повтор с тем же ключом вернёт первый сохранённый ответ (заголовок `Idempotent-Replay: true`), а
   использование ключа для другого запроса даст 409. Ключи хранятся 7 дней.

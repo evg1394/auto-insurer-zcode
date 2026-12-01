@@ -85,9 +85,12 @@ shared, but the second instance does not disturb the first one on port 8765.
   scan-less archive is an explicit choice (a warning, a «noscans» file name suffix and a manifest flag),
   and restore handles both. The backup round trip is covered by tests against a disposable PostgreSQL
   schema (`tests/test_backup_archive.py`, skipped when `TEST_DATABASE_URL` is not set).
+  Step 77 fixed the light task-row hover in Gloss. Step 78 added two read-only n8n feeds —
+  `GET /api/automation/renewals` and `GET /api/automation/tasks/overdue` — with importable workflows.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: 681 tests pass locally with `PYTHONUTF8=1` (7 skipped: extension e2e without Playwright and the
-  backup round trip without `TEST_DATABASE_URL`), Ruff and `node --check` clean, GitHub Actions green.
+- Checks: with `PYTHONUTF8=1` 688 tests pass and 10 skip without a database (extension e2e needs Playwright,
+  the PostgreSQL round trips need `TEST_DATABASE_URL`); with `TEST_DATABASE_URL` set 694 pass and 4 skip.
+  Ruff and `node --check` clean, GitHub Actions green.
 
 Known limitations / debt:
 
@@ -96,7 +99,8 @@ Known limitations / debt:
 
 The owner confirmed n8n runs locally; the foundation is ready (token, event journal, daily summary).
 
-1. n8n scenarios «renewal control» and «overdue escalation»: they need API routes that do not exist yet.
+1. n8n: the owner imports the three ready workflows (daily summary, renewal control, overdue
+   escalation) and sets the Telegram chat ID.
 3. Connect the n8n daily summary to Telegram using `docs/N8N_LLM_SCENARIOS.md` and
    `docs/n8n/daily-summary.workflow.json` (owner's action in n8n; idempotency keys are ready, step 71).
 4. **Stage 5** — OCR/PDF import, only after the owner decides about external services.

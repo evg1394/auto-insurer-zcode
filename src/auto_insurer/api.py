@@ -89,6 +89,7 @@ from .schemas import (
 )
 from .services import api_access as api_access_service
 from .services import automation as automation_service
+from .services import automation_feeds as automation_feeds_service
 from .services import browser_extension as extension_service
 from .services import document_files
 from .services import idempotency as idempotency_service
@@ -2003,6 +2004,31 @@ def automation_events(
 def automation_daily(session: Session = Depends(get_session)) -> dict[str, object]:
     """«Сводка дня» for n8n: tasks, renewals and stalled requests in one JSON."""
     return build_daily_summary(session).as_payload()
+
+
+@app.get("/api/automation/renewals", dependencies=[Depends(require_automation_token)])
+def automation_renewals(
+    window: int = Query(default=60, ge=1, le=365),
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    """«Контроль продлений»: policies due within `window` days and their renewal-task state."""
+    try:
+        return automation_feeds_service.renewal_feed(session, window_days=window)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@app.get("/api/automation/tasks/overdue", dependencies=[Depends(require_automation_token)])
+def automation_overdue_tasks(
+    days: int = Query(default=2, ge=1, le=365),
+    limit: int = Query(default=200, ge=1, le=500),
+    session: Session = Depends(get_session),
+) -> dict[str, object]:
+    """«Эскалация просрочек»: active tasks overdue by at least `days`."""
+    try:
+        return automation_feeds_service.overdue_tasks_feed(session, days=days, limit=limit)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
 
 
 @app.get("/api/extension/ping", dependencies=[Depends(require_extension_token)])
