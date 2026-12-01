@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     dadata_enabled: bool = True
     secret_key: str | None = None
     secret_key_file: str = "data/secret.key"
+    ocr_enabled: bool = True
+    ocr_model_dir: str = "models/ocr"
 
     model_config = SettingsConfigDict(
         env_file=".env",

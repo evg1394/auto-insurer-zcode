@@ -1577,3 +1577,41 @@ Agreed with the owner as task 4. Both scenarios only read data and never change 
   no policies in the 60-day window); the endpoints answer 401 without or with a wrong token. Not
   verified: the workflows in a live n8n (the owner's token was not touched, a new one would disable the
   old scenarios) and delivery to Telegram.
+
+## Step 79 — Offline OCR of Russian documents (2026-12-01, branch `feature/ocr-documents`)
+
+Stage 5, agreed with the owner: recognition must run on the agent's own computer, without PyTorch, Paddle,
+Tesseract or Poppler, and without sending client data anywhere.
+
+- **Engine** (`services/ocr_engine.py`): RapidOCR + ONNX Runtime. Detection and orientation use the bundled
+  PP-OCRv6 small models; recognition uses the Cyrillic PP-OCRv5 mobile model
+  (`PaddlePaddle/cyrillic_PP-OCRv5_mobile_rec_onnx`, Apache-2.0) with its character dictionary. All four
+  files live in `models/ocr` (18 MB) and ship with the project, so nothing is downloaded at runtime. The
+  model directory is the `AUTO_INSURER_OCR_MODEL_DIR` setting (default `models/ocr`), the whole feature
+  can be switched off with `AUTO_INSURER_OCR_ENABLED=false`.
+- **One instance**: a thread-safe lazy singleton, warmed up once in the FastAPI lifespan; the recognition
+  call itself is serialised with a lock (one ONNX session is not built for parallel calls). The API runs it
+  through `asyncio.to_thread`, so the event loop keeps serving pages.
+- **Preprocessing**: bytes (JPG/PNG/WebP) are decoded with OpenCV, the long side is limited to 1600 px with
+  `INTER_AREA`; empty, oversized (20 MB) and unreadable files give Russian messages.
+- **Parsers** (`services/ocr_documents/`): type detection by weighted keywords; passport with MRZ (ICAO 9303
+  weights, check digits for the document number, birth and expiry dates — the MRZ is trusted only when all
+  its check digits agree) plus the printed page (who issued, issue date, subdivision code); driving licence,
+  СТС and ПТС by keywords, relative positions and patterns; VIN/plate/series normalisation for the usual
+  Cyrillic–Latin and 0/O confusions.
+- **API**: `GET /api/ocr/status` (enabled, models present) and `POST /api/ocr/document` (raw image body)
+  returning the document type, every field with its own confidence and source, the recognised text and all
+  blocks with boxes and scores; 400 on a bad image, 503 when the feature or its models are missing.
+- **UI**: «Документы» → «Распознать документ»: choose a photo, «Распознать», see the type, the confidence,
+  the fields (doubtful values marked «?») with «Копировать», the notes and the raw text. Nothing is saved
+  automatically — the agent copies values into the client card.
+- **Dependencies**: optional extra `.[ocr]` (rapidocr, onnxruntime, opencv-python-headless, numpy) and
+  `.[ocr-gpu]` (onnxruntime-directml for a discrete GPU on Windows). CI installs `.[dev,ocr]`.
+- **Tests** (30): ICAO check-digit examples and a broken-MRZ case, line grouping, normalisation, detection
+  and all four parsers on hand-built blocks; image decoding, the 1600 px limit, the singleton, a real
+  Cyrillic recognition of a rendered passport; the HTTP layer (status, upload, 400/413/503, a check that
+  recognition runs off the event loop).
+- **Measured on this PC (CPU)**: 4.6–5.2 s per rendered page in-process, 10.4 s for the first HTTP request
+  right after start-up (model warm-up) — acceptable for a one-off scan, reported honestly to the owner.
+- Not verified: real photographs (only rendered synthetic documents), MRZ of a real passport, PDF input and
+  a discrete GPU (DirectML is documented but not installed here).

@@ -1,0 +1,201 @@
+"""OCR parsers: MRZ check digits, document detection, field extraction and normalisation.
+
+Everything here works on hand-built blocks, so no OCR engine is needed and the logic stays fast to test.
+The engine itself is covered in test_ocr_engine.py.
+"""
+from datetime import date
+
+from auto_insurer.services.ocr_documents import (
+    detect,
+    driver_license,
+    parse_blocks,
+    passport,
+    pts,
+    sts,
+)
+from auto_insurer.services.ocr_documents.common import (
+    group_lines,
+    normalize_plate,
+    normalize_series,
+    normalize_vin,
+    parse_date,
+)
+from auto_insurer.services.ocr_documents.mrz import check_digit, mrz_lines, parse_mrz
+from auto_insurer.services.ocr_engine import OcrBlock
+
+_counter = {"y": 0.0}
+
+
+def block(text: str, y: float | None = None, x: float = 0, score: float = 0.95) -> OcrBlock:
+    """A block on its own line unless a coordinate is given; blocks with equal y are one line."""
+    if y is None:
+        _counter["y"] += 40
+        y = _counter["y"]
+    return OcrBlock(text=text, box=(x, y, x + 400, y + 30), score=score)
+
+
+def mrz_pair(number: str = "4512345678", birth: str = "900517", expiry: str = "250517") -> list[str]:
+    line1 = ("PNRUS" + "IVANOV<<IVAN<IVANOVICH" + "<" * 40)[:44]
+    line2 = (
+        number + check_digit(number) + "RUS" + birth + check_digit(birth)
+        + "M" + expiry + check_digit(expiry) + "<" * 30
+    )[:44]
+    return [line1, line2]
+
+
+def test_check_digit_matches_icao_examples():
+    assert check_digit("L898902C3") == "6"
+    assert check_digit("740812") == "2"
+    assert check_digit("120415") == "9"
+    assert check_digit("ЖЖ") == ""  # characters outside A-Z, 0-9 and «<» are not valid in an MRZ
+
+
+def test_mrz_parses_names_number_and_dates():
+    result = parse_mrz(mrz_pair())
+    assert result is not None
+    assert result.surname == "Ivanov"
+    assert result.given_names == "Ivan Ivanovich"
+    assert result.document_number == "4512345678"
+    assert result.birth_date == date(1990, 5, 17)
+    assert result.expiry_date == date(2025, 5, 17)
+    assert result.sex == "М"
+    assert result.checks_ok == result.checks_total == 3
+    assert result.reliable is True
+
+
+def test_mrz_with_broken_checks_is_not_reliable():
+    lines = mrz_pair()
+    lines[1] = lines[1][:10] + "9" + lines[1][11:]  # corrupt the document-number check digit
+    result = parse_mrz(lines)
+    assert result is not None
+    assert result.checks_ok < result.checks_total
+    assert result.reliable is False
+
+
+def test_mrz_lines_filters_noise():
+    texts = ["ПАСПОРТ", "45 06", "PNRUSIVANOV<<IVAN<<<<<<<<<<<<<<<<<<<<<<<<", "обычный текст"]
+    found = mrz_lines(texts)
+    assert len(found) == 1 and found[0].startswith("PNRUS")
+
+
+def test_normalisers_fix_ocr_confusion():
+    assert normalize_vin("ХТА210990У1234567") == "XTA210990Y1234567"  # Cyrillic lookalikes
+    assert normalize_vin("XTA21099OY1234567") == "XTA210990Y1234567"  # O means 0 in a VIN
+    assert normalize_plate("A123BC77") == "А123ВС77"
+    assert normalize_plate("А 123 ВС 77") == "А123ВС77"
+    assert normalize_series("YA") == "УА"
+    assert parse_date("17.05.1990") == date(1990, 5, 17)
+    assert parse_date("17051990") == date(1990, 5, 17)
+    assert parse_date("31.02.1990") is None
+
+
+def test_lines_are_grouped_left_to_right():
+    blocks = [block("Москвы", 100, 300), block("ОВД", 100, 0), block("Дата", 200, 0)]
+    lines = group_lines(blocks)
+    assert lines[0].text == "ОВД Москвы"
+    assert lines[1].text == "Дата"
+
+
+def test_detects_each_document_type():
+    assert detect.detect([block("ПАСПОРТ РОССИЙСКОЙ ФЕДЕРАЦИИ"), block("КЕМ ВЫДАН")])[0] == "passport"
+    assert detect.detect([block("СВИДЕТЕЛЬСТВО О РЕГИСТРАЦИИ ТРАНСПОРТНОГО СРЕДСТВА")])[0] == "sts"
+    assert detect.detect([block("ПАСПОРТ ТРАНСПОРТНОГО СРЕДСТВА"), block("ОСОБЫЕ ОТМЕТКИ")])[0] == "pts"
+    assert detect.detect([block("ВОДИТЕЛЬСКОЕ УДОСТОВЕРЕНИЕ")])[0] == "driver_license"
+    assert detect.detect([block("Какой-то текст")])[0] == "unknown"
+
+
+def test_detection_prefers_the_stronger_document():
+    blocks = [block("ПАСПОРТ РОССИЙСКОЙ ФЕДЕРАЦИИ"), block("КЕМ ВЫДАН"), block("СТС")]
+    assert detect.detect(blocks)[0] == "passport"
+
+
+def test_passport_uses_mrz_and_page_together():
+    blocks = [block("ПАСПОРТ РОССИЙСКОЙ ФЕДЕРАЦИИ", 0), block("Кем выдан ОВД ТВЕРСКОГО РАЙОНА", 100),
+              block("Дата выдачи 17.06.2010", 140), block("Код подразделения 770-001", 180)]
+    blocks += [block(line, 300 + index * 40) for index, line in enumerate(mrz_pair())]
+    result = parse_blocks(blocks)
+    assert result["document_type"] == "passport"
+    fields = result["fields"]
+    assert fields["last_name"]["value"] == "IVANOV" and fields["last_name"]["source"] == "mrz"
+    assert fields["first_name"]["value"] == "IVAN"
+    assert fields["middle_name"]["value"] == "IVANOVICH"
+    assert fields["birth_date"]["value"] == "17.05.1990"
+    assert fields["series"]["value"] == "4512" and fields["number"]["value"] == "345678"
+    assert fields["issued_by"]["value"] == "ОВД ТВЕРСКОГО РАЙОНА"
+    assert fields["issue_date"]["value"] == "17.06.2010"
+    assert fields["department_code"]["value"] == "770-001"
+    assert any("MRZ" in note for note in result["notes"])
+
+
+def test_passport_without_mrz_reads_the_page():
+    blocks = [block("ПАСПОРТ РОССИЙСКОЙ ФЕДЕРАЦИИ"), block("ИВАНОВ"), block("ИВАН"), block("ИВАНОВИЧ"),
+              block("МУЖ."), block("Дата рождения 17.05.1990")]
+    result = passport.parse(blocks)
+    fields = result["fields"]
+    assert fields["last_name"]["value"] == "ИВАНОВ"
+    assert fields["first_name"]["value"] == "ИВАН"
+    assert fields["middle_name"]["value"] == "ИВАНОВИЧ"
+    assert fields["birth_date"]["value"] == "17.05.1990"
+    assert fields["sex"]["value"] == "М"
+
+
+def test_driver_licence_fields():
+    blocks = [block("ВОДИТЕЛЬСКОЕ УДОСТОВЕРЕНИЕ"), block("ИВАНОВ"), block("ИВАН"), block("ИВАНОВИЧ"),
+              block("Дата рождения 17.05.1990"), block("4a 17.06.2015"), block("4b 17.06.2025"),
+              block("4c ГИБДД 7700001"), block("Категории В, С"), block("99 12 123456")]
+    fields = driver_license.parse(blocks)["fields"]
+    assert fields["last_name"]["value"] == "ИВАНОВ"
+    assert fields["first_name"]["value"] == "ИВАН"
+    assert fields["middle_name"]["value"] == "ИВАНОВИЧ"
+    assert fields["issue_date"]["value"] == "17.06.2015"
+    assert fields["expiry_date"]["value"] == "17.06.2025"
+    assert fields["issued_by"]["value"] == "ГИБДД 7700001"
+    assert fields["categories"]["value"] == "B,C"
+    assert fields["number"]["value"] == "9912123456"
+
+
+def test_sts_fields():
+    blocks = [block("СВИДЕТЕЛЬСТВО О РЕГИСТРАЦИИ ТРАНСПОРТНОГО СРЕДСТВА"),
+              block("Регистрационный знак А123ВС77"),
+              block("Идентификационный номер XTA210990Y1234567"),
+              block("Марка, модель LADA VESTA"), block("Год выпуска 2019"),
+              block("Собственник ИВАНОВ ИВАН ИВАНОВИЧ"), block("Дата выдачи 12.03.2019"),
+              block("99 12 123456")]
+    fields = sts.parse(blocks)["fields"]
+    assert fields["vin"]["value"] == "XTA210990Y1234567"
+    assert fields["plate"]["value"] == "А123ВС77"
+    assert fields["make_model"]["value"] == "LADA VESTA"
+    assert fields["year"]["value"] == "2019"
+    assert fields["owner"]["value"] == "ИВАНОВ ИВАН ИВАНОВИЧ"
+    assert fields["series"]["value"] == "9912" and fields["number"]["value"] == "123456"
+
+
+def test_sts_does_not_take_the_header_as_vin():
+    """«СВИДЕТЕЛЬСТВО О РЕГИСТРАЦИИ ТРАНСПОРТНОГО СРЕДСТВА» is 17 Latin letters after normalisation."""
+    blocks = [block("СВИДЕТЕЛЬСТВО О РЕГИСТРАЦИИ ТРАНСПОРТНОГО СРЕДСТВА"),
+              block("Регистрационный знак А123ВС77")]
+    fields = sts.parse(blocks)["fields"]
+    assert fields["vin"]["value"] is None
+
+
+def test_pts_fields():
+    blocks = [block("ПАСПОРТ ТРАНСПОРТНОГО СРЕДСТВА"), block("Марка, модель LADA VESTA"),
+              block("Идентификационный номер XTA210990Y1234567"), block("Год выпуска 2019"),
+              block("Модель, номер двигателя 21129 1234567"), block("Шасси отсутствует"),
+              block("Кузов XTA210990Y1234567"), block("Цвет СЕРЕБРИСТЫЙ"),
+              block("Мощность двигателя 106 л.с."), block("Собственник ИВАНОВ ИВАН ИВАНОВИЧ"),
+              block("77 УА 123456"), block("Дата выдачи 12.03.2019")]
+    fields = pts.parse(blocks)["fields"]
+    assert fields["vin"]["value"] == "XTA210990Y1234567"
+    assert fields["series"]["value"] == "77УА" and fields["number"]["value"] == "123456"
+    assert fields["year"]["value"] == "2019"
+    assert fields["power"]["value"] == "106"
+    assert fields["color"]["value"] == "СЕРЕБРИСТЫЙ"
+    assert fields["make"]["value"] == "LADA VESTA"
+
+
+def test_unknown_document_keeps_the_text():
+    result = parse_blocks([block("Случайный текст на фото")])
+    assert result["document_type"] == "unknown"
+    assert result["fields"] == {}
+    assert result["notes"]

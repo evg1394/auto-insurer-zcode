@@ -53,7 +53,9 @@
     всеми сканами документов; копия без сканов — только по явному выбору, с пометкой «noscans»;
   - темы (шаг 77): в Gloss/Glass наведение на строку задачи больше не делает её светлой;
   - n8n (шаг 78): «контроль продлений» (`GET /api/automation/renewals`) и «эскалация просрочек»
-    (`GET /api/automation/tasks/overdue`) с готовыми workflow в `docs/n8n/`.
+    (`GET /api/automation/tasks/overdue`) с готовыми workflow в `docs/n8n/`;
+  - OCR (шаг 79): локальное распознавание паспорта РФ, ВУ, СТС и ПТС на странице «Документы»
+    (`POST /api/ocr/document`), кириллическая модель в `models/ocr`, MRZ с контрольными цифрами.
 - n8n у владельца есть локально; инструкция и пример workflow — в `docs/N8N_LLM_SCENARIOS.md` и
   `docs/n8n/daily-summary.workflow.json`. Автоматические сценарии, которые пишут данные, ещё не включены.
 
@@ -61,7 +63,8 @@
 
 1. **n8n:** импортировать готовые workflow (сводка дня, контроль продлений, эскалация просрочек) и
    указать chat ID — действие владельца в n8n, код готов.
-2. **Этап 5 — OCR/PDF-импорт:** только после решения владельца (платный сервис или локальная библиотека).
+2. **OCR — следующий шаг:** научить распознавание PDF-сканов и нескольких страниц, автозаполнение
+   карточки клиента из распознанных полей.
 3. Из вишлиста: повтор при конфликте снимков, канбан задач (календарь и причины отказа сделаны — шаги 70, 72).
 
 ## Правила работы
@@ -88,6 +91,8 @@ $env:PYTHONUTF8='1'
 # тесты бэкапа на одноразовой схеме check_<n>:
 $env:TEST_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/auto_insurer'
 .\.venv\Scripts\python -m pytest tests/test_backup_archive.py -q
+# OCR: нужны .[ocr] и веса в models/ocr
+.\.venv\Scripts\python -m pytest tests/test_ocr_engine.py tests/test_ocr_documents.py tests/test_ocr_api.py -q
 .\.venv\Scripts\python -m ruff check .
 foreach ($f in Get-ChildItem src\auto_insurer\web\static\*.js, tests\js\*.js) { node --check $f.FullName }
 git diff --check
