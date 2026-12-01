@@ -91,7 +91,7 @@ from .services import api_access as api_access_service
 from .services import automation as automation_service
 from .services import automation_feeds as automation_feeds_service
 from .services import browser_extension as extension_service
-from .services import document_files
+from .services import document_files, ocr_documents, ocr_engine
 from .services import idempotency as idempotency_service
 from .services import imports as import_service
 from .services import integrations as integrations_service
@@ -268,6 +268,9 @@ async def lifespan(app: FastAPI):
     global _stale_cleanup_task
     if _stale_cleanup_task is None or _stale_cleanup_task.done():
         _stale_cleanup_task = asyncio.create_task(_stale_calculation_cleanup_loop())
+    if settings.ocr_enabled:
+        # Load the OCR models once at start-up; a missing extra must not stop the CRM.
+        await asyncio.to_thread(ocr_engine.warm_up)
     try:
         yield
     finally:
@@ -662,6 +665,41 @@ def log_sent_message_endpoint(
     result = log_sent_message(session, client_id, data)
     if result is None:
         raise HTTPException(status_code=404, detail="Client not found")
+    return result
+
+
+class OcrStatusRead(BaseModel):
+    enabled: bool
+    installed: bool
+    models: bool
+    model_dir: str
+    max_side: int
+
+
+@app.get("/api/ocr/status", response_model=OcrStatusRead)
+def ocr_status() -> OcrStatusRead:
+    """Whether recognition is switched on and its models are in place."""
+    return OcrStatusRead(enabled=settings.ocr_enabled, max_side=ocr_engine.MAX_SIDE, **ocr_engine.availability())
+
+
+@app.post("/api/ocr/document")
+async def ocr_document_endpoint(request: Request) -> dict[str, Any]:
+    """Recognise a document scan (raw JPG/PNG/WebP body) and return its fields and text blocks.
+
+    The CPU work runs in a worker thread, so the event loop keeps serving other pages.
+    """
+    if not settings.ocr_enabled:
+        raise HTTPException(status_code=503, detail="Распознавание документов выключено в настройках.")
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > ocr_engine.MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Файл больше 20 МБ.")
+    data = await request.body()
+    try:
+        result = await asyncio.to_thread(lambda: ocr_documents.parse_result(ocr_engine.recognize_bytes(data)))
+    except ocr_engine.OcrUnavailable as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    except ocr_engine.OcrError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     return result
 
 

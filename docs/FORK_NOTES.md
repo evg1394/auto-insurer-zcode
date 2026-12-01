@@ -1,6 +1,6 @@
 # Fork notes — this is now an independent project
 
-Status: 2026-11-30 (evening). Read this together with `docs/AGENT_HANDOFF.md` (the product rules still apply).
+Status: 2026-12-01. Read this together with `docs/AGENT_HANDOFF.md` (the product rules still apply).
 
 ## What this folder is
 
@@ -87,6 +87,10 @@ shared, but the second instance does not disturb the first one on port 8765.
   schema (`tests/test_backup_archive.py`, skipped when `TEST_DATABASE_URL` is not set).
   Step 77 fixed the light task-row hover in Gloss. Step 78 added two read-only n8n feeds —
   `GET /api/automation/renewals` and `GET /api/automation/tasks/overdue` — with importable workflows.
+  Step 79 delivered offline OCR (stage 5): RapidOCR + ONNX Runtime with a Cyrillic PP-OCRv5 model in
+  `models/ocr`, parsers for the Russian passport (MRZ with check digits), driving licence, СТС and ПТС,
+  and the «Распознать документ» card on `/documents`. OCR is an optional extra (`.[ocr]`; DirectML via
+  `.[ocr-gpu]` on Windows) and the CRM keeps working without it.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
 - Checks: with `PYTHONUTF8=1` 688 tests pass and 10 skip without a database (extension e2e needs Playwright,
   the PostgreSQL round trips need `TEST_DATABASE_URL`); with `TEST_DATABASE_URL` set 694 pass and 4 skip.
@@ -99,7 +103,8 @@ Known limitations / debt:
 
 The owner confirmed n8n runs locally; the foundation is ready (token, event journal, daily summary).
 
-1. n8n: the owner imports the three ready workflows (daily summary, renewal control, overdue
+1. OCR next steps: PDF scans and multi-page documents, filling the client card from recognised fields.
+2. n8n: the owner imports the three ready workflows (daily summary, renewal control, overdue
    escalation) and sets the Telegram chat ID.
 3. Connect the n8n daily summary to Telegram using `docs/N8N_LLM_SCENARIOS.md` and
    `docs/n8n/daily-summary.workflow.json` (owner's action in n8n; idempotency keys are ready, step 71).

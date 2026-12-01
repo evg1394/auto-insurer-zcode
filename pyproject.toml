@@ -23,6 +23,21 @@ ui = [
     # Legacy desktop UI; the web UI does not need it.
     "PySide6>=6.9,<7.0",
 ]
+ocr = [
+    # Offline recognition of Russian documents; weights live in models/ocr.
+    "numpy>=2.0,<3.0",
+    "onnxruntime>=1.22,<2.0",
+    "opencv-python-headless>=4.10",
+    "rapidocr>=3.4,<4.0",
+]
+ocr-gpu = [
+    # Windows: DirectML lets RapidOCR use a discrete GPU. Install this INSTEAD of the
+    # plain `ocr` extra (pip uninstall onnxruntime first), both providers in one venv conflict.
+    "numpy>=2.0,<3.0",
+    "onnxruntime-directml>=1.22,<2.0",
+    "opencv-python-headless>=4.10",
+    "rapidocr>=3.4,<4.0",
+]
 dev = [
     "httpx>=0.27,<1.0",
     "pytest>=8.4,<9.0",
