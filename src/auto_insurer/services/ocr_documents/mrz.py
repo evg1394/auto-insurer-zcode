@@ -10,8 +10,22 @@ import re
 from dataclasses import dataclass
 from datetime import date
 
-MRZ_LINE_RE = re.compile(r"^[A-Z0-9<]{30,44}$")
+MRZ_LINE_RE = re.compile(r"^[A-Z0-9<]{30,50}$")  # OCR adds trailing noise to the 44-character line
+MRZ_WIDTH = 44
 WEIGHTS = (7, 3, 1)
+# The Cyrillic model often returns lookalike Cyrillic letters inside an MRZ (PNРУС, GРОМOВ).
+MRZ_FIXES = str.maketrans({
+    "А": "A", "В": "B", "С": "C", "Е": "E", "Н": "H", "К": "K", "М": "M", "О": "O",
+    "Р": "P", "Т": "T", "У": "U", "Х": "X", "І": "I", "Ѕ": "S", "Ј": "J", "Ԝ": "W",
+    "а": "A", "в": "B", "с": "C", "е": "E", "н": "H", "к": "K", "м": "M", "о": "O",
+    "р": "P", "т": "T", "у": "U", "х": "X", "і": "I", "ѕ": "S", "ј": "J",
+})
+
+
+def normalize_mrz_line(raw: str) -> str:
+    """Uppercase, no spaces, Cyrillic lookalikes replaced; anything else becomes a filler."""
+    compact = re.sub(r"\s+", "", raw.upper().translate(MRZ_FIXES))
+    return re.sub(r"[^A-Z0-9<]", "<", compact)
 
 
 def char_value(character: str) -> int:
@@ -55,20 +69,28 @@ class MrzResult:
     expiry_date: date | None
     checks_ok: int
     checks_total: int
+    number_verified: bool = False
+    birth_verified: bool = False
+    names_valid: bool = False
 
     @property
     def reliable(self) -> bool:
-        """Trust the MRZ only when every check digit it carries agrees."""
-        return self.checks_total >= 2 and self.checks_ok == self.checks_total
+        """Trust the whole MRZ only when every check digit agrees and the names read cleanly."""
+        return (
+            self.checks_total >= 2
+            and self.checks_ok == self.checks_total
+            and self.number_verified
+            and self.names_valid
+        )
 
 
 def mrz_lines(texts: list[str]) -> list[str]:
     """MRZ-looking lines: 30-44 characters of A-Z, digits and '<' with at least two '<'."""
     result = []
     for raw in texts:
-        compact = re.sub(r"\s+", "", raw.upper())
+        compact = normalize_mrz_line(raw)
         if MRZ_LINE_RE.match(compact) and compact.count("<") >= 2:
-            result.append(compact)
+            result.append(compact[:MRZ_WIDTH])
     return result
 
 
@@ -87,13 +109,19 @@ def _split_names(line: str) -> tuple[str | None, str | None]:
 
 
 def _document_number(line: str) -> tuple[str | None, int, int]:
-    """(number, checks ok, checks total): the first digit run followed by its check digit."""
+    """(number, checks ok, checks total).
+
+    The 10-digit Russian number (series 4 + number 6) is preferred when its check digit matches; a
+    9-digit reading is tried next, because a misplaced character produces exactly that shape.
+    """
     for length in (10, 9):
         head = line[0:length]
-        if head.isdigit() and len(line) > length and line[length].isdigit():
+        if head.isdigit() and line[length:length + 1].isdigit():
             return head, int(check_digit(head) == line[length]), 1
-    head = re.match(r"\d+", line)
-    return (head.group(0) if head else None), 0, 0
+    head = line[0:10]
+    if head.isdigit():
+        return head, 0, 0  # digits without a check digit: reported, not verified
+    return None, 0, 0
 
 
 def parse_mrz(lines: list[str]) -> MrzResult | None:
@@ -106,8 +134,15 @@ def parse_mrz(lines: list[str]) -> MrzResult | None:
         return None
     surname, given = _split_names(first) if first else (None, None)
     number, ok, total = _document_number(second)
+    number_verified = len(number or "") == 10 and ok == 1
+    names_valid = bool(
+        surname and given
+        and re.fullmatch(r"[A-Z]+", surname.upper())
+        and all(re.fullmatch(r"[A-Z]+", part.upper()) for part in given.split())
+    )
 
     birth = expiry = None
+    birth_verified = False
     sex = None
     state = second.find("RUS")
     if state >= 0:
@@ -115,7 +150,9 @@ def parse_mrz(lines: list[str]) -> MrzResult | None:
         if len(tail) >= 7 and tail[0:6].isdigit():
             birth = _mrz_date(tail[0:6], past=True)
             total += 1
-            ok += int(check_digit(tail[0:6]) == tail[6])
+            birth_ok = int(check_digit(tail[0:6]) == tail[6])
+            ok += birth_ok
+            birth_verified = bool(birth_ok and birth)
             sex = {"M": "М", "F": "Ж"}.get(tail[7:8], None) if len(tail) > 7 else None
         if len(tail) >= 15 and tail[8:14].isdigit():
             expiry = _mrz_date(tail[8:14], past=False)
@@ -130,4 +167,7 @@ def parse_mrz(lines: list[str]) -> MrzResult | None:
         expiry_date=expiry,
         checks_ok=ok,
         checks_total=total,
+        number_verified=number_verified,
+        birth_verified=birth_verified,
+        names_valid=names_valid,
     )
