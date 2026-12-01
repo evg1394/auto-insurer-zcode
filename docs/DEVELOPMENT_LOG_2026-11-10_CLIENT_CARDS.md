@@ -1640,3 +1640,29 @@ The owner photographed his own passport; the recognised text showed what the syn
   and number were read imperfectly by the model (4616 / 28997 instead of 4619 / 628997) and are flagged for
   manual checking — no amount of parsing can restore digits the recogniser confused.
 - Full local run with `PYTHONUTF8=1`: 722 passed, 10 skipped; OCR suite: 34 passed.
+
+## Step 81 — Second pass for vertical numbers (2026-12-01, branch `fix/ocr-real-passport`)
+
+On the owner's passport the series and number are printed vertically along the top edge, so the detector
+never sees them; the MRZ, read imperfectly, was the only source and it was wrong.
+
+- **Retry.** `recognize_document` runs the page once and, when no printed number, series or VIN was found,
+  once more rotated 90° left (counter-clockwise). On the owner's photo this finds «46», «19», «628997» and
+  the whole «46 19 628997» line. MRZ blocks are ignored when deciding whether to retry — their digit runs
+  are not the printed number.
+- **No block mixing.** The passes have different coordinate systems, so each is parsed on its own; a
+  questionable type in the rotated pass reuses the type detected in the first one (`force_type`). The
+  parsed fields are merged by confidence, and for text a longer value that extends the other wins on a
+  near tie (so «…ПО МОСКОВСКОЙ ОБЛАСТИ» beats a truncated «…ПО МОСКОВСКОЙ»). A warning about an incomplete
+  number is dropped when the number is found in the other pass.
+- **Cleaner issuer.** A department line merged with the next caption by the line grouper is cut at the
+  first caption word («Код», «Дата», «Муж»…) or a Latin word.
+- **API.** `/api/ocr/document` returns `passes` and marks every block with `pass: 1|2`; the text is the
+  concatenation of both passes.
+- **Cost.** A doubtful page now takes two inferences: 15 s on this PC instead of ~8 s. Pages where a number
+  is found immediately stay at one pass.
+- Tests: two more — the retry decision ignoring MRZ blocks, and the merge (rotated pass supplies series and
+  number; longer text wins; a clearly better value still wins).
+- On the owner's photo the result is now complete: ГРОМОВ / ЕВГЕНИЙ / ЕВГЕНЬЕВИЧ, 4619 / 628997,
+  10.03.1975, М, ГУ МВД РОССИИ ПО МОСКОВСКОЙ ОБЛАСТИ, 02.04.2020, 500-084.
+- Full local run with `PYTHONUTF8=1`: 724 passed, 10 skipped.

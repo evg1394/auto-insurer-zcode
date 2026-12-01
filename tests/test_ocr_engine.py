@@ -113,3 +113,13 @@ def test_engine_is_reused_between_calls(cyrillic_font_path, mono_font_path):
     assert first["fields"].get("last_name") == second["fields"].get("last_name")
     assert first["fields"].get("birth_date") == second["fields"].get("birth_date")
     assert np.asarray(first["blocks"]).shape == np.asarray(second["blocks"]).shape
+
+
+def test_number_search_ignores_mrz_blocks():
+    """A digit run inside an MRZ line is not the printed number and must not block the retry."""
+    mrz = ocr_engine.OcrBlock(
+        "4616289970RUS7503108M<<<<<<<9200402500084<62", (0, 0, 400, 30), 0.9
+    )
+    plain = ocr_engine.OcrBlock("46 19 628997", (0, 40, 200, 70), 0.9)
+    assert ocr_engine.has_document_numbers([mrz]) is False
+    assert ocr_engine.has_document_numbers([mrz, plain]) is True

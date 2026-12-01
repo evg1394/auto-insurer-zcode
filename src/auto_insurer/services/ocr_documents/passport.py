@@ -108,15 +108,35 @@ def _page_sex(lines: list[Line]) -> str | None:
     return None
 
 
+ISSUER_STOP_WORDS = (
+    "КОД", "ПОДРАЗДЕЛЕНИ", "МУЖ", "ЖЕН", "ДАТА", "ВЫДАЧИ",
+    "ФАМИЛИЯ", "ИМЯ", "ОТЧЕСТВО", "МЕСТО", "РОЖДЕНИ",
+)
+
+
+def _clean_issuer(value: str) -> str:
+    """Cut the department name where the next caption or a Latin word starts."""
+    text = value.strip(" ,;.")
+    positions = [text.upper().find(word) for word in ISSUER_STOP_WORDS]
+    positions = [position for position in positions if position > 0]
+    if positions:
+        text = text[:min(positions)]
+    latin = re.search("[A-Za-z]", text)
+    if latin:
+        text = text[:latin.start()]
+    return " ".join(text.split()).strip(" ,;.")
+
+
 def _issuer(blocks: list[OcrBlock], lines: list[Line]) -> tuple[str | None, float]:
     """«ГУ МВД РОССИИ ПО МОСКОВСКОЙ» + «ОБЛАСТИ»: the department line and its continuation."""
     labelled = text_right_of("Кем выдан", blocks, lines)
+    labelled = _clean_issuer(labelled) if labelled else None
     if labelled and len(labelled) > 6:
         return labelled, 0.75
     for index, line in enumerate(lines):
         upper = line.text.upper()
-        if any(word in upper for word in ISSUER_WORDS) and not _is_name_line(upper):
-            parts = [line.text.strip(" ,;.")]
+        if any(word in upper for word in ISSUER_WORDS):
+            parts = [_clean_issuer(line.text)]
             if index + 1 < len(lines):
                 following = lines[index + 1].text.strip(" ,;.")
                 if (
@@ -124,7 +144,9 @@ def _issuer(blocks: list[OcrBlock], lines: list[Line]) -> tuple[str | None, floa
                     and not any(word in following for word in ISSUER_WORDS)
                 ):
                     parts.append(following)
-            return " ".join(parts), round(line.block.score * 0.85, 3)
+            value = " ".join(part for part in parts if part)
+            if len(value) > 6:
+                return value, round(line.block.score * 0.85, 3)
     return None, 0.0
 
 
@@ -135,15 +157,19 @@ def parse(blocks: list[OcrBlock], width: int = 0, height: int = 0) -> dict[str, 
     fields: dict[str, Any] = {}
     notes: list[str] = []
 
-    series, number, number_score = _series_number(blocks, lines)
+    page_series, page_number, page_score = _series_number(blocks, lines)
+    series, number, number_score = page_series, page_number, page_score
     page_surname, page_name, page_patronymic, name_score = _names_from_page(blocks, lines)
     page_birth, page_sex = _page_birth_date(lines), _page_sex(lines)
     number_note: str | None = None
 
-    if mrz and mrz.document_number:
+    if page_series and page_number:
+        # Printed on the page (often found only on the rotated pass): as good as it gets.
+        number_score = max(page_score, 0.75)
+    elif mrz and mrz.document_number:
         if len(mrz.document_number) == 10:
             series, number, number_score = mrz.document_number[:4], mrz.document_number[4:], 1.0
-        else:
+        elif not page_number:
             # A 9-digit reading means the MRZ line lost or shifted a character: show it, but doubt it.
             series, number = mrz.document_number[:4], mrz.document_number[4:]
             number_score = 0.35
@@ -180,12 +206,17 @@ def parse(blocks: list[OcrBlock], width: int = 0, height: int = 0) -> dict[str, 
         notes.append(
             "Имена взяты из MRZ; серия, номер или контрольные цифры не подтвердились — проверьте их."
         )
-    elif mrz:
-        notes.append(
-            "MRZ прочитана ненадёжно: "
-            f"контрольных цифр сошлось {mrz.checks_ok} из {mrz.checks_total}, "
-            "но номер или имена подтвердить не удалось — проверьте их по документу."
-        )
+    elif mrz and mrz.checks_total:
+        if mrz.checks_ok == mrz.checks_total:
+            notes.append(
+                "MRZ: контрольные цифры сошлись, но номер или написание ФИО не подтвердились — "
+                "сверьте их с документом."
+            )
+        else:
+            notes.append(
+                f"MRZ прочитана ненадёжно: контрольных цифр сошлось {mrz.checks_ok} из "
+                f"{mrz.checks_total} — проверьте серию, номер и ФИО по документу."
+            )
     if number_note:
         notes.append(number_note)
 

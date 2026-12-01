@@ -51,10 +51,14 @@ FIELD_TITLES = {
 }
 
 
-def parse_blocks(blocks, width: int = 0, height: int = 0) -> dict[str, Any]:
+def parse_blocks(
+    blocks, width: int = 0, height: int = 0, *, force_type: str | None = None
+) -> dict[str, Any]:
+    """Detect the document type (or use `force_type`) and parse its fields."""
     from .common import confidence_of
 
-    document_type, type_scores = detect.detect(blocks)
+    detected_type, type_scores = detect.detect(blocks)
+    document_type = force_type or detected_type
     parser = PARSERS.get(document_type)
     if parser is None:
         return {
@@ -78,13 +82,68 @@ def parse_blocks(blocks, width: int = 0, height: int = 0) -> dict[str, Any]:
     }
 
 
-def parse_result(result: OcrResult) -> dict[str, Any]:
+def _prefer_new(new: dict[str, Any], current: dict[str, Any]) -> bool:
+    """Higher confidence wins; for text, a longer value that extends the other one wins nearby ties."""
+    new_value, current_value = new.get("value"), current.get("value")
+    if isinstance(new_value, str) and isinstance(current_value, str) and new_value != current_value:
+        one, other = sorted((new_value, current_value), key=len)
+        if other.startswith(one) and new.get("confidence", 0) >= current.get("confidence", 0) - 0.2:
+            return new_value == other
+    return new.get("confidence", 0) > current.get("confidence", 0)
+
+
+def merge_parsed(first: dict[str, Any], second: dict[str, Any]) -> dict[str, Any]:
+    """Field-by-field merge of two passes: the more confident value wins.
+
+    The passes have different coordinate systems, so blocks are never combined before parsing; only the
+    resulting fields are compared.
+    """
+    merged = dict(first)
+    fields = dict(first.get("fields", {}))
+    for key, value in second.get("fields", {}).items():
+        current = fields.get(key)
+        if current is None:
+            fields[key] = value
+            continue
+        if _prefer_new(value, current):
+            fields[key] = value
+    merged["fields"] = fields
+    merged["field_order"] = [key for key in FIELD_TITLES if key in fields]
+    if first.get("document_type", detect.UNKNOWN) == detect.UNKNOWN and second.get("document_type"):
+        merged["document_type"] = second["document_type"]
+        merged["document_title"] = second.get("document_title")
+    merged["confidence"] = max(first.get("confidence", 0.0), second.get("confidence", 0.0))
+    notes = list(first.get("notes", []))
+    for note in second.get("notes", []):
+        if note not in notes:
+            notes.append(note)
+    merged["notes"] = notes
+    return merged
+
+
+def parse_result(result: OcrResult, extra: OcrResult | None = None) -> dict[str, Any]:
+    """Parse the first pass; `extra` (the page rotated 90°) is parsed separately and merged by confidence."""
     parsed = parse_blocks(result.blocks, result.width, result.height)
-    parsed["text"] = result.text
+    if extra is not None:
+        known_type = parsed["document_type"] if parsed["document_type"] != detect.UNKNOWN else None
+        parsed = merge_parsed(
+            parsed, parse_blocks(extra.blocks, extra.width, extra.height, force_type=known_type)
+        )
+        series_confidence = parsed["fields"].get("series", {}).get("confidence", 0)
+        if series_confidence >= 0.6:  # the number was found after all: the warning no longer applies
+            parsed["notes"] = [note for note in parsed["notes"] if "неполно" not in note]
+    blocks = result.blocks + (extra.blocks if extra is not None else [])
+    parsed["text"] = "\n".join(block.text for block in blocks)
     parsed["blocks"] = [
-        {"text": block.text, "box": list(block.box), "score": round(block.score, 3)}
-        for block in result.blocks
+        {
+            "text": block.text,
+            "box": list(block.box),
+            "score": round(block.score, 3),
+            "pass": 1 if index < len(result.blocks) else 2,
+        }
+        for index, block in enumerate(blocks)
     ]
     parsed["field_titles"] = FIELD_TITLES
     parsed["image"] = {"width": result.width, "height": result.height}
+    parsed["passes"] = 2 if extra is not None else 1
     return parsed

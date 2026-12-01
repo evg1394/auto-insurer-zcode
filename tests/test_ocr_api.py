@@ -32,7 +32,7 @@ def test_status_reports_the_engine(tmp_path):
 
 
 def test_upload_returns_fields_blocks_and_text(monkeypatch):
-    monkeypatch.setattr(ocr_engine, "recognize_bytes", lambda data: fake_result())
+    monkeypatch.setattr(ocr_engine, "recognize_document", lambda data: (fake_result(), None))
     response = TestClient(api.app).post(
         "/api/ocr/document", content=b"\x89PNG fake", headers={"content-type": "image/png"}
     )
@@ -52,7 +52,7 @@ def test_broken_image_is_a_400(monkeypatch):
     def boom(data):
         raise ocr_engine.OcrError("Не удалось прочитать изображение. Поддерживаются JPG, PNG и WebP.")
 
-    monkeypatch.setattr(ocr_engine, "recognize_bytes", boom)
+    monkeypatch.setattr(ocr_engine, "recognize_document", boom)
     response = TestClient(api.app).post("/api/ocr/document", content=b"junk")
     assert response.status_code == 400
     assert "изображение" in response.json()["detail"]
@@ -62,7 +62,7 @@ def test_missing_models_is_a_503(monkeypatch):
     def unavailable(data):
         raise ocr_engine.OcrUnavailable("Нет файлов модели распознавания в models/ocr.")
 
-    monkeypatch.setattr(ocr_engine, "recognize_bytes", unavailable)
+    monkeypatch.setattr(ocr_engine, "recognize_document", unavailable)
     response = TestClient(api.app).post("/api/ocr/document", content=b"x")
     assert response.status_code == 503
     assert "Нет файлов модели" in response.json()["detail"]
@@ -89,9 +89,9 @@ def test_upload_runs_in_a_worker_thread(monkeypatch):
     def slow(data):
         seen["thread"] = threading.current_thread().name
         time.sleep(0.05)
-        return fake_result()
+        return fake_result(), None
 
-    monkeypatch.setattr(ocr_engine, "recognize_bytes", slow)
+    monkeypatch.setattr(ocr_engine, "recognize_document", slow)
 
     async def exercise():
         loop_thread = threading.current_thread().name

@@ -12,6 +12,7 @@ worker thread so the event loop stays free.
 from __future__ import annotations
 
 import logging
+import re
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -191,6 +192,42 @@ def recognize_image(image: np.ndarray) -> OcrResult:
 
 def recognize_bytes(data: bytes) -> OcrResult:
     return recognize_image(decode_image(data))
+
+
+NUMBER_HINTS = (
+    re.compile(r"\d{10}"),          # document number
+    re.compile(r"\d{2}\s?\d{2}\s?\d{6}"),  # passport series and number
+    re.compile(r"[A-HJ-NPR-Z0-9]{17}"),  # VIN
+)
+
+
+def has_document_numbers(blocks: list[OcrBlock]) -> bool:
+    """Whether the first pass already found something that looks like a series, number or VIN.
+
+    MRZ blocks are ignored on purpose: their digit runs are not the printed document number, and a
+    doubtful MRZ is exactly the case where the rotated pass helps.
+    """
+    for block in blocks:
+        if "<" in block.text:
+            continue
+        compact = block.text.upper().replace(" ", "")
+        if any(pattern.search(block.text.upper()) or pattern.search(compact) for pattern in NUMBER_HINTS):
+            return True
+    return False
+
+
+def recognize_document(data: bytes) -> tuple[OcrResult, OcrResult | None]:
+    """First pass, and a second one on the page rotated 90° left when no document number was found.
+
+    Series and number of a passport are printed vertically along the top edge, so the detector skips
+    them until the page is turned. The retry costs one more inference and runs only when it may help.
+    """
+    image = decode_image(data)
+    primary = recognize_image(image)
+    if has_document_numbers(primary.blocks):
+        return primary, None
+    rotated = cv2.rotate(image, cv2.ROTATE_90_COUNTERCLOCKWISE)
+    return primary, recognize_image(rotated)
 
 
 def availability() -> dict[str, Any]:

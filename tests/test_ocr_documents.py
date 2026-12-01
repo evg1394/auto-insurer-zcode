@@ -251,3 +251,25 @@ def test_issuing_department_is_joined_with_its_continuation():
     fields = passport.parse(blocks)["fields"]
     assert fields["issued_by"]["value"] == "ГУ МВД РОССИИ ПО МОСКОВСКОЙ ОБЛАСТИ"
     assert fields["department_code"]["value"] == "500-084"
+
+
+def test_second_pass_fills_what_the_first_one_missed():
+    """The rotated pass sees the vertical series and number; the merge keeps the better values."""
+    from auto_insurer.services.ocr_documents import merge_parsed, parse_result
+    from auto_insurer.services.ocr_engine import OcrResult
+
+    first = OcrResult(blocks=[block("ПАСПОРТ РОССИЙСКОЙ ФЕДЕРАЦИИ"), block("ГРОМОВ")], width=100, height=100)
+    second = OcrResult(
+        blocks=[block("46 19 628997"), block("500-084")], width=100, height=100
+    )
+    parsed = parse_result(first, second)
+    assert parsed["passes"] == 2
+    assert parsed["fields"]["series"]["value"] == "4619"
+    assert parsed["fields"]["number"]["value"] == "628997"
+    assert all(item["pass"] in (1, 2) for item in parsed["blocks"])
+
+    shorter = {"fields": {"issued_by": {"value": "ГУ МВД ПО МОСКОВСКОЙ", "confidence": 0.81}}}
+    longer = {"fields": {"issued_by": {"value": "ГУ МВД ПО МОСКОВСКОЙ ОБЛАСТИ", "confidence": 0.8}}}
+    assert merge_parsed(shorter, longer)["fields"]["issued_by"]["value"].endswith("ОБЛАСТИ")
+    better = {"fields": {"issued_by": {"value": "Другой текст", "confidence": 0.95}}}
+    assert merge_parsed(shorter, better)["fields"]["issued_by"]["value"] == "Другой текст"

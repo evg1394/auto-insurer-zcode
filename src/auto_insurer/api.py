@@ -695,7 +695,8 @@ async def ocr_document_endpoint(request: Request) -> dict[str, Any]:
         raise HTTPException(status_code=413, detail="Файл больше 20 МБ.")
     data = await request.body()
     try:
-        result = await asyncio.to_thread(lambda: ocr_documents.parse_result(ocr_engine.recognize_bytes(data)))
+        primary, extra = await asyncio.to_thread(ocr_engine.recognize_document, data)
+        result = await asyncio.to_thread(ocr_documents.parse_result, primary, extra)
     except ocr_engine.OcrUnavailable as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
     except ocr_engine.OcrError as error:
