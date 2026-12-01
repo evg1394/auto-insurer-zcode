@@ -26,6 +26,7 @@ from ..config import get_settings
 logger = logging.getLogger(__name__)
 
 MAX_SIDE = 1600  # long side of smartphone photos, px: faster on CPU, still readable
+RETRY_MAX_SIDE = 1000  # the rotated retry only looks for large printed numbers
 MAX_BYTES = 20 * 1024 * 1024
 ALLOWED = {".jpg", ".jpeg", ".png", ".webp"}
 DET_MODEL = "PP-OCRv6_det_small.onnx"
@@ -132,7 +133,14 @@ def reset_engine() -> None:
 
 
 def warm_up() -> tuple[bool, str | None]:
-    """Load the models and run one tiny image; returns (ok, reason) and never raises."""
+    """Load the models and run one tiny image; returns (ok, reason) and never raises.
+
+    A blank page makes the detector log «The text detection result is empty» — harmless, but it only
+    alarms the owner in the console, so the library logger is muted for the warm-up.
+    """
+    library_logger = logging.getLogger("RapidOCR")
+    previous_level = library_logger.level
+    library_logger.setLevel(logging.ERROR)
     try:
         engine = get_engine()
         with _inference_lock:
@@ -144,6 +152,8 @@ def warm_up() -> tuple[bool, str | None]:
     except Exception:
         logger.exception("OCR warm-up failed")
         return False, "Не удалось подготовить распознавание документов."
+    finally:
+        library_logger.setLevel(previous_level)
 
 
 def decode_image(data: bytes) -> np.ndarray:
@@ -227,6 +237,15 @@ def recognize_document(data: bytes) -> tuple[OcrResult, OcrResult | None]:
     if has_document_numbers(primary.blocks):
         return primary, None
     rotated = cv2.rotate(image, cv2.ROTATE_90_COUNTERCLOCKWISE)
+    # The series and number are large; a smaller page is read just as well and twice as fast.
+    height, width = rotated.shape[:2]
+    scale = min(1.0, RETRY_MAX_SIDE / max(height, width))
+    if scale < 1.0:
+        rotated = cv2.resize(
+            rotated,
+            (max(1, round(width * scale)), max(1, round(height * scale))),
+            interpolation=cv2.INTER_AREA,
+        )
     return primary, recognize_image(rotated)
 
 
