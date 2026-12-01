@@ -90,7 +90,10 @@ shared, but the second instance does not disturb the first one on port 8765.
   Step 79 delivered offline OCR (stage 5): RapidOCR + ONNX Runtime with a Cyrillic PP-OCRv5 model in
   `models/ocr`, parsers for the Russian passport (MRZ with check digits), driving licence, СТС and ПТС,
   and the «Распознать документ» card on `/documents`. OCR is an optional extra (`.[ocr]`; DirectML via
-  `.[ocr-gpu]` on Windows) and the CRM keeps working without it.
+  `.[ocr-gpu]` on Windows) and the CRM keeps working without it. Step 80 fixed recognition on a real
+  photographed passport: MRZ lines with mixed Cyrillic/Latin are normalised, reliability is judged per
+  field, names and the issuing department come from the page when the MRZ is doubtful, and a doubtful
+  series/number is shown with a low confidence instead of an empty field.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
 - Checks: with `PYTHONUTF8=1` 688 tests pass and 10 skip without a database (extension e2e needs Playwright,
   the PostgreSQL round trips need `TEST_DATABASE_URL`); with `TEST_DATABASE_URL` set 694 pass and 4 skip.

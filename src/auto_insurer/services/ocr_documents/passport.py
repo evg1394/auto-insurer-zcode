@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 from typing import Any
 
 from ..ocr_engine import OcrBlock
@@ -37,24 +38,94 @@ def _series_number(blocks: list[OcrBlock], lines: list[Line]) -> tuple[str | Non
     return None, None, 0.0
 
 
-def _names_from_page(lines: list[Line]) -> tuple[str | None, str | None, str | None, float]:
-    """Three consecutive capitalised lines under the header: surname, name, patronymic."""
+ISSUER_WORDS = ("МВД", "ОВД", "УВД", "ГУВД", "УМВД", "ФМС", "ПАСПОРТНЫЙ")
+NAME_LABELS = ("ФАМИЛИЯ", "ИМЯ", "ОТЧЕСТВО")
+
+
+def _is_name_line(text: str) -> bool:
+    return bool(re.fullmatch(r"[А-ЯЁ][А-ЯЁа-яё\-]{2,}(?:\s+[А-ЯЁ][А-ЯЁа-яё\-]{2,}){0,2}", text))
+
+
+def _names_from_page(blocks: list[OcrBlock], lines: list[Line]) -> tuple[str | None, str | None, str | None, float]:
+    """Labels («Фамилия», «Имя», «Отчество») first, then three name lines in a row.
+
+    A label and its value often land on one line («Отчество ЕВГЕНЬЕВИЧ»), so the value after the
+    label is taken; lines of the issuing department are skipped.
+    """
+    issuer = {
+        index for index, line in enumerate(lines)
+        if any(word in line.text.upper() for word in ISSUER_WORDS)
+    }
+    skip = issuer | {index + 1 for index in issuer if index + 1 < len(lines)} | {
+        index for index, line in enumerate(lines)
+        if "ФЕДЕРАЦИ" in line.text.upper() or "РОССИЙСК" == line.text.strip().upper()
+    }
+    candidates: list[tuple[int, str, float]] = []
     for index, line in enumerate(lines):
-        if "ФЕДЕРАЦИИ" in line.text.upper():
-            candidates = lines[index + 1:index + 4]
-            words = []
-            score = 0.0
-            for candidate in candidates:
-                word = re.fullmatch(r"[А-ЯЁ][А-ЯЁа-яё\-]+(?:\s+[А-ЯЁ][А-ЯЁа-яё\-]+)?", candidate.text)
-                if not word:
-                    break
-                words.append(candidate.text.upper())
-                score += candidate.block.score
-            if len(words) >= 2:
-                words += [None] * (3 - len(words))
-                return words[0], words[1], words[2], round(score / max(1, len(words)), 3)
-            break
+        if index in skip:
+            continue
+        upper = line.text.upper()
+        label = next((label for label in NAME_LABELS if label in upper), None)
+        if label:
+            rest = line.text[upper.index(label) + len(label):].strip(" :.-")
+            if _is_name_line(rest):
+                candidates.append((index, rest.upper(), line.block.score))
+        elif _is_name_line(line.text):
+            candidates.append((index, line.text.upper(), line.block.score))
+
+    for position in range(len(candidates) - 2):
+        group = candidates[position:position + 3]
+        if group[2][0] - group[0][0] > 4:  # a name block is not far below the first one
+            continue
+        values = [item[1] for item in group]
+        if len(set(values)) == 3:
+            score = round(sum(item[2] for item in group) / 3, 3)
+            return values[0], values[1], values[2], score
     return None, None, None, 0.0
+
+
+def _page_birth_date(lines: list[Line]) -> date | None:
+    """A date near «рождения», or the only plausible birth year on the page."""
+    for line in lines:
+        if "РОЖДЕНИ" in line.text.upper():
+            parsed = parse_date(line.text)
+            if parsed:
+                return parsed
+    for line in lines:
+        parsed = parse_date(line.text)
+        if parsed and 1920 <= parsed.year <= 2015:
+            return parsed
+    return None
+
+
+def _page_sex(lines: list[Line]) -> str | None:
+    for line in lines:
+        upper = line.text.upper()
+        if "МУЖ" in upper:
+            return "М"
+        if "ЖЕН" in upper:
+            return "Ж"
+    return None
+
+
+def _issuer(blocks: list[OcrBlock], lines: list[Line]) -> tuple[str | None, float]:
+    """«ГУ МВД РОССИИ ПО МОСКОВСКОЙ» + «ОБЛАСТИ»: the department line and its continuation."""
+    labelled = text_right_of("Кем выдан", blocks, lines)
+    if labelled and len(labelled) > 6:
+        return labelled, 0.75
+    for index, line in enumerate(lines):
+        upper = line.text.upper()
+        if any(word in upper for word in ISSUER_WORDS) and not _is_name_line(upper):
+            parts = [line.text.strip(" ,;.")]
+            if index + 1 < len(lines):
+                following = lines[index + 1].text.strip(" ,;.")
+                if (
+                    re.fullmatch(r"[А-ЯЁ]{4,}(?:\s+[А-ЯЁ]{2,}){0,2}", following)
+                    and not any(word in following for word in ISSUER_WORDS)
+                ):
+                    parts.append(following)
+            return " ".join(parts), round(line.block.score * 0.85, 3)
+    return None, 0.0
 
 
 def parse(blocks: list[OcrBlock], width: int = 0, height: int = 0) -> dict[str, Any]:
@@ -65,51 +136,63 @@ def parse(blocks: list[OcrBlock], width: int = 0, height: int = 0) -> dict[str, 
     notes: list[str] = []
 
     series, number, number_score = _series_number(blocks, lines)
-    page_surname, page_name, page_patronymic, name_score = _names_from_page(lines)
+    page_surname, page_name, page_patronymic, name_score = _names_from_page(blocks, lines)
+    page_birth, page_sex = _page_birth_date(lines), _page_sex(lines)
+    number_note: str | None = None
 
-    if mrz and mrz.document_number and len(mrz.document_number) == 10:
-        series, number, number_score = mrz.document_number[:4], mrz.document_number[4:], 1.0
+    if mrz and mrz.document_number:
+        if len(mrz.document_number) == 10:
+            series, number, number_score = mrz.document_number[:4], mrz.document_number[4:], 1.0
+        else:
+            # A 9-digit reading means the MRZ line lost or shifted a character: show it, but doubt it.
+            series, number = mrz.document_number[:4], mrz.document_number[4:]
+            number_score = 0.35
+            number_note = (
+                "Серия и номер из MRZ распознаны неполно (получилось "
+                f"{len(mrz.document_number)} цифр вместо 10) — сверьте с документом."
+            )
     fields["series"] = field(number_score)
     fields["series"]["value"] = series
     fields["number"] = field(number_score)
     fields["number"]["value"] = number
 
-    mrz_reliable = bool(mrz and mrz.reliable)
-    if mrz_reliable:
+    mrz_names = bool(mrz and mrz.names_valid)
+    if mrz_names:
         fields["last_name"] = {**field(1.0, "mrz"), "value": (mrz.surname or "").upper() or None}
         given = (mrz.given_names or "").split()
         fields["first_name"] = {**field(1.0, "mrz"), "value": given[0].upper() if given else None}
         fields["middle_name"] = {**field(1.0, "mrz"), "value": given[1].upper() if len(given) > 1 else None}
-        fields["birth_date"] = {**field(1.0, "mrz"), "value": format_date(mrz.birth_date)}
-        fields["sex"] = {**field(1.0, "mrz"), "value": mrz.sex}
-        notes.append(f"Поля из MRZ проверены контрольными цифрами: {mrz.checks_ok} из {mrz.checks_total}.")
     else:
         fields["last_name"] = {**field(name_score), "value": page_surname}
         fields["first_name"] = {**field(name_score), "value": page_name}
         fields["middle_name"] = {**field(name_score), "value": page_patronymic}
-        birth = line_after(["ДАТА РОЖДЕНИЯ", "РОЖДЕНИЯ"], lines)
-        birth_date = parse_date(birth or "")
-        if birth_date is None:
-            for line in lines:
-                if re.search(r"РОЖДЕНИ", line.text.upper()):
-                    birth_date = parse_date(line.text)
-                    break
-        fields["birth_date"] = {**field(0.6 if birth_date else 0.0), "value": format_date(birth_date)}
-        sex = None
-        for line in lines:
-            upper = line.text.upper()
-            if "МУЖ" in upper:
-                sex = "М"
-            elif "ЖЕН" in upper:
-                sex = "Ж"
-        fields["sex"] = {**field(0.6 if sex else 0.0), "value": sex}
-        if mrz:
-            notes.append(f"MRZ найдена, но контрольные цифры не сошлись ({mrz.checks_ok} из {mrz.checks_total}).")
 
-    issued_by = text_right_of("Кем выдан", blocks, lines) or line_after(["КЕМ ВЫДАН"], lines)
-    if issued_by and len(issued_by) < 4:
-        issued_by = line_after(["КЕМ ВЫДАН"], lines)
-    fields["issued_by"] = {**field(0.7 if issued_by else 0.0), "value": issued_by}
+    if mrz and mrz.birth_verified:
+        fields["birth_date"] = {**field(1.0, "mrz"), "value": format_date(mrz.birth_date)}
+        fields["sex"] = {**field(1.0, "mrz"), "value": mrz.sex}
+    else:
+        fields["birth_date"] = {**field(0.6 if page_birth else 0.0), "value": format_date(page_birth)}
+        fields["sex"] = {**field(0.6 if page_sex else 0.0), "value": page_sex}
+
+    if mrz and mrz.reliable:
+        notes.append(f"Поля из MRZ проверены контрольными цифрами: {mrz.checks_ok} из {mrz.checks_total}.")
+    elif mrz_names:
+        notes.append(
+            "Имена взяты из MRZ; серия, номер или контрольные цифры не подтвердились — проверьте их."
+        )
+    elif mrz:
+        notes.append(
+            "MRZ прочитана ненадёжно: "
+            f"контрольных цифр сошлось {mrz.checks_ok} из {mrz.checks_total}, "
+            "но номер или имена подтвердить не удалось — проверьте их по документу."
+        )
+    if number_note:
+        notes.append(number_note)
+
+    issued_by, issued_score = _issuer(blocks, lines)
+    if not issued_by:
+        issued_by, issued_score = line_after(["КЕМ ВЫДАН"], lines), 0.6
+    fields["issued_by"] = {**field(issued_score if issued_by else 0.0), "value": issued_by}
 
     issue_raw = text_right_of("Дата выдачи", blocks, lines) or line_after(["ДАТА ВЫДАЧИ"], lines)
     issue_date = parse_date(issue_raw or "")

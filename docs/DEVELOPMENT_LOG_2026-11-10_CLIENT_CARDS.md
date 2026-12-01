@@ -1615,3 +1615,28 @@ Tesseract or Poppler, and without sending client data anywhere.
   right after start-up (model warm-up) — acceptable for a one-off scan, reported honestly to the owner.
 - Not verified: real photographs (only rendered synthetic documents), MRZ of a real passport, PDF input and
   a discrete GPU (DirectML is documented but not installed here).
+
+## Step 80 — OCR on a real photographed passport (2026-12-01, branch `fix/ocr-real-passport`)
+
+The owner photographed his own passport; the recognised text showed what the synthetic tests could not.
+
+- **MRZ with mixed alphabets.** The Cyrillic model returns «PNРУСGРОМOВ<<EVGЕНIҚ<…»: lookalike Cyrillic
+  letters inside the machine-readable line. `normalize_mrz_line` now replaces them with their Latin twins,
+  turns anything else into «<» and trims the 44-character width, so the line is found at all.
+- **Honest reliability.** The first version counted a failed number check as «no check» and reported
+  «2 из 2» while the MRZ was useless. `MrzResult` now tracks `number_verified`, `birth_verified` and
+  `names_valid` separately; `reliable` needs all three plus every check digit. Names are taken from the MRZ
+  only when they read as pure Latin letters (otherwise from the page); the verified birth date and sex still
+  come from the MRZ even when the rest is doubtful.
+- **Series and number.** A 9-digit reading means a character was lost: the values are shown with confidence
+  0.35 (the UI marks them «?») and a note asks to check them, instead of an empty field or a false claim.
+- **Names on the page.** «Отчество ЕВГЕНЬЕВИЧ» arrives as one line with its label; the parser now takes the
+  value after the label and assembles the three name lines, skipping the issuing department.
+- **Issuing department.** «ГУ МВД РОССИИ ПО МОСКОВСКОЙ» and «ОБЛАСТИ» are joined into one value.
+- Tests: four new ones — Cyrillic lookalikes in an MRZ line, the 9-digit number (shown, low confidence,
+  note), a label with its value on one line, and the department with its continuation.
+- On the owner's photo: type detected, names ГРОМОВ / ЕВГЕНИЙ / ЕВГЕНЬЕВИЧ, birth date 10.03.1975, sex М,
+  issue date 02.04.2020, department code 500-084, issuer «ГУ МВД РОССИИ ПО МОСКОВСКОЙ ОБЛАСТИ»; the series
+  and number were read imperfectly by the model (4616 / 28997 instead of 4619 / 628997) and are flagged for
+  manual checking — no amount of parsing can restore digits the recogniser confused.
+- Full local run with `PYTHONUTF8=1`: 722 passed, 10 skipped; OCR suite: 34 passed.

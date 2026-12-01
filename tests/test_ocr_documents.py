@@ -199,3 +199,55 @@ def test_unknown_document_keeps_the_text():
     assert result["document_type"] == "unknown"
     assert result["fields"] == {}
     assert result["notes"]
+
+
+def test_mrz_survives_cyrillic_lookalikes_from_the_model():
+    """On a real photo the Cyrillic model returns «PNРУСGРОМOВ» inside an MRZ line."""
+    raw = "PNРУСGРОМOВ<<EVGЕНIҚ<EVGЕН9ЕVI3<<<<<<<<<<<<<<<"
+    found = mrz_lines([raw])
+    assert len(found) == 1
+    assert found[0].startswith("PN") and len(found[0]) == 44
+    assert all(character in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<" for character in found[0])
+
+
+def test_nine_digit_number_is_reported_but_not_trusted():
+    """A shifted MRZ gives 9 digits instead of 10: show the series and number, mark them doubtful."""
+    number = "461628997"
+    lines = [
+        ("PNRUSGROMOV<<EVGENIQ<EVGENEVICH" + "<" * 40)[:44],
+        (number + check_digit(number) + "RUS" + "750310" + check_digit("750310")
+         + "M" + "<" * 30)[:44],
+    ]
+    parsed = parse_mrz(lines)
+    assert parsed is not None
+    assert parsed.document_number == number
+    assert parsed.number_verified is False
+    assert parsed.birth_verified is True
+
+    blocks = [block("ПАСПОРТ РОССИЙСКОЙ ФЕДЕРАЦИИ")]
+    blocks += [block(line) for line in lines]
+    result = parse_blocks(blocks)
+    assert result["fields"]["series"]["value"] == "4616"
+    assert result["fields"]["number"]["value"] == "28997"
+    assert result["fields"]["series"]["confidence"] < 0.6  # the UI marks it with «?»
+    assert any("сверьте" in note for note in result["notes"])
+    assert result["fields"]["birth_date"]["value"] == "10.03.1975"
+
+
+def test_label_and_value_on_one_line_give_the_name():
+    """«Отчество ЕВГЕНЬЕВИЧ» in one block must still produce the patronymic."""
+    blocks = [block("ПАСПОРТ РОССИЙСКОЙ ФЕДЕРАЦИИ"), block("ГУ МВД РОССИИ ПО МОСКОВСКОЙ"),
+              block("ОБЛАСТИ"), block("ГРОМОВ"), block("ЕВГЕНИЙ"),
+              block("Отчество ЕВГЕНЬЕВИЧ")]
+    fields = passport.parse(blocks)["fields"]
+    assert fields["last_name"]["value"] == "ГРОМОВ"
+    assert fields["first_name"]["value"] == "ЕВГЕНИЙ"
+    assert fields["middle_name"]["value"] == "ЕВГЕНЬЕВИЧ"
+
+
+def test_issuing_department_is_joined_with_its_continuation():
+    blocks = [block("ПАСПОРТ РОССИЙСКОЙ ФЕДЕРАЦИИ"), block("ГУ МВД РОССИИ ПО МОСКОВСКОЙ"),
+              block("ОБЛАСТИ"), block("02.04.2020"), block("Код подразделения 500-084")]
+    fields = passport.parse(blocks)["fields"]
+    assert fields["issued_by"]["value"] == "ГУ МВД РОССИИ ПО МОСКОВСКОЙ ОБЛАСТИ"
+    assert fields["department_code"]["value"] == "500-084"
