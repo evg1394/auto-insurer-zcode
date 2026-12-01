@@ -643,6 +643,9 @@ textarea { resize: vertical; }
 :root[data-theme="gloss"] #task-list .task-item .task-complete,
 :root[data-theme="gloss"] #today-task-list .task-item .task-complete,
 :root[data-theme="gloss"] #next-task-list .task-item .task-complete { color: #eaf0ff !important; }
+/* task-ui.js injects a light hover for clickable rows; keep it dark here. */
+:root[data-theme="gloss"] .task-clickable:hover,
+:root[data-theme="gloss"] .task-clickable:focus-visible { background: rgba(102, 140, 255, .1); }
 
 /* Dashboard: «На сегодня» and «Следующие 7 дней» share one column so neither card leaves a hole. */
 .dashboard-columns { align-items: start; }

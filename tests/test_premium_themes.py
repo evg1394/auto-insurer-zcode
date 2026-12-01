@@ -52,7 +52,7 @@ def test_all_four_premium_themes_are_offered_on_every_page():
         ):
             assert f'value="{value}"' in page, f"{name} has no {value} option"
             assert label in page, f"{name} has no label {label}"
-        assert "app.css') }}?v=20261120-2" in page
+        assert "app.css') }}?v=20261130-1" in page
 
 
 def test_quiet_luxe_palette_follows_the_owner_file():
@@ -176,3 +176,11 @@ def test_themes_use_no_external_assets_or_broken_text():
         assert "http://" not in page and "https://" not in page
         assert "????" not in page
     assert "url(http" not in CSS
+
+def test_gloss_keeps_the_injected_task_hover_dark():
+    """task-ui.js injects .task-clickable:hover with a light background for the light theme;
+    gloss must override it, or task titles blend into the hovered row."""
+    script = (WEB / "static/task-ui.js").read_text(encoding="utf-8")
+    assert ".task-clickable:hover{background:#f6f8fb}" in script  # the injected light rule is still there
+    assert ':root[data-theme="gloss"] .task-clickable:hover' in CSS
+    assert "rgba(102, 140, 255, .1)" in CSS
