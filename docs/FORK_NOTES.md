@@ -116,7 +116,7 @@ shared, but the second instance does not disturb the first one on port 8765.
   Все/Закрытые/В работе/Открытые filter, and in-progress overdue bars that grow up to today. Step 95 made
   the drag day-precise on every scale: bars are placed by day over a flex track, not by table columns.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 766 tests pass and 11 skip without a database (extension e2e needs Playwright,
+- Checks: with `PYTHONUTF8=1` 767 tests pass and 11 skip without a database (extension e2e needs Playwright,
   the PostgreSQL round trips need `TEST_DATABASE_URL`); with `TEST_DATABASE_URL` set the PostgreSQL round
   trips run as well.
   Ruff and `node --check` clean, GitHub Actions green.

@@ -1952,3 +1952,14 @@ The owner asked that dragging a bar or its edges change the dates by one day reg
   rendered track/attributes, the script's day-step markers.
 - Full local run with `PYTHONUTF8=1`: 766 passed, 11 skipped.
 - Not verified: a real browser; the owner should try dragging on all three scales.
+
+## Step 96 — Gantt header: border and left-aligned dates (2026-12-02, branch `fix/gantt-header-dates`)
+
+The owner pointed at the header: the first date cell had no left border (a `:first-child` rule removed it) and
+every date label was centred, while he wants the date at the left edge of its cell.
+
+- Removed the `:first-child` border reset, so the timeline starts with a visible divider after «Задача».
+- Header dates are left-aligned with a small left padding (`8px 2px 8px 6px`).
+- `app.css` version moved to `20261202-9` in all templates and the tests that pin it.
+- Full local run with `PYTHONUTF8=1`: 767 passed, 11 skipped.
+- Not verified: a real browser.
