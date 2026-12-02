@@ -79,6 +79,24 @@ Everything stays on this computer: the browser posts the file to the local CRM, 
     return row;
   }
 
+  function ruDate(iso) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    return match ? `${match[3]}.${match[2]}.${match[1]}` : null;
+  }
+
+  function categoryRow(item) {
+    const row = document.createElement('div');
+    row.className = 'backup-row';
+    const label = document.createElement('span');
+    label.className = 'backup-row-label';
+    label.textContent = 'Стаж ' + item.category;
+    const value = document.createElement('strong');
+    value.textContent = item.experience_start_date ? 'с ' + ruDate(item.experience_start_date) : 'не указан';
+    if (item.expiry_date) value.textContent += ' · до ' + ruDate(item.expiry_date);
+    row.append(label, value);
+    return row;
+  }
+
   function render(result) {
     clear(summary);
     clear(fieldsBox);
@@ -108,6 +126,9 @@ Everything stays on this computer: the browser posts the file to the local CRM, 
     );
     const keys = order.length ? order : Object.keys(result.fields || {});
     keys.forEach((key) => fieldsBox.appendChild(fieldRow(key, result.fields[key])));
+    (result.category_dates || []).forEach((item) => {
+      fieldsBox.appendChild(categoryRow(item));
+    });
 
     (result.notes || []).forEach((note) => {
       const paragraph = document.createElement('p');

@@ -105,9 +105,12 @@ shared, but the second instance does not disturb the first one on port 8765.
   (2026-12-02) made the snapshot version race retry instead of failing when two saves of one request
   compute the same next version. Step 87 fixed OCR on the owner's real photos: СТС is no longer detected
   as a ПТС, the VIN keeps its legal «Z», the СТС number accepts «№» and its owner comes from the back
-  page, the ВУ expiry is no longer the issue date, and the ВУ birth date and categories are read.
+  page, the ВУ expiry is no longer the issue date, and the ВУ birth date and categories are read. Step 88
+  reads the ВУ back page: category experience from columns 10/11/12, and when column 10 is empty the start
+  is 31 December of the year in field 14; the client card merges the two sides of a licence and writes the
+  category dates.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 746 tests pass and 11 skip without a database (extension e2e needs Playwright,
+- Checks: with `PYTHONUTF8=1` 752 tests pass and 11 skip without a database (extension e2e needs Playwright,
   the PostgreSQL round trips need `TEST_DATABASE_URL`); with `TEST_DATABASE_URL` set the PostgreSQL round
   trips run as well.
   Ruff and `node --check` clean, GitHub Actions green.
