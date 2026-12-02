@@ -4,7 +4,6 @@ Ideas live here until they are promoted to a roadmap stage.
 
 - Authentication and logout (needed before any multi-user or hosted use; the app is single-user and local today).
 - Settings page for general preferences (theme defaults, data folders) — merged into the integrations centre for now.
-- Retry on snapshot version conflicts when two snapshots of one request are created at once.
 - Visual review of the dashboard sales block and client cards in the Gloss theme and on mobile widths.
 - Dark (Gloss) theme and narrow-screen review of the integrations page. (Policy form, client card and all dialogs are reviewed in steps 26–27; the pages «Полисы», «Документы» и «Задачи» exist since steps 54–57.)
 

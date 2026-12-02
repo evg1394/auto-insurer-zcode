@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
 from ..models import (
@@ -550,6 +550,38 @@ def list_request_snapshots(
     return [RequestDataSnapshotRead.model_validate(row, from_attributes=True) for row in rows]
 
 
+SNAPSHOT_VERSION_RETRIES = 3
+
+
+def _next_snapshot_version(session: Session, request_id: UUID) -> int:
+    latest = session.scalar(select(RequestDataSnapshot.version)
+                            .where(RequestDataSnapshot.request_id == request_id)
+                            .order_by(RequestDataSnapshot.version.desc()).limit(1))
+    return (latest or 0) + 1
+
+
+def _insert_request_snapshot(
+    session: Session, request_id: UUID, payload: dict
+) -> RequestDataSnapshot:
+    """Append a snapshot; a concurrent insert retries with the next free version."""
+    version = _next_snapshot_version(session, request_id)
+    for attempt in range(SNAPSHOT_VERSION_RETRIES):
+        row = RequestDataSnapshot(request_id=request_id, version=version,
+                                  snapshot_type="application", data_json=payload)
+        session.add(row)
+        try:
+            session.commit()
+        except IntegrityError:
+            session.rollback()
+            if attempt == SNAPSHOT_VERSION_RETRIES - 1:
+                raise
+            version = _next_snapshot_version(session, request_id)
+            continue
+        session.refresh(row)
+        return row
+    raise AssertionError("snapshot insert must return or raise")
+
+
 def create_request_snapshot(
     session: Session, request_id: UUID
 ) -> RequestDataSnapshotRead | None:
@@ -689,12 +721,5 @@ def create_request_snapshot(
             for document in selected_documents
         ],
     }
-    latest = session.scalar(select(RequestDataSnapshot.version)
-                            .where(RequestDataSnapshot.request_id == request_id)
-                            .order_by(RequestDataSnapshot.version.desc()).limit(1))
-    row = RequestDataSnapshot(request_id=request_id, version=(latest or 0) + 1,
-                              snapshot_type="application", data_json=payload)
-    session.add(row)
-    session.commit()
-    session.refresh(row)
+    row = _insert_request_snapshot(session, request_id, payload)
     return RequestDataSnapshotRead.model_validate(row, from_attributes=True)
