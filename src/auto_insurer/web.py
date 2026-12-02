@@ -55,7 +55,7 @@ def render_with_task_ui(request: Request, template_name: str, context: dict) -> 
     context.setdefault("shutdown_token", shutdown_token(request))
     response = templates.TemplateResponse(request=request, name=template_name, context=context)
     body = response.body.decode("utf-8")
-    body = body.replace("</body>", '<script src="/static/task-ui.js"></script></body>')
+    body = body.replace("</body>", '<script src="/static/task-ui.js?v=20261202-8"></script></body>')
     headers = {key: value for key, value in response.headers.items() if key.lower() != "content-length"}
     return HTMLResponse(content=body, status_code=response.status_code, headers=headers)
 
