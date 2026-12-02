@@ -1849,3 +1849,16 @@ stays the default; a «Канбан» link in the toolbar opens `/tasks?view=kan
 - Full local run with `PYTHONUTF8=1`: 756 passed, 11 skipped.
 - Not verified: a real browser at 1400/390 px — the markup is covered by the render test, but the drag
   itself needs a browser.
+
+## Step 90 — PC-first layout rule (2026-12-02, branch `docs/pc-first-layout`)
+
+The owner asked why mobile and tablet widths are still checked when the CRM only runs locally on his Windows
+PC. He is right: the app is served on `127.0.0.1` and has no authentication, so a phone or tablet cannot open
+it, and the 390 px requirement was legacy from the reference-driven design.
+
+- `AGENT.md` rule 8 now asks for a 1400 px check and a narrow PC window (~1000–1100 px); 390 px is gone.
+- `docs/REDESIGN_PLAN.md`, `docs/FORK_BRIEF.md`, `README.md` and `docs/WISHLIST.md` say the same: PC first;
+  phone and tablet are not targets.
+- Existing responsive CSS stays as it is (it also helps a narrow desktop window), but it is no longer a
+  required check for new work and no new mobile-only work is planned.
+- Full local run with `PYTHONUTF8=1`: 756 passed, 11 skipped (docs-only change).

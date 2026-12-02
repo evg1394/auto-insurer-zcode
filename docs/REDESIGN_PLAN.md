@@ -84,7 +84,8 @@ coverage and quotes; editing still opens the full dialog. Follow-ups: per-block 
 one-click actions that create a request/quote from the coverage checklist.
 
 Acceptance: all links that open a client (`/clients?open=…` from search, tasks, policies, documents) land
-on the new page; no field is lost; tests + screenshots in all four themes at 1280/390 px.
+on the new page; no field is lost; tests + screenshots in all four themes at 1280 px and a narrow PC window
+(~1000 px). The CRM is a local Windows application; phone and tablet widths are not a target.
 
 ### Stage 3 — policy drawer + renewals (done, step 56 — first version)
 
