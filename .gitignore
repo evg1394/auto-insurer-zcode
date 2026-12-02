@@ -17,3 +17,6 @@ build/
 /backups/
 /documents/
 /logs/
+
+# Local scratch files
+.tmp-*
