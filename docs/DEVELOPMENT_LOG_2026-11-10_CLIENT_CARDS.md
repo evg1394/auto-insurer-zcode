@@ -1754,3 +1754,23 @@ The owner pointed at a large blank area under «На сегодня» on `/summa
 - Test: `tests/test_daily_summary.py::test_summary_cards_sit_in_two_tight_columns` (order of the cards and
   the stack rules).
 - Full local run with `PYTHONUTF8=1`: 733 passed, 11 skipped.
+
+## Step 86 — Snapshot version retry (2026-12-02, branch `feature/snapshot-version-retry`)
+
+Two concurrent saves of one request used to compute the same next snapshot version, and the second one
+failed on the unique `(request_id, version)` constraint with an error instead of saving. The request form
+appends a snapshot on every save, so a double click or a retried orchestrator call could hit it.
+
+- **Retry.** `_insert_request_snapshot` (new, `services/requests.py`) reads the latest version, inserts,
+  commits, and on `IntegrityError` rolls back, re-reads the version and retries — up to
+  `SNAPSHOT_VERSION_RETRIES = 3` attempts. A persistent conflict still surfaces as `IntegrityError`.
+- **No re-reads of client data.** The version lookup moved into `_next_snapshot_version`;
+  `create_request_snapshot` builds the payload once (it does not depend on the version) and then appends
+  through the retry helper.
+- Tests: `tests/test_request_snapshots.py` — a first-conflict retry lands on the next free version; a
+  persistent conflict gives up after the last attempt. The structural assertion was retargeted at the
+  moved `(latest or 0) + 1`.
+- Not verified: a real concurrent race on PostgreSQL (the unit test uses a fake session). PostgreSQL's
+  default READ COMMITTED is what lets the re-read see the winner; that is the isolation the app already
+  uses.
+- Full local run with `PYTHONUTF8=1`: 735 passed, 11 skipped.

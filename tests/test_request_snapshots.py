@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from sqlalchemy.exc import IntegrityError
+
 from auto_insurer.models import RequestDataSnapshot
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,7 +24,7 @@ def test_request_snapshot_api_is_readable_and_creates_new_versions():
     service = (ROOT / "src/auto_insurer/services/requests.py").read_text(encoding="utf-8")
     assert '"/api/requests/{request_id}/snapshots"' in api
     assert "def create_request_snapshot(" in service
-    assert "version=(latest or 0) + 1" in service
+    assert "(latest or 0) + 1" in service
     assert '"primary_client": client_payload(request.client)' in service
     assert '"driver_licenses"' in service
     assert '"addresses"' in service
@@ -80,3 +82,54 @@ def test_request_document_load_failure_does_not_silently_clear_selection():
     assert "if (requestDocumentsLoading || requestDocumentsLoadFailed)" in script
     assert "Повторить загрузку" in script
     assert "чтобы случайно не потерять сохранённый выбор" in script
+
+
+class _SnapshotSession:
+    """Minimal session stand-in for the snapshot version retry."""
+
+    def __init__(self, latest_versions, fail_commits):
+        self._versions = list(latest_versions)
+        self._fail_commits = fail_commits
+        self.commits = 0
+        self.rollbacks = 0
+        self.rows = []
+
+    def scalar(self, statement):
+        return self._versions.pop(0)
+
+    def add(self, row):
+        self.rows.append(row)
+
+    def commit(self):
+        self.commits += 1
+        if self.commits <= self._fail_commits:
+            raise IntegrityError("INSERT", {}, Exception("duplicate key"))
+
+    def rollback(self):
+        self.rollbacks += 1
+
+    def refresh(self, row):
+        pass
+
+
+def test_snapshot_version_conflict_is_retried_with_the_next_version():
+    from auto_insurer.services.requests import _insert_request_snapshot
+
+    session = _SnapshotSession([4, 5], fail_commits=1)
+    row = _insert_request_snapshot(session, "request", {"app": 1})
+    assert row.version == 6
+    assert session.commits == 2
+    assert session.rollbacks == 1
+
+
+def test_snapshot_version_conflict_stops_after_the_last_retry():
+    from auto_insurer.services.requests import _insert_request_snapshot
+
+    session = _SnapshotSession([4, 6, 8], fail_commits=3)
+    try:
+        _insert_request_snapshot(session, "request", {"app": 1})
+    except IntegrityError:
+        pass
+    else:
+        raise AssertionError("a persistent conflict must surface as an IntegrityError")
+    assert session.commits == 3

@@ -55,7 +55,7 @@ cd D:\AutoInsurer\fork-auto-insurer
 Then open http://127.0.0.1:8898. It uses the same local PostgreSQL as the main copy (same `.env`), so data is
 shared, but the second instance does not disturb the first one on port 8765.
 
-## Current state — 2026-11-30
+## Current state — 2026-12-02
 
 - Branch `fork-main`, database revision `0043_idempotency_keys`. `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
@@ -101,10 +101,13 @@ shared, but the second instance does not disturb the first one on port 8765.
   rotated pass on a 1000-pixel copy (about twice as fast). Step 83 moved recognition into the client
   card: the «Документы» block recognises a photo and writes the result — passport fields into the
   client, a driving licence as a ВУ record, СТС/ПТС as a client document with its scan; the documents
-  page keeps its last result in sessionStorage while the agent walks to a card and back.
+  page keeps its last result in sessionStorage while the agent walks to a card and back. Step 86
+  (2026-12-02) made the snapshot version race retry instead of failing when two saves of one request
+  compute the same next version.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 688 tests pass and 10 skip without a database (extension e2e needs Playwright,
-  the PostgreSQL round trips need `TEST_DATABASE_URL`); with `TEST_DATABASE_URL` set 694 pass and 4 skip.
+- Checks: with `PYTHONUTF8=1` 735 tests pass and 11 skip without a database (extension e2e needs Playwright,
+  the PostgreSQL round trips need `TEST_DATABASE_URL`); with `TEST_DATABASE_URL` set the PostgreSQL round
+  trips run as well.
   Ruff and `node --check` clean, GitHub Actions green.
 
 Known limitations / debt:
@@ -120,6 +123,7 @@ The owner confirmed n8n runs locally; the foundation is ready (token, event jour
 3. Connect the n8n daily summary to Telegram using `docs/N8N_LLM_SCENARIOS.md` and
    `docs/n8n/daily-summary.workflow.json` (owner's action in n8n; idempotency keys are ready, step 71).
 4. **Stage 5** — OCR/PDF import, only after the owner decides about external services.
-5. Wishlist: snapshot retry, task kanban (the calendar and the refusal reasons are done).
+5. Wishlist: task kanban (the calendar and the refusal reasons are done; the snapshot version retry is
+   done in step 86).
 
 Other ideas remain in `docs/WISHLIST.md`.
