@@ -1,5 +1,6 @@
 import logging
 from pathlib import Path
+from urllib.parse import urlencode
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
@@ -31,6 +32,7 @@ from .services.task_directory import (
     STATUS_OPTIONS,
     TYPE_OPTIONS,
     TaskFilter,
+    task_board,
     task_directory,
 )
 from .services.tasks import list_tasks
@@ -172,19 +174,29 @@ def tasks_page(
     status: str = "active",
     period: str = "all",
     task_type: str = "",
+    view: str = "list",
 ):
     filters = TaskFilter.from_query(q=q, status=status, period=period, task_type=task_type)
+    view = view if view in {"list", "kanban"} else "list"
     with SessionLocal() as session:
-        directory = task_directory(session, filters)
+        directory = task_directory(session, filters) if view == "list" else None
+        board = task_board(session, filters) if view == "kanban" else None
+    base = {"q": filters.q, "period": filters.period, "task_type": filters.task_type}
+    counts = (directory or board).counts
     return render_with_task_ui(
         request,
         "tasks.html",
         {
             "directory": directory,
+            "board": board,
+            "counts": counts,
+            "view": view,
             "filter": filters,
             "status_options": STATUS_OPTIONS,
             "period_options": PERIOD_OPTIONS,
             "type_options": TYPE_OPTIONS,
+            "list_url": "/tasks?" + urlencode({**base, "view": "list"}),
+            "kanban_url": "/tasks?" + urlencode({**base, "view": "kanban"}),
         },
     )
 

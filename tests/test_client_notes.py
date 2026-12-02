@@ -135,7 +135,7 @@ def test_notes_ui_files_are_wired():
     page = (TEMPLATES / "client_360.html").read_text(encoding="utf-8")
     assert "data-client-notes" in page and "data-client-id" in page
     assert "client-notes.js') }}?v=" in page
-    assert "app.css') }}?v=20261202-3" in page
+    assert "app.css') }}?v=20261202-4" in page
     script = (STATIC / "client-notes.js").read_text(encoding="utf-8")
     assert "/notes" in script and "data-note-pin" in script
     assert "Заметок нет" in (TEMPLATES / "client_360.html").read_text(encoding="utf-8")
