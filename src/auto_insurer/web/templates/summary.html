@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>Сводка дня — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261202-1">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261202-3">
 </head>
 <body>
 <div class="app-shell">
@@ -22,14 +22,15 @@
 <div class="metric"><div class="metric-label">Заявки без движения</div><div class="metric-value">{{ summary.counts.stalled }}</div></div>
 </div>
 
-<div class="dashboard-columns">
+<div class="dashboard-columns summary-columns">
+<div class="summary-column">
 <section class="dashboard-card" id="summary-overdue"><h2>Просрочено ({{ summary.counts.overdue }})</h2>{% for task in summary.overdue %}<div class="task-item"><div class="task-main"><div class="task-title">{% if task.request_id %}<a class="task-request-link" href="/requests/{{ task.request_id }}">{{ task.title }}</a>{% else %}{{ task.title }}{% endif %}</div><div class="task-meta">{% if task.client_name %}{{ task.client_name }} · {% endif %}срок был {{ task.due_date.strftime('%d.%m.%Y') }}</div></div></div>{% else %}<div class="empty-small">Просроченных задач нет.</div>{% endfor %}</section>
-<section class="dashboard-card" id="summary-today"><h2>На сегодня ({{ summary.counts.today }})</h2>{% for task in summary.today_tasks %}<div class="task-item"><div class="task-main"><div class="task-title">{% if task.request_id %}<a class="task-request-link" href="/requests/{{ task.request_id }}">{{ task.title }}</a>{% else %}{{ task.title }}{% endif %}</div><div class="task-meta">{% if task.client_name %}{{ task.client_name }} · {% endif %}{{ task.due_date.strftime('%d.%m.%Y') }}</div></div></div>{% else %}<div class="empty-small">Задач на сегодня нет.</div>{% endfor %}</section>
-</div>
-
-<div class="dashboard-columns">
-<section class="dashboard-card" id="summary-renewals"><h2>Продления 60/30/14 ({{ summary.renewals|length }})</h2>{% if summary.renewals %}<div class="table-wrap"><table class="directory-table"><thead><tr><th>Клиент</th><th>Страховая</th><th>Полис</th><th>До</th><th>Дней</th></tr></thead><tbody>{% for row in summary.renewals[:15] %}<tr><td><a class="task-request-link" href="/clients/{{ row.client_id }}">{{ row.client_name }}</a></td><td>{{ row.insurer_name }}</td><td>{{ row.product_name or 'полис' }}{% if row.policy_number %} · {{ row.policy_number }}{% endif %}</td><td>{{ row.end_date.strftime('%d.%m.%Y') }}</td><td>{% if row.bucket == 14 %}<span class="renewal-days is-urgent">{{ row.days_left }}</span>{% else %}{{ row.days_left }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-small">Продлений в ближайшие 60 дней нет.</div>{% endif %}</section>
 <section class="dashboard-card" id="summary-stalled"><h2>Заявки без движения ({{ summary.counts.stalled }})</h2>{% for item in summary.stalled %}<div class="task-item"><div class="task-main"><div class="task-title"><a class="task-request-link" href="/requests/{{ item.id }}">{{ item.title }}</a></div><div class="task-meta">{{ item.client_name }} · {{ item.status_label }} · без изменений {{ item.days }} дн.</div></div></div>{% else %}<div class="empty-small">Все заявки двигаются.</div>{% endfor %}</section>
+</div>
+<div class="summary-column">
+<section class="dashboard-card" id="summary-today"><h2>На сегодня ({{ summary.counts.today }})</h2>{% for task in summary.today_tasks %}<div class="task-item"><div class="task-main"><div class="task-title">{% if task.request_id %}<a class="task-request-link" href="/requests/{{ task.request_id }}">{{ task.title }}</a>{% else %}{{ task.title }}{% endif %}</div><div class="task-meta">{% if task.client_name %}{{ task.client_name }} · {% endif %}{{ task.due_date.strftime('%d.%m.%Y') }}</div></div></div>{% else %}<div class="empty-small">Задач на сегодня нет.</div>{% endfor %}</section>
+<section class="dashboard-card" id="summary-renewals"><h2>Продления 60/30/14 ({{ summary.renewals|length }})</h2>{% if summary.renewals %}<div class="table-wrap"><table class="directory-table"><thead><tr><th>Клиент</th><th>Страховая</th><th>Полис</th><th>До</th><th>Дней</th></tr></thead><tbody>{% for row in summary.renewals[:15] %}<tr><td><a class="task-request-link" href="/clients/{{ row.client_id }}">{{ row.client_name }}</a></td><td>{{ row.insurer_name }}</td><td>{{ row.product_name or 'полис' }}{% if row.policy_number %} · {{ row.policy_number }}{% endif %}</td><td>{{ row.end_date.strftime('%d.%m.%Y') }}</td><td>{% if row.bucket == 14 %}<span class="renewal-days is-urgent">{{ row.days_left }}</span>{% else %}{{ row.days_left }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-small">Продлений в ближайшие 60 дней нет.</div>{% endif %}</section>
+</div>
 </div>
 
 <p class="pipeline-footnote">Это же содержимое доступно n8n: <code>GET /api/automation/daily</code> с заголовком <code>Authorization: Bearer &lt;API-токен&gt;</code>. Токен создаётся в «Интеграциях».</p>
