@@ -429,6 +429,9 @@ def test_gantt_script_has_actions_and_dragging():
     assert "/schedule" in script
     assert "pointerdown" in script and "pointermove" in script
     assert "Начать" in script and "Завершить" in script
+    # the click that ends the opening gesture must not close the menu again
+    assert "openedAt" in script
+    assert "closest('.gantt-bar')" in script
 
 
 def test_every_page_links_to_the_real_tasks_page():
@@ -461,5 +464,5 @@ def test_tasks_page_has_no_external_scripts_and_current_assets():
     assert "app.css') }}?v=20261202-6" in page
     assert "/theme.js" in page and "/shutdown.js" in page
     assert "tasks-board.js" in page
-    assert "tasks-gantt.js" in page
+    assert "tasks-gantt.js') }}?v=20261202-7" in page
     assert "????" not in page
