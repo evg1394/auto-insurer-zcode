@@ -13,14 +13,14 @@ from .common import (
     looks_like_vin,
     normalize_series,
     normalize_vin,
+    normalize_vin_exact,
     parse_date,
     strip_label_echo,
     text_right_of,
 )
 
 KEYWORDS = ("ПАСПОРТ ТРАНСПОРТНОГО СРЕДСТВА", "ПТС", "ЭПТС", "ОСОБЫЕ ОТМЕТКИ")
-VIN_RE = re.compile(r"[A-HJ-NPR-Z0-9]{17}")
-SERIES_RE = re.compile(r"\b(\d{2})\s?([А-ЯЁA-Z]{2})\s?(\d{6})\b")
+SERIES_RE = re.compile(r"\b(\d{2})\s?([А-ЯЁA-Z0-9]{2})\s?№?\s?(\d{6})\b")
 YEAR_RE = re.compile(r"\b(19[89]\d|20[0-4]\d)\b")
 POWER_RE = re.compile(r"(\d{2,4}(?:[.,]\d)?)\s*(?:л\.?\s*с\.?|кВт|квт|kW)", re.IGNORECASE)
 
@@ -46,9 +46,9 @@ def _vin(blocks: list[OcrBlock]) -> tuple[str | None, float]:
             if looks_like_vin(candidate, tail):
                 return candidate, block.score
     for block in blocks:
-        for match in VIN_RE.finditer(normalize_vin(block.text)):
-            if looks_like_vin(match.group(0), block.text):
-                return match.group(0), block.score
+        candidate = normalize_vin_exact(block.text)
+        if candidate and looks_like_vin(candidate, block.text):
+            return candidate, block.score
     return None, 0.0
 
 

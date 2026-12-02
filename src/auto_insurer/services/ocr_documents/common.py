@@ -13,7 +13,7 @@ CYRILLIC_TO_LATIN = {
 }
 # In a VIN these letters are never used: OCR reads 0/1 for O/I/Q and vice versa.
 CYRILLIC_TRANSLIT = str.maketrans(CYRILLIC_TO_LATIN)  # str.translate needs codes, not a plain dict
-VIN_LATIN_ONLY = str.maketrans({**CYRILLIC_TO_LATIN, "O": "0", "Q": "0", "I": "1", "Z": "2"})
+VIN_LATIN_ONLY = str.maketrans({**CYRILLIC_TO_LATIN, "O": "0", "Q": "0", "I": "1"})
 DIGIT_LOOKALIKES = str.maketrans({"О": "0", "O": "0", "o": "0", "З": "3", "В": "8",
                                   "І": "1", "I": "1", "l": "1", "Б": "6", "S": "5"})
 DATE_RE = re.compile(r"\b(\d{1,2})[.\-/ ](\d{1,2})[.\-/ ](\d{4})\b")
@@ -51,13 +51,29 @@ def digits_only(value: str) -> str:
     return re.sub(r"\D", "", value.translate(DIGIT_LOOKALIKES))
 
 
-def normalize_vin(value: str) -> str:
-    """VIN in Latin capitals; OCR confusion (О/0, В/B, І/1, Z/2) is corrected."""
+def _clean_vin(value: str) -> str:
     cleaned = re.sub(r"[^0-9A-Za-zА-Яа-яЁёІіЅѕЈјԜԝ]", "", value.upper())
-    return cleaned.translate(VIN_LATIN_ONLY)[:17]
+    return cleaned.translate(VIN_LATIN_ONLY)
 
 
-VIN_STOPWORDS = ("СВИДЕТЕЛЬСТВО", "ПАСПОРТ", "ТРАНСПОРТНОГО", "РЕГИСТРАЦИИ", "ТРАНСПОРТНОЕ")
+def normalize_vin(value: str) -> str:
+    """VIN in Latin capitals; OCR confusion (О/0, В/B, І/1, Z) is corrected where it is safe."""
+    return _clean_vin(value)[:17]
+
+
+def normalize_vin_exact(value: str) -> str | None:
+    """A VIN printed as a whole block: exactly 17 characters, so a longer engine number is not a VIN.
+
+    VINs are printed in capitals, so a block with lowercase letters is a caption or a body line, not a VIN.
+    """
+    if any(character.islower() for character in value if character.isalpha()):
+        return None
+    candidate = _clean_vin(value)
+    return candidate if len(candidate) == 17 else None
+
+
+VIN_STOPWORDS = ("СВИДЕТЕЛЬСТВО", "ПАСПОРТ", "ТРАНСПОРТНОГО", "РЕГИСТРАЦИИ", "ТРАНСПОРТНОЕ",
+                 "КУЗОВ", "ШАССИ", "ДВИГАТЕЛ", "КАБИНА", "ПРИЦЕП")
 
 
 def looks_like_vin(candidate: str, source_text: str = "") -> bool:
@@ -100,9 +116,12 @@ def normalize_plate(value: str) -> str:
 
 
 def normalize_series(value: str) -> str:
-    """Two-letter series from a ПТС are Cyrillic; OCR often returns their Latin twins."""
+    """Two-letter series from a ПТС are Cyrillic; OCR often returns their Latin twins and «0» for «О»."""
     latin_to_cyrillic = {latin: cyrillic for cyrillic, latin in CYRILLIC_TO_LATIN.items()}
-    return "".join(latin_to_cyrillic.get(character, character) for character in value.upper())
+    return "".join(
+        "О" if character == "0" else latin_to_cyrillic.get(character, character)
+        for character in value.upper()
+    )
 
 
 def normalize_document_number(value: str) -> str:

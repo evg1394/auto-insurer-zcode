@@ -206,7 +206,7 @@ def recognize_bytes(data: bytes) -> OcrResult:
 
 NUMBER_HINTS = (
     re.compile(r"\d{10}"),          # document number
-    re.compile(r"\d{2}\s?\d{2}\s?\d{6}"),  # passport series and number
+    re.compile(r"\d{2}\s?\d{2}\s?№?\s?\d{6}"),  # passport / СТС series and number
     re.compile(r"[A-HJ-NPR-Z0-9]{17}"),  # VIN
 )
 

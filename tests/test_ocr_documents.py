@@ -81,6 +81,7 @@ def test_mrz_lines_filters_noise():
 def test_normalisers_fix_ocr_confusion():
     assert normalize_vin("ХТА210990У1234567") == "XTA210990Y1234567"  # Cyrillic lookalikes
     assert normalize_vin("XTA21099OY1234567") == "XTA210990Y1234567"  # O means 0 in a VIN
+    assert normalize_vin("Z8TVABHVAJM002756") == "Z8TVABHVAJM002756"  # Z is a legal VIN letter
     assert normalize_plate("A123BC77") == "А123ВС77"
     assert normalize_plate("А 123 ВС 77") == "А123ВС77"
     assert normalize_series("YA") == "УА"
@@ -107,6 +108,29 @@ def test_detects_each_document_type():
 def test_detection_prefers_the_stronger_document():
     blocks = [block("ПАСПОРТ РОССИЙСКОЙ ФЕДЕРАЦИИ"), block("КЕМ ВЫДАН"), block("СТС")]
     assert detect.detect(blocks)[0] == "passport"
+
+
+def test_sts_with_shared_vehicle_captions_is_not_pts():
+    """On a real СТС the vehicle captions («мощность», «экологический класс») are the same as on a ПТС."""
+    blocks = [
+        block("СВИДЕТЕЛЬСТВО О РЕГИСТРАЦИИ ТС"),
+        block("Мощность двигателя, кВт/л. с."),
+        block("Экологический класс"),
+        block("Шасси (рама) № отсутствует"),
+        block("Кузов (кабина, прицеп) №"),
+    ]
+    assert detect.detect(blocks)[0] == "sts"
+
+
+def test_sts_back_page_is_still_sts():
+    blocks = [block("СОБСТВЕННИК (владелец)"), block("КОД ПОДРАЗДЕЛЕНИЯ ГИБДД"), block("Особые отметки")]
+    assert detect.detect(blocks)[0] == "sts"
+
+
+def test_pts_with_a_slightly_garbled_header_is_pts():
+    """The recogniser often reads «ТРАНСПОРТНОГО» with a stray letter; the header is still decisive."""
+    blocks = [block("ПАСПОРТ ТРАНСНОРТНОГО СРЕДСТВА"), block("2. Марка, модель PEUGEOT TRAVELLER")]
+    assert detect.detect(blocks)[0] == "pts"
 
 
 def test_passport_uses_mrz_and_page_together():
@@ -154,6 +178,28 @@ def test_driver_licence_fields():
     assert fields["number"]["value"] == "9912123456"
 
 
+def test_driver_licence_dates_do_not_confuse_issue_and_expiry():
+    """On the real card «4a)» and «4b)» are separate captions; the earlier code reused the issue date."""
+    blocks = [block("ВОДИТЕЛЬСКОЕ УДОСТОВЕРЕНИЕ"), block("4a)"), block("03.10.2019"),
+              block("4b03.10.2029"), block("4c)"), block("ГИБДД0275")]
+    fields = driver_license.parse(blocks)["fields"]
+    assert fields["issue_date"]["value"] == "03.10.2019"
+    assert fields["expiry_date"]["value"] == "03.10.2029"
+    assert fields["issued_by"]["value"] == "ГИБДД0275"
+
+
+def test_driver_licence_birth_date_from_field_three():
+    blocks = [block("ВОДИТЕЛЬСКОЕ УДОСТОВЕРЕНИЕ"), block("3."), block("21.07.1981")]
+    fields = driver_license.parse(blocks)["fields"]
+    assert fields["birth_date"]["value"] == "21.07.1981"
+
+
+def test_driver_licence_categories_can_be_separate_tokens():
+    blocks = [block("ВОДИТЕЛЬСКОЕ УДОСТОВЕРЕНИЕ"), block("B"), block("B1"), block("c"), block("C1")]
+    fields = driver_license.parse(blocks)["fields"]
+    assert fields["categories"]["value"] == "B, B1, C, C1"
+
+
 def test_sts_fields():
     blocks = [block("СВИДЕТЕЛЬСТВО О РЕГИСТРАЦИИ ТРАНСПОРТНОГО СРЕДСТВА"),
               block("Регистрационный знак А123ВС77"),
@@ -178,6 +224,43 @@ def test_sts_does_not_take_the_header_as_vin():
     assert fields["vin"]["value"] is None
 
 
+def test_sts_number_accepts_the_number_sign_and_skips_the_pts_reference():
+    blocks = [
+        block("СВИДЕТЕЛЬСТВО О РЕГИСТРАЦИИ ТРАНСПОРТНОГО СРЕДСТВА"),
+        block("Паспорт ТС серия 40 ох № 243511"),
+        block("99 09 № 176362"),
+    ]
+    fields = sts.parse(blocks)["fields"]
+    assert fields["series"]["value"] == "9909"
+    assert fields["number"]["value"] == "176362"
+
+
+def test_sts_back_page_gives_the_owner_around_the_transliteration():
+    blocks = [
+        block("СВИДЕТЕЛЬСТВО О РЕГИСТРАЦИИ ТРАНСПОРТНОГО СРЕДСТВА"),
+        block("СОБСТВЕННИК (владелец)"),
+        block("ВАЛИАХМЕТОВ"), block("VALIAKHMETOV"),
+        block("РАДИК"), block("RADIK"),
+        block("РАМИЛЕВИЧ"),
+        block("Республика, край, область"),
+    ]
+    fields = sts.parse(blocks)["fields"]
+    assert fields["owner"]["value"] == "ВАЛИАХМЕТОВ РАДИК РАМИЛЕВИЧ"
+
+
+def test_vin_is_not_taken_from_a_longer_engine_number():
+    blocks = [block("ПАСПОРТ ТРАНСПОРТНОГО СРЕДСТВА"), block("W 110UEHLPSA9H05 0038537")]
+    parsed = pts.parse(blocks)
+    assert parsed["fields"]["vin"]["value"] is None
+    assert any("VIN" in note for note in parsed["notes"])
+
+
+def test_vin_is_not_taken_from_a_garbled_body_caption():
+    """The recogniser glued «Кузов (кабина, прицеп)» and the VIN tail into one 17-character block."""
+    blocks = [block("ПАСПОРТ ТРАНСПОРТНОГО СРЕДСТВА"), block("в. Ку (а mр  28TVAB02755")]
+    assert pts.parse(blocks)["fields"]["vin"]["value"] is None
+
+
 def test_pts_fields():
     blocks = [block("ПАСПОРТ ТРАНСПОРТНОГО СРЕДСТВА"), block("Марка, модель LADA VESTA"),
               block("Идентификационный номер XTA210990Y1234567"), block("Год выпуска 2019"),
@@ -192,6 +275,13 @@ def test_pts_fields():
     assert fields["power"]["value"] == "106"
     assert fields["color"]["value"] == "СЕРЕБРИСТЫЙ"
     assert fields["make"]["value"] == "LADA VESTA"
+
+
+def test_pts_series_with_ocr_zero_instead_of_letter_o():
+    blocks = [block("ПАСПОРТ ТРАНСПОРТНОГО СРЕДСТВА"), block("40 0X 243511")]
+    fields = pts.parse(blocks)["fields"]
+    assert fields["series"]["value"] == "40ОХ"
+    assert fields["number"]["value"] == "243511"
 
 
 def test_unknown_document_keeps_the_text():
