@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>Задачи — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261202-5">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261202-6">
 </head>
 <body>
 <div class="app-shell">
@@ -63,6 +63,7 @@
 <input type="hidden" name="view" value="gantt">
 <input type="hidden" name="scale" value="{{ gantt.scale }}">
 <label class="directory-field directory-field-search">Поиск<input name="q" value="{{ filter.q }}" maxlength="120" placeholder="Название задачи, клиент или заявка"></label>
+<label class="directory-field">Статус<select name="gstatus">{% for value, label in gantt_status_options %}<option value="{{ value }}"{% if gstatus == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
 <label class="directory-field">Тип<select name="task_type"><option value="">Любой тип</option>{% for value, label in type_options %}<option value="{{ value }}"{% if filter.task_type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
 <div class="directory-filter-actions"><button class="button button-primary" type="submit">Показать</button><a class="button button-secondary directory-reset" href="/tasks?view=gantt">Сбросить</a></div>
 </form>
@@ -72,6 +73,7 @@
 <div class="gantt-nav"><a class="button button-secondary" href="{{ gantt_prev_url }}">← Раньше</a><a class="button button-secondary" href="{{ gantt_today_url }}">Сегодня</a><a class="button button-secondary" href="{{ gantt_next_url }}">Позже →</a></div>
 </div>
 <p class="gantt-range">{{ gantt.window_start.strftime('%d.%m.%Y') }} — {{ gantt.window_end.strftime('%d.%m.%Y') }}</p>
+<p class="gantt-hint">Нажмите на полоску для действий. Перетащите полоску, чтобы сдвинуть сроки, или потяните за край, чтобы изменить начало или окончание.</p>
 {% if gantt.bars %}
 <div class="gantt-scroll" data-gantt>
 <table class="gantt-table gantt-scale-{{ gantt.scale }}">
@@ -82,7 +84,7 @@
 <tr>
 <th class="gantt-task-col" scope="row"><button class="gantt-task" type="button" data-task-id="{{ bar.row.id }}">{{ bar.row.title }}</button><span class="gantt-task-meta">{{ bar.row.client_name or 'Без клиента' }}{% if bar.row.is_overdue %} · просрочено{% endif %}</span></th>
 {% if bar.start > 1 %}<td class="gantt-slot" colspan="{{ bar.start - 1 }}"></td>{% endif %}
-<td class="gantt-bar-cell" colspan="{{ bar.span }}"><button class="gantt-bar" type="button" data-task-id="{{ bar.row.id }}" data-tone="{% if bar.row.is_overdue %}overdue{% elif bar.row.status == 'completed' %}completed{% elif bar.row.status == 'in_progress' %}in_progress{% else %}open{% endif %}">{{ bar.row.title }}</button></td>
+<td class="gantt-bar-cell" colspan="{{ bar.span }}"><button class="gantt-bar" type="button" data-task-id="{{ bar.row.id }}" data-status="{{ bar.row.status }}" data-start-date="{{ bar.row.start_date.isoformat() }}" data-due-date="{{ bar.row.due_date.isoformat() }}" data-effective-due="{% if bar.overrun %}{{ gantt.today.isoformat() }}{% else %}{{ bar.row.due_date.isoformat() }}{% endif %}" data-tone="{% if bar.row.is_overdue or bar.overrun %}overdue{% elif bar.row.status == 'cancelled' %}cancelled{% elif bar.row.status == 'completed' %}completed{% elif bar.row.status == 'in_progress' %}in_progress{% else %}open{% endif %}"{% if bar.overrun %} data-overrun="true"{% endif %}><span class="gantt-bar-text">{{ bar.row.start_date.strftime('%d.%m') }}–{{ bar.row.due_date.strftime('%d.%m') }} · {{ bar.row.title }}</span><span class="gantt-handle gantt-handle-left" aria-hidden="true"></span><span class="gantt-handle gantt-handle-right" aria-hidden="true"></span></button></td>
 {% set trailing = gantt.buckets|length - bar.start - bar.span + 1 %}
 {% if trailing > 0 %}<td class="gantt-slot" colspan="{{ trailing }}"></td>{% endif %}
 </tr>

@@ -960,6 +960,17 @@ class TaskUpdate(TaskCreate):
     schedule_manually_edited: bool = False
 
 
+class TaskScheduleUpdate(BaseModel):
+    start_date: date
+    due_date: date
+
+    @model_validator(mode="after")
+    def validate_dates(self) -> TaskScheduleUpdate:
+        if self.due_date < self.start_date:
+            raise ValueError("Срок окончания задачи не может быть раньше начала.")
+        return self
+
+
 class TaskRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

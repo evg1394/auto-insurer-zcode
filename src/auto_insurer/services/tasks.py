@@ -237,6 +237,21 @@ def update_task(session: Session, task_id: UUID, data: TaskUpdate) -> dict | Non
     return _task_read(task)
 
 
+def reschedule_task(session: Session, task_id: UUID, start_date: date, due_date: date) -> dict | None:
+    """Move or stretch a task on the Gantt: only the dates change, and the schedule becomes manual."""
+    task = session.get(Task, task_id)
+    if task is None:
+        return None
+    if due_date < start_date:
+        raise ValueError("Срок окончания задачи не может быть раньше начала.")
+    task.start_date = start_date
+    task.due_date = due_date
+    task.schedule_manually_edited = True
+    session.commit()
+    session.refresh(task)
+    return _task_read(task)
+
+
 def _next_dates(task: Task, mode: str) -> tuple[date, date]:
     if mode == "original":
         return add_years(task.base_start_date, task.recurrence_years), add_years(task.base_due_date, task.recurrence_years)

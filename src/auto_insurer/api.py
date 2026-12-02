@@ -82,6 +82,7 @@ from .schemas import (
     TaskCompleteResult,
     TaskCreate,
     TaskRead,
+    TaskScheduleUpdate,
     TaskUpdate,
     VehicleCreate,
     VehicleRead,
@@ -243,6 +244,7 @@ from .services.tasks import (
     dismiss_task,
     get_task,
     list_tasks,
+    reschedule_task,
     start_task,
     update_task,
 )
@@ -1479,6 +1481,20 @@ def delete_task_endpoint(
 ) -> None:
     if not delete_task(session, task_id):
         raise HTTPException(status_code=404, detail="Task not found")
+
+
+@app.patch("/api/tasks/{task_id}/schedule", response_model=TaskRead)
+def reschedule_task_endpoint(
+    task_id: UUID, data: TaskScheduleUpdate, session: Session = Depends(get_session)
+) -> TaskRead:
+    """Move or stretch a task on the Gantt without touching its title, client or status."""
+    try:
+        result = reschedule_task(session, task_id, data.start_date, data.due_date)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return result
 
 
 @app.post("/api/tasks/{task_id}/start", response_model=TaskRead)
