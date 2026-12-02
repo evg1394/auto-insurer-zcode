@@ -1,6 +1,7 @@
 """Customer 360°: redirect, page rendering and the pure pieces behind it."""
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -20,6 +21,7 @@ from auto_insurer.services.client_360 import (
 )
 
 ROOT_TEMPLATE = "client_360.html"
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_client_name_handles_people_and_organizations():
@@ -168,5 +170,15 @@ def test_template_has_no_external_assets():
         encoding="utf-8"
     )
     assert "http://" not in page and "https://" not in page
-    assert "app.css') }}?v=20261130-1" in page
+    assert "app.css') }}?v=20261202-1" in page
     assert "????" not in page
+
+
+def test_header_keeps_the_page_margins():
+    """The sticky header is full-bleed, but its content lines up with the cards below."""
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    header = next(line for line in css.splitlines() if line.startswith(".client360-header {"))
+    assert "margin: 0 calc(-1 * var(--content-pad" in header
+    assert "padding: 14px var(--content-pad" in header
+    assert "--content-pad: 34px" in css  # the default page padding
+    assert css.count("--content-pad:") >= 3  # default, narrow screens and gloss

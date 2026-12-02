@@ -91,7 +91,7 @@ def test_calendar_page_renders(monkeypatch):
     assert "Перезвонить Иванову" in body
     assert "/calendar?month=2026-10" in body and "/calendar?month=2026-12" in body
     assert 'class="nav-item active" href="/calendar"' in body
-    assert "app.css?v=20261130-1" in body
+    assert "app.css?v=20261202-1" in body
 
 
 def test_every_page_links_to_the_calendar():

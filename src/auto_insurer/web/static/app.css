@@ -29,7 +29,7 @@ button { cursor: pointer; }
 .nav-item:hover, .nav-item.active { background: rgba(255,255,255,.09); }
 .nav-item.active { color: #fff; }
 .sidebar-footer { margin-top: auto; padding: 12px; font-size: 12px; opacity: .5; }
-.main-content { flex: 1; min-width: 0; padding: 30px 34px 44px; }
+.main-content { flex: 1; min-width: 0; --content-pad: 34px; padding: 30px var(--content-pad) 44px; }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 24px; }
 .topbar-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .topbar-actions .button { white-space: nowrap; }
@@ -127,7 +127,7 @@ textarea { resize: vertical; }
 .relationship-candidate:hover { background: #edf3f8; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 9px; padding-top: 20px; }
 .form-error { margin-top: 15px; padding: 10px 12px; border-radius: 8px; background: #fff0f0; color: var(--danger); }
-@media (max-width: 1050px) { body { min-width: 0; } .sidebar { width: 190px; } .main-content { padding: 24px; } .three-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1050px) { body { min-width: 0; } .sidebar { width: 190px; } .main-content { --content-pad: 24px; padding: 24px; } .three-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .vehicle-section-actions { width: 100%; min-width: 0; flex-direction:row; flex-wrap:wrap; } .vehicle-section-actions .button { width:auto; flex:1 1 180px; } }
 
 
@@ -213,7 +213,7 @@ textarea { resize: vertical; }
 
 /* Gloss / Glass: product-level polish across the existing CRM workflows. */
 :root[data-theme="gloss"] .app-shell { position: relative; z-index: 1; }
-:root[data-theme="gloss"] .main-content { padding: clamp(20px, 3vw, 42px); }
+:root[data-theme="gloss"] .main-content { --content-pad: clamp(20px, 3vw, 42px); padding: var(--content-pad); }
 :root[data-theme="gloss"] h1 { color: #f3f6ff; font-size: clamp(25px, 2.1vw, 32px); letter-spacing: -.7px; }
 :root[data-theme="gloss"] .topbar { align-items: center; padding-bottom: 22px; border-bottom: 1px solid rgba(167,190,231,.12); }
 :root[data-theme="gloss"] .topbar p { color: #a5b1cb; line-height: 1.55; }
@@ -952,7 +952,7 @@ textarea { resize: vertical; }
 
 /* Customer 360°: sticky header, profile left, policies/timeline centre, coverage/quick actions right. */
 .client360-page { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; }
-.client360-header { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; justify-content: space-between; padding: 14px 0 16px; border-bottom: 1px solid var(--border); background: var(--bg); }
+.client360-header { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; justify-content: space-between; margin: 0 calc(-1 * var(--content-pad, 34px)); padding: 14px var(--content-pad, 34px) 16px; border-bottom: 1px solid var(--border); background: var(--bg); }
 .client360-identity { min-width: 240px; flex: 1 1 320px; }
 .client360-identity h1 { margin: 0 0 2px; font-size: clamp(24px, 2.2vw, 31px); }
 .client360-subtitle { color: var(--muted); font-size: 13px; }

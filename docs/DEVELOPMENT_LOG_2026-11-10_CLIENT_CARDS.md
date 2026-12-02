@@ -1718,3 +1718,20 @@ result vanished as soon as he walked to a client card and back.
   and that `/api/ocr/document` is reachable without the automation token.
 - Full local run with `PYTHONUTF8=1`: 731 passed, 11 skipped (the new database test skips without
   `TEST_DATABASE_URL`; 732 pass with it).
+
+## Step 84 — Header of the client card lines up with the content (2026-12-02, branch `fix/client-header-padding`)
+
+The owner noticed the sticky header of `/clients/<id>` had no side margins: the name, contacts and buttons
+touched the edges while the cards below kept the page padding.
+
+- **Cause:** `.client360-header` had `padding: 14px 0 16px`, and its `background: var(--bg)` also covered
+  the `.main-content` padding, so the content started at the very edge.
+- **Fix:** the page padding is now a variable (`--content-pad`: 34px, 24px below 1050px, the gloss clamp
+  in that theme). The header keeps a full-width background with `margin: 0 calc(-1 * var(--content-pad))`
+  and `padding: 14px var(--content-pad) 16px`, so its text lines up with the cards and the strip still
+  reaches both edges.
+- Checked in the browser at 1280 px in Standard and Gloss: the title and the first card start at the same
+  x (264/268 px), no horizontal overflow.
+- Asset version bumped to `?v=20261202-1` in all 17 templates and the tests that pin it.
+- Test: `tests/test_client_360.py::test_header_keeps_the_page_margins`.
+- Full local run with `PYTHONUTF8=1`: 732 passed, 11 skipped.
