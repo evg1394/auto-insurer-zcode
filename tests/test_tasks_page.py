@@ -473,10 +473,19 @@ def test_dashboard_task_rows_carry_status_and_one_click_actions():
     assert "status==='open'&&start<=today" in page
 
 
+def test_gantt_header_dates_have_a_left_border_and_left_alignment():
+    css = (WEB / "static" / "app.css").read_text(encoding="utf-8")
+    start = css.index(".gantt-bucket {")
+    rule = css[start:css.index("}", start)]
+    assert "border-left: 1px solid var(--border)" in rule
+    assert "text-align: left" in rule
+    assert ".gantt-bucket:first-child" not in css
+
+
 def test_tasks_page_has_no_external_scripts_and_current_assets():
     page = (TEMPLATES / "tasks.html").read_text(encoding="utf-8")
     assert "http://" not in page and "https://" not in page
-    assert "app.css') }}?v=20261202-7" in page
+    assert "app.css') }}?v=20261202-9" in page
     assert "/theme.js" in page and "/shutdown.js" in page
     assert "tasks-board.js" in page
     assert "tasks-gantt.js') }}?v=20261202-8" in page
