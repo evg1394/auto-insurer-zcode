@@ -131,3 +131,21 @@ def test_summary_copy_script():
     assert "data-summary-copy" in script and "data-summary-text" in script
     assert "navigator.clipboard" in script and "execCommand('copy')" in script
     assert "Сводка скопирована" in script
+
+
+def test_summary_cards_sit_in_two_tight_columns():
+    """Each column is a stack: no empty gap under a short card while a tall one sits opposite."""
+    page = (ROOT / "src/auto_insurer/web/templates/summary.html").read_text(encoding="utf-8")
+    assert page.count('<div class="summary-column">') == 2
+    column_one = page.index('<div class="summary-column">')
+    column_two = page.index('<div class="summary-column">', column_one + 1)
+    order = {
+        key: page.index(f'id="{key}"')
+        for key in ("summary-overdue", "summary-stalled", "summary-today", "summary-renewals")
+    }
+    assert column_one < order["summary-overdue"] < order["summary-stalled"] < column_two
+    assert column_two < order["summary-today"] < order["summary-renewals"]
+
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    assert ".summary-page .summary-column { display: flex; flex-direction: column;" in css
+    assert ".summary-page .summary-columns { display: grid; grid-template-columns: 1.4fr 1fr;" in css

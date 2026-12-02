@@ -71,7 +71,7 @@ def test_download_is_an_archive_with_scans_by_default():
     assert 'id="backup-scans" type="checkbox" checked' in response.text
     assert 'id="backup-scans-warning" hidden' in response.text
     assert "noscans" in response.text and "data/documents" in response.text
-    assert "data.js?v=20261202-1" in response.text
+    assert "data.js?v=20261202-3" in response.text
 
 
 def test_home_page_offers_the_archive():

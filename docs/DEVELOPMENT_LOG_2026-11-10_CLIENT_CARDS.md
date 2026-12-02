@@ -1735,3 +1735,22 @@ touched the edges while the cards below kept the page padding.
 - Asset version bumped to `?v=20261202-1` in all 17 templates and the tests that pin it.
 - Test: `tests/test_client_360.py::test_header_keeps_the_page_margins`.
 - Full local run with `PYTHONUTF8=1`: 732 passed, 11 skipped.
+
+## Step 85 — No more empty hole on «Сводка дня» (2026-12-02, branch `fix/summary-empty-gap`)
+
+The owner pointed at a large blank area under «На сегодня» on `/summary`.
+
+- **Cause:** four cards were laid out as two independent grids with `align-items: start`. A short card
+  («На сегодня») left a hole in its row while the tall card beside it ran on, and the next pair started
+  far below.
+- **Fix:** the four cards now live in two vertical stacks inside one grid: left — «Просрочено» and
+  «Заявки без движения» (the long lists), right — «На сегодня» and «Продления 60/30/14» (the short ones).
+  Cards inside a stack follow each other with a fixed 18 px gap, so nothing gaps in the middle of the page;
+  the only empty space left is below a shorter column, which reads as normal page end.
+- Narrow screens keep a single column (`grid-template-columns: 1fr`).
+- Checked in the browser: card to card gap is exactly 18 px in both columns; long and short pairs no longer
+  leave a hole; the metrics row is untouched.
+- CSS version bumped to `?v=20261202-3` in all 17 templates and the tests that pin it.
+- Test: `tests/test_daily_summary.py::test_summary_cards_sit_in_two_tight_columns` (order of the cards and
+  the stack rules).
+- Full local run with `PYTHONUTF8=1`: 733 passed, 11 skipped.
