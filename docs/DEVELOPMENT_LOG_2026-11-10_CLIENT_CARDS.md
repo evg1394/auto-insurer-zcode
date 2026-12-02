@@ -1921,3 +1921,15 @@ outside-click handler and closed the menu at once.
 - `tasks-gantt.js` cache version moved to `20261202-7` (step 92 changed the file without a version bump).
 - Full local run with `PYTHONUTF8=1`: 764 passed, 11 skipped.
 - Not verified: a real browser; the owner should hard-refresh (Ctrl+F5) and retry the click.
+
+## Step 94 — The task dialog shows the real status (2026-12-02, branch `fix/task-status-label`)
+
+The owner noticed that the Gantt filter offered «Открытые» and «В работе», but the task dialog called both
+«Открытая задача»: the subtitle mapped only completed and cancelled.
+
+- The subtitle now maps all four statuses: open → «Открытая задача», in progress → «Задача в работе»,
+  completed → «Задача выполнена», cancelled → «Задача снята».
+- `task-ui.js` is injected by `render_with_task_ui`; it now carries `?v=20261202-8` there and in the two
+  templates that include it explicitly, so the browser cannot keep the old file.
+- Full local run with `PYTHONUTF8=1`: 766 passed, 11 skipped.
+- Not verified: the real browser (Ctrl+F5 is needed).

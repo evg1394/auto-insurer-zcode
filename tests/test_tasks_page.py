@@ -466,3 +466,17 @@ def test_tasks_page_has_no_external_scripts_and_current_assets():
     assert "tasks-board.js" in page
     assert "tasks-gantt.js') }}?v=20261202-7" in page
     assert "????" not in page
+
+
+def test_task_dialog_subtitle_matches_the_current_status():
+    script = (WEB / "static" / "task-ui.js").read_text(encoding="utf-8")
+    assert "Задача в работе" in script
+    assert "Открытая задача" in script
+    assert "Задача выполнена" in script and "Задача снята" in script
+
+
+def test_task_ui_asset_is_versioned_everywhere():
+    for name in ("clients.html", "request_page.html"):
+        page = (TEMPLATES / name).read_text(encoding="utf-8")
+        assert "task-ui.js') }}?v=20261202-8" in page
+    assert 'task-ui.js?v=20261202-8' in (ROOT / "src/auto_insurer/web.py").read_text(encoding="utf-8")
