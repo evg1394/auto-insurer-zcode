@@ -121,6 +121,17 @@ Everything stays on this computer: the browser posts the file to the local CRM, 
     details.open = false;
   }
 
+  // The result survives going to a client card and back: it stays until a new recognition.
+  const STORAGE_KEY = 'auto-insurer-ocr-result';
+  try {
+    const saved = window.sessionStorage.getItem(STORAGE_KEY);
+    const restored = saved ? JSON.parse(saved) : null;
+    if (restored && restored.document_type) {
+      render(restored);
+      showMessage('Результат прошлого распознавания сохранён. Новый файл заменит его.', 'ok');
+    }
+  } catch (error) {}
+
   runButton.addEventListener('click', async () => {
     const file = input.files && input.files[0];
     if (!file) {
@@ -146,6 +157,7 @@ Everything stays on this computer: the browser posts the file to the local CRM, 
         return;
       }
       render(result);
+      try { window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(result)); } catch (error) {}
       const seconds = ((performance.now() - started) / 1000).toFixed(1);
       showMessage('Готово за ' + seconds + ' с. Проверьте поля и при необходимости скопируйте.', 'ok');
     } catch (error) {

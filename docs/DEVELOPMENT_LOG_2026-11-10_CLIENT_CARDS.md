@@ -1689,3 +1689,32 @@ The owner reported two things after the OCR release.
 - Measured here: the API answers about 7 s after launch on a loaded 4-core machine (the only Python
   process that matters is the CRM itself), and the browser opens right after that instead of too early.
 - Full local run with `PYTHONUTF8=1`: 727 passed, 10 skipped.
+
+## Step 83 — Recognition in the client card (2026-12-02, branch `feature/ocr-into-client-card`)
+
+The owner's point: recognising on a separate page and copying ten values by hand is not a workflow, and the
+result vanished as soon as he walked to a client card and back.
+
+- **The card recognises.** The «Документы» block of `/clients/<id>` now has «Выбрать фото документа» and
+  «Распознать». The recognised fields, notes and raw text appear right there.
+- **It writes, because the card is the client's.** Buttons per document type:
+  «Записать паспорт в карточку» — a `PUT /api/clients/<id>` built from the client as currently stored with
+  the recognised fields on top, so contacts, comment and other data survive (a `PUT` replaces every field);
+  «Добавить ВУ клиенту» — `POST /api/clients/<id>/driver-licenses` (number and issue date are required,
+  otherwise a readable message); «Добавить как документ + скан» for СТС/ПТС and «Только прикрепить скан»
+  — a client document plus the file through the existing upload route.
+- **Nothing is written silently:** the fields are shown first, the agent presses the button.
+- **The result no longer disappears** on `/documents`: it is kept in `sessionStorage` under
+  `auto-insurer-ocr-result` and restored when the page is opened again; a new recognition replaces it.
+- **A layout bug fixed on the way:** the result panels had been placed outside the `data-client-ocr`
+  container, so the script found `null` and the button hung on «Распознаём…». They are inside now, and the
+  script exits quietly if a panel is missing.
+- Verified in the browser on a disposable `check_83` schema with the owner's passport photo: the card
+  recognised it, «Записать паспорт в карточку» produced ГРОМОВ / ЕВГЕНИЙ / ЕВГЕНЬЕВИЧ, 4619 / 628997,
+  1975-03-10, male, issuer and code; «Только прикрепить скан» added «Скан: Паспорт РФ 628997»; on
+  `/documents` the result survived a round trip to the card and back.
+- Tests: `tests/test_client_ocr.py` — the block markup (panels inside the container), the script's write
+  paths, the `sessionStorage` key, the passport save keeping contacts and comment (real PostgreSQL schema),
+  and that `/api/ocr/document` is reachable without the automation token.
+- Full local run with `PYTHONUTF8=1`: 731 passed, 11 skipped (the new database test skips without
+  `TEST_DATABASE_URL`; 732 pass with it).

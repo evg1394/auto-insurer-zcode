@@ -98,7 +98,10 @@ shared, but the second instance does not disturb the first one on port 8765.
   vertically); the two passes are parsed separately and merged field by field by confidence. Step 82
   moved the model warm-up into the background, opens the browser only when the port accepts
   connections, silences the harmless RapidOCR warning about the blank warm-up image, and runs the
-  rotated pass on a 1000-pixel copy (about twice as fast).
+  rotated pass on a 1000-pixel copy (about twice as fast). Step 83 moved recognition into the client
+  card: the «Документы» block recognises a photo and writes the result — passport fields into the
+  client, a driving licence as a ВУ record, СТС/ПТС as a client document with its scan; the documents
+  page keeps its last result in sessionStorage while the agent walks to a card and back.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
 - Checks: with `PYTHONUTF8=1` 688 tests pass and 10 skip without a database (extension e2e needs Playwright,
   the PostgreSQL round trips need `TEST_DATABASE_URL`); with `TEST_DATABASE_URL` set 694 pass and 4 skip.

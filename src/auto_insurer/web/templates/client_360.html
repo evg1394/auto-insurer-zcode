@@ -67,6 +67,18 @@
 <section class="client360-card">
 <h2>Документы <span class="client360-count">{{ overview.documents|length }}</span></h2>
 {% if overview.documents %}<div class="client360-rows">{% for document in overview.documents[:6] %}<div class="client360-row"><span>{{ overview.document_labels.get(document.document_type, document.document_type) }}</span><b>{% if document.file %}<a href="/api/clients/{{ overview.client.id }}/documents/{{ document.id }}/file">{{ document.title }}</a>{% else %}{{ document.title }}{% endif %}</b></div>{% endfor %}</div>{% if overview.documents|length > 6 %}<p class="client360-empty">Ещё {{ overview.documents|length - 6 }} — в полной карточке.</p>{% endif %}{% else %}<p class="client360-empty">Документы не добавлены.</p>{% endif %}
+<div data-client-ocr data-client-id="{{ overview.client.id }}">
+<div class="backup-actions">
+<label class="backup-file"><input data-ocr-file type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden><span class="button button-secondary">Выбрать фото документа</span><span class="backup-file-name" data-ocr-file-name>Файл не выбран</span></label>
+<button class="button button-primary" type="button" data-ocr-run>Распознать</button>
+</div>
+<div class="pipeline-message" data-ocr-message role="status" aria-live="polite" hidden></div>
+<div class="backup-summary" data-ocr-summary aria-live="polite"></div>
+<div class="backup-summary" data-ocr-fields></div>
+<div class="backup-actions" data-ocr-actions></div>
+<div data-ocr-notes></div>
+<details data-ocr-details hidden><summary>Распознанный текст</summary><pre data-ocr-text></pre></details>
+</div>
 </section>
 </aside>
 
@@ -189,5 +201,5 @@
 <script src="{{ url_for('static', path='/client-blocks.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/client-timeline.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/client-policy.js') }}?v=20261119-1"></script>
-<script src="{{ url_for('static', path='/theme.js') }}?v=20261120-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/policy-drawer.js') }}?v=20261119-4"></script>
+<script src="{{ url_for('static', path='/theme.js') }}?v=20261120-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/client-ocr.js') }}?v=20261202-1"></script><script src="{{ url_for('static', path='/policy-drawer.js') }}?v=20261119-4"></script>
 </body></html>
