@@ -10,9 +10,12 @@ from sqlalchemy.dialects import postgresql
 from auto_insurer import api, web
 from auto_insurer.services import task_directory as task_directory_service
 from auto_insurer.services.task_directory import (
+    TaskBoard,
+    TaskColumn,
     TaskDirectory,
     TaskFilter,
     TaskRow,
+    task_board,
     task_directory,
 )
 from auto_insurer.services.tasks import _client_name, list_tasks, task_counts
@@ -195,6 +198,24 @@ def _payload(rows=None):
     )
 
 
+def _board(rows=None):
+    rows = rows or [
+        TaskRow(**_task_dict(status="open", due_date=date(2026, 11, 16)), days_left=-2)
+    ]
+    grouped = {"open": [], "in_progress": [], "completed": []}
+    for row in rows:
+        grouped[row.status].append(row)
+    return TaskBoard(
+        columns=[
+            TaskColumn(status=status, label=label, rows=grouped[status])
+            for status, label in (("open", "Новые"), ("in_progress", "В работе"), ("completed", "Выполнено"))
+        ],
+        filter=TaskFilter(),
+        counts={"total": 5, "active": 3, "new": 1, "in_progress": 2, "completed": 2, "overdue": 1, "today": 1, "week": 1},
+        today=date(2026, 11, 18),
+    )
+
+
 def test_tasks_page_renders_rows_filters_metrics_and_actions(monkeypatch):
     monkeypatch.setattr(web, "task_directory", lambda session, filters: _payload())
     response = TestClient(api.app).get("/tasks?period=week&status=open")
@@ -224,6 +245,62 @@ def test_completed_tasks_have_no_complete_button(monkeypatch):
     assert "Выполнена" in body
 
 
+def test_task_board_groups_rows_by_status(monkeypatch):
+    tasks = [
+        _task_dict(status="open"), _task_dict(status="open"),
+        _task_dict(status="in_progress"), _task_dict(status="completed"),
+    ]
+    captured = {}
+
+    def fake_list(session, **kwargs):
+        captured.update(kwargs)
+        return tasks
+
+    monkeypatch.setattr(task_directory_service, "list_tasks", fake_list)
+    session = FakeSession(counts=[4, 3, 2, 1, 1, 1, 0, 0])
+    board = task_board(session, TaskFilter(status="completed", period="week"), today=date(2026, 11, 18))
+    assert [column.status for column in board.columns] == ["open", "in_progress", "completed"]
+    assert [len(column.rows) for column in board.columns] == [2, 1, 1]
+    # the status filter is replaced by the columns themselves
+    assert captured["statuses"] == ["open", "in_progress", "completed"]
+
+
+def test_tasks_page_renders_the_kanban_board(monkeypatch):
+    rows = [
+        TaskRow(**_task_dict(status="open", due_date=date(2026, 11, 16)), days_left=-2),
+        TaskRow(**_task_dict(status="in_progress", due_date=date(2026, 11, 19)), days_left=1),
+        TaskRow(**_task_dict(status="completed", due_date=date(2026, 11, 10)), days_left=-8),
+    ]
+    monkeypatch.setattr(web, "task_board", lambda session, filters: _board(rows))
+    body = TestClient(api.app).get("/tasks?view=kanban&period=week").text
+    assert 'data-task-board' in body
+    for status in ("open", "in_progress", "completed"):
+        assert f'data-board-status="{status}"' in body
+    assert "Новые" in body and "В работе" in body and "Выполнено" in body
+    assert 'class="task-item task-card"' in body
+    assert 'draggable="true"' in body and 'draggable="false"' in body
+    assert 'name="view" value="kanban"' in body
+    assert ">Список</a>" in body
+    assert 'name="status"' not in body  # the columns are the status filter
+    assert "/static/tasks-board.js" in body
+
+
+def test_tasks_page_has_a_kanban_switch(monkeypatch):
+    monkeypatch.setattr(web, "task_directory", lambda session, filters: _payload())
+    body = TestClient(api.app).get("/tasks?q=осаго").text
+    assert ">Канбан</a>" in body
+    assert "view=kanban" in body
+    assert "task_type=" in body  # the switch keeps the current filters
+
+
+def test_kanban_script_drags_a_task_to_the_next_status():
+    script = (WEB / "static" / "tasks-board.js").read_text(encoding="utf-8")
+    assert "/api/tasks/${id}/start" in script
+    assert "/api/tasks/${id}/complete" in script
+    assert "dragover" in script and "drop" in script
+    assert "Сначала возьмите задачу в работу" in script
+
+
 def test_every_page_links_to_the_real_tasks_page():
     for template in sorted(TEMPLATES.glob("*.html")):
         if template.name == "request_modal.html":
@@ -251,6 +328,7 @@ def test_dashboard_task_rows_carry_status_and_one_click_actions():
 def test_tasks_page_has_no_external_scripts_and_current_assets():
     page = (TEMPLATES / "tasks.html").read_text(encoding="utf-8")
     assert "http://" not in page and "https://" not in page
-    assert "app.css') }}?v=20261202-3" in page
+    assert "app.css') }}?v=20261202-4" in page
     assert "/theme.js" in page and "/shutdown.js" in page
+    assert "tasks-board.js" in page
     assert "????" not in page

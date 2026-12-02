@@ -924,6 +924,22 @@ textarea { resize: vertical; }
   .task-directory-item .task-complete { width: 100%; }
 }
 
+/* Kanban of the tasks page: three status columns; cards are draggable on desktop, buttons work everywhere. */
+.task-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
+.task-board-column { display: flex; flex-direction: column; min-height: 160px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-soft); }
+.task-board-column-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.task-board-column-head h2 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: .02em; }
+.task-board-count { min-width: 24px; padding: 2px 8px; border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 12px; text-align: center; }
+.task-board-dropzone { display: flex; flex: 1; flex-direction: column; gap: 10px; min-height: 80px; border-radius: 10px; }
+.task-board-dropzone.is-drop-target { outline: 2px dashed var(--accent); outline-offset: 3px; }
+.task-board-empty { padding: 14px 10px; border: 1px dashed var(--border); border-radius: 10px; color: var(--muted); font-size: 12px; line-height: 1.45; text-align: center; }
+.task-card { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); cursor: grab; }
+.task-card:first-child { border-top: 1px solid var(--border); }
+.task-card:active { cursor: grabbing; }
+.task-card.is-dragging { opacity: .45; }
+.task-card .task-actions { flex-wrap: wrap; }
+@media (max-width: 1000px) { .task-board { grid-template-columns: 1fr; } }
+
 
 /* Request modal: the automatic «next action» task created with every request. */
 .request-next-step { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-soft); }.request-next-main { min-width: 0; }

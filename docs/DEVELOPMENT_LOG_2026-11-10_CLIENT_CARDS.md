@@ -1826,3 +1826,26 @@ printed 22.10.1999.
 - Tests: the back is detected as a licence; B/B1 keep 22.10.1999; C/C1 get 31.12.1999; the parsed result
   carries the dates; the card script splits the number and sends categories; asset versions bumped.
 - Full local run with `PYTHONUTF8=1`: 752 passed, 11 skipped.
+
+## Step 89 — Task kanban (2026-12-02, branch `feature/task-kanban`)
+
+The owner asked for a kanban board of tasks; it had been on the wishlist since the calendar step. The list
+stays the default; a «Канбан» link in the toolbar opens `/tasks?view=kanban`.
+
+- **Board.** `task_board` groups the same notebook into «Новые», «В работе» and «Выполнено». The columns are
+  the status filter, so the status select is hidden in this view; search, period and type still apply and
+  are kept in the list/kanban switch links.
+- **Cards.** The same card as the list (client/request links, dates, overdue pill) plus the buttons for its
+  status: «Взять в работу»/«Отменить» for new, «Завершить»/«Отменить» for in progress. A click still opens
+  the task dialog through `task-ui.js`.
+- **Drag and drop.** `tasks-board.js` lets the agent drag a card to the next column: «Новые» → «В работе»
+  calls `/start`, «В работе» → «Выполнено» calls `/complete`. Anything else is refused with a hint. A task
+  whose dates were edited by hand and needs a repeat decision opens its dialog instead of completing.
+  Touch screens use the buttons.
+- **Styles.** A `.task-board` block in `app.css` (CSS variables, one column below 1000 px); the `app.css`
+  version moved to `20261202-4` in all templates and the tests that pin it.
+- Tests: board grouping and the column-status contract; the rendered board (columns, draggable cards,
+  hidden status filter, switch); the drag script's endpoints; the asset versions.
+- Full local run with `PYTHONUTF8=1`: 756 passed, 11 skipped.
+- Not verified: a real browser at 1400/390 px — the markup is covered by the render test, but the drag
+  itself needs a browser.

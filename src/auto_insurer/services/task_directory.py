@@ -147,6 +147,25 @@ class TaskDirectory:
     today: date = field(default_factory=date.today)
 
 
+KANBAN_COLUMNS = (("open", "Новые"), ("in_progress", "В работе"), ("completed", "Выполнено"))
+
+
+@dataclass(frozen=True)
+class TaskColumn:
+    status: str
+    label: str
+    rows: list[TaskRow]
+
+
+@dataclass
+class TaskBoard:
+    columns: list[TaskColumn]
+    filter: TaskFilter
+    counts: dict[str, int] = field(default_factory=dict)
+    limited: bool = False
+    today: date = field(default_factory=date.today)
+
+
 def _to_rows(tasks: list[dict], reference: date) -> list[TaskRow]:
     return [
         TaskRow(
@@ -168,6 +187,16 @@ def _to_rows(tasks: list[dict], reference: date) -> list[TaskRow]:
     ]
 
 
+def _period_window(filters: TaskFilter, reference: date) -> tuple[date | None, date | None]:
+    if filters.period == "overdue":
+        return None, reference - timedelta(days=1)
+    if filters.period == "today":
+        return reference, reference
+    if filters.period == "week":
+        return reference, reference + timedelta(days=7)
+    return None, None
+
+
 def task_directory(
     session: Session,
     filters: TaskFilter | None = None,
@@ -177,14 +206,7 @@ def task_directory(
 ) -> TaskDirectory:
     filters = filters or TaskFilter()
     reference = today or date.today()
-    due_from = due_to = None
-    if filters.period == "overdue":
-        due_to = reference - timedelta(days=1)
-    elif filters.period == "today":
-        due_from = due_to = reference
-    elif filters.period == "week":
-        due_from = reference
-        due_to = reference + timedelta(days=7)
+    due_from, due_to = _period_window(filters, reference)
     statuses = None
     if filters.status == "active":
         statuses = ["open", "in_progress"]
@@ -204,6 +226,42 @@ def task_directory(
         filter=filters,
         counts=task_counts(session, today=reference),
         shown=len(tasks),
+        limited=len(tasks) >= limit,
+        today=reference,
+    )
+
+
+def task_board(
+    session: Session,
+    filters: TaskFilter | None = None,
+    *,
+    today: date | None = None,
+    limit: int = DEFAULT_LIMIT,
+) -> TaskBoard:
+    """The kanban view: the same notebook grouped by status. The columns are the status filter."""
+    filters = filters or TaskFilter()
+    reference = today or date.today()
+    due_from, due_to = _period_window(filters, reference)
+    tasks = list_tasks(
+        session,
+        statuses=[status for status, _ in KANBAN_COLUMNS],
+        task_type=filters.task_type or None,
+        due_from=due_from,
+        due_to=due_to,
+        query=filters.q,
+        limit=limit,
+    )
+    rows = _to_rows(tasks, reference)
+    grouped: dict[str, list[TaskRow]] = {status: [] for status, _ in KANBAN_COLUMNS}
+    for row in rows:
+        grouped.setdefault(row.status, []).append(row)
+    return TaskBoard(
+        columns=[
+            TaskColumn(status=status, label=label, rows=grouped.get(status, []))
+            for status, label in KANBAN_COLUMNS
+        ],
+        filter=filters,
+        counts=task_counts(session, today=reference),
         limited=len(tasks) >= limit,
         today=reference,
     )
