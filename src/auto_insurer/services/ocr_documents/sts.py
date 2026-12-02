@@ -15,17 +15,19 @@ from .common import (
     looks_like_vin,
     normalize_plate,
     normalize_vin,
+    normalize_vin_exact,
     parse_date,
     strip_label_echo,
     text_right_of,
 )
 
 KEYWORDS = ("СВИДЕТЕЛЬСТВО О РЕГИСТРАЦИИ", "ТРАНСПОРТНОГО СРЕДСТВА", "СТС")
-VIN_RE = re.compile(r"[A-HJ-NPR-Z0-9]{17}")
 PLATE_RE = re.compile(r"[А-ЯA-Z]\s?\d{3}\s?[А-ЯA-Z]{2}\s?\d{2,3}")
 YEAR_RE = re.compile(r"\b(19[89]\d|20[0-4]\d)\b")
-SERIES_RE = re.compile(r"\b(\d{2})\s?([А-ЯA-Z]{2})\s?(\d{6})\b")
-DIGIT_SERIES_RE = re.compile(r"\b(\d{2})\s?(\d{2})\s?(\d{6})\b")  # СТС prints «99 12 123456»
+SERIES_RE = re.compile(r"\b(\d{2})\s?([А-ЯA-Z]{2})\s?№?\s?(\d{6})\b")
+DIGIT_SERIES_RE = re.compile(r"\b(\d{2})\s?(\d{2})\s?№?\s?(\d{6})\b")  # СТС prints «99 12 № 123456»
+CAPS_NAME_RE = re.compile(r"[А-ЯЁ][А-ЯЁ\s\-]{1,}")
+LATIN_NAME_RE = re.compile(r"[A-Z][A-Z\s\-]{1,}")
 
 
 def _first_vin(blocks: list[OcrBlock]) -> tuple[str | None, float]:
@@ -38,9 +40,9 @@ def _first_vin(blocks: list[OcrBlock]) -> tuple[str | None, float]:
             if looks_like_vin(candidate, tail):
                 return candidate, block.score
     for block in blocks:
-        for match in VIN_RE.finditer(normalize_vin(block.text)):
-            if looks_like_vin(match.group(0), block.text):
-                return match.group(0), block.score
+        candidate = normalize_vin_exact(block.text)
+        if candidate and looks_like_vin(candidate, block.text):
+            return candidate, block.score
     return None, 0.0
 
 
@@ -57,6 +59,9 @@ def _plate(blocks: list[OcrBlock]) -> tuple[str | None, float]:
 def _series_number(blocks: list[OcrBlock]) -> tuple[str | None, str | None, float]:
     for block in blocks:
         upper = block.text.upper()
+        # «Паспорт ТС серия 40 ОХ 243511» is the ПТС reference, not this certificate's number.
+        if "ПАСПОРТ" in upper or "ПТС" in upper:
+            continue
         match = SERIES_RE.search(upper) or DIGIT_SERIES_RE.search(upper)
         if match:
             return match.group(1) + match.group(2), match.group(3), block.score
@@ -86,6 +91,29 @@ def _make_model(lines, blocks: list[OcrBlock]) -> tuple[str | None, float]:
     return None, 0.0
 
 
+def _owner(lines) -> tuple[str | None, float]:
+    """«Собственник (владелец)» on the back page: the value is printed as capitalised lines below."""
+    for index, line in enumerate(lines):
+        if "СОБСТВЕННИК" not in line.text.upper():
+            continue
+        rest = line.text.upper().split("СОБСТВЕННИК", 1)[1]
+        rest = rest.replace("(ВЛАДЕЛЕЦ)", "").strip(" :.-—,")
+        if CAPS_NAME_RE.fullmatch(rest):
+            return rest, line.block.score
+        parts = []
+        for following in lines[index + 1:index + 12]:
+            text = following.text.strip()
+            if CAPS_NAME_RE.fullmatch(text):
+                parts.append(text)
+            elif LATIN_NAME_RE.fullmatch(text):
+                continue  # the transliteration between the owner's name lines
+            elif parts:
+                break
+        if parts:
+            return " ".join(parts), line.block.score * 0.9
+    return None, 0.0
+
+
 def parse(blocks: list[OcrBlock], width: int = 0, height: int = 0) -> dict[str, Any]:
     notes: list[str] = []
     lines = group_lines(blocks)
@@ -103,15 +131,8 @@ def parse(blocks: list[OcrBlock], width: int = 0, height: int = 0) -> dict[str, 
     year, year_score = _year(blocks)
     fields["year"] = {**field(year_score), "value": year}
 
-    owner = text_right_of("СОБСТВЕННИК", blocks, lines)
-    if owner is None:
-        candidates = [
-            line.text for line in lines
-            if re.fullmatch(r"[А-ЯЁ][А-ЯЁ\s\-]+", line.text) and 5 < len(line.text) < 60
-            and "СВИДЕТЕЛЬСТВО" not in line.text and "РЕГИСТРАЦИИ" not in line.text
-        ]
-        owner = candidates[0] if candidates else None
-    fields["owner"] = {**field(0.5 if owner else 0.0), "value": owner}
+    owner, owner_score = _owner(lines)
+    fields["owner"] = {**field(owner_score), "value": owner}
 
     issue_date = None
     for line in lines:

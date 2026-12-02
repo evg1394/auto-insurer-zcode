@@ -18,6 +18,9 @@ from .common import (
 
 KEYWORDS = ("ВОДИТЕЛЬСКОЕ УДОСТОВЕРЕНИЕ", "УДОСТОВЕРЕНИЕ", "КАТЕГОРИИ", "4A", "4B")
 CATEGORY_RE = re.compile(r"[A-DEM]\d?(?:\s*[,;/]\s*[A-DEM]\d?)+")
+CATEGORY_CODES = {
+    "A", "A1", "B", "B1", "C", "C1", "D", "D1", "BE", "CE", "C1E", "DE", "D1E", "M", "TM", "TB",
+}
 NAME_RE = re.compile(r"[А-ЯЁ][А-ЯЁа-яё\-]{1,}(?: [А-ЯЁ][А-ЯЁа-яё\-]{1,})*")
 NUMBER_RE = re.compile(r"\b\d{10}\b")
 ISSUER_RE = re.compile(r"(?:ГИБДД|МВД|ГУ МВД|ОТДЕЛ|ГРУППА|РОЭР|МРЭО)[^\n]{0,80}", re.IGNORECASE)
@@ -41,11 +44,37 @@ def _names(blocks: list[OcrBlock]) -> list[dict[str, Any]]:
 
 
 def _labeled_date(label: str, blocks: list[OcrBlock]) -> tuple[str | None, float]:
+    """The date after «4a»/«4b»: on one line, or on the next line when the caption stands alone."""
     lines = group_lines(blocks)
-    for line in lines:
+    wanted = label.upper()
+    for index, line in enumerate(lines):
         upper = line.text.upper()
-        if label in upper:
-            parsed = parse_date(line.text.replace(label, " "))
+        position = upper.find(wanted)
+        if position < 0:
+            continue
+        parsed = parse_date(line.text[position + len(label):])
+        if parsed:
+            return format_date(parsed), line.block.score
+        if index + 1 < len(lines):
+            parsed = parse_date(lines[index + 1].text)
+            if parsed:
+                return format_date(parsed), line.block.score
+    return None, 0.0
+
+
+def _birth_date(lines) -> tuple[str | None, float]:
+    """Field «3.» holds the birth date; the caption and the value may share a line or not."""
+    for index, line in enumerate(lines):
+        stripped = line.text.strip()
+        if re.fullmatch(r"3[.)]?", stripped):
+            if index + 1 < len(lines):
+                parsed = parse_date(lines[index + 1].text)
+                if parsed:
+                    return format_date(parsed), line.block.score
+            continue
+        match = re.match(r"^3[.)]\s+(\S.*)$", stripped)
+        if match:
+            parsed = parse_date(match.group(1))
             if parsed:
                 return format_date(parsed), line.block.score
     return None, 0.0
@@ -58,6 +87,8 @@ def parse(blocks: list[OcrBlock], width: int = 0, height: int = 0) -> dict[str, 
     for key, index in (("last_name", 0), ("first_name", 1), ("middle_name", 2)):
         value = names[index] if len(names) > index else {"value": None, "confidence": 0.0}
         fields[key] = {**field(value["confidence"]), "value": value["value"]}
+    if not any(fields[key]["value"] for key in ("last_name", "first_name", "middle_name")):
+        notes.append("ФИО на ВУ не распознано — введите вручную.")
 
     number = None
     number_score = 0.0
@@ -73,25 +104,30 @@ def parse(blocks: list[OcrBlock], width: int = 0, height: int = 0) -> dict[str, 
     fields["issue_date"] = {**field(issue_score), "value": issue_date}
     fields["expiry_date"] = {**field(expiry_score), "value": expiry_date}
 
-    birth_date = None
+    birth_date, birth_score = _birth_date(group_lines(blocks))
     for line in group_lines(blocks):
         if "РОЖДЕНИ" in line.text.upper():
             parsed = parse_date(line.text)
             if parsed:
-                birth_date = format_date(parsed)
+                birth_date, birth_score = format_date(parsed), line.block.score
                 break
     if birth_date is None and issue_date:
         notes.append("Дата рождения на карточке не найдена.")
-    fields["birth_date"] = {**field(0.6 if birth_date else 0.0), "value": birth_date}
+    fields["birth_date"] = {**field(birth_score), "value": birth_date}
 
-    issued_by = text_right_of("4C", blocks) or text_right_of("4c", blocks)
+    issued_by = text_right_of("4C", blocks)
+    if issued_by and not any(character.isalnum() for character in issued_by):
+        issued_by = None
     if not issued_by:
         for block in blocks:
             match = ISSUER_RE.search(block.text)
             if match and len(match.group(0)) > 8:
                 issued_by = match.group(0).strip()
                 break
-    fields["issued_by"] = {**field(0.6 if issued_by else 0.0), "value": issued_by}
+    fields["issued_by"] = {
+        **field(0.6 if issued_by else 0.0),
+        "value": issued_by.strip(" :.-—)(,") if issued_by else None,
+    }
 
     categories = []
     for block in blocks:
@@ -99,6 +135,11 @@ def parse(blocks: list[OcrBlock], width: int = 0, height: int = 0) -> dict[str, 
         match = CATEGORY_RE.search(latin)
         if match:
             categories.append(re.sub(r"\s+", "", match.group(0)))
+            continue
+        token = latin.strip(" .,;:/()")
+        if token in CATEGORY_CODES:
+            categories.append(token)
+    categories = list(dict.fromkeys(categories))
     fields["categories"] = {**field(0.5 if categories else 0.0), "value": ", ".join(categories) or None}
 
     return {"fields": fields, "notes": notes, "confidence": confidence_of(blocks)}

@@ -103,9 +103,11 @@ shared, but the second instance does not disturb the first one on port 8765.
   client, a driving licence as a ВУ record, СТС/ПТС as a client document with its scan; the documents
   page keeps its last result in sessionStorage while the agent walks to a card and back. Step 86
   (2026-12-02) made the snapshot version race retry instead of failing when two saves of one request
-  compute the same next version.
+  compute the same next version. Step 87 fixed OCR on the owner's real photos: СТС is no longer detected
+  as a ПТС, the VIN keeps its legal «Z», the СТС number accepts «№» and its owner comes from the back
+  page, the ВУ expiry is no longer the issue date, and the ВУ birth date and categories are read.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 735 tests pass and 11 skip without a database (extension e2e needs Playwright,
+- Checks: with `PYTHONUTF8=1` 746 tests pass and 11 skip without a database (extension e2e needs Playwright,
   the PostgreSQL round trips need `TEST_DATABASE_URL`); with `TEST_DATABASE_URL` set the PostgreSQL round
   trips run as well.
   Ruff and `node --check` clean, GitHub Actions green.

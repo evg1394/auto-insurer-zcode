@@ -1774,3 +1774,33 @@ appends a snapshot on every save, so a double click or a retried orchestrator ca
   default READ COMMITTED is what lets the re-read see the winner; that is the isolation the app already
   uses.
 - Full local run with `PYTHONUTF8=1`: 735 passed, 11 skipped.
+
+## Step 87 — OCR on real СТС, ПТС and ВУ photos (2026-12-02, branch `feature/ocr-real-documents`)
+
+The owner sent photos of a real СТС (front and back), a ПТС (a two-page spread) and a ВУ (front and back).
+The first run had clear defects: the СТС front was detected as a ПТС, its number was the ПТС reference,
+its «owner» was the header, the VIN lost its leading «Z», the ВУ expiry repeated the issue date and the
+birth date was missing.
+
+- **Detection.** СТС and ПТС share the vehicle captions («мощность», «экологический класс», «шасси»,
+  «кузов»), so on the real СТС those words outweighed the header. The header now weighs more and the
+  shared captions less; the back page is recognised by «СОБСТВЕННИК (ВЛАДЕЛЕЦ)», and a ПТС by
+  «ПАСПОРТ ТРАНС…» even when the recogniser garbles «ТРАНСПОРТНОГО».
+- **VIN.** «Z» is a legal VIN letter, so the Z→2 mapping is gone: `Z8TVABHVAJM002756` is now correct. A
+  VIN must be a whole 17-character block in capitals, so a longer engine number and a garbled «Кузов»
+  line no longer pass as a VIN (better «VIN не найден» than a wrong number).
+- **СТС.** The number accepts «№» («99 09 № 176362»), the ПТС reference line («Паспорт ТС серия …») is
+  skipped, and the owner comes from the capitalised lines under «Собственник (владелец)», skipping the
+  Latin transliteration between them.
+- **ВУ.** «4a»/«4b» are matched case-insensitively and the date is taken after the label (or on the next
+  line), so expiry is 03.10.2029 instead of the issue date. The birth date comes from field «3.», the
+  issuer loses a stray «)», and categories are collected from separate «B», «B1»… blocks.
+- **ПТС.** The series allows the OCR «0» for «О» («40 0X 243511» → 40ОХ / 243511).
+- **Honest limits.** The ПТС spread is read poorly (confidence 0.68): the VIN is not found and the note
+  asks for a better photo. The ВУ back (the category table) is not recognised as a separate document, and
+  the ВУ front's name lines are too garbled, so a note asks to type the name.
+- On the owner's photos after the fixes: СТС front — 9909 / 176362, VIN Z8TVABHVAJM002756, plate
+  Х836ТР102, «ПЕЖО TRAVELLER», 2018; СТС back — 9909 / 176362 and ВАЛИАХМЕТОВ РАДИК РАМИЛЕВИЧ; ВУ —
+  9912548751, 21.07.1981, 03.10.2019 / 03.10.2029, ГИБДД0275, B / B1 / C / C1; ПТС — 40ОХ / 243511, 2018.
+- Tests: 11 new in `tests/test_ocr_documents.py`.
+- Full local run with `PYTHONUTF8=1`: 746 passed, 11 skipped.
