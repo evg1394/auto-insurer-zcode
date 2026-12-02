@@ -1909,3 +1909,15 @@ its edges to change dates, dates on the bar, in-progress bars that keep growing,
 - Full local run with `PYTHONUTF8=1`: 764 passed, 11 skipped.
 - Not verified: a real browser — the drag needs a mouse; the owner should try it at 1400 px and a narrow PC
   window.
+
+## Step 93 — The Gantt menu no longer closes itself (2026-12-02, branch `fix/gantt-menu-close`)
+
+The owner reported that a click on a Gantt bar showed no menu, while dragging worked. The menu was opened on
+`pointerup`, but the browser fires a `click` right after the same gesture; that click reached the
+outside-click handler and closed the menu at once.
+
+- The outside-click handler now ignores the click that belongs to the opening gesture: a target inside
+  `.gantt-bar` and a 500 ms grace window right after opening are not treated as "outside".
+- `tasks-gantt.js` cache version moved to `20261202-7` (step 92 changed the file without a version bump).
+- Full local run with `PYTHONUTF8=1`: 764 passed, 11 skipped.
+- Not verified: a real browser; the owner should hard-refresh (Ctrl+F5) and retry the click.

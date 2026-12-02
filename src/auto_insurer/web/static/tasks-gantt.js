@@ -105,6 +105,7 @@ calls the small task APIs. Dates are formatted locally on purpose: toISOString()
       return button;
     }));
     menu.dataset.taskId = id;
+    menu.dataset.openedAt = String(Date.now());
     const rect = bar.getBoundingClientRect();
     menu.hidden = false;
     const left = Math.min(Math.max(8, rect.left), window.innerWidth - menu.offsetWidth - 8);
@@ -237,7 +238,11 @@ calls the small task APIs. Dates are formatted locally on purpose: toISOString()
 
   menu.addEventListener('click', (event) => event.stopPropagation());
   document.addEventListener('click', (event) => {
-    if (!menu.hidden && !menu.contains(event.target)) closeMenu();
+    if (menu.hidden) return;
+    if (Date.now() - Number(menu.dataset.openedAt || 0) < 500) return;
+    // The click that follows pointerup on a bar is the same gesture that opened the menu: keep it open.
+    if (event.target.closest('.gantt-bar')) return;
+    if (!menu.contains(event.target)) closeMenu();
   });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') closeMenu();
