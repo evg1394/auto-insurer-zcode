@@ -1,4 +1,5 @@
 import logging
+from datetime import date
 from pathlib import Path
 from urllib.parse import urlencode
 from uuid import UUID
@@ -28,12 +29,14 @@ from .services.request_statuses import STATUS_LABELS, STATUS_TONES
 from .services.requests import get_request
 from .services.task_calendar import TASK_TYPE_LABELS, WEEKDAYS, calendar_overview
 from .services.task_directory import (
+    GANTT_SCALES,
     PERIOD_OPTIONS,
     STATUS_OPTIONS,
     TYPE_OPTIONS,
     TaskFilter,
     task_board,
     task_directory,
+    task_gantt,
 )
 from .services.tasks import list_tasks
 
@@ -175,28 +178,58 @@ def tasks_page(
     period: str = "all",
     task_type: str = "",
     view: str = "list",
+    scale: str = "week",
+    anchor: str = "",
 ):
     filters = TaskFilter.from_query(q=q, status=status, period=period, task_type=task_type)
-    view = view if view in {"list", "kanban"} else "list"
+    view = view if view in {"list", "kanban", "gantt"} else "list"
+    anchor_date = None
+    if anchor:
+        try:
+            anchor_date = date.fromisoformat(anchor)
+        except ValueError:
+            anchor_date = None
     with SessionLocal() as session:
         directory = task_directory(session, filters) if view == "list" else None
         board = task_board(session, filters) if view == "kanban" else None
+        gantt = task_gantt(session, filters, scale=scale, anchor=anchor_date) if view == "gantt" else None
     base = {"q": filters.q, "period": filters.period, "task_type": filters.task_type}
-    counts = (directory or board).counts
+    counts = (directory or board or gantt).counts
+    gantt_scale_urls: dict[str, str] = {}
+    gantt_prev_url = gantt_next_url = gantt_today_url = ""
+    if gantt is not None:
+        gantt_scale_urls = {
+            code: "/tasks?" + urlencode({**base, "view": "gantt", "scale": code})
+            for code, _ in GANTT_SCALES
+        }
+        gantt_prev_url = "/tasks?" + urlencode(
+            {**base, "view": "gantt", "scale": gantt.scale, "anchor": gantt.prev_anchor.isoformat()}
+        )
+        gantt_next_url = "/tasks?" + urlencode(
+            {**base, "view": "gantt", "scale": gantt.scale, "anchor": gantt.next_anchor.isoformat()}
+        )
+        gantt_today_url = "/tasks?" + urlencode({**base, "view": "gantt", "scale": gantt.scale})
     return render_with_task_ui(
         request,
         "tasks.html",
         {
             "directory": directory,
             "board": board,
+            "gantt": gantt,
             "counts": counts,
             "view": view,
             "filter": filters,
             "status_options": STATUS_OPTIONS,
             "period_options": PERIOD_OPTIONS,
             "type_options": TYPE_OPTIONS,
+            "gantt_scales": GANTT_SCALES,
+            "gantt_scale_urls": gantt_scale_urls,
+            "gantt_prev_url": gantt_prev_url,
+            "gantt_next_url": gantt_next_url,
+            "gantt_today_url": gantt_today_url,
             "list_url": "/tasks?" + urlencode({**base, "view": "list"}),
             "kanban_url": "/tasks?" + urlencode({**base, "view": "kanban"}),
+            "gantt_url": "/tasks?" + urlencode({**base, "view": "gantt"}),
         },
     )
 

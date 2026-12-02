@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>Задачи — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261202-4">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261202-5">
 </head>
 <body>
 <div class="app-shell">
 <aside class="sidebar"><div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM</div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/summary">Сводка дня</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item active" href="/tasks">Задачи</a><a class="nav-item" href="/calendar">Календарь</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item" href="/renewals">Продления</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a></nav><div class="sidebar-footer theme-entry"><span>Локальная CRM</span><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Оформление</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
 <main class="main-content tasks-page">
-<header class="topbar"><div><p class="pipeline-eyebrow">РАБОЧИЙ ДЕНЬ</p><h1>Задачи</h1><p>Все задачи в одном списке: сроки, клиенты и заявки. Новую задачу можно взять в работу или отменить одним кликом. Нажмите на задачу, чтобы открыть её.</p></div><div class="topbar-actions">{% if view == 'kanban' %}<a class="button button-secondary" href="{{ list_url }}">Список</a>{% else %}<a class="button button-secondary" href="{{ kanban_url }}">Канбан</a>{% endif %}<a class="button button-secondary" href="/calendar">Календарь</a><a class="button button-primary" href="/?newTask=1">+ Новая задача</a></div></header>
+<header class="topbar"><div><p class="pipeline-eyebrow">РАБОЧИЙ ДЕНЬ</p><h1>Задачи</h1><p>Все задачи в одном списке: сроки, клиенты и заявки. Новую задачу можно взять в работу или отменить одним кликом. Нажмите на задачу, чтобы открыть её.</p></div><div class="topbar-actions"><div class="task-view-switch">{% if view == 'list' %}<span class="button button-primary" aria-current="page">Список</span>{% else %}<a class="button button-secondary" href="{{ list_url }}">Список</a>{% endif %}{% if view == 'kanban' %}<span class="button button-primary" aria-current="page">Канбан</span>{% else %}<a class="button button-secondary" href="{{ kanban_url }}">Канбан</a>{% endif %}{% if view == 'gantt' %}<span class="button button-primary" aria-current="page">Гант</span>{% else %}<a class="button button-secondary" href="{{ gantt_url }}">Гант</a>{% endif %}</div><a class="button button-secondary" href="/calendar">Календарь</a><a class="button button-primary" href="/?newTask=1">+ Новая задача</a></div></header>
 
 <section class="analytics-metrics task-metrics">
 <a class="metric metric-link" href="/tasks?period=overdue{% if view == 'kanban' %}&amp;view=kanban{% endif %}"><div class="metric-label">Просрочено</div><div class="metric-value">{{ counts.overdue }}</div></a>
@@ -58,6 +58,42 @@
 {% else %}
 <div class="directory-empty"><strong>Задач не найдено.</strong><p>Измените фильтры или создайте задачу — она появится здесь.</p><div class="directory-filter-actions"><a class="button button-secondary" href="{{ kanban_url }}">Сбросить фильтры</a><a class="button button-primary" href="/?newTask=1">+ Новая задача</a></div></div>
 {% endif %}
+{% elif view == 'gantt' %}
+<form class="directory-filters" method="get" action="/tasks" aria-label="Фильтры задач">
+<input type="hidden" name="view" value="gantt">
+<input type="hidden" name="scale" value="{{ gantt.scale }}">
+<label class="directory-field directory-field-search">Поиск<input name="q" value="{{ filter.q }}" maxlength="120" placeholder="Название задачи, клиент или заявка"></label>
+<label class="directory-field">Тип<select name="task_type"><option value="">Любой тип</option>{% for value, label in type_options %}<option value="{{ value }}"{% if filter.task_type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<div class="directory-filter-actions"><button class="button button-primary" type="submit">Показать</button><a class="button button-secondary directory-reset" href="/tasks?view=gantt">Сбросить</a></div>
+</form>
+{% if gantt %}
+<div class="gantt-toolbar">
+<div class="gantt-scale" role="group" aria-label="Масштаб">{% for code, label in gantt_scales %}{% if code == gantt.scale %}<span class="button button-primary" aria-current="true">{{ label }}</span>{% else %}<a class="button button-secondary" href="{{ gantt_scale_urls[code] }}">{{ label }}</a>{% endif %}{% endfor %}</div>
+<div class="gantt-nav"><a class="button button-secondary" href="{{ gantt_prev_url }}">← Раньше</a><a class="button button-secondary" href="{{ gantt_today_url }}">Сегодня</a><a class="button button-secondary" href="{{ gantt_next_url }}">Позже →</a></div>
+</div>
+<p class="gantt-range">{{ gantt.window_start.strftime('%d.%m.%Y') }} — {{ gantt.window_end.strftime('%d.%m.%Y') }}</p>
+{% if gantt.bars %}
+<div class="gantt-scroll" data-gantt>
+<table class="gantt-table gantt-scale-{{ gantt.scale }}">
+<colgroup><col class="gantt-task-col">{% for label in gantt.buckets %}<col>{% endfor %}</colgroup>
+<thead><tr><th class="gantt-task-col" scope="col">Задача</th>{% for label in gantt.buckets %}<th scope="col"{% if gantt.today_bucket is not none and loop.index0 == gantt.today_bucket %} class="gantt-today"{% endif %}>{{ label }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for bar in gantt.bars %}
+<tr>
+<th class="gantt-task-col" scope="row"><button class="gantt-task" type="button" data-task-id="{{ bar.row.id }}">{{ bar.row.title }}</button><span class="gantt-task-meta">{{ bar.row.client_name or 'Без клиента' }}{% if bar.row.is_overdue %} · просрочено{% endif %}</span></th>
+{% if bar.start > 1 %}<td class="gantt-slot" colspan="{{ bar.start - 1 }}"></td>{% endif %}
+<td class="gantt-bar-cell" colspan="{{ bar.span }}"><button class="gantt-bar" type="button" data-task-id="{{ bar.row.id }}" data-tone="{% if bar.row.is_overdue %}overdue{% elif bar.row.status == 'completed' %}completed{% elif bar.row.status == 'in_progress' %}in_progress{% else %}open{% endif %}">{{ bar.row.title }}</button></td>
+{% set trailing = gantt.buckets|length - bar.start - bar.span + 1 %}
+{% if trailing > 0 %}<td class="gantt-slot" colspan="{{ trailing }}"></td>{% endif %}
+</tr>
+{% endfor %}
+</tbody></table>
+</div>
+{% if gantt.limited %}<p class="directory-note">Показаны не все задачи. Уточните фильтры, чтобы сузить список.</p>{% endif %}
+{% else %}
+<div class="directory-empty"><strong>Задач в этом периоде нет.</strong><p>Сдвиньте окно кнопками «Раньше / Позже» или создайте задачу.</p><div class="directory-filter-actions"><a class="button button-secondary" href="{{ gantt_today_url }}">Сегодня</a><a class="button button-primary" href="/?newTask=1">+ Новая задача</a></div></div>
+{% endif %}
+{% endif %}
 {% else %}
 <form class="directory-filters" method="get" action="/tasks" aria-label="Фильтры задач">
 <label class="directory-field directory-field-search">Поиск<input name="q" value="{{ filter.q }}" maxlength="120" placeholder="Название задачи, клиент или заявка"></label>
@@ -82,5 +118,5 @@
 </main></div>
 
 <div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option><option value="luxe">Тема № 3 — Тихий люкс</option><option value="obsidian">Тема № 4 — Обсидиан и шампань</option><option value="deep-emerald">Тема № 5 — Deep Emerald (глубокий изумруд)</option><option value="carbon-blue">Тема № 6 — Carbon &amp; Electric Blue (карбон и электрик)</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="royal">Королевский — индиго</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
-<script src="{{ url_for('static', path='/theme.js') }}?v=20261120-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/tasks-board.js') }}?v=20261202-4"></script>
+<script src="{{ url_for('static', path='/theme.js') }}?v=20261120-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/tasks-board.js') }}?v=20261202-4"></script><script src="{{ url_for('static', path='/tasks-gantt.js') }}?v=20261202-5"></script>
 </body></html>
