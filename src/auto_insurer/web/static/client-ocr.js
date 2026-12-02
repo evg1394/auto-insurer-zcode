@@ -19,6 +19,7 @@ Nothing is written without the agent's button.
   const actions = root.querySelector('[data-ocr-actions]');
   const details = root.querySelector('[data-ocr-details]');
   const textBox = root.querySelector('[data-ocr-text]');
+  const notesBox = root.querySelector('[data-ocr-notes]');
   const FIELD_TITLES = {
     last_name: 'Фамилия', first_name: 'Имя', middle_name: 'Отчество', birth_date: 'Дата рождения',
     sex: 'Пол', series: 'Серия', number: 'Номер', issued_by: 'Кем выдан',
@@ -110,6 +111,63 @@ Nothing is written without the agent's button.
     return data ? String(data.value) : null;
   }
 
+  function ruDate(iso) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    return match ? `${match[3]}.${match[2]}.${match[1]}` : null;
+  }
+
+  function categoryRow(item) {
+    const line = document.createElement('div');
+    line.className = 'backup-row';
+    const label = document.createElement('span');
+    label.className = 'backup-row-label';
+    label.textContent = 'Стаж ' + item.category;
+    const value = document.createElement('strong');
+    value.textContent = item.experience_start_date ? 'с ' + ruDate(item.experience_start_date) : 'не указан';
+    if (item.expiry_date) value.textContent += ' · до ' + ruDate(item.expiry_date);
+    line.append(label, value);
+    return line;
+  }
+
+  function hasCategoryTable(data) {
+    return Boolean(data && Array.isArray(data.category_dates) && data.category_dates.length);
+  }
+
+  function licenseDigits(data) {
+    const field = data && data.fields && data.fields.number;
+    return field && field.value ? String(field.value).replace(/\D/g, '') : '';
+  }
+
+  function shouldMergeLicense(previous, incoming) {
+    if (!previous || previous.document_type !== 'driver_license'
+        || incoming.document_type !== 'driver_license') return false;
+    if (hasCategoryTable(previous) !== hasCategoryTable(incoming)) {
+      const front = hasCategoryTable(previous) ? incoming : previous;
+      return Boolean(front.fields && front.fields.issue_date && front.fields.issue_date.value);
+    }
+    const first = licenseDigits(previous);
+    return Boolean(first && first === licenseDigits(incoming));
+  }
+
+  function mergeLicenseResults(previous, incoming) {
+    const merged = JSON.parse(JSON.stringify(incoming));
+    merged.fields = merged.fields || {};
+    Object.entries(previous.fields || {}).forEach(([key, data]) => {
+      const current = merged.fields[key];
+      if (!current || !current.value || (data.value && data.confidence > (current.confidence || 0))) {
+        merged.fields[key] = data;
+      }
+    });
+    const dates = {};
+    (previous.category_dates || []).forEach((item) => { dates[item.category] = item; });
+    (incoming.category_dates || []).forEach((item) => { dates[item.category] = item; });
+    merged.category_dates = Object.keys(dates).map((key) => dates[key]);
+    merged.field_order = Object.keys(FIELD_TITLES).filter((key) => merged.fields[key]);
+    merged.notes = Array.from(new Set([...(previous.notes || []), ...(incoming.notes || [])]));
+    merged.confidence = Math.max(previous.confidence || 0, incoming.confidence || 0);
+    return merged;
+  }
+
   function passportPayload(current) {
     const mapping = {
       last_name: 'last_name', first_name: 'first_name', middle_name: 'middle_name',
@@ -177,16 +235,31 @@ Nothing is written without the agent's button.
 
   async function applyDriverLicense(button) {
     const issueDate = isoDate(value('issue_date'));
-    const number = (value('number') || '').replace(/\D/g, '');
-    if (!number || !issueDate) {
+    const raw = (value('number') || '').replace(/\D/g, '');
+    if (!raw || !issueDate) {
       showMessage(
         'Для записи ВУ нужны как минимум номер и дата выдачи — на фото их не хватило.',
         'error',
       );
       return;
     }
+    let series = value('series');
+    let number = raw;
+    if (raw.length === 10) {
+      series = raw.slice(0, 4);
+      number = raw.slice(4);
+    }
+    const categories = (result.category_dates || [])
+      .filter((item) => ['A', 'B', 'C', 'D'].includes(item.category) && item.experience_start_date)
+      .map((item) => ({
+        category: item.category,
+        experience_start_date: item.experience_start_date,
+        expiry_date: item.expiry_date || null,
+        restrictions: item.restrictions || null,
+      }));
     await api('POST', `/api/clients/${clientId}/driver-licenses`, {
       is_current: true,
+      series,
       number,
       issue_date: issueDate,
       expiry_date: isoDate(value('expiry_date')),
@@ -194,6 +267,7 @@ Nothing is written without the agent's button.
       holder_last_name: value('last_name'),
       holder_first_name: value('first_name'),
       holder_middle_name: value('middle_name'),
+      categories,
     });
     button.textContent = 'Добавлено ✓';
     showMessage('Водительское удостоверение добавлено в карточку.', 'ok');
@@ -232,6 +306,7 @@ Nothing is written without the agent's button.
     clear(summary);
     clear(fieldsBox);
     clear(actions);
+    if (notesBox) clear(notesBox);
     const title = document.createElement('div');
     title.className = 'backup-row';
     const nameLabel = document.createElement('span');
@@ -253,11 +328,14 @@ Nothing is written without the agent's button.
     (result.field_order || Object.keys(result.fields || {})).forEach((key) => {
       if (result.fields[key]) fieldsBox.appendChild(row(key, result.fields[key]));
     });
+    (result.category_dates || []).forEach((item) => {
+      fieldsBox.appendChild(categoryRow(item));
+    });
     (result.notes || []).forEach((note) => {
       const paragraph = document.createElement('p');
       paragraph.className = 'backup-warning';
       paragraph.textContent = note;
-      root.querySelector('[data-ocr-notes]').appendChild(paragraph);
+      if (notesBox) notesBox.appendChild(paragraph);
     });
     textBox.textContent = result.text || '';
     details.hidden = !result.text;
@@ -282,13 +360,20 @@ Nothing is written without the agent's button.
         headers: { 'Content-Type': file.type || 'application/octet-stream' },
         body: file,
       });
-      result = await response.json().catch(() => ({}));
+      const incoming = await response.json().catch(() => ({}));
       if (!response.ok) {
-        showMessage(result.detail || 'Не удалось распознать документ.', 'error');
+        showMessage(incoming.detail || 'Не удалось распознать документ.', 'error');
         return;
       }
+      const merged = shouldMergeLicense(result, incoming);
+      result = merged ? mergeLicenseResults(result, incoming) : incoming;
       render();
-      showMessage('Готово. Проверьте поля и запишите то, что нужно.', 'ok');
+      showMessage(
+        merged
+          ? 'Лицевая и обратная стороны объединены. Проверьте поля и запишите.'
+          : 'Готово. Проверьте поля и запишите то, что нужно.',
+        'ok',
+      );
     } catch (error) {
       showMessage('Не удалось распознать документ.', 'error');
     } finally {

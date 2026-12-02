@@ -71,7 +71,7 @@ def parse_blocks(
         }
     parsed = parser(blocks, width, height)
     fields = parsed["fields"]
-    return {
+    result = {
         "document_type": document_type,
         "document_title": detect.TITLES[document_type],
         "confidence": parsed["confidence"],
@@ -80,6 +80,16 @@ def parse_blocks(
         "notes": parsed["notes"],
         "type_scores": type_scores,
     }
+    if parsed.get("category_dates"):
+        result["category_dates"] = parsed["category_dates"]
+    return result
+
+
+def _merge_category_dates(first, second) -> list[dict[str, Any]]:
+    merged = {item["category"]: item for item in first or []}
+    for item in second or []:
+        merged[item["category"]] = item
+    return list(merged.values())
 
 
 def _prefer_new(new: dict[str, Any], current: dict[str, Any]) -> bool:
@@ -118,6 +128,10 @@ def merge_parsed(first: dict[str, Any], second: dict[str, Any]) -> dict[str, Any
         if note not in notes:
             notes.append(note)
     merged["notes"] = notes
+    if first.get("category_dates") or second.get("category_dates"):
+        merged["category_dates"] = _merge_category_dates(
+            first.get("category_dates"), second.get("category_dates")
+        )
     return merged
 
 

@@ -34,6 +34,11 @@ def block(text: str, y: float | None = None, x: float = 0, score: float = 0.95) 
     return OcrBlock(text=text, box=(x, y, x + 400, y + 30), score=score)
 
 
+def boxed(text: str, x: float, y: float, width: float = 60, height: float = 18, score: float = 0.95):
+    """A block with exact coordinates, for the back-page table."""
+    return OcrBlock(text=text, box=(x, y, x + width, y + height), score=score)
+
+
 def mrz_pair(number: str = "4512345678", birth: str = "900517", expiry: str = "250517") -> list[str]:
     line1 = ("PNRUS" + "IVANOV<<IVAN<IVANOVICH" + "<" * 40)[:44]
     line2 = (
@@ -198,6 +203,43 @@ def test_driver_licence_categories_can_be_separate_tokens():
     blocks = [block("ВОДИТЕЛЬСКОЕ УДОСТОВЕРЕНИЕ"), block("B"), block("B1"), block("c"), block("C1")]
     fields = driver_license.parse(blocks)["fields"]
     assert fields["categories"]["value"] == "B, B1, C, C1"
+
+
+def vu_back_blocks():
+    """The real back page: columns 10/11/12, category rows, field 14 with the year."""
+    return [
+        boxed("10.", 376, 86), boxed("11.", 510, 85), boxed("12", 685, 83),
+        boxed("A", 174, 110), boxed("A1", 172, 128),
+        boxed("B", 174, 151), boxed("22.10.1999", 348, 152, 98), boxed("03.10.2029", 473, 150, 105),
+        boxed("B1", 171, 170), boxed("22.10.1999", 346, 172, 99), boxed("03.10.2029", 473, 173, 103),
+        boxed("C", 171, 193), boxed("03.10.2029", 472, 194, 104),
+        boxed("C1", 170, 215), boxed("03.10.2029", 471, 217, 105),
+        boxed("D", 169, 237), boxed("D1", 167, 258), boxed("BE", 166, 280),
+        boxed("14.1999", 133, 459, 92),
+    ]
+
+
+def test_vu_back_is_recognised_as_a_driving_licence():
+    assert detect.detect(vu_back_blocks())[0] == "driver_license"
+
+
+def test_vu_back_category_experience_uses_the_field_14_rule():
+    """Column 10 empty + column 11 filled -> 31 December of the year in field 14 (here 1999)."""
+    parsed = driver_license.parse(vu_back_blocks())
+    dates = {item["category"]: item for item in parsed["category_dates"]}
+    assert dates["B"]["experience_start_date"] == "1999-10-22"
+    assert dates["B1"]["experience_start_date"] == "1999-10-22"
+    assert dates["C"]["experience_start_date"] == "1999-12-31"
+    assert dates["C1"]["experience_start_date"] == "1999-12-31"
+    assert dates["C"]["expiry_date"] == "2029-10-03"
+    assert any("31.12.1999" in note for note in parsed["notes"])
+
+
+def test_category_dates_reach_the_parsed_result():
+    result = parse_blocks(vu_back_blocks(), force_type="driver_license")
+    assert result["document_type"] == "driver_license"
+    assert {item["category"] for item in result["category_dates"]} >= {"B", "C"}
+    assert result["fields"]["categories"]["value"] == "B, B1, C, C1"
 
 
 def test_sts_fields():

@@ -41,6 +41,28 @@ def test_script_writes_into_the_crm_and_not_only_copies():
     assert "window.alert" not in script
 
 
+def test_driver_licence_write_splits_series_and_sends_category_dates():
+    script = (WEB / "static" / "client-ocr.js").read_text(encoding="utf-8")
+    assert "raw.length === 10" in script
+    assert "raw.slice(0, 4)" in script and "raw.slice(4)" in script
+    assert "category_dates" in script and "experience_start_date" in script
+    assert "['A', 'B', 'C', 'D']" in script
+
+
+def test_recognition_merges_the_front_and_back_of_a_licence():
+    script = (WEB / "static" / "client-ocr.js").read_text(encoding="utf-8")
+    assert "shouldMergeLicense" in script and "mergeLicenseResults" in script
+    assert "Лицевая и обратная стороны объединены" in script
+
+
+def test_ocr_assets_have_a_fresh_cache_version():
+    card = (WEB / "templates" / "client_360.html").read_text(encoding="utf-8")
+    documents = (WEB / "templates" / "documents.html").read_text(encoding="utf-8")
+    assert "client-ocr.js') }}?v=20261202-4" in card
+    assert "ocr.js') }}?v=20261202-4" in documents
+    assert "category_dates" in (WEB / "static" / "ocr.js").read_text(encoding="utf-8")
+
+
 def test_documents_page_keeps_the_result_between_visits():
     script = (WEB / "static" / "ocr.js").read_text(encoding="utf-8")
     assert "auto-insurer-ocr-result" in script

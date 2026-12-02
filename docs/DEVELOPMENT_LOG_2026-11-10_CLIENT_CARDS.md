@@ -1804,3 +1804,25 @@ birth date was missing.
   9912548751, 21.07.1981, 03.10.2019 / 03.10.2029, ГИБДД0275, B / B1 / C / C1; ПТС — 40ОХ / 243511, 2018.
 - Tests: 11 new in `tests/test_ocr_documents.py`.
 - Full local run with `PYTHONUTF8=1`: 746 passed, 11 skipped.
+
+## Step 88 — ВУ back page: category experience and the field 14 rule (2026-12-02, branch `feature/vu-back-categories`)
+
+The owner described how the back of a Russian driving licence is read: when column 10 (the start of
+experience) is empty and column 11 in the same row has a date, the start is 31 December of the year printed
+in field 14. On the owner's licence that gives category C and C1 «с 31.12.1999», while B and B1 keep their
+printed 22.10.1999.
+
+- **The back page is a document.** Detection now recognises it by the table header «10. 11. 12.».
+- **Table parse.** `driver_license._category_table` finds the three column headers by x, the category rows
+  by their codes, and attaches each date to its row by y (tolerance from the row spacing). Field 14 is read
+  from «14.1999» or from a separate year next to «14.». The rule fills a missing column 10 with
+  31.12.<year>; a printed start date always wins. Restrictions from column 12 are kept too.
+- **API shape.** The result carries `category_dates`: category, experience start, expiry, restrictions. A
+  note names the categories that got the fallback.
+- **The card uses it.** The client card merges the front and back of one licence (one has the issue date,
+  the other the table), shows «Стаж B/C…» rows, and «Добавить ВУ клиенту» now sends the 4-digit series and
+  6-digit number split from the 10-digit number plus the A/B/C/D category dates. The «Документы» page shows
+  the same category rows.
+- Tests: the back is detected as a licence; B/B1 keep 22.10.1999; C/C1 get 31.12.1999; the parsed result
+  carries the dates; the card script splits the number and sends categories; asset versions bumped.
+- Full local run with `PYTHONUTF8=1`: 752 passed, 11 skipped.
