@@ -174,24 +174,31 @@ GANTT_WINDOWS = {"day": 21, "week": 12, "month": 6}
 
 
 @dataclass(frozen=True)
+class GanttBucket:
+    label: str
+    days: int
+    today: bool = False
+
+
+@dataclass(frozen=True)
 class GanttBar:
     row: TaskRow
-    start: int  # 1-based column on the timeline
-    span: int   # number of columns the bar covers
+    start: int  # 1-based day on the timeline
+    span: int   # number of days the bar covers
     overrun: bool = False  # in progress and already past the planned due date
 
 
 @dataclass
 class GanttBoard:
     bars: list[GanttBar]
-    buckets: list[str]
+    buckets: list[GanttBucket]
+    total_days: int
     window_start: date
     window_end: date
     scale: str
     filter: TaskFilter
     counts: dict[str, int] = field(default_factory=dict)
     today: date = field(default_factory=date.today)
-    today_bucket: int | None = None
     prev_anchor: date | None = None
     next_anchor: date | None = None
     limited: bool = False
@@ -309,38 +316,46 @@ def _add_months(value: date, months: int) -> date:
 
 def _gantt_window(
     scale: str, anchor: date | None, today: date
-) -> tuple[date, date, list[str], int | None]:
+) -> tuple[date, date, list[GanttBucket]]:
     if scale == "day":
         start = anchor or (today - timedelta(days=3))
         count = GANTT_WINDOWS["day"]
         end = start + timedelta(days=count - 1)
-        buckets = [(start + timedelta(days=index)).strftime("%d.%m") for index in range(count)]
-        today_bucket = (today - start).days
+        buckets = [
+            GanttBucket(label=(start + timedelta(days=index)).strftime("%d.%m"), days=1,
+                        today=(start + timedelta(days=index)) == today)
+            for index in range(count)
+        ]
     elif scale == "week":
         base = anchor or (today - timedelta(weeks=2))
         start = base - timedelta(days=base.weekday())
         count = GANTT_WINDOWS["week"]
         end = start + timedelta(weeks=count) - timedelta(days=1)
-        buckets = [(start + timedelta(weeks=index)).strftime("%d.%m") for index in range(count)]
-        today_bucket = (today - start).days // 7
+        buckets = [
+            GanttBucket(
+                label=(start + timedelta(weeks=index)).strftime("%d.%m"),
+                days=7,
+                today=start + timedelta(weeks=index) <= today < start + timedelta(weeks=index + 1),
+            )
+            for index in range(count)
+        ]
     else:
         base = anchor or _add_months(_month_start(today), -1)
         start = _month_start(base)
         count = GANTT_WINDOWS["month"]
         end = _add_months(start, count) - timedelta(days=1)
-        buckets = [_add_months(start, index).strftime("%m.%Y") for index in range(count)]
-        today_bucket = (today.year - start.year) * 12 + (today.month - start.month)
-    if not 0 <= today_bucket < count:
-        today_bucket = None
-    return start, end, buckets, today_bucket
-
-
-def _gantt_index(scale: str, window_start: date, value: date) -> int:
-    if scale == "day":
-        return (value - window_start).days
-    if scale == "week":
-        return (value - window_start).days // 7
-    return (value.year - window_start.year) * 12 + (value.month - window_start.month)
+        buckets = []
+        for index in range(count):
+            first = _add_months(start, index)
+            following = _add_months(start, index + 1)
+            buckets.append(
+                GanttBucket(
+                    label=first.strftime("%m.%Y"),
+                    days=(following - first).days,
+                    today=first.year == today.year and first.month == today.month,
+                )
+            )
+    return start, end, buckets
 
 
 def _shift_anchor(scale: str, window_start: date, direction: int) -> date:
@@ -370,7 +385,7 @@ def task_gantt(
     reference = today or date.today()
     scale = scale if scale in {code for code, _ in GANTT_SCALES} else "week"
     gstatus = gstatus if gstatus in {code for code, _ in GANTT_STATUS_OPTIONS} else "all"
-    window_start, window_end, buckets, today_bucket = _gantt_window(scale, anchor, reference)
+    window_start, window_end, buckets = _gantt_window(scale, anchor, reference)
     tasks = list_tasks(
         session,
         statuses=None if gstatus == "all" else [gstatus],
@@ -387,20 +402,20 @@ def task_gantt(
             continue
         first_date = max(row.start_date, window_start)
         last_date = min(effective_due, window_end)
-        first = _gantt_index(scale, window_start, first_date)
-        last = _gantt_index(scale, window_start, last_date)
-        bars.append(GanttBar(row=row, start=first + 1, span=max(1, last - first + 1), overrun=overrun))
+        start = (first_date - window_start).days + 1
+        span = (last_date - first_date).days + 1
+        bars.append(GanttBar(row=row, start=start, span=max(1, span), overrun=overrun))
     bars.sort(key=lambda bar: (bar.row.start_date, bar.row.due_date))
     return GanttBoard(
         bars=bars,
         buckets=buckets,
+        total_days=(window_end - window_start).days + 1,
         window_start=window_start,
         window_end=window_end,
         scale=scale,
         filter=filters,
         counts=task_counts(session, today=reference),
         today=reference,
-        today_bucket=today_bucket,
         prev_anchor=_shift_anchor(scale, window_start, -1),
         next_anchor=_shift_anchor(scale, window_start, 1),
         limited=len(tasks) >= limit,

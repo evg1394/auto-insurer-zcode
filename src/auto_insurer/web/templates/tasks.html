@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>Задачи — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261202-6">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261202-7">
 </head>
 <body>
 <div class="app-shell">
@@ -75,21 +75,21 @@
 <p class="gantt-range">{{ gantt.window_start.strftime('%d.%m.%Y') }} — {{ gantt.window_end.strftime('%d.%m.%Y') }}</p>
 <p class="gantt-hint">Нажмите на полоску для действий. Перетащите полоску, чтобы сдвинуть сроки, или потяните за край, чтобы изменить начало или окончание.</p>
 {% if gantt.bars %}
-<div class="gantt-scroll" data-gantt>
-<table class="gantt-table gantt-scale-{{ gantt.scale }}">
-<colgroup><col class="gantt-task-col">{% for label in gantt.buckets %}<col>{% endfor %}</colgroup>
-<thead><tr><th class="gantt-task-col" scope="col">Задача</th>{% for label in gantt.buckets %}<th scope="col"{% if gantt.today_bucket is not none and loop.index0 == gantt.today_bucket %} class="gantt-today"{% endif %}>{{ label }}</th>{% endfor %}</tr></thead>
-<tbody>
+<div class="gantt-scroll">
+<div class="gantt gantt-scale-{{ gantt.scale }}" data-gantt data-total-days="{{ gantt.total_days }}">
+<div class="gantt-head">
+<div class="gantt-task-col">Задача</div>
+<div class="gantt-buckets">{% for bucket in gantt.buckets %}<div class="gantt-bucket" data-days="{{ bucket.days }}"{% if bucket.today %} data-today="true"{% endif %}>{{ bucket.label }}</div>{% endfor %}</div>
+</div>
 {% for bar in gantt.bars %}
-<tr>
-<th class="gantt-task-col" scope="row"><button class="gantt-task" type="button" data-task-id="{{ bar.row.id }}">{{ bar.row.title }}</button><span class="gantt-task-meta">{{ bar.row.client_name or 'Без клиента' }}{% if bar.row.is_overdue %} · просрочено{% endif %}</span></th>
-{% if bar.start > 1 %}<td class="gantt-slot" colspan="{{ bar.start - 1 }}"></td>{% endif %}
-<td class="gantt-bar-cell" colspan="{{ bar.span }}"><button class="gantt-bar" type="button" data-task-id="{{ bar.row.id }}" data-status="{{ bar.row.status }}" data-start-date="{{ bar.row.start_date.isoformat() }}" data-due-date="{{ bar.row.due_date.isoformat() }}" data-effective-due="{% if bar.overrun %}{{ gantt.today.isoformat() }}{% else %}{{ bar.row.due_date.isoformat() }}{% endif %}" data-tone="{% if bar.row.is_overdue or bar.overrun %}overdue{% elif bar.row.status == 'cancelled' %}cancelled{% elif bar.row.status == 'completed' %}completed{% elif bar.row.status == 'in_progress' %}in_progress{% else %}open{% endif %}"{% if bar.overrun %} data-overrun="true"{% endif %}><span class="gantt-bar-text">{{ bar.row.start_date.strftime('%d.%m') }}–{{ bar.row.due_date.strftime('%d.%m') }} · {{ bar.row.title }}</span><span class="gantt-handle gantt-handle-left" aria-hidden="true"></span><span class="gantt-handle gantt-handle-right" aria-hidden="true"></span></button></td>
-{% set trailing = gantt.buckets|length - bar.start - bar.span + 1 %}
-{% if trailing > 0 %}<td class="gantt-slot" colspan="{{ trailing }}"></td>{% endif %}
-</tr>
+<div class="gantt-row">
+<div class="gantt-task-col"><button class="gantt-task" type="button" data-task-id="{{ bar.row.id }}">{{ bar.row.title }}</button><span class="gantt-task-meta">{{ bar.row.client_name or 'Без клиента' }}{% if bar.row.is_overdue %} · просрочено{% endif %}</span></div>
+<div class="gantt-track">
+<button class="gantt-bar" type="button" data-task-id="{{ bar.row.id }}" data-status="{{ bar.row.status }}" data-start-day="{{ bar.start }}" data-span-days="{{ bar.span }}" data-start-date="{{ bar.row.start_date.isoformat() }}" data-due-date="{{ bar.row.due_date.isoformat() }}" data-effective-due="{% if bar.overrun %}{{ gantt.today.isoformat() }}{% else %}{{ bar.row.due_date.isoformat() }}{% endif %}" data-tone="{% if bar.row.is_overdue or bar.overrun %}overdue{% elif bar.row.status == 'cancelled' %}cancelled{% elif bar.row.status == 'completed' %}completed{% elif bar.row.status == 'in_progress' %}in_progress{% else %}open{% endif %}"{% if bar.overrun %} data-overrun="true"{% endif %}><span class="gantt-bar-text">{{ bar.row.start_date.strftime('%d.%m') }}–{{ bar.row.due_date.strftime('%d.%m') }} · {{ bar.row.title }}</span><span class="gantt-handle gantt-handle-left" aria-hidden="true"></span><span class="gantt-handle gantt-handle-right" aria-hidden="true"></span></button>
+</div>
+</div>
 {% endfor %}
-</tbody></table>
+</div>
 </div>
 {% if gantt.limited %}<p class="directory-note">Показаны не все задачи. Уточните фильтры, чтобы сузить список.</p>{% endif %}
 {% else %}
@@ -120,5 +120,5 @@
 </main></div>
 
 <div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option><option value="luxe">Тема № 3 — Тихий люкс</option><option value="obsidian">Тема № 4 — Обсидиан и шампань</option><option value="deep-emerald">Тема № 5 — Deep Emerald (глубокий изумруд)</option><option value="carbon-blue">Тема № 6 — Carbon &amp; Electric Blue (карбон и электрик)</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="royal">Королевский — индиго</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
-<script src="{{ url_for('static', path='/theme.js') }}?v=20261120-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/tasks-board.js') }}?v=20261202-4"></script><script src="{{ url_for('static', path='/tasks-gantt.js') }}?v=20261202-7"></script>
+<script src="{{ url_for('static', path='/theme.js') }}?v=20261120-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/tasks-board.js') }}?v=20261202-4"></script><script src="{{ url_for('static', path='/tasks-gantt.js') }}?v=20261202-8"></script>
 </body></html>

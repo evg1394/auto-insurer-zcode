@@ -1933,3 +1933,22 @@ The owner noticed that the Gantt filter offered «Открытые» and «В р
   templates that include it explicitly, so the browser cannot keep the old file.
 - Full local run with `PYTHONUTF8=1`: 766 passed, 11 skipped.
 - Not verified: the real browser (Ctrl+F5 is needed).
+
+## Step 95 — Gantt dragging steps by one day (2026-12-02, branch `feature/gantt-day-step`)
+
+The owner asked that dragging a bar or its edges change the dates by one day regardless of the scale
+(days / weeks / months). A column-based bar could only change by a whole week or month.
+
+- **Day-precise geometry.** The Gantt body is no longer a table of bucket cells: the header is a flex row of
+  buckets (their widths follow the number of days in each), and every row has a track where the bar is
+  placed with a percentage left/width from `data-start-day` / `data-span-days` over `total-days`. A bar can
+  therefore start and end on any day inside a week or a month.
+- **One-day drag.** The delta is `round(dx / dayWidth)`, where `dayWidth` is the track width divided by the
+  number of days in the window. The whole bar moves by days; the edges add or remove days; the hint and the
+  saved dates are day-precise on every scale.
+- **Server.** `GanttBucket(label, days, today)`, `GanttBoard.total_days`, and bars measured in days instead
+  of buckets; the bucket containing today is flagged for the accent.
+- Tests: week/month windows and total days, day-based bar spans, the in-progress stretch in days, the
+  rendered track/attributes, the script's day-step markers.
+- Full local run with `PYTHONUTF8=1`: 766 passed, 11 skipped.
+- Not verified: a real browser; the owner should try dragging on all three scales.
