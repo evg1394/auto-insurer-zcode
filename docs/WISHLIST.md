@@ -4,7 +4,7 @@ Ideas live here until they are promoted to a roadmap stage.
 
 - Authentication and logout (needed before any multi-user or hosted use; the app is single-user and local today).
 - Settings page for general preferences (theme defaults, data folders) — merged into the integrations centre for now.
-- Visual review of the dashboard sales block and client cards in the Gloss theme and on mobile widths.
+- Visual review of the dashboard sales block and client cards in the Gloss theme and in a narrow PC window (~1000 px).
 - Dark (Gloss) theme and narrow-screen review of the integrations page. (Policy form, client card and all dialogs are reviewed in steps 26–27; the pages «Полисы», «Документы» и «Задачи» exist since steps 54–57.)
 - **Диаграмма Ганта для задач** — отложена намеренно, не потеряна: в исходном репозитории `evg1394/auto-insurer` это issue #2 «Future: add Gantt view for task planning» (открыт). У форка собственные issues, поэтому пункт не был перенесён в этот файл — возвращаю. Это дополнительный вид планирования, а не замена списку и канбану. Первый шаг: переключатель «Гант» на `/tasks`, шкала день/неделя/месяц, полоски от `start_date` до `due_date`, цвет по статусу и просрочке, клик открывает карточку задачи; позже — перетаскивание и растягивание сроков, зависимости, вехи, группировка по клиенту/заявке/полису.
 
