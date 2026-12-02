@@ -343,6 +343,6 @@ def test_directory_pages_have_no_external_scripts_and_use_current_assets():
     for name in ("policies.html", "documents.html"):
         page = (TEMPLATES / name).read_text(encoding="utf-8")
         assert "http://" not in page and "https://" not in page
-        assert "app.css') }}?v=20261202-4" in page
+        assert "app.css') }}?v=20261202-5" in page
         assert "/theme.js" in page and "/shutdown.js" in page
         assert "??" not in page

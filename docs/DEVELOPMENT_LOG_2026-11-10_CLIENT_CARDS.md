@@ -1862,3 +1862,25 @@ it, and the 390 px requirement was legacy from the reference-driven design.
 - Existing responsive CSS stays as it is (it also helps a narrow desktop window), but it is no longer a
   required check for new work and no new mobile-only work is planned.
 - Full local run with `PYTHONUTF8=1`: 756 passed, 11 skipped (docs-only change).
+
+## Step 91 — Gantt planning view (2026-12-02, branch `feature/task-gantt`)
+
+The Gantt chart came back from the original repo's issue #2 (step 90 restored it to the wishlist). This is
+the first slice: a planning timeline next to the list and the kanban, with no chart library.
+
+- **View.** `/tasks?view=gantt` with the «Список / Канбан / Гант» switch; the search and type filters are
+  kept, the period filter is not used (the timeline has its own window).
+- **Scale and window.** «Дни» — 21 days; «Недели» — 12 weeks; «Месяцы» — 6 months. The window starts three
+  days before today (day), two weeks before this week (week) or on the first day of the previous month
+  (month); «Раньше / Позже» move by a whole window, «Сегодня» resets it.
+- **Bars.** A server-rendered table: the first column is the task (a click opens the existing task dialog),
+  then one cell per bucket. A bar is a `colspan` cell from the clamped start to the clamped due date, so
+  there is no chart library and no inline positioning. Tones: open (accent), in progress (blue), overdue
+  (burgundy), completed (green, faded); the current day/week/month header is highlighted.
+- **Data.** `task_gantt` reuses `list_tasks` (open, in progress, completed), keeps only tasks that overlap
+  the window, clamps the bars and sorts them by start date.
+- Tests: window/bars/navigation on the week and month scales, tasks outside the window, the rendered
+  timeline, the click script, the asset versions.
+- Full local run with `PYTHONUTF8=1`: 760 passed, 11 skipped.
+- Not verified: a real browser at 1400 px and a narrow PC window — the markup is covered by the render
+  test, but the horizontal scroll and the tones should be checked on the owner's screen.

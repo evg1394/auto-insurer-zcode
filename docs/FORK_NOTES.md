@@ -109,9 +109,11 @@ shared, but the second instance does not disturb the first one on port 8765.
   reads the ВУ back page: category experience from columns 10/11/12, and when column 10 is empty the start
   is 31 December of the year in field 14; the client card merges the two sides of a licence and writes the
   category dates. Step 89 added the task kanban at `/tasks?view=kanban`: columns «Новые / В работе /
-  Выполнено», drag a card to the next status, the buttons and filters stay.
+  Выполнено», drag a card to the next status, the buttons and filters stay. Step 91 added the Gantt view
+  at `/tasks?view=gantt`: a day/week/month timeline with bars from start to due, status tones and
+  «Раньше / Сегодня / Позже»; a click opens the task.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 756 tests pass and 11 skip without a database (extension e2e needs Playwright,
+- Checks: with `PYTHONUTF8=1` 760 tests pass and 11 skip without a database (extension e2e needs Playwright,
   the PostgreSQL round trips need `TEST_DATABASE_URL`); with `TEST_DATABASE_URL` set the PostgreSQL round
   trips run as well.
   Ruff and `node --check` clean, GitHub Actions green.
@@ -129,6 +131,7 @@ The owner confirmed n8n runs locally; the foundation is ready (token, event jour
 3. Connect the n8n daily summary to Telegram using `docs/N8N_LLM_SCENARIOS.md` and
    `docs/n8n/daily-summary.workflow.json` (owner's action in n8n; idempotency keys are ready, step 71).
 4. **Stage 5** — OCR/PDF import, only after the owner decides about external services.
-5. Wishlist: task kanban is done in step 89; authentication and visual review in Gloss/mobile remain.
+5. Wishlist: the task kanban (step 89) and the Gantt (step 91) are done; authentication and a visual
+   review in Gloss / a narrow PC window remain.
 
 Other ideas remain in `docs/WISHLIST.md`.
