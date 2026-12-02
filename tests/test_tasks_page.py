@@ -13,6 +13,7 @@ from auto_insurer.services import task_directory as task_directory_service
 from auto_insurer.services.task_directory import (
     GanttBar,
     GanttBoard,
+    GanttBucket,
     TaskBoard,
     TaskColumn,
     TaskDirectory,
@@ -256,15 +257,18 @@ def _gantt(rows=None):
         **_task_dict(status="in_progress", due_date=date(2026, 11, 26)), days_left=3
     )])[0]
     return GanttBoard(
-        bars=[GanttBar(row=row, start=2, span=2)],
-        buckets=["16.11", "23.11", "30.11", "07.12"],
+        bars=[GanttBar(row=row, start=8, span=14)],
+        buckets=[
+            GanttBucket("16.11", 7), GanttBucket("23.11", 7),
+            GanttBucket("30.11", 7, today=True), GanttBucket("07.12", 7),
+        ],
+        total_days=28,
         window_start=date(2026, 11, 16),
         window_end=date(2026, 12, 13),
         scale="week",
         filter=TaskFilter(),
         counts={"total": 1, "active": 1, "new": 0, "in_progress": 1, "completed": 0, "overdue": 0, "today": 0, "week": 0},
         today=date(2026, 12, 2),
-        today_bucket=2,
         prev_anchor=date(2026, 8, 24),
         next_anchor=date(2027, 2, 8),
     )
@@ -366,10 +370,11 @@ def test_task_gantt_places_bars_and_skips_tasks_outside_the_window(monkeypatch):
     session = FakeSession(counts=[2, 1, 1, 1, 0, 1, 0, 0])
     board = task_gantt(session, TaskFilter(), scale="week", today=date(2026, 12, 2))
     assert board.window_start == date(2026, 11, 16)
+    assert board.total_days == 84
     assert len(board.buckets) == 12
     assert [bar.row.title for bar in board.bars] == ["В работе"]
-    assert (board.bars[0].start, board.bars[0].span) == (1, 3)
-    assert board.today_bucket == 2
+    assert (board.bars[0].start, board.bars[0].span) == (1, 21)
+    assert board.buckets[2].today is True
     assert board.prev_anchor == date(2026, 8, 24)
     assert board.next_anchor == date(2027, 2, 8)
 
@@ -377,8 +382,12 @@ def test_task_gantt_places_bars_and_skips_tasks_outside_the_window(monkeypatch):
 def test_task_gantt_month_scale_uses_months():
     board = task_gantt(FakeSession(counts=[0] * 8), TaskFilter(), scale="month", today=date(2026, 12, 2))
     assert board.window_start == date(2026, 11, 1)
-    assert board.buckets == ["11.2026", "12.2026", "01.2027", "02.2027", "03.2027", "04.2027"]
-    assert board.today_bucket == 1
+    assert [bucket.label for bucket in board.buckets] == [
+        "11.2026", "12.2026", "01.2027", "02.2027", "03.2027", "04.2027",
+    ]
+    assert board.buckets[0].days == 30 and board.buckets[1].days == 31
+    assert board.total_days == 181
+    assert board.buckets[1].today is True
     assert board.bars == []
 
 
@@ -391,7 +400,7 @@ def test_task_gantt_in_progress_overdue_bar_stretches_to_today(monkeypatch):
     board = task_gantt(FakeSession(counts=[1] * 8), TaskFilter(), scale="week", today=date(2026, 12, 2))
     bar = board.bars[0]
     assert bar.overrun is True
-    assert (bar.start, bar.span) == (1, 3)  # 16.11 → 02.12 covers three week buckets
+    assert (bar.start, bar.span) == (1, 17)  # 16.11 → 02.12 inclusive, in days
 
 
 def test_task_gantt_status_filter_limits_the_list(monkeypatch):
@@ -411,10 +420,13 @@ def test_task_gantt_status_filter_limits_the_list(monkeypatch):
 def test_tasks_page_renders_the_gantt(monkeypatch):
     monkeypatch.setattr(web, "task_gantt", lambda session, filters, scale, anchor, gstatus: _gantt())
     body = TestClient(api.app).get("/tasks?view=gantt&scale=week").text
-    assert "data-gantt" in body and "gantt-table" in body
+    assert "data-gantt" in body and "data-total-days=\"28\"" in body
+    assert "gantt-track" in body and "gantt-table" not in body
+    assert "gantt-bucket" in body and "data-days=\"7\"" in body
     assert "Дни" in body and "Недели" in body and "Месяцы" in body
     assert "← Раньше" in body and "Позже →" in body
     assert 'class="gantt-bar"' in body and 'data-tone="in_progress"' in body
+    assert "data-start-day=" in body and "data-span-days=" in body
     assert "data-start-date=" in body and "data-effective-due=" in body and "gantt-handle" in body
     assert 'name="gstatus"' in body and "Все" in body and "Закрытые" in body
     assert "Нажмите на полоску" in body
@@ -429,6 +441,9 @@ def test_gantt_script_has_actions_and_dragging():
     assert "/schedule" in script
     assert "pointerdown" in script and "pointermove" in script
     assert "Начать" in script and "Завершить" in script
+    # dragging changes dates by whole days on every scale
+    assert "deltaDays" in script and "dayWidth" in script and "addDays" in script
+    assert "initGeometry" in script
     # the click that ends the opening gesture must not close the menu again
     assert "openedAt" in script
     assert "closest('.gantt-bar')" in script
@@ -461,10 +476,10 @@ def test_dashboard_task_rows_carry_status_and_one_click_actions():
 def test_tasks_page_has_no_external_scripts_and_current_assets():
     page = (TEMPLATES / "tasks.html").read_text(encoding="utf-8")
     assert "http://" not in page and "https://" not in page
-    assert "app.css') }}?v=20261202-6" in page
+    assert "app.css') }}?v=20261202-7" in page
     assert "/theme.js" in page and "/shutdown.js" in page
     assert "tasks-board.js" in page
-    assert "tasks-gantt.js') }}?v=20261202-7" in page
+    assert "tasks-gantt.js') }}?v=20261202-8" in page
     assert "????" not in page
 
 

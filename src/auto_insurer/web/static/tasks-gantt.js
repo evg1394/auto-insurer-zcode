@@ -1,16 +1,12 @@
-/* Gantt of the «Задачи» page: a click on a bar opens its actions; drag moves or resizes the dates.
+/* Gantt of the «Задачи» page: a click on a bar opens its actions; drag moves or resizes by whole days.
 
-The timeline is a server-rendered table; this script only converts a pointer delta into whole columns and
-calls the small task APIs. Dates are formatted locally on purpose: toISOString() shifts the day in Russia.
+The header and the bars are drawn from day counts, so a drag changes the dates by one day on every scale
+(day, week or month). Dates are formatted locally on purpose: toISOString() shifts the day in Russia.
 */
 (() => {
   const root = document.querySelector('[data-gantt]');
   if (!root) return;
-  const table = root.querySelector('.gantt-table');
-  if (!table) return;
-  const scale = table.classList.contains('gantt-scale-day') ? 'day'
-    : table.classList.contains('gantt-scale-month') ? 'month' : 'week';
-  const stepDays = { day: 1, week: 7 };
+  const totalDays = Math.max(1, Number(root.dataset.totalDays) || 1);
 
   const menu = document.createElement('div');
   menu.className = 'gantt-menu';
@@ -51,29 +47,28 @@ calls the small task APIs. Dates are formatted locally on purpose: toISOString()
     return localIso(date);
   }
 
-  function addMonths(iso, months) {
-    const [year, month, day] = iso.split('-').map(Number);
-    const index = month - 1 + months;
-    const targetYear = year + Math.floor(index / 12);
-    const targetMonth = ((index % 12) + 12) % 12;
-    const lastDay = new Date(targetYear, targetMonth + 1, 0).getDate();
-    return `${targetYear}-${pad(targetMonth + 1)}-${pad(Math.min(day, lastDay))}`;
-  }
-
-  function step(iso, columns) {
-    if (columns === 0) return iso;
-    if (scale === 'month') return addMonths(iso, columns);
-    return addDays(iso, columns * stepDays[scale]);
-  }
-
   function shortDate(iso) {
     const parts = iso.split('-');
     return `${parts[2]}.${parts[1]}`;
   }
 
-  function columnWidth() {
-    const header = table.querySelector('thead th:nth-child(2)');
-    return header ? header.getBoundingClientRect().width : 40;
+  function dayWidth() {
+    const track = root.querySelector('.gantt-track');
+    const width = track ? track.getBoundingClientRect().width : 0;
+    return width > 0 ? width / totalDays : 8;
+  }
+
+  function initGeometry() {
+    root.querySelectorAll('.gantt-bucket').forEach((bucket) => {
+      const days = Number(bucket.dataset.days) || 1;
+      bucket.style.flex = `${days} 1 0`;
+    });
+    root.querySelectorAll('.gantt-bar').forEach((bar) => {
+      const start = Number(bar.dataset.startDay) || 1;
+      const span = Number(bar.dataset.spanDays) || 1;
+      bar.style.left = `${((start - 1) / totalDays) * 100}%`;
+      bar.style.width = `${(span / totalDays) * 100}%`;
+    });
   }
 
   function closeMenu() {
@@ -154,26 +149,27 @@ calls the small task APIs. Dates are formatted locally on purpose: toISOString()
   function startDrag(event, bar, mode) {
     if (event.button !== 0) return;
     event.preventDefault();
-    const width = columnWidth();
+    const width = dayWidth();
     const startX = event.clientX;
     const startDate = bar.dataset.startDate;
     const dueDate = bar.dataset.dueDate;
     const effectiveDue = bar.dataset.effectiveDue || dueDate;
-    let delta = 0;
+    const initialWidth = bar.style.width;
+    let deltaDays = 0;
     bar.classList.add('is-dragging');
     if (bar.setPointerCapture) bar.setPointerCapture(event.pointerId);
 
     function preview(point) {
       if (mode === 'move') {
-        bar.style.transform = `translateX(${delta * width}px)`;
-        hint.textContent = `${shortDate(step(startDate, delta))} – ${shortDate(step(dueDate, delta))}`;
+        bar.style.transform = `translateX(${deltaDays * width}px)`;
+        hint.textContent = `${shortDate(addDays(startDate, deltaDays))} – ${shortDate(addDays(dueDate, deltaDays))}`;
       } else if (mode === 'start') {
-        bar.style.marginLeft = `${delta * width}px`;
-        bar.style.width = `calc(100% - ${delta * width}px)`;
-        hint.textContent = `с ${shortDate(step(startDate, delta))}`;
+        bar.style.marginLeft = `${deltaDays * width}px`;
+        bar.style.width = `calc(100% - ${deltaDays * width}px)`;
+        hint.textContent = `с ${shortDate(addDays(startDate, deltaDays))}`;
       } else {
-        bar.style.width = `calc(100% + ${delta * width}px)`;
-        hint.textContent = `до ${shortDate(step(effectiveDue, delta))}`;
+        bar.style.width = `calc(100% + ${deltaDays * width}px)`;
+        hint.textContent = `до ${shortDate(addDays(effectiveDue, deltaDays))}`;
       }
       hint.hidden = false;
       hint.style.left = `${point.clientX + 14}px`;
@@ -181,7 +177,7 @@ calls the small task APIs. Dates are formatted locally on purpose: toISOString()
     }
 
     function onMove(moveEvent) {
-      delta = Math.round((moveEvent.clientX - startX) / width);
+      deltaDays = Math.round((moveEvent.clientX - startX) / width);
       preview(moveEvent);
     }
 
@@ -189,7 +185,7 @@ calls the small task APIs. Dates are formatted locally on purpose: toISOString()
       bar.classList.remove('is-dragging');
       bar.style.transform = '';
       bar.style.marginLeft = '';
-      bar.style.width = '';
+      bar.style.width = initialWidth;
       hint.hidden = true;
       bar.removeEventListener('pointermove', onMove);
       bar.removeEventListener('pointerup', onUp);
@@ -201,17 +197,17 @@ calls the small task APIs. Dates are formatted locally on purpose: toISOString()
 
     async function onUp() {
       cleanup();
-      if (delta === 0) {
+      if (deltaDays === 0) {
         openMenu(bar);
         return;
       }
       if (mode === 'move') {
-        await saveSchedule(bar, step(startDate, delta), step(dueDate, delta));
+        await saveSchedule(bar, addDays(startDate, deltaDays), addDays(dueDate, deltaDays));
       } else if (mode === 'start') {
-        const nextStart = step(startDate, delta);
+        const nextStart = addDays(startDate, deltaDays);
         await saveSchedule(bar, nextStart > dueDate ? dueDate : nextStart, dueDate);
       } else {
-        const nextDue = step(effectiveDue, delta);
+        const nextDue = addDays(effectiveDue, deltaDays);
         await saveSchedule(bar, startDate, nextDue < startDate ? startDate : nextDue);
       }
     }
@@ -220,6 +216,8 @@ calls the small task APIs. Dates are formatted locally on purpose: toISOString()
     bar.addEventListener('pointerup', onUp);
     bar.addEventListener('pointercancel', onUp);
   }
+
+  initGeometry();
 
   root.querySelectorAll('.gantt-bar').forEach((bar) => {
     bar.addEventListener('pointerdown', (event) => {
