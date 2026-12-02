@@ -1884,3 +1884,28 @@ the first slice: a planning timeline next to the list and the kanban, with no ch
 - Full local run with `PYTHONUTF8=1`: 760 passed, 11 skipped.
 - Not verified: a real browser at 1400 px and a narrow PC window — the markup is covered by the render
   test, but the horizontal scroll and the tones should be checked on the owner's screen.
+
+## Step 92 — Interactive Gantt: actions, dragging and statuses (2026-12-02, branch `feature/task-gantt-actions`)
+
+The owner asked to work with the Gantt, not just look at it: a status menu on a click, dragging the bar and
+its edges to change dates, dates on the bar, in-progress bars that keep growing, and a
+«Все / Закрытые / В работе / Открытые» filter.
+
+- **Status menu.** A click on a bar opens a small menu: «Начать» (open), «Завершить» (in progress),
+  «Отменить», «Открыть задачу». It uses the existing `/start`, `/complete`, `/dismiss` endpoints; a task
+  whose schedule was edited by hand and needs a repeat decision opens its dialog as before.
+- **Drag.** The whole bar moves by whole columns; the left and right edges change only the start or the due
+  date. The step is a day on the day scale, a week on the week scale and a month on the month scale (with
+  day clamping). Dates go to a new `PATCH /api/tasks/{id}/schedule`, which changes only the dates and marks
+  the schedule as manually edited; the page reloads with the new bars.
+- **Dates on the bar.** «16.11–06.12 · Задача», ellipsised when the bar is narrow, so a wider bar shows
+  more of the text.
+- **In progress keeps growing.** A task in progress whose due date has passed is drawn up to today (the
+  overrun part is hatched), so it grows every day until it is completed. The planned due date itself is not
+  rewritten.
+- **Filter.** «Все / Закрытые / В работе / Открытые» on the Gantt; a cancelled bar is grey.
+- **API.** `TaskScheduleUpdate` and `PATCH /api/tasks/{id}/schedule`; `reschedule_task` validates the order.
+- Tests: the in-progress stretch, the status filter, reschedule, the rendered menu/attributes, the script.
+- Full local run with `PYTHONUTF8=1`: 764 passed, 11 skipped.
+- Not verified: a real browser — the drag needs a mouse; the owner should try it at 1400 px and a narrow PC
+  window.

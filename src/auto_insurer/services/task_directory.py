@@ -167,6 +167,9 @@ class TaskBoard:
 
 
 GANTT_SCALES = (("day", "Дни"), ("week", "Недели"), ("month", "Месяцы"))
+GANTT_STATUS_OPTIONS = (
+    ("all", "Все"), ("completed", "Закрытые"), ("in_progress", "В работе"), ("open", "Открытые"),
+)
 GANTT_WINDOWS = {"day": 21, "week": 12, "month": 6}
 
 
@@ -175,6 +178,7 @@ class GanttBar:
     row: TaskRow
     start: int  # 1-based column on the timeline
     span: int   # number of columns the bar covers
+    overrun: bool = False  # in progress and already past the planned due date
 
 
 @dataclass
@@ -353,17 +357,23 @@ def task_gantt(
     *,
     scale: str = "week",
     anchor: date | None = None,
+    gstatus: str = "all",
     today: date | None = None,
     limit: int = DEFAULT_LIMIT,
 ) -> GanttBoard:
-    """The planning timeline: tasks as bars between their start and due dates on a day/week/month scale."""
+    """The planning timeline: tasks as bars between their start and due dates on a day/week/month scale.
+
+    «Все / Закрытые / В работе / Открытые» filters the rows. A task in progress whose due date has passed
+    keeps its bar open up to today, so it visibly grows every day until it is completed.
+    """
     filters = filters or TaskFilter()
     reference = today or date.today()
     scale = scale if scale in {code for code, _ in GANTT_SCALES} else "week"
+    gstatus = gstatus if gstatus in {code for code, _ in GANTT_STATUS_OPTIONS} else "all"
     window_start, window_end, buckets, today_bucket = _gantt_window(scale, anchor, reference)
     tasks = list_tasks(
         session,
-        statuses=[status for status, _ in KANBAN_COLUMNS],
+        statuses=None if gstatus == "all" else [gstatus],
         task_type=filters.task_type or None,
         query=filters.q,
         limit=limit,
@@ -371,13 +381,15 @@ def task_gantt(
     rows = _to_rows(tasks, reference)
     bars: list[GanttBar] = []
     for row in rows:
-        if row.start_date > window_end or row.due_date < window_start:
+        overrun = row.status == "in_progress" and row.due_date < reference
+        effective_due = reference if overrun else row.due_date
+        if row.start_date > window_end or effective_due < window_start:
             continue
         first_date = max(row.start_date, window_start)
-        last_date = min(row.due_date, window_end)
+        last_date = min(effective_due, window_end)
         first = _gantt_index(scale, window_start, first_date)
         last = _gantt_index(scale, window_start, last_date)
-        bars.append(GanttBar(row=row, start=first + 1, span=max(1, last - first + 1)))
+        bars.append(GanttBar(row=row, start=first + 1, span=max(1, last - first + 1), overrun=overrun))
     bars.sort(key=lambda bar: (bar.row.start_date, bar.row.due_date))
     return GanttBoard(
         bars=bars,

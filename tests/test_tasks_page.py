@@ -4,6 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.dialects import postgresql
 
@@ -21,7 +22,7 @@ from auto_insurer.services.task_directory import (
     task_directory,
     task_gantt,
 )
-from auto_insurer.services.tasks import _client_name, list_tasks, task_counts
+from auto_insurer.services.tasks import _client_name, list_tasks, reschedule_task, task_counts
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "src/auto_insurer/web"
@@ -157,6 +158,37 @@ def test_active_filter_covers_new_and_in_progress():
     session = FakeSession(tasks=[_model_task()])
     list_tasks(session, statuses=["open", "in_progress"])
     assert "tasks.status IN" in session.sql[0]
+
+
+class _ScheduleSession:
+    def __init__(self, task):
+        self.task = task
+        self.committed = 0
+
+    def get(self, model, identity):
+        return self.task
+
+    def commit(self):
+        self.committed += 1
+
+    def refresh(self, task):
+        pass
+
+
+def test_reschedule_task_changes_only_the_dates_and_marks_manual():
+    task = _model_task(status="in_progress")
+    session = _ScheduleSession(task)
+    result = reschedule_task(session, task.id, date(2026, 12, 1), date(2026, 12, 10))
+    assert result["start_date"] == date(2026, 12, 1)
+    assert result["due_date"] == date(2026, 12, 10)
+    assert task.schedule_manually_edited is True
+    assert session.committed == 1
+
+
+def test_reschedule_task_rejects_a_reversed_window():
+    task = _model_task(status="open")
+    with pytest.raises(ValueError):
+        reschedule_task(_ScheduleSession(task), task.id, date(2026, 12, 10), date(2026, 12, 1))
 
 
 def test_task_counts_compares_against_today():
@@ -350,21 +382,53 @@ def test_task_gantt_month_scale_uses_months():
     assert board.bars == []
 
 
+def test_task_gantt_in_progress_overdue_bar_stretches_to_today(monkeypatch):
+    tasks = [
+        _task_dict(title="В работе", status="in_progress",
+                   start_date=date(2026, 11, 16), due_date=date(2026, 11, 20)),
+    ]
+    monkeypatch.setattr(task_directory_service, "list_tasks", lambda *args, **kwargs: tasks)
+    board = task_gantt(FakeSession(counts=[1] * 8), TaskFilter(), scale="week", today=date(2026, 12, 2))
+    bar = board.bars[0]
+    assert bar.overrun is True
+    assert (bar.start, bar.span) == (1, 3)  # 16.11 → 02.12 covers three week buckets
+
+
+def test_task_gantt_status_filter_limits_the_list(monkeypatch):
+    captured = {}
+
+    def fake_list(session, **kwargs):
+        captured.update(kwargs)
+        return []
+
+    monkeypatch.setattr(task_directory_service, "list_tasks", fake_list)
+    task_gantt(FakeSession(counts=[0] * 8), TaskFilter(), gstatus="open")
+    assert captured["statuses"] == ["open"]
+    task_gantt(FakeSession(counts=[0] * 8), TaskFilter(), gstatus="all")
+    assert captured["statuses"] is None
+
+
 def test_tasks_page_renders_the_gantt(monkeypatch):
-    monkeypatch.setattr(web, "task_gantt", lambda session, filters, scale, anchor: _gantt())
+    monkeypatch.setattr(web, "task_gantt", lambda session, filters, scale, anchor, gstatus: _gantt())
     body = TestClient(api.app).get("/tasks?view=gantt&scale=week").text
     assert "data-gantt" in body and "gantt-table" in body
     assert "Дни" in body and "Недели" in body and "Месяцы" in body
     assert "← Раньше" in body and "Позже →" in body
     assert 'class="gantt-bar"' in body and 'data-tone="in_progress"' in body
+    assert "data-start-date=" in body and "data-effective-due=" in body and "gantt-handle" in body
+    assert 'name="gstatus"' in body and "Все" in body and "Закрытые" in body
+    assert "Нажмите на полоску" in body
     assert ">Список</a>" in body and ">Гант</span>" in body
     assert "/static/tasks-gantt.js" in body
 
 
-def test_gantt_script_opens_the_task_dialog():
+def test_gantt_script_has_actions_and_dragging():
     script = (WEB / "static" / "tasks-gantt.js").read_text(encoding="utf-8")
-    assert "data-gantt" in script
-    assert "window.openTaskDetails" in script
+    assert "openMenu" in script
+    assert "/api/tasks/${id}/${action}" in script
+    assert "/schedule" in script
+    assert "pointerdown" in script and "pointermove" in script
+    assert "Начать" in script and "Завершить" in script
 
 
 def test_every_page_links_to_the_real_tasks_page():
@@ -394,7 +458,7 @@ def test_dashboard_task_rows_carry_status_and_one_click_actions():
 def test_tasks_page_has_no_external_scripts_and_current_assets():
     page = (TEMPLATES / "tasks.html").read_text(encoding="utf-8")
     assert "http://" not in page and "https://" not in page
-    assert "app.css') }}?v=20261202-5" in page
+    assert "app.css') }}?v=20261202-6" in page
     assert "/theme.js" in page and "/shutdown.js" in page
     assert "tasks-board.js" in page
     assert "tasks-gantt.js" in page
