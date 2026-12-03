@@ -234,4 +234,93 @@
   }
 
   loadTrash();
+
+  // --- Корзина: удалённые задачи и полисы. ---
+  const trashItemsBox = document.getElementById('trash-items');
+
+  function trashItemRow(item) {
+    const line = document.createElement('div');
+    line.className = 'backup-row';
+    const info = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = (item.entity_label || 'Запись') + ': ' + item.title;
+    const meta = document.createElement('div');
+    meta.className = 'field-hint';
+    meta.textContent = item.deleted_at
+      ? 'удалён ' + new Date(item.deleted_at).toLocaleDateString('ru-RU')
+      : '';
+    info.append(name, meta);
+    const actions = document.createElement('div');
+    actions.className = 'button-group';
+    const restore = document.createElement('button');
+    restore.type = 'button';
+    restore.className = 'button button-secondary';
+    restore.textContent = 'Восстановить';
+    restore.addEventListener('click', () => restoreTrashItem(item.id, restore));
+    const purge = document.createElement('button');
+    purge.type = 'button';
+    purge.className = 'button button-secondary';
+    purge.textContent = 'Удалить навсегда';
+    purge.addEventListener('click', () => purgeTrashItem(item, purge));
+    actions.append(restore, purge);
+    line.append(info, actions);
+    return line;
+  }
+
+  async function loadTrashItems() {
+    if (!trashItemsBox) return;
+    clear(trashItemsBox);
+    try {
+      const response = await fetch('/api/trash/items');
+      if (!response.ok) throw new Error();
+      const items = await response.json();
+      if (!items.length) {
+        const empty = document.createElement('p');
+        empty.className = 'muted';
+        empty.textContent = 'Удалённых задач и полисов нет.';
+        trashItemsBox.appendChild(empty);
+        return;
+      }
+      items.forEach((item) => trashItemsBox.appendChild(trashItemRow(item)));
+    } catch (error) {
+      const problem = document.createElement('p');
+      problem.className = 'muted';
+      problem.textContent = 'Не удалось загрузить корзину.';
+      trashItemsBox.appendChild(problem);
+    }
+  }
+
+  async function restoreTrashItem(itemId, button) {
+    button.disabled = true;
+    try {
+      const response = await fetch(`/api/trash/items/${itemId}/restore`, { method: 'POST' });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.detail || 'Не удалось восстановить запись.');
+      showMessage('Запись восстановлена.', 'ok');
+      await loadTrashItems();
+    } catch (error) {
+      showMessage(error.message || 'Не удалось восстановить запись.', 'error');
+      button.disabled = false;
+    }
+  }
+
+  async function purgeTrashItem(item, button) {
+    const label = (item.entity_label || 'запись').toLowerCase();
+    if (!window.confirm(`Удалить из корзины навсегда: ${label} «${item.title}»?`)) return;
+    button.disabled = true;
+    try {
+      const response = await fetch(`/api/trash/items/${item.id}`, { method: 'DELETE' });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.detail || 'Не удалось удалить запись из корзины.');
+      }
+      showMessage('Запись удалена из корзины.', 'ok');
+      await loadTrashItems();
+    } catch (error) {
+      showMessage(error.message || 'Не удалось удалить запись из корзины.', 'error');
+      button.disabled = false;
+    }
+  }
+
+  loadTrashItems();
 })();

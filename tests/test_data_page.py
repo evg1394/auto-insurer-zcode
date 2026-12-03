@@ -71,7 +71,7 @@ def test_download_is_an_archive_with_scans_by_default():
     assert 'id="backup-scans" type="checkbox" checked' in response.text
     assert 'id="backup-scans-warning" hidden' in response.text
     assert "noscans" in response.text and "data/documents" in response.text
-    assert "data.js?v=20261202-12" in response.text
+    assert "data.js?v=20261202-14" in response.text
 
 
 def test_home_page_offers_the_archive():
@@ -95,6 +95,15 @@ def test_trash_card_lists_and_restores_hidden_clients():
     script = (WEB / "static" / "data.js").read_text(encoding="utf-8")
     assert "/api/trash/clients" in script and "/restore" in script
     assert "Восстановить" in script and "Корзина пуста" in script
+    assert "innerHTML" not in script
+
+
+def test_trash_lists_deleted_tasks_and_policies():
+    page = (WEB / "templates" / "data.html").read_text(encoding="utf-8")
+    assert 'id="trash-items"' in page and "Удалённые задачи и полисы" in page
+    script = (WEB / "static" / "data.js").read_text(encoding="utf-8")
+    assert "/api/trash/items" in script
+    assert "Удалить навсегда" in script and "window.confirm" in script
     assert "innerHTML" not in script
 
 
