@@ -66,6 +66,7 @@
         : '') +
       '<div class="policy-actions">' +
         '<button class="button button-primary" type="button" data-drawer-renew>Продлить в 1 клик</button>' +
+        '<a class="button button-secondary" href="/print/policies/' + policy.id + '" target="_blank" rel="noopener">Печать полиса</a>' +
         (policy.request_url ? '<a class="button button-secondary" href="' + policy.request_url + '">Открыть заявку</a>' : '') +
         '<a class="button button-secondary" href="' + policy.client_url + '">Клиент</a>' +
         '<button class="button button-secondary" type="button" data-drawer-task>Задача по полису</button>' +

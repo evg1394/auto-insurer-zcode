@@ -331,7 +331,7 @@ def test_document_page_says_when_there_is_no_scan(monkeypatch):
 
 def test_every_page_links_to_the_real_policies_and_documents_pages():
     for template in sorted(TEMPLATES.glob("*.html")):
-        if template.name == "request_modal.html":
+        if template.name == "request_modal.html" or template.name.startswith("print_"):
             continue
         page = template.read_text(encoding="utf-8")
         assert 'href="/policies"' in page, f"{template.name} has no policies link"

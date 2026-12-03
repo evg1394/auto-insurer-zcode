@@ -96,7 +96,7 @@ def test_calendar_page_renders(monkeypatch):
 
 def test_every_page_links_to_the_calendar():
     for path in TEMPLATES.glob("*.html"):
-        if path.name in {"calendar.html", "request_modal.html"}:
+        if path.name in {"calendar.html", "request_modal.html"} or path.name.startswith("print_"):
             continue
         text = path.read_text(encoding="utf-8")
         assert 'href="/calendar"' in text, path.name

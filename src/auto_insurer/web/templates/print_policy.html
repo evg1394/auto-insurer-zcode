@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Полис — {{ policy.insurer_name }}{% if policy.policy_number %} № {{ policy.policy_number }}{% endif %}</title>
+<link rel="stylesheet" href="{{ url_for('static', path='/print.css') }}?v=20261202-1">
+</head>
+<body>
+<div class="print-toolbar">
+<button class="print-button" type="button" data-print>Печать / Сохранить в PDF</button>
+<span class="print-hint">В диалоге печати выберите «Сохранить как PDF».</span>
+<a class="print-close" href="/policies">Закрыть</a>
+</div>
+
+<main class="print-sheet">
+<header class="print-head">
+<div>
+<p class="print-eyebrow">AutoInsurer · полис</p>
+<h1>{{ policy.insurer_name }}{% if policy.product_name %} · {{ policy.product_name }}{% endif %}</h1>
+<p class="print-subtitle">Клиент: {{ policy.client_name }}</p>
+</div>
+<div class="print-date">Сформировано<br><strong>{{ generated.strftime('%d.%m.%Y') }}</strong></div>
+</header>
+
+<section class="print-block">
+<h2>Данные полиса</h2>
+<dl class="print-grid">
+<div><dt>Страховая</dt><dd>{{ policy.insurer_name }}</dd></div>
+<div><dt>Продукт</dt><dd>{{ policy.product_name or '—' }}</dd></div>
+<div><dt>Номер полиса</dt><dd>{{ policy.policy_number or '—' }}</dd></div>
+<div><dt>Статус</dt><dd>{{ policy.status_label }}</dd></div>
+<div><dt>Оплата</dt><dd>{{ policy.payment_label }}</dd></div>
+<div><dt>Источник</dt><dd>{{ policy.source_label }}</dd></div>
+<div><dt>Дата выдачи</dt><dd>{{ policy.issued_at.strftime('%d.%m.%Y') }}</dd></div>
+<div><dt>Срок действия</dt><dd>{{ policy.start_date.strftime('%d.%m.%Y') }} — {{ policy.end_date.strftime('%d.%m.%Y') }}</dd></div>
+<div><dt>Премия</dt><dd>{{ policy.premium_text }} {{ policy.currency }}</dd></div>
+<div><dt>Комиссия</dt><dd>{% if policy.commission_amount is not none %}{{ policy.commission_text }} {{ policy.currency }}{% else %}—{% endif %}</dd></div>
+</dl>
+</section>
+
+<section class="print-block">
+<h2>Клиент и автомобиль</h2>
+<dl class="print-grid">
+<div><dt>Клиент</dt><dd>{{ policy.client_name }}</dd></div>
+<div><dt>Автомобиль</dt><dd>{{ policy.vehicle_name or '—' }}</dd></div>
+{% if policy.request_title %}<div><dt>Заявка</dt><dd>{{ policy.request_title }}</dd></div>{% endif %}
+</dl>
+</section>
+
+{% if policy.notes %}
+<section class="print-block">
+<h2>Примечание</h2>
+<p class="print-text">{{ policy.notes }}</p>
+</section>
+{% endif %}
+
+<footer class="print-foot">
+<p>Документ сформирован автоматически из данных CRM.</p>
+<p>AutoInsurer CRM</p>
+</footer>
+</main>
+
+<script src="{{ url_for('static', path='/print.js') }}?v=20261202-1"></script>
+</body>
+</html>

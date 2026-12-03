@@ -487,7 +487,7 @@ def test_gantt_script_has_actions_and_dragging():
 
 def test_every_page_links_to_the_real_tasks_page():
     for template in sorted(TEMPLATES.glob("*.html")):
-        if template.name == "request_modal.html":
+        if template.name == "request_modal.html" or template.name.startswith("print_"):
             continue
         page = template.read_text(encoding="utf-8")
         assert 'href="/tasks"' in page, f"{template.name} has no tasks link"

@@ -2125,3 +2125,20 @@ reuses «Сводка дня».
 - Tests: the feed (with the daily summary faked), the script, and the include on all 17 pages.
 - Full local run with `PYTHONUTF8=1`: 769 passed, 7 skipped.
 - Not verified: a real browser (permission prompt and a real notification).
+
+## Step 109 — Print views for the commercial offer and the policy (2026-12-03, branch `feature/print-pdf`)
+
+PDF export without a new dependency: two clean A4 pages open in the browser and the «Печать / Сохранить в
+PDF» button calls `window.print()`; in the print dialog the owner chooses «Сохранить как PDF». The CRM does
+not need a PDF library, and the browser handles Cyrillic and fonts.
+
+- `GET /print/requests/{id}` — КП: client, request parameters, offers table (premium `5 000,00`), comment,
+  generation date.
+- `GET /print/policies/{id}` — policy: insurer, number, statuses, dates, premium/commission, client,
+  vehicle, notes.
+- Links: «Печать КП» on the request page; «Печать полиса» in the policy drawer.
+- `print.css` (A4, `@media print` hides the toolbar), `print.js`.
+- Tests: both pages (with faked services), 404, the button, the links; the «every page links to X» tests now
+  skip the two print documents.
+- Full local run with `PYTHONUTF8=1`: 774 passed, 7 skipped.
+- Not verified: a real print dialog / PDF file.

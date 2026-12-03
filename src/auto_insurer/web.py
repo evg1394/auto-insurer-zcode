@@ -10,12 +10,14 @@ from fastapi.templating import Jinja2Templates
 
 from .db import SessionLocal
 from .services.analytics import analytics_overview
+from .services.calculations import list_request_quotes
 from .services.client_360 import TIMELINE_FILTERS, TIMELINE_GROUPS, client_overview
 from .services.clients import list_clients
 from .services.daily_summary import build_daily_summary
 from .services.dashboard import get_sales_overview
 from .services.document_directory import DocumentFilter, document_directory
 from .services.message_templates import VARIABLES, list_templates
+from .services.offers_export import STATUS_LABELS as QUOTE_STATUS_LABELS
 from .services.policy_directory import (
     EXPIRY_OPTIONS,
     PAYMENT_STATUS_LABELS,
@@ -24,9 +26,9 @@ from .services.policy_directory import (
     policy_directory,
 )
 from .services.refusal_reasons import list_refusal_reasons
-from .services.renewals import renewals_overview
+from .services.renewals import get_policy_detail, renewals_overview
 from .services.request_statuses import STATUS_LABELS, STATUS_TONES
-from .services.requests import get_request
+from .services.requests import INSURANCE_TYPE_LABELS, get_request
 from .services.task_calendar import TASK_TYPE_LABELS, WEEKDAYS, calendar_overview
 from .services.task_directory import (
     GANTT_SCALES,
@@ -119,6 +121,51 @@ def request_page(request: Request, request_id: UUID):
             "shutdown_token": shutdown_token(request),
         },
     )
+
+@router.get("/print/requests/{request_id}", name="web_print_request")
+def print_request_page(request: Request, request_id: UUID):
+    with SessionLocal() as session:
+        result = get_request(session, request_id)
+        quotes = list_request_quotes(session, request_id) if result else None
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    offers = [
+        {
+            "insurer_name": quote.insurer_name,
+            "product_name": quote.product_name,
+            "premium_text": f"{quote.premium_amount:,.2f}".replace(",", " ").replace(".", ","),
+            "currency": quote.currency,
+            "status_label": QUOTE_STATUS_LABELS.get(quote.status, quote.status),
+        }
+        for quote in (quotes or [])
+    ]
+    return templates.TemplateResponse(
+        request=request,
+        name="print_request.html",
+        context={
+            "card": result,
+            "offers": offers,
+            "insurance_type_label": INSURANCE_TYPE_LABELS.get(
+                result.insurance_type, result.insurance_type
+            ),
+            "status_label": STATUS_LABELS.get(result.status, result.status),
+            "generated": date.today(),
+        },
+    )
+
+
+@router.get("/print/policies/{policy_id}", name="web_print_policy")
+def print_policy_page(request: Request, policy_id: UUID):
+    with SessionLocal() as session:
+        policy = get_policy_detail(session, policy_id)
+    if policy is None:
+        raise HTTPException(status_code=404, detail="Policy not found")
+    return templates.TemplateResponse(
+        request=request,
+        name="print_policy.html",
+        context={"policy": policy, "generated": date.today()},
+    )
+
 
 @router.get("/clients/{client_id}", name="web_client_360")
 def client_360_page(request: Request, client_id: UUID):
