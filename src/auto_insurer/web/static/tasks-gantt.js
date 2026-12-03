@@ -138,6 +138,25 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
     setLinkHint(enabled ? 'Выберите задачу предшественника.' : defaultHint);
   }
 
+  async function readDependencies(taskId) {
+    const response = await fetch(`/api/tasks/${taskId}/dependencies`);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(detail(data, 'Не удалось прочитать зависимости.'));
+    return data;
+  }
+
+  async function writeDependencies(taskId, dependsOnIds, message) {
+    const response = await fetch(`/api/tasks/${taskId}/dependencies`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ depends_on_ids: dependsOnIds }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(detail(data, 'Не удалось изменить связи.'));
+    showToast(message);
+    window.setTimeout(() => window.location.reload(), 450);
+  }
+
   async function pickLink(bar) {
     if (!linkMode) return;
     const id = bar.dataset.taskId;
@@ -150,47 +169,78 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
     if (linkFrom === id) {
       linkFrom = null;
       bar.classList.remove('is-link-source');
-      setLinkHint('Выберите задачу-предшественника.');
+      setLinkHint('Выберите задачу предшественника.');
       return;
     }
     const fromId = linkFrom;
     linkFrom = null;
     root.querySelectorAll('.gantt-bar.is-link-source').forEach((item) => item.classList.remove('is-link-source'));
     try {
-      const response = await fetch(`/api/tasks/${id}/dependencies`);
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(detail(data, 'Не удалось прочитать зависимости.'));
+      const data = await readDependencies(id);
       const current = (data.depends_on || []).map((item) => item.id);
       const exists = current.includes(fromId);
       const next = exists ? current.filter((value) => value !== fromId) : [...current, fromId];
-      const put = await fetch(`/api/tasks/${id}/dependencies`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ depends_on_ids: next }),
-      });
-      const result = await put.json().catch(() => ({}));
-      if (!put.ok) throw new Error(detail(result, exists ? 'Не удалось убрать связь.' : 'Не удалось связать задачи.'));
-      showToast(exists ? 'Связь убрана.' : 'Связь создана.');
-      window.setTimeout(() => window.location.reload(), 450);
+      await writeDependencies(id, next, exists ? 'Связь убрана.' : 'Связь создана.');
     } catch (error) {
       showToast(error.message || 'Не удалось изменить связи.');
     }
     setLinkHint(linkMode ? 'Выберите задачу предшественника.' : defaultHint);
   }
 
+  async function removeLink(taskId, kind, otherId) {
+    try {
+      if (kind === 'dependent') {
+        const data = await readDependencies(otherId);
+        const next = (data.depends_on || [])
+          .map((item) => item.id)
+          .filter((value) => value !== taskId);
+        await writeDependencies(otherId, next, 'Связь убрана.');
+        return;
+      }
+      const data = await readDependencies(taskId);
+      const next = (data.depends_on || [])
+        .map((item) => item.id)
+        .filter((value) => value !== otherId);
+      await writeDependencies(taskId, next, 'Связь убрана.');
+    } catch (error) {
+      showToast(error.message || 'Не удалось убрать связь.');
+    }
+  }
+
   function closeMenu() {
+    menuToken += 1;
     menu.hidden = true;
     menu.dataset.taskId = '';
   }
 
-  function openMenu(bar) {
+  let menuToken = 0;
+
+  async function openMenu(bar) {
     const id = bar.dataset.taskId;
     const status = bar.dataset.status;
+    const token = ++menuToken;
     const items = [];
     if (status === 'open') items.push(['Начать', 'start', '']);
     if (status === 'in_progress') items.push(['Завершить', 'complete', '']);
     if (status === 'open' || status === 'in_progress') items.push(['Отменить', 'dismiss', 'gantt-menu-danger']);
-    items.push(['Связать', 'link', '']);
+    let links = [];
+    try {
+      const data = await readDependencies(id);
+      if (token !== menuToken) return;
+      (data.depends_on || []).forEach((item) => links.push({ id: item.id, title: item.title, kind: 'depends_on' }));
+      (data.dependents || []).forEach((item) => links.push({ id: item.id, title: item.title, kind: 'dependent' }));
+    } catch (error) {
+      if (token !== menuToken) return;
+    }
+    if (links.length === 0) {
+      items.push(['Связать', 'link', '']);
+    } else if (links.length === 1) {
+      items.push(['Отменить связь', `unlink|${links[0].kind}|${links[0].id}`, 'gantt-menu-danger']);
+    } else {
+      links.forEach((link) => {
+        items.push([`Отменить связь: ${link.title}`, `unlink|${link.kind}|${link.id}`, 'gantt-menu-danger']);
+      });
+    }
     items.push(['Открыть задачу', 'open', '']);
     menu.replaceChildren(...items.map(([label, action, className]) => {
       const button = document.createElement('button');
@@ -205,6 +255,11 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
         }
         if (action === 'link') {
           setLinkMode(true, id);
+          return;
+        }
+        if (action.startsWith('unlink|')) {
+          const [, kind, otherId] = action.split('|');
+          removeLink(id, kind, otherId);
           return;
         }
         runAction(action, id);
