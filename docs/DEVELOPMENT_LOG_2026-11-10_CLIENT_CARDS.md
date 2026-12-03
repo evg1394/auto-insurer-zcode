@@ -2033,3 +2033,12 @@ and enters the left edge at the vertical centre; the arrowhead points right.
 - `tasks-gantt.js` version moved to `20261202-15`.
 - Full local run with `PYTHONUTF8=1`: 776 passed, 11 skipped.
 - Not verified: a real browser.
+
+## Step 102 — Gantt links are plain lines (2026-12-03, branch `fix/gantt-plain-link`)
+
+The owner asked to drop the arrowhead: the start and end of a link are already clear from the bars. The
+marker and `marker-end` are gone; the routed line (above the bar, into the left edge) stays.
+
+- `tasks-gantt.js` version moved to `20261202-16`; `app.css` to `20261202-11`.
+- Full local run with `PYTHONUTF8=1`: 776 passed, 11 skipped.
+- Not verified: a real browser.

@@ -472,6 +472,7 @@ def test_gantt_script_has_actions_and_dragging():
     assert "initGeometry" in script
     # dependencies: link mode and arrows
     assert "pickLink" in script and "drawArrows" in script
+    assert "marker-end" not in script and "gantt-arrowhead" not in script
     assert "/dependencies" in script and "depends_on_ids" in script
     assert "Выберите задачу предшественника" in script
     assert "Выберите зависимую задачу" in script
@@ -520,10 +521,10 @@ def test_gantt_header_dates_have_a_left_border_and_left_alignment():
 def test_tasks_page_has_no_external_scripts_and_current_assets():
     page = (TEMPLATES / "tasks.html").read_text(encoding="utf-8")
     assert "http://" not in page and "https://" not in page
-    assert "app.css') }}?v=20261202-10" in page
+    assert "app.css') }}?v=20261202-11" in page
     assert "/theme.js" in page and "/shutdown.js" in page
     assert "tasks-board.js" in page
-    assert "tasks-gantt.js') }}?v=20261202-15" in page
+    assert "tasks-gantt.js') }}?v=20261202-16" in page
     assert "????" not in page
 
 
