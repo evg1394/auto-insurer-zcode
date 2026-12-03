@@ -118,7 +118,7 @@ def test_daily_endpoint_requires_the_token(monkeypatch):
 
 def test_summary_link_is_in_every_sidebar():
     for path in TEMPLATES.glob("*.html"):
-        if path.name == "request_modal.html":  # a dialog fragment, not a page
+        if path.name == "request_modal.html" or path.name.startswith("print_"):
             continue
         text = path.read_text(encoding="utf-8")
         assert 'href="/summary"' in text, path.name

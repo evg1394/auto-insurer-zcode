@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>КП — {{ card.title }}</title>
+<link rel="stylesheet" href="{{ url_for('static', path='/print.css') }}?v=20261202-1">
+</head>
+<body>
+<div class="print-toolbar">
+<button class="print-button" type="button" data-print>Печать / Сохранить в PDF</button>
+<span class="print-hint">В диалоге печати выберите «Сохранить как PDF».</span>
+<a class="print-close" href="/">Закрыть</a>
+</div>
+
+<main class="print-sheet">
+<header class="print-head">
+<div>
+<p class="print-eyebrow">AutoInsurer · коммерческое предложение</p>
+<h1>{{ card.title }}</h1>
+<p class="print-subtitle">Клиент: {{ card.client_name }} · {{ insurance_type_label }}</p>
+</div>
+<div class="print-date">Сформировано<br><strong>{{ generated.strftime('%d.%m.%Y') }}</strong></div>
+</header>
+
+<section class="print-block">
+<h2>Параметры заявки</h2>
+<dl class="print-grid">
+<div><dt>Страхователь</dt><dd>{{ card.client_name }}</dd></div>
+<div><dt>Вид страхования</dt><dd>{{ insurance_type_label }}</dd></div>
+<div><dt>Начало действия</dt><dd>{% if card.start_date %}{{ card.start_date.strftime('%d.%m.%Y') }}{% else %}—{% endif %}</dd></div>
+<div><dt>Окончание действия</dt><dd>{% if card.end_date %}{{ card.end_date.strftime('%d.%m.%Y') }}{% else %}—{% endif %}</dd></div>
+<div><dt>Статус заявки</dt><dd>{{ status_label }}</dd></div>
+<div><dt>Номер заявки</dt><dd>{{ card.id }}</dd></div>
+</dl>
+</section>
+
+<section class="print-block">
+<h2>Предложения страховых</h2>
+{% if offers %}
+<table class="print-table">
+<thead><tr><th>Страховая</th><th>Продукт</th><th class="num">Премия</th><th>Статус</th></tr></thead>
+<tbody>
+{% for offer in offers %}
+<tr>
+<td>{{ offer.insurer_name }}</td>
+<td>{{ offer.product_name or '—' }}</td>
+<td class="num">{{ offer.premium_text }} {{ offer.currency }}</td>
+<td>{{ offer.status_label }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+<p class="print-empty">Предложений пока нет.</p>
+{% endif %}
+</section>
+
+{% if card.comment %}
+<section class="print-block">
+<h2>Комментарий</h2>
+<p class="print-text">{{ card.comment }}</p>
+</section>
+{% endif %}
+
+<footer class="print-foot">
+<p>Предложение действительно на дату расчёта. Суммы указаны в валюте предложения.</p>
+<p>AutoInsurer CRM · документ сформирован автоматически</p>
+</footer>
+</main>
+
+<script src="{{ url_for('static', path='/print.js') }}?v=20261202-1"></script>
+</body>
+</html>
