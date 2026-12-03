@@ -1999,3 +1999,17 @@ not change.
 - `tasks-gantt.js` version moved to `20261202-12`.
 - Full local run with `PYTHONUTF8=1`: 776 passed, 11 skipped.
 - Not verified: a real browser.
+
+## Step 99 — The bar menu shows «Связать» or «Отменить связь» (2026-12-03, branch `feature/gantt-unlink-menu`)
+
+The owner asked that a bar that already has a link show «Отменить связь» instead of «Связать». The menu now
+reads the task's dependencies before building: no links → «Связать»; one link → «Отменить связь»; several
+links → one «Отменить связь: <title>» per counterpart. Links are counted in both directions (this task
+depends on another, or another depends on this task), so the item works on either end of the arrow.
+
+- `openMenu` fetches `/api/tasks/{id}/dependencies`, with a token so a closed menu does not reopen later.
+- Removal uses the existing PUT: for a predecessor it rewrites this task's list; for a dependent it rewrites
+  the dependent's list.
+- `tasks-gantt.js` version moved to `20261202-13`.
+- Full local run with `PYTHONUTF8=1`: 776 passed, 11 skipped.
+- Not verified: a real browser.
