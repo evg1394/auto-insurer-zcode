@@ -43,7 +43,6 @@ from .schemas import (
     ComposeMessageRequest,
     DriverLicenseCreate,
     DriverLicenseRead,
-    ExtensionResultsIn,
     ExternalPolicyCreate,
     ImportProfileCreate,
     ImportProfileRead,
@@ -93,7 +92,6 @@ from .schemas import (
 from .services import api_access as api_access_service
 from .services import automation as automation_service
 from .services import automation_feeds as automation_feeds_service
-from .services import browser_extension as extension_service
 from .services import document_files, ocr_documents, ocr_engine
 from .services import idempotency as idempotency_service
 from .services import imports as import_service
@@ -2020,27 +2018,18 @@ def request_client_message_endpoint(
     return result
 
 
-def require_extension_token(
-    x_extension_token: str | None = Header(default=None),
-    session: Session = Depends(get_session),
-) -> None:
-    if not extension_service.verify_token(session, x_extension_token):
-        raise HTTPException(status_code=401, detail="Нужен код сопряжения расширения.")
-
-
 @app.post("/api/integrations/{provider}/token")
 def integration_generate_token(
     provider: str, session: Session = Depends(get_session)
 ) -> dict[str, object]:
-    """Create a new pairing code for providers that use one. The code is returned only here."""
+    """Create a new API token for providers that use one. The token is returned only here."""
     try:
-        if not integrations_service.is_generated(provider):
-            raise HTTPException(status_code=400, detail="Этот источник не использует код сопряжения.")
+        generated = integrations_service.is_generated(provider)
     except integrations_service.UnknownProvider as error:
         raise HTTPException(status_code=404, detail="Integration not found") from error
-    if provider == api_access_service.PROVIDER:
-        return {"token": api_access_service.generate_api_token(session)}
-    return {"token": extension_service.generate_pairing_token(session)}
+    if not generated or provider != api_access_service.PROVIDER:
+        raise HTTPException(status_code=400, detail="Этот источник не использует код сопряжения.")
+    return {"token": api_access_service.generate_api_token(session)}
 
 
 def require_automation_token(
@@ -2113,34 +2102,3 @@ def automation_overdue_tasks(
         return automation_feeds_service.overdue_tasks_feed(session, days=days, limit=limit)
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
-
-
-@app.get("/api/extension/ping", dependencies=[Depends(require_extension_token)])
-def extension_ping() -> dict[str, object]:
-    return {"ok": True, "api": 1}
-
-
-@app.get("/api/extension/requests", dependencies=[Depends(require_extension_token)])
-def extension_requests(session: Session = Depends(get_session)) -> list[dict[str, object]]:
-    return extension_service.list_open_requests(session)
-
-
-@app.get("/api/extension/requests/{request_id}/job", dependencies=[Depends(require_extension_token)])
-def extension_job(request_id: UUID, session: Session = Depends(get_session)) -> dict[str, object]:
-    result = extension_service.get_job(session, request_id)
-    if result is None:
-        raise HTTPException(status_code=404, detail="Request not found")
-    return result
-
-
-@app.post("/api/extension/requests/{request_id}/results", dependencies=[Depends(require_extension_token)])
-def extension_results(
-    request_id: UUID, data: ExtensionResultsIn, session: Session = Depends(get_session)
-) -> dict[str, object]:
-    try:
-        result = extension_service.submit_results(session, request_id, data)
-    except ValueError as error:
-        raise HTTPException(status_code=409, detail=str(error)) from error
-    if result is None:
-        raise HTTPException(status_code=404, detail="Request not found")
-    return result

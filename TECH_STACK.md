@@ -22,11 +22,11 @@ Reasons:
 - suitable libraries for document handling and future AI integrations;
 - easy development and testing on Windows.
 
-## 3. Desktop UI
+## 3. UI
 
-PySide6 / Qt for Python.
+Local web UI: Jinja2 templates, semantic HTML, CSS variables and vanilla JavaScript (no bundler).
 
-The application should be a native-feeling desktop application rather than a browser tab wrapped as a desktop shell.
+The application is a local Windows CRM that opens in the owner's browser; phone and tablet are not targets.
 
 Initial UI priorities:
 
@@ -69,7 +69,7 @@ Raw SQL remains allowed for performance-critical or PostgreSQL-specific queries 
 Preferred high-level structure:
 
 ```text
-Presentation (PySide6)
+Presentation (Jinja2 templates + vanilla JS)
         │
 Application services / use cases
         │
@@ -120,11 +120,8 @@ Direct PostgreSQL access from n8n is permitted only for carefully controlled rep
 
 ## 9. Browser automation
 
-Playwright is the preferred future browser-automation technology unless a provider-specific constraint requires another solution.
-
-Provider integrations must be isolated behind provider-specific adapters.
-
-Browser automation should support human-in-the-loop pauses and never assume that a successful page load means a successful insurance transaction.
+Not used: the browser extension was removed on 2026-12-03. Insurer integrations are planned only through
+provider APIs, isolated behind provider-specific connectors (`services/connectors/`).
 
 ## 10. AI layer
 

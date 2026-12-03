@@ -42,3 +42,9 @@ def test_pairing_code_is_created_on_click_and_never_logged():
     script = (WEB / "static/integrations.js").read_text(encoding="utf-8")
     assert "item.generated_secret" in script and "/token'" in script
     assert "field.readOnly = true" in script and "console." not in script
+
+
+def test_token_route_only_serves_generated_providers():
+    client = TestClient(api.app)
+    assert client.post("/api/integrations/dadata/token").status_code == 400
+    assert client.post("/api/integrations/no_such_provider/token").status_code == 404
