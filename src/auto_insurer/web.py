@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from .db import SessionLocal
@@ -51,13 +51,9 @@ def shutdown_token(request: Request) -> str:
     return getattr(request.app.state, "shutdown_token", "")
 
 
-def render_with_task_ui(request: Request, template_name: str, context: dict) -> HTMLResponse:
+def render_page(request: Request, template_name: str, context: dict):
     context.setdefault("shutdown_token", shutdown_token(request))
-    response = templates.TemplateResponse(request=request, name=template_name, context=context)
-    body = response.body.decode("utf-8")
-    body = body.replace("</body>", '<script src="/static/task-ui.js?v=20261202-8"></script></body>')
-    headers = {key: value for key, value in response.headers.items() if key.lower() != "content-length"}
-    return HTMLResponse(content=body, status_code=response.status_code, headers=headers)
+    return templates.TemplateResponse(request=request, name=template_name, context=context)
 
 
 @router.get("/", name="web_home")
@@ -71,7 +67,7 @@ def home(request: Request):
             logging.getLogger(__name__).exception("Sales overview could not be built")
             session.rollback()
             sales = None
-    return render_with_task_ui(
+    return render_page(
         request, "index.html", {"tasks": tasks, "clients": clients, "sales": sales}
     )
 
@@ -90,7 +86,7 @@ def clients_page(request: Request):
             return RedirectResponse(f"/clients/{open_id}", status_code=302)
     with SessionLocal() as session:
         clients = list_clients(session)
-    return render_with_task_ui(request, "clients.html", {"clients": clients})
+    return render_page(request, "clients.html", {"clients": clients})
 
 
 
@@ -157,7 +153,7 @@ def summary_page(request: Request):
 
 @router.get("/pipeline", name="web_pipeline")
 def pipeline_page(request: Request):
-    return render_with_task_ui(request, "pipeline.html", {})
+    return render_page(request, "pipeline.html", {})
 
 
 @router.get("/analytics", name="web_analytics")
@@ -217,7 +213,7 @@ def tasks_page(
             {**gantt_base, "view": "gantt", "scale": gantt.scale, "anchor": gantt.next_anchor.isoformat()}
         )
         gantt_today_url = "/tasks?" + urlencode({**gantt_base, "view": "gantt", "scale": gantt.scale})
-    return render_with_task_ui(
+    return render_page(
         request,
         "tasks.html",
         {

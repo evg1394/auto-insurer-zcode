@@ -498,7 +498,7 @@ def test_dashboard_keeps_the_day_overview():
     page = (TEMPLATES / "index.html").read_text(encoding="utf-8")
     assert 'id="tasks"' in page  # the day's attention block stays
     assert "Требует внимания" in page and "На сегодня — задачи" in page and "Следующие 7 дней" in page
-    assert "/static/task-ui.js" not in page  # injected by render_with_task_ui
+    assert "task-ui.js" in page  # explicit include; render_page no longer injects it
 
 
 def test_dashboard_task_rows_carry_status_and_one_click_actions():
@@ -536,7 +536,8 @@ def test_task_dialog_subtitle_matches_the_current_status():
 
 
 def test_task_ui_asset_is_versioned_everywhere():
-    for name in ("clients.html", "request_page.html"):
+    for name in ("clients.html", "request_page.html", "index.html", "pipeline.html", "tasks.html"):
         page = (TEMPLATES / name).read_text(encoding="utf-8")
-        assert "task-ui.js') }}?v=20261202-8" in page
-    assert 'task-ui.js?v=20261202-8' in (ROOT / "src/auto_insurer/web.py").read_text(encoding="utf-8")
+        assert "task-ui.js') }}?v=20261202-8" in page, name
+    api = (ROOT / "src/auto_insurer/web.py").read_text(encoding="utf-8")
+    assert "task-ui.js" not in api  # render_page no longer injects it

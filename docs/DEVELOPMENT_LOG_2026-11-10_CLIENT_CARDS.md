@@ -2058,3 +2058,13 @@ against insurer APIs later, when keys and documentation exist. Authentication st
   `docs/SESSION_START.md` and `docs/FORK_NOTES.md`; deleted `docs/BROWSER_ASSISTANT_DESIGN.md`.
 - Tests: 750 passed, 7 skipped (PostgreSQL round trips); Ruff and `node --check` clean.
 - Not verified: a real browser (no UI changes).
+
+## Step 104 — One explicit `task-ui.js` include per page (2026-12-03, branch `fix/task-ui-single-load`)
+
+`render_with_task_ui` injected `task-ui.js` after `</body>`, while `clients.html` (and `request_page.html`)
+also included it explicitly. On `/clients` the script ran twice, and the injected copy had no stable version.
+The helper is now a plain `render_page` (shutdown token only), and every page that needs the task dialog
+includes `task-ui.js?v=20261202-8` itself: index, clients, pipeline, tasks (request_page already did).
+
+- Tests: the version is pinned in all five templates, and `web.py` no longer injects the script.
+- Full local run with `PYTHONUTF8=1`: 750 passed, 7 skipped.
