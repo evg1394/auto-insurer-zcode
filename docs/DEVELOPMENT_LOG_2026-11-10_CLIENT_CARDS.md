@@ -2142,3 +2142,14 @@ not need a PDF library, and the browser handles Cyrillic and fonts.
   skip the two print documents.
 - Full local run with `PYTHONUTF8=1`: 774 passed, 7 skipped.
 - Not verified: a real print dialog / PDF file.
+
+## Step 110 — PostgreSQL-backed tests run in CI (2026-12-03, branch `chore/ci-postgres`)
+
+The CI checks job now starts a disposable `postgres:17` service and sets `TEST_DATABASE_URL`, so the round-trip,
+OCR and automation tests (7) stop being skipped: CI reports **781 passed, 0 skipped**. Locally they still skip
+without `TEST_DATABASE_URL`; the fixtures are unchanged (they create and drop `check_<id>` schemas).
+
+- `.github/workflows/ci.yml`: PostgreSQL service with a health check, job-level `TEST_DATABASE_URL`, step renamed.
+- E2E (Playwright/Chromium) is still not in CI: the old extension e2e suite was removed with the extension, and a
+  new browser suite is a separate infrastructure task; not done in this pass.
+- CI green on `98c9e6b`.

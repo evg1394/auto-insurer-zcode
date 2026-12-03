@@ -122,9 +122,9 @@ shared, but the second instance does not disturb the first one on port 8765.
   views for the commercial offer and the policy; PDF is produced by the browser's print dialog (no new
   dependency).
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 774 tests pass and 7 skip without a database (the PostgreSQL round trips need
-  `TEST_DATABASE_URL`); with `TEST_DATABASE_URL` set the PostgreSQL round trips run as well.
-  Ruff and `node --check` clean, GitHub Actions green.
+- Checks: with `PYTHONUTF8=1` 774 tests pass and 7 skip locally without a database; CI starts `postgres:17`
+  and runs all **781** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
+  (Playwright/Chromium) is not in CI yet — a separate infrastructure task.
 
 Known limitations / debt:
 
