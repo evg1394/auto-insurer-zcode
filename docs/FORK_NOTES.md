@@ -115,9 +115,10 @@ shared, but the second instance does not disturb the first one on port 8765.
   successors forward. Step 105 added a client trash: «Удалить карточку» only hides a client, and now the
   «Данные» page has a «Корзина» card that brings it back. Step 106 extended it to tasks and policies
   (migration `0045_deleted_items`): deletion keeps a JSON payload, restore recreates the row, and «Удалить
-  навсегда» purges the trash record.
+  навсегда» purges the trash record. Step 107 added a «Создать заявку» action on the client 360 card: the
+  request modal opens with the client, contacts, driver licence and vehicle; a single vehicle is preselected.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 765 tests pass and 7 skip without a database (the PostgreSQL round trips need
+- Checks: with `PYTHONUTF8=1` 766 tests pass and 7 skip without a database (the PostgreSQL round trips need
   `TEST_DATABASE_URL`); with `TEST_DATABASE_URL` set the PostgreSQL round trips run as well.
   Ruff and `node --check` clean, GitHub Actions green.
 

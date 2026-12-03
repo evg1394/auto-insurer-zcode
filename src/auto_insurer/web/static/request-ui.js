@@ -226,7 +226,8 @@
       syncVehicleDependentFields();
       return;
     }
-    const current = selectedVehicleId || currentRequest?.objects?.[0]?.vehicle_id || '';
+    const current = selectedVehicleId || currentRequest?.objects?.[0]?.vehicle_id ||
+      (currentVehicles.length === 1 ? currentVehicles[0].id : '');
     vehicleList.innerHTML = currentVehicles.map(vehicle =>
       '<label class="request-vehicle-option">' +
       '<input type="radio" name="vehicle_id" value="' + vehicle.id + '" ' +

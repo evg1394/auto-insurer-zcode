@@ -2098,3 +2098,16 @@ the trash too, with a restore and a permanent purge.
 - Tests: payload serialisation, restore/purge, the delete hook, the migration (offline SQL), the page/script.
 - Full local run with `PYTHONUTF8=1`: 765 passed, 7 skipped.
 - Not verified: a real browser and the real migration; restart `start-crm.cmd` applies `0045`.
+
+## Step 107 — «Создать заявку» from the client card with a prefilled form (2026-12-03, branch `feature/request-autofill`)
+
+The request form already pulled the client as policyholder, owner and driver, their insurance contacts,
+vehicles and the saved current/previous driver licence — but the client 360 card had no way in. The card now
+has a primary «Создать заявку» action that opens `/clients?newRequest=1&clientId=…` and the modal pre-fills
+everything. When the client has exactly one vehicle it is selected automatically (the list was loaded but
+nothing was checked).
+
+- `client_360.html`: quick action; `request-ui.js`: single-vehicle preselection, version `20261202-5`.
+- Tests: the link, the URL handler, the driver/contacts/vehicle prefill and the single-car selection.
+- Full local run with `PYTHONUTF8=1`: 766 passed, 7 skipped.
+- Not verified: a real browser.
