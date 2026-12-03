@@ -154,8 +154,10 @@ from .services.clients import (
     delete_client_relationship,
     find_phone_matches,
     get_client,
+    list_archived_clients,
     list_client_relationships,
     list_clients,
+    restore_client,
     search_clients,
     update_client,
 )
@@ -582,6 +584,37 @@ def archive_client_endpoint(
     if not archive_client(session, client_id):
         raise HTTPException(status_code=404, detail="Client not found")
     return {"deleted": True, "archived": True}
+
+
+@app.get("/api/trash/clients")
+def trash_clients_endpoint(session: Session = Depends(get_session)) -> list[dict[str, object]]:
+    """Clients hidden by «Удалить карточку», with enough data to recognise them."""
+    result = []
+    for client in list_archived_clients(session):
+        phone = next(
+            (contact.value for contact in client.contacts if contact.contact_type == "phone"
+             and contact.archived_at is None),
+            None,
+        )
+        name = " ".join(
+            part for part in (client.last_name, client.first_name, client.middle_name) if part
+        ) or client.organization_name or "Без имени"
+        result.append({
+            "id": client.id,
+            "name": name,
+            "phone": phone,
+            "archived_at": client.archived_at.isoformat() if client.archived_at else None,
+        })
+    return result
+
+
+@app.post("/api/clients/{client_id}/restore")
+def restore_client_endpoint(
+    client_id: UUID, session: Session = Depends(get_session)
+) -> dict[str, bool]:
+    if not restore_client(session, client_id):
+        raise HTTPException(status_code=404, detail="Client not found in the trash")
+    return {"restored": True}
 
 
 @app.get("/api/clients/{client_id}/notes", response_model=list[ClientNoteRead])

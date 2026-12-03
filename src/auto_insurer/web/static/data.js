@@ -168,4 +168,70 @@
       restoreButton.disabled = false;
     }
   });
+
+  // --- Корзина: скрытые карточки клиентов. ---
+  const trashBox = document.getElementById('trash-clients');
+
+  function trashRow(client) {
+    const line = document.createElement('div');
+    line.className = 'backup-row';
+    const info = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = client.name || 'Без имени';
+    const meta = document.createElement('div');
+    meta.className = 'field-hint';
+    const parts = [];
+    if (client.phone) parts.push(client.phone);
+    if (client.archived_at) {
+      parts.push('скрыт ' + new Date(client.archived_at).toLocaleDateString('ru-RU'));
+    }
+    meta.textContent = parts.join(' · ');
+    info.append(name, meta);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button button-secondary';
+    button.textContent = 'Восстановить';
+    button.addEventListener('click', () => restoreFromTrash(client.id, button));
+    line.append(info, button);
+    return line;
+  }
+
+  async function loadTrash() {
+    if (!trashBox) return;
+    clear(trashBox);
+    try {
+      const response = await fetch('/api/trash/clients');
+      if (!response.ok) throw new Error();
+      const clients = await response.json();
+      if (!clients.length) {
+        const empty = document.createElement('p');
+        empty.className = 'muted';
+        empty.textContent = 'Корзина пуста.';
+        trashBox.appendChild(empty);
+        return;
+      }
+      clients.forEach((client) => trashBox.appendChild(trashRow(client)));
+    } catch (error) {
+      const problem = document.createElement('p');
+      problem.className = 'muted';
+      problem.textContent = 'Не удалось загрузить корзину.';
+      trashBox.appendChild(problem);
+    }
+  }
+
+  async function restoreFromTrash(clientId, button) {
+    button.disabled = true;
+    try {
+      const response = await fetch(`/api/clients/${clientId}/restore`, { method: 'POST' });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.detail || 'Не удалось восстановить клиента.');
+      showMessage('Клиент восстановлен в рабочем списке.', 'ok');
+      await loadTrash();
+    } catch (error) {
+      showMessage(error.message || 'Не удалось восстановить клиента.', 'error');
+      button.disabled = false;
+    }
+  }
+
+  loadTrash();
 })();

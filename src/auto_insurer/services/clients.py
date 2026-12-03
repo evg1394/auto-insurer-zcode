@@ -409,3 +409,23 @@ def archive_client(session: Session, client_id: UUID) -> bool:
     client.archived_at = datetime.now(UTC)
     session.commit()
     return True
+
+
+def list_archived_clients(session: Session, limit: int = 100) -> list[Client]:
+    """Clients hidden by «Удалить карточку» — the trash, restorable from the data page."""
+    statement = (
+        select(Client)
+        .where(Client.archived_at.is_not(None))
+        .order_by(Client.archived_at.desc())
+        .limit(limit)
+    )
+    return list(session.scalars(statement).all())
+
+
+def restore_client(session: Session, client_id: UUID) -> bool:
+    client = session.get(Client, client_id)
+    if client is None or client.archived_at is None:
+        return False
+    client.archived_at = None
+    session.commit()
+    return True

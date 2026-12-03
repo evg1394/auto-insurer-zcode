@@ -112,9 +112,10 @@ shared, but the second instance does not disturb the first one on port 8765.
   the drag day-precise on every scale: bars are placed by day over a flex track, not by table columns.
   Step 97 added finish-to-start task dependencies (migration `0044_task_dependencies`): the «Связать» mode
   links a predecessor to a dependent task, arrows join the bars, and moving a task pushes its active
-  successors forward.
+  successors forward. Step 105 added a client trash: «Удалить карточку» only hides a client, and now the
+  «Данные» page has a «Корзина» card that brings it back.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 750 tests pass and 7 skip without a database (the PostgreSQL round trips need
+- Checks: with `PYTHONUTF8=1` 755 tests pass and 7 skip without a database (the PostgreSQL round trips need
   `TEST_DATABASE_URL`); with `TEST_DATABASE_URL` set the PostgreSQL round trips run as well.
   Ruff and `node --check` clean, GitHub Actions green.
 

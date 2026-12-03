@@ -2068,3 +2068,17 @@ includes `task-ui.js?v=20261202-8` itself: index, clients, pipeline, tasks (requ
 
 - Tests: the version is pinned in all five templates, and `web.py` no longer injects the script.
 - Full local run with `PYTHONUTF8=1`: 750 passed, 7 skipped.
+
+## Step 105 — Client trash and restore (2026-12-03, branch `feature/trash-clients`)
+
+The audit found that «Удалить карточку» only hides a client (`archived_at`) with no way back: the data stayed
+in the database but disappeared from the working list forever. This is the first slice of the trash.
+
+- `list_archived_clients` and `restore_client` in `services/clients.py`; `GET /api/trash/clients` returns
+  id, name, phone and the hide date; `POST /api/clients/{id}/restore` clears `archived_at`.
+- The «Данные» page has a «Корзина» card: hidden clients with «Восстановить»; `data.js` loads it without
+  `innerHTML` and shows a page message after restoring.
+- The delete confirmation now says where to restore the card.
+- Tests: the archive filter, restore, the routes, the page card and the script.
+- Full local run with `PYTHONUTF8=1`: 755 passed, 7 skipped.
+- Not verified: a real browser.
