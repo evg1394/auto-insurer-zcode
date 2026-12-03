@@ -2149,6 +2149,19 @@ def automation_daily(session: Session = Depends(get_session)) -> dict[str, objec
     return build_daily_summary(session).as_payload()
 
 
+@app.get("/api/reminders")
+def reminders_endpoint(session: Session = Depends(get_session)) -> dict[str, object]:
+    """Overdue tasks and renewals within 14 days for the browser notifications."""
+    payload = build_daily_summary(session).as_payload()
+    renewals = [row for row in payload["renewals"] if row["bucket"] == 14]
+    return {
+        "today": payload["today"],
+        "counts": {"overdue": len(payload["overdue"]), "renewals": len(renewals)},
+        "overdue": payload["overdue"],
+        "renewals": renewals,
+    }
+
+
 @app.get("/api/automation/renewals", dependencies=[Depends(require_automation_token)])
 def automation_renewals(
     window: int = Query(default=60, ge=1, le=365),

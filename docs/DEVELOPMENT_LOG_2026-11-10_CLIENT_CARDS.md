@@ -2111,3 +2111,17 @@ nothing was checked).
 - Tests: the link, the URL handler, the driver/contacts/vehicle prefill and the single-car selection.
 - Full local run with `PYTHONUTF8=1`: 766 passed, 7 skipped.
 - Not verified: a real browser.
+
+## Step 108 — Browser reminders for overdue tasks and renewals (2026-12-03, branch `feature/browser-reminders`)
+
+The sidebar now has a «Напоминания» button (created by `reminders.js`, so the sidebar markup is not
+duplicated in 17 templates). A click asks for the browser notification permission; when enabled, the page
+polls `GET /api/reminders` every five minutes and shows one notification per new category: overdue tasks and
+policies ending within 14 days. Shown ids live in `localStorage`, so a reload does not repeat them. The feed
+reuses «Сводка дня».
+
+- Honest limit: notifications work while a CRM tab is open; closed-tab push would need a service worker/server.
+- `GET /api/reminders` returns today, counts, overdue tasks and 14-day renewals.
+- Tests: the feed (with the daily summary faked), the script, and the include on all 17 pages.
+- Full local run with `PYTHONUTF8=1`: 769 passed, 7 skipped.
+- Not verified: a real browser (permission prompt and a real notification).
