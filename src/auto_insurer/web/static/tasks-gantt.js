@@ -107,13 +107,16 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
       if (!from || !to) return;
       const a = from.getBoundingClientRect();
       const b = to.getBoundingClientRect();
-      const x1 = a.right - base.left;
-      const y1 = a.top + a.height / 2 - base.top;
-      const x2 = b.left - base.left;
-      const y2 = b.top + b.height / 2 - base.top;
-      const bend = Math.max(x1 + 8, Math.min(x2 - 8, x1 + 16));
+      const startX = a.right - base.left;
+      const startY = a.top + a.height / 2 - base.top;
+      const barLeft = b.left - base.left;
+      const barTop = b.top - base.top;
+      const gapY = barTop - 4;
+      const bendX = startX + 10;
+      const dropX = barLeft + 6;
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', `M ${x1} ${y1} H ${bend} V ${y2} H ${x2 - 3}`);
+      // The horizontal part runs above the target bar, so it never crosses the task text.
+      path.setAttribute('d', `M ${startX} ${startY} H ${bendX} V ${gapY} H ${dropX} V ${barTop + 2}`);
       path.setAttribute('marker-end', 'url(#gantt-arrowhead)');
       arrows.appendChild(path);
     });

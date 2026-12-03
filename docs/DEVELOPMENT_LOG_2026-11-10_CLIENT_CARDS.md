@@ -2013,3 +2013,13 @@ depends on another, or another depends on this task), so the item works on eithe
 - `tasks-gantt.js` version moved to `20261202-13`.
 - Full local run with `PYTHONUTF8=1`: 776 passed, 11 skipped.
 - Not verified: a real browser.
+
+## Step 100 — Gantt arrows run above the bars (2026-12-03, branch `fix/gantt-arrow-route`)
+
+The owner's screenshot showed the dependency arrow crossing the task text on the target bar. The path now
+leaves the predecessor's right edge, rises to the gap just above the target bar, runs horizontally there and
+drops into the bar's top edge — so the line never covers the text.
+
+- `tasks-gantt.js` version moved to `20261202-14`.
+- Full local run with `PYTHONUTF8=1`: 776 passed, 11 skipped.
+- Not verified: a real browser.

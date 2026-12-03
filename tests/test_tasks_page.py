@@ -523,7 +523,7 @@ def test_tasks_page_has_no_external_scripts_and_current_assets():
     assert "app.css') }}?v=20261202-10" in page
     assert "/theme.js" in page and "/shutdown.js" in page
     assert "tasks-board.js" in page
-    assert "tasks-gantt.js') }}?v=20261202-13" in page
+    assert "tasks-gantt.js') }}?v=20261202-14" in page
     assert "????" not in page
 
 
