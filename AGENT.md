@@ -23,7 +23,6 @@
   - `src/auto_insurer/models.py` — таблицы SQLAlchemy;
   - `src/auto_insurer/schemas.py` — Pydantic-схемы и валидация;
   - `src/auto_insurer/main.py` — запуск uvicorn, открытие браузера и токен выхода;
-  - `src/auto_insurer/ui.py` — устаревший PySide6-интерфейс, не основной; не расширять без просьбы;
   - `alembic/versions/` — миграции;
   - `src/auto_insurer/web/templates/` — страницы Jinja2;
   - `src/auto_insurer/web/static/` — `app.css` и скрипты страниц.
@@ -99,4 +98,5 @@ git diff --check
   - `ARCHITECTURE.md` и `DATA_MODEL.md` — при изменении моделей, связей и миграций;
   - `AI_ARCHITECTURE.md` — при работе с опциональным ИИ-ассистентом;
   - `docs/SESSION_START.md` и `docs/FORK_NOTES.md` — в начале/конце сессии для синхронизации контекста форка;
-  - `extension/` — браузерное расширение (адаптеры автозаполнения полисов, например НЭП `el-polis.ru`); при правках в CRM не трогать `extension/` без задачи, а при правках расширения проверять совместимость с локальным API CRM.
+  - `extension/` и PySide6-интерфейс **удалены** (2026-12-03): расширение не развиваем, интеграции со
+    страховыми — только по API, когда появятся ключи и документация.

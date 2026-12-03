@@ -26,18 +26,13 @@ GitHub Actions (`.github/workflows/ci.yml`) runs pytest, Ruff and `node --check`
 cd D:\AutoInsurer\auto-insurer-zcode
 .\.venv\Scripts\python -m pytest -q
 .\.venv\Scripts\python -m ruff check .
-foreach ($f in Get-ChildItem src\auto_insurer\web\static\*.js, tests\js\*.js, extension\*.js, extension\adapters\*.js) { node --check $f.FullName }
+foreach ($f in Get-ChildItem src\auto_insurer\web\static\*.js, tests\js\*.js) { node --check $f.FullName }
 git diff --check
 ```
 
-One test can fail on this PC for environment reasons and is not a regression:
-`tests/e2e/test_extension_flow.py::test_extension_fills_page_and_delivers_offers` (port 8765 is used by the
-running app; the e2e tests are skipped when Playwright is not installed).
-`tests/test_request_status_history.py::test_migration_chain_renders_offline_sql` used to fail on Windows too;
-it was fixed in `c20577e` and passes now. CI on Linux remains the reference. The Node harnesses
-(`test_elpolis_plan.py`, `test_pampadu_plan.py`) also fail without `PYTHONUTF8=1` on a cp1251 console, because
-Python decodes the UTF-8 output of Node with the console code page; run local checks with
-`$env:PYTHONUTF8='1'` and they pass.
+`tests/test_request_status_history.py::test_migration_chain_renders_offline_sql` used to fail on Windows;
+it was fixed in `c20577e` and passes now. CI on Linux remains the reference. Run local checks with
+`$env:PYTHONUTF8='1'` so Python reads the UTF-8 console output correctly.
 
 Pushing a change to `.github/workflows/ci.yml` itself needs the GitHub CLI token to have the `workflow`
 scope (`gh auth refresh -s workflow`); ordinary code pushes do not.
@@ -119,9 +114,8 @@ shared, but the second instance does not disturb the first one on port 8765.
   links a predecessor to a dependent task, arrows join the bars, and moving a task pushes its active
   successors forward.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 776 tests pass and 11 skip without a database (extension e2e needs Playwright,
-  the PostgreSQL round trips need `TEST_DATABASE_URL`); with `TEST_DATABASE_URL` set the PostgreSQL round
-  trips run as well.
+- Checks: with `PYTHONUTF8=1` 750 tests pass and 7 skip without a database (the PostgreSQL round trips need
+  `TEST_DATABASE_URL`); with `TEST_DATABASE_URL` set the PostgreSQL round trips run as well.
   Ruff and `node --check` clean, GitHub Actions green.
 
 Known limitations / debt:

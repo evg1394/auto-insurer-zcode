@@ -2042,3 +2042,19 @@ marker and `marker-end` are gone; the routed line (above the bar, into the left 
 - `tasks-gantt.js` version moved to `20261202-16`; `app.css` to `20261202-11`.
 - Full local run with `PYTHONUTF8=1`: 776 passed, 11 skipped.
 - Not verified: a real browser.
+
+## Step 103 — Removed the legacy PySide6 UI and the browser extension (2026-12-03, branch `chore/remove-legacy-ui-and-extension`)
+
+The owner decided the legacy desktop window and the browser extension are dead weight: the extension needed a
+per-site adapter for every aggregator (a lot of support for little value), and integrations will be built
+against insurer APIs later, when keys and documentation exist. Authentication stays deferred.
+
+- Deleted `src/auto_insurer/ui.py`, the `ui` extra (PySide6) in `pyproject.toml`, its Ruff exception and the
+  CI mention.
+- Deleted `extension/`, `services/browser_extension.py`, the `browser_extension` provider, the
+  `/api/extension/*` routes, `ExtensionResultsIn` and the extension tests (API, package, e2e, Node harnesses).
+- The integrations token route now serves only the `automation` provider.
+- Updated `AGENT.md`, `TECH_STACK.md`, `docs/AGENT_HANDOFF.md`, `docs/FORK_BRIEF.md`, `docs/WISHLIST.md`,
+  `docs/SESSION_START.md` and `docs/FORK_NOTES.md`; deleted `docs/BROWSER_ASSISTANT_DESIGN.md`.
+- Tests: 750 passed, 7 skipped (PostgreSQL round trips); Ruff and `node --check` clean.
+- Not verified: a real browser (no UI changes).
