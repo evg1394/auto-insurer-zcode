@@ -7,8 +7,8 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
   const root = document.querySelector('[data-gantt]');
   if (!root) return;
   const totalDays = Math.max(1, Number(root.dataset.totalDays) || 1);
-  const linkButton = root.querySelector('[data-gantt-link]');
-  const hintNode = root.querySelector('[data-gantt-hint]');
+  const linkButton = document.querySelector('[data-gantt-link]');
+  const hintNode = document.querySelector('[data-gantt-hint]');
   const defaultHint = hintNode ? hintNode.textContent : '';
   const arrows = root.querySelector('.gantt-arrows');
   const linkNodes = Array.from(root.querySelectorAll('.gantt-link-data [data-from]'));
@@ -123,13 +123,19 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
     if (hintNode) hintNode.textContent = text;
   }
 
-  function setLinkMode(enabled) {
+  function setLinkMode(enabled, fromId = null) {
     linkMode = enabled;
-    linkFrom = null;
+    linkFrom = enabled && fromId ? fromId : null;
     root.classList.toggle('is-linking', enabled);
     if (linkButton) linkButton.classList.toggle('is-active', enabled);
     root.querySelectorAll('.gantt-bar.is-link-source').forEach((bar) => bar.classList.remove('is-link-source'));
-    setLinkHint(enabled ? 'Выберите задачу-предшественника.' : defaultHint);
+    if (enabled && fromId) {
+      const source = root.querySelector(`.gantt-bar[data-task-id="${CSS.escape(fromId)}"]`);
+      if (source) source.classList.add('is-link-source');
+      setLinkHint('Выберите зависимую задачу.');
+      return;
+    }
+    setLinkHint(enabled ? 'Выберите задачу предшественника.' : defaultHint);
   }
 
   async function pickLink(bar) {
@@ -138,7 +144,7 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
     if (!linkFrom) {
       linkFrom = id;
       bar.classList.add('is-link-source');
-      setLinkHint('Теперь выберите задачу, которая зависит от выбранной. Повторный выбор той же пары убирает связь.');
+      setLinkHint('Выберите зависимую задачу.');
       return;
     }
     if (linkFrom === id) {
@@ -169,7 +175,7 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
     } catch (error) {
       showToast(error.message || 'Не удалось изменить связи.');
     }
-    setLinkHint('Выберите задачу-предшественника.');
+    setLinkHint(linkMode ? 'Выберите задачу предшественника.' : defaultHint);
   }
 
   function closeMenu() {
@@ -184,6 +190,7 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
     if (status === 'open') items.push(['Начать', 'start', '']);
     if (status === 'in_progress') items.push(['Завершить', 'complete', '']);
     if (status === 'open' || status === 'in_progress') items.push(['Отменить', 'dismiss', 'gantt-menu-danger']);
+    items.push(['Связать', 'link', '']);
     items.push(['Открыть задачу', 'open', '']);
     menu.replaceChildren(...items.map(([label, action, className]) => {
       const button = document.createElement('button');
@@ -194,6 +201,10 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
         closeMenu();
         if (action === 'open') {
           if (typeof window.openTaskDetails === 'function') window.openTaskDetails(id);
+          return;
+        }
+        if (action === 'link') {
+          setLinkMode(true, id);
           return;
         }
         runAction(action, id);
