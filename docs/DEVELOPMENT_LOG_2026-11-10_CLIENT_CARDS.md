@@ -2023,3 +2023,13 @@ drops into the bar's top edge — so the line never covers the text.
 - `tasks-gantt.js` version moved to `20261202-14`.
 - Full local run with `PYTHONUTF8=1`: 776 passed, 11 skipped.
 - Not verified: a real browser.
+
+## Step 101 — Gantt arrows enter the left edge (2026-12-03, branch `fix/gantt-arrow-entry`)
+
+The owner liked the «above the bar» route and asked the arrow to enter the target's left edge at the centre,
+mirroring its exit from the predecessor's right edge. The path now runs above the bar, drops just left of it
+and enters the left edge at the vertical centre; the arrowhead points right.
+
+- `tasks-gantt.js` version moved to `20261202-15`.
+- Full local run with `PYTHONUTF8=1`: 776 passed, 11 skipped.
+- Not verified: a real browser.
