@@ -53,3 +53,14 @@ def test_dashboard_and_directory_links_point_to_the_request_page():
     assert 'href="/requests/{{ item.request_id }}"' in index
     pipeline = (ROOT / "src/auto_insurer/web/static/pipeline.js").read_text(encoding="utf-8")
     assert "'/requests/'+encodeURIComponent(item.id)" in pipeline
+
+
+def test_client_card_opens_a_prefilled_request():
+    card = (ROOT / "src/auto_insurer/web/templates/client_360.html").read_text(encoding="utf-8")
+    assert 'href="/clients?newRequest=1&clientId={{ overview.client.id }}"' in card
+    script = SCRIPT.read_text(encoding="utf-8")
+    assert "params.get('newRequest') === '1'" in script and "params.get('clientId')" in script
+    assert "prepareNewRequestForClient" in script
+    assert "addDriverRow({client_id: currentClientId, role: 'driver'})" in script
+    assert "syncInsuranceContactsFromPolicyholder(true)" in script
+    assert "currentVehicles.length === 1" in script  # the only car is preselected
