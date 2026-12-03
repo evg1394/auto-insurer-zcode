@@ -1984,3 +1984,18 @@ The owner asked for Gantt dependencies. This is the first version: finish-to-sta
 - Full local run with `PYTHONUTF8=1`: 776 passed, 11 skipped.
 - Not verified: a real browser and a real PostgreSQL migration. The owner must run `alembic upgrade head`
   (or just restart `start-crm.cmd`) before using the feature.
+
+## Step 98 — The Gantt link mode now works and shows hints (2026-12-03, branch `fix/gantt-link-mode`)
+
+The owner reported that «Связать» followed by a bar click did nothing. The button and the hint sit above the
+`.gantt` element, but the script looked for them inside it, so no listener was attached and the hint could
+not change.
+
+- `tasks-gantt.js` now finds `[data-gantt-link]` and `[data-gantt-hint]` on the document.
+- The hint follows the mode: «Выберите задачу предшественника.» after the button, «Выберите зависимую
+  задачу.» after the first bar.
+- The bar menu has its own «Связать» item: it makes that bar the predecessor and waits for the dependent
+  click, with the same hint.
+- `tasks-gantt.js` version moved to `20261202-12`.
+- Full local run with `PYTHONUTF8=1`: 776 passed, 11 skipped.
+- Not verified: a real browser.

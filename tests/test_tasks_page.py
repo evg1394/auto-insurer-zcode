@@ -473,6 +473,10 @@ def test_gantt_script_has_actions_and_dragging():
     # dependencies: link mode and arrows
     assert "pickLink" in script and "drawArrows" in script
     assert "/dependencies" in script and "depends_on_ids" in script
+    assert "Выберите задачу предшественника" in script
+    assert "Выберите зависимую задачу" in script
+    assert "['Связать', 'link'" in script
+    assert "document.querySelector('[data-gantt-link]')" in script
     # the click that ends the opening gesture must not close the menu again
     assert "openedAt" in script
     assert "closest('.gantt-bar')" in script
@@ -517,7 +521,7 @@ def test_tasks_page_has_no_external_scripts_and_current_assets():
     assert "app.css') }}?v=20261202-10" in page
     assert "/theme.js" in page and "/shutdown.js" in page
     assert "tasks-board.js" in page
-    assert "tasks-gantt.js') }}?v=20261202-11" in page
+    assert "tasks-gantt.js') }}?v=20261202-12" in page
     assert "????" not in page
 
 
