@@ -14,6 +14,7 @@ from auto_insurer.services.task_directory import (
     GanttBar,
     GanttBoard,
     GanttBucket,
+    GanttLink,
     TaskBoard,
     TaskColumn,
     TaskDirectory,
@@ -50,6 +51,8 @@ class FakeSession:
 
     def scalars(self, statement):
         self._compile(statement)
+        if "task_dependencies" in str(statement):
+            return _Result([])
         return _Result(self._tasks)
 
     def scalar(self, statement):
@@ -169,6 +172,9 @@ class _ScheduleSession:
     def get(self, model, identity):
         return self.task
 
+    def scalars(self, statement):
+        return _Result([])
+
     def commit(self):
         self.committed += 1
 
@@ -271,6 +277,7 @@ def _gantt(rows=None):
         today=date(2026, 12, 2),
         prev_anchor=date(2026, 8, 24),
         next_anchor=date(2027, 2, 8),
+        links=[GanttLink(from_id=uuid4(), to_id=uuid4())],
     )
 
 
@@ -417,6 +424,22 @@ def test_task_gantt_status_filter_limits_the_list(monkeypatch):
     assert captured["statuses"] is None
 
 
+def test_task_gantt_collects_dependency_links(monkeypatch):
+    tasks = [_task_dict(title="A", status="open"), _task_dict(title="B", status="open")]
+    captured = {}
+
+    def fake_links(session, ids):
+        captured["ids"] = list(ids)
+        return [(ids[0], ids[1])]
+
+    monkeypatch.setattr(task_directory_service, "list_tasks", lambda *args, **kwargs: tasks)
+    monkeypatch.setattr(task_directory_service, "dependency_links", fake_links)
+    board = task_gantt(FakeSession(counts=[0] * 8), TaskFilter(), today=date(2026, 12, 2))
+    assert len(board.links) == 1
+    assert board.links[0].from_id == board.bars[0].row.id
+    assert captured["ids"] == [bar.row.id for bar in board.bars]
+
+
 def test_tasks_page_renders_the_gantt(monkeypatch):
     monkeypatch.setattr(web, "task_gantt", lambda session, filters, scale, anchor, gstatus: _gantt())
     body = TestClient(api.app).get("/tasks?view=gantt&scale=week").text
@@ -430,6 +453,9 @@ def test_tasks_page_renders_the_gantt(monkeypatch):
     assert "data-start-date=" in body and "data-effective-due=" in body and "gantt-handle" in body
     assert 'name="gstatus"' in body and "Все" in body and "Закрытые" in body
     assert "Нажмите на полоску" in body
+    assert "data-gantt-link" in body and "Связать" in body
+    assert "gantt-arrows" in body and "gantt-link-data" in body
+    assert "data-from=" in body and "data-to=" in body
     assert ">Список</a>" in body and ">Гант</span>" in body
     assert "/static/tasks-gantt.js" in body
 
@@ -444,6 +470,9 @@ def test_gantt_script_has_actions_and_dragging():
     # dragging changes dates by whole days on every scale
     assert "deltaDays" in script and "dayWidth" in script and "addDays" in script
     assert "initGeometry" in script
+    # dependencies: link mode and arrows
+    assert "pickLink" in script and "drawArrows" in script
+    assert "/dependencies" in script and "depends_on_ids" in script
     # the click that ends the opening gesture must not close the menu again
     assert "openedAt" in script
     assert "closest('.gantt-bar')" in script
@@ -485,10 +514,10 @@ def test_gantt_header_dates_have_a_left_border_and_left_alignment():
 def test_tasks_page_has_no_external_scripts_and_current_assets():
     page = (TEMPLATES / "tasks.html").read_text(encoding="utf-8")
     assert "http://" not in page and "https://" not in page
-    assert "app.css') }}?v=20261202-9" in page
+    assert "app.css') }}?v=20261202-10" in page
     assert "/theme.js" in page and "/shutdown.js" in page
     assert "tasks-board.js" in page
-    assert "tasks-gantt.js') }}?v=20261202-8" in page
+    assert "tasks-gantt.js') }}?v=20261202-11" in page
     assert "????" not in page
 
 

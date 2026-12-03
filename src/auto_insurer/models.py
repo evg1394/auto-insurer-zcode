@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
@@ -503,6 +504,29 @@ class Task(Base):
     request: Mapped[InsuranceRequest | None] = relationship(back_populates="tasks")
     policy_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True), ForeignKey("issued_policies.id", ondelete="SET NULL"), index=True
+    )
+
+
+class TaskDependency(Base):
+    """Finish-to-start link: `task_id` cannot start before `depends_on_id` is due."""
+
+    __tablename__ = "task_dependencies"
+    __table_args__ = (
+        UniqueConstraint("task_id", "depends_on_id", name="uq_task_dependencies_pair"),
+        CheckConstraint("task_id <> depends_on_id", name="ck_task_dependencies_not_self"),
+        Index("ix_task_dependencies_task_id", "task_id"),
+        Index("ix_task_dependencies_depends_on_id", "depends_on_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    task_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False
+    )
+    depends_on_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
 
