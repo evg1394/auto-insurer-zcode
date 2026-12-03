@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from ..models import Client, InsuranceRequest, Task
 from ..schemas import TaskCreate, TaskUpdate
 from .activity import record_event
+from .task_dependencies import shift_successors
 
 
 def add_years(value: date, years: int) -> date:
@@ -232,6 +233,8 @@ def update_task(session: Session, task_id: UUID, data: TaskUpdate) -> dict | Non
         task.completed_at = datetime.now(UTC)
     elif task.status != "completed":
         task.completed_at = None
+    if schedule_changed:
+        shift_successors(session, task_id)
     session.commit()
     session.refresh(task)
     return _task_read(task)
@@ -247,6 +250,7 @@ def reschedule_task(session: Session, task_id: UUID, start_date: date, due_date:
     task.start_date = start_date
     task.due_date = due_date
     task.schedule_manually_edited = True
+    shift_successors(session, task_id)
     session.commit()
     session.refresh(task)
     return _task_read(task)

@@ -7,6 +7,13 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
   const root = document.querySelector('[data-gantt]');
   if (!root) return;
   const totalDays = Math.max(1, Number(root.dataset.totalDays) || 1);
+  const linkButton = root.querySelector('[data-gantt-link]');
+  const hintNode = root.querySelector('[data-gantt-hint]');
+  const defaultHint = hintNode ? hintNode.textContent : '';
+  const arrows = root.querySelector('.gantt-arrows');
+  const linkNodes = Array.from(root.querySelectorAll('.gantt-link-data [data-from]'));
+  let linkMode = false;
+  let linkFrom = null;
 
   const menu = document.createElement('div');
   menu.className = 'gantt-menu';
@@ -69,6 +76,100 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
       bar.style.left = `${((start - 1) / totalDays) * 100}%`;
       bar.style.width = `${(span / totalDays) * 100}%`;
     });
+  }
+
+  function drawArrows() {
+    if (!arrows) return;
+    while (arrows.firstChild) arrows.removeChild(arrows.firstChild);
+    const base = root.getBoundingClientRect();
+    const width = root.offsetWidth;
+    const height = root.offsetHeight;
+    arrows.setAttribute('width', String(width));
+    arrows.setAttribute('height', String(height));
+    arrows.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    if (!linkNodes.length) return;
+    const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+    const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+    marker.setAttribute('id', 'gantt-arrowhead');
+    marker.setAttribute('markerWidth', '8');
+    marker.setAttribute('markerHeight', '8');
+    marker.setAttribute('refX', '7');
+    marker.setAttribute('refY', '4');
+    marker.setAttribute('orient', 'auto');
+    const head = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    head.setAttribute('d', 'M0,0 L8,4 L0,8 Z');
+    marker.appendChild(head);
+    defs.appendChild(marker);
+    arrows.appendChild(defs);
+    linkNodes.forEach((node) => {
+      const from = root.querySelector(`.gantt-bar[data-task-id="${CSS.escape(node.dataset.from)}"]`);
+      const to = root.querySelector(`.gantt-bar[data-task-id="${CSS.escape(node.dataset.to)}"]`);
+      if (!from || !to) return;
+      const a = from.getBoundingClientRect();
+      const b = to.getBoundingClientRect();
+      const x1 = a.right - base.left;
+      const y1 = a.top + a.height / 2 - base.top;
+      const x2 = b.left - base.left;
+      const y2 = b.top + b.height / 2 - base.top;
+      const bend = Math.max(x1 + 8, Math.min(x2 - 8, x1 + 16));
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M ${x1} ${y1} H ${bend} V ${y2} H ${x2 - 3}`);
+      path.setAttribute('marker-end', 'url(#gantt-arrowhead)');
+      arrows.appendChild(path);
+    });
+  }
+
+  function setLinkHint(text) {
+    if (hintNode) hintNode.textContent = text;
+  }
+
+  function setLinkMode(enabled) {
+    linkMode = enabled;
+    linkFrom = null;
+    root.classList.toggle('is-linking', enabled);
+    if (linkButton) linkButton.classList.toggle('is-active', enabled);
+    root.querySelectorAll('.gantt-bar.is-link-source').forEach((bar) => bar.classList.remove('is-link-source'));
+    setLinkHint(enabled ? 'Выберите задачу-предшественника.' : defaultHint);
+  }
+
+  async function pickLink(bar) {
+    if (!linkMode) return;
+    const id = bar.dataset.taskId;
+    if (!linkFrom) {
+      linkFrom = id;
+      bar.classList.add('is-link-source');
+      setLinkHint('Теперь выберите задачу, которая зависит от выбранной. Повторный выбор той же пары убирает связь.');
+      return;
+    }
+    if (linkFrom === id) {
+      linkFrom = null;
+      bar.classList.remove('is-link-source');
+      setLinkHint('Выберите задачу-предшественника.');
+      return;
+    }
+    const fromId = linkFrom;
+    linkFrom = null;
+    root.querySelectorAll('.gantt-bar.is-link-source').forEach((item) => item.classList.remove('is-link-source'));
+    try {
+      const response = await fetch(`/api/tasks/${id}/dependencies`);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(detail(data, 'Не удалось прочитать зависимости.'));
+      const current = (data.depends_on || []).map((item) => item.id);
+      const exists = current.includes(fromId);
+      const next = exists ? current.filter((value) => value !== fromId) : [...current, fromId];
+      const put = await fetch(`/api/tasks/${id}/dependencies`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ depends_on_ids: next }),
+      });
+      const result = await put.json().catch(() => ({}));
+      if (!put.ok) throw new Error(detail(result, exists ? 'Не удалось убрать связь.' : 'Не удалось связать задачи.'));
+      showToast(exists ? 'Связь убрана.' : 'Связь создана.');
+      window.setTimeout(() => window.location.reload(), 450);
+    } catch (error) {
+      showToast(error.message || 'Не удалось изменить связи.');
+    }
+    setLinkHint('Выберите задачу-предшественника.');
   }
 
   function closeMenu() {
@@ -218,15 +319,28 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
   }
 
   initGeometry();
+  drawArrows();
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(drawArrows, 120);
+  });
 
   root.querySelectorAll('.gantt-bar').forEach((bar) => {
     bar.addEventListener('pointerdown', (event) => {
+      if (linkMode) {
+        event.preventDefault();
+        pickLink(bar);
+        return;
+      }
       const rect = bar.getBoundingClientRect();
       const x = event.clientX - rect.left;
       const mode = x <= 8 ? 'start' : (x >= rect.width - 8 ? 'end' : 'move');
       startDrag(event, bar, mode);
     });
   });
+
+  if (linkButton) linkButton.addEventListener('click', () => setLinkMode(!linkMode));
 
   root.querySelectorAll('.gantt-task[data-task-id]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -243,6 +357,9 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
     if (!menu.contains(event.target)) closeMenu();
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeMenu();
+    if (event.key === 'Escape') {
+      closeMenu();
+      if (linkMode) setLinkMode(false);
+    }
   });
 })();

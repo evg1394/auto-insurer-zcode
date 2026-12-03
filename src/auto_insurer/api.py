@@ -81,6 +81,8 @@ from .schemas import (
     SentMessageRead,
     TaskCompleteResult,
     TaskCreate,
+    TaskDependenciesRead,
+    TaskDependenciesUpdate,
     TaskRead,
     TaskScheduleUpdate,
     TaskUpdate,
@@ -237,6 +239,7 @@ from .services.requests import (
 from .services.search import search_everything
 from .services.stale_calculations import cleanup_stale_calculations
 from .services.status_history import list_status_history
+from .services.task_dependencies import list_dependencies, set_dependencies
 from .services.tasks import (
     complete_task,
     create_task,
@@ -1492,6 +1495,29 @@ def reschedule_task_endpoint(
         result = reschedule_task(session, task_id, data.start_date, data.due_date)
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return result
+
+
+@app.get("/api/tasks/{task_id}/dependencies", response_model=TaskDependenciesRead)
+def task_dependencies_endpoint(
+    task_id: UUID, session: Session = Depends(get_session)
+) -> TaskDependenciesRead:
+    result = list_dependencies(session, task_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return result
+
+
+@app.put("/api/tasks/{task_id}/dependencies", response_model=TaskDependenciesRead)
+def set_task_dependencies_endpoint(
+    task_id: UUID, data: TaskDependenciesUpdate, session: Session = Depends(get_session)
+) -> TaskDependenciesRead:
+    try:
+        result = set_dependencies(session, task_id, data.depends_on_ids)
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
     if result is None:
         raise HTTPException(status_code=404, detail="Task not found")
     return result

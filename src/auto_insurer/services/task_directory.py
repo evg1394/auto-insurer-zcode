@@ -9,9 +9,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from .task_dependencies import dependency_links
 from .tasks import list_tasks, task_counts
 
 STATUS_LABELS = {
@@ -188,6 +190,12 @@ class GanttBar:
     overrun: bool = False  # in progress and already past the planned due date
 
 
+@dataclass(frozen=True)
+class GanttLink:
+    from_id: UUID  # the predecessor
+    to_id: UUID    # the dependent task
+
+
 @dataclass
 class GanttBoard:
     bars: list[GanttBar]
@@ -202,6 +210,7 @@ class GanttBoard:
     prev_anchor: date | None = None
     next_anchor: date | None = None
     limited: bool = False
+    links: list[GanttLink] = field(default_factory=list)
 
 
 def _to_rows(tasks: list[dict], reference: date) -> list[TaskRow]:
@@ -406,6 +415,10 @@ def task_gantt(
         span = (last_date - first_date).days + 1
         bars.append(GanttBar(row=row, start=start, span=max(1, span), overrun=overrun))
     bars.sort(key=lambda bar: (bar.row.start_date, bar.row.due_date))
+    links = [
+        GanttLink(from_id=from_id, to_id=to_id)
+        for from_id, to_id in dependency_links(session, [bar.row.id for bar in bars])
+    ]
     return GanttBoard(
         bars=bars,
         buckets=buckets,
@@ -419,4 +432,5 @@ def task_gantt(
         prev_anchor=_shift_anchor(scale, window_start, -1),
         next_anchor=_shift_anchor(scale, window_start, 1),
         limited=len(tasks) >= limit,
+        links=links,
     )

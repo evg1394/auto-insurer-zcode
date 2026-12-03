@@ -1963,3 +1963,24 @@ every date label was centred, while he wants the date at the left edge of its ce
 - `app.css` version moved to `20261202-9` in all templates and the tests that pin it.
 - Full local run with `PYTHONUTF8=1`: 767 passed, 11 skipped.
 - Not verified: a real browser.
+
+## Step 97 — Task dependencies on the Gantt (2026-12-03, branch `feature/task-dependencies`)
+
+The owner asked for Gantt dependencies. This is the first version: finish-to-start links between tasks.
+
+- **Model.** New table `task_dependencies` (migration `0044_task_dependencies`): `task_id` → `depends_on_id`,
+  a unique pair, a check against self-links, both foreign keys cascade. The `TaskDependency` model.
+- **Rules.** A successor may start on the predecessor's due date but not earlier. Creating a link or moving
+  a task pushes the active successors (and their successors) forward, keeping each duration; closed tasks
+  are not moved. Cycles and self-links are rejected with a Russian message.
+- **API.** `GET /api/tasks/{id}/dependencies` returns «зависит от» and «от неё зависят»;
+  `PUT /api/tasks/{id}/dependencies` replaces the predecessor list; `PATCH /schedule` and the full task
+  edit propagate the shift.
+- **Gantt.** The board returns `links`; the template renders an SVG overlay and hidden link data. The
+  «Связать» button toggles link mode: click the predecessor, then the dependent task; the same pair again
+  removes the link. Arrows are redrawn on resize.
+- **Tests.** Model/migration (including offline SQL), cycle detection, transitive shifting, closed tasks,
+  link pairs, the Gantt links and the link-mode markup.
+- Full local run with `PYTHONUTF8=1`: 776 passed, 11 skipped.
+- Not verified: a real browser and a real PostgreSQL migration. The owner must run `alembic upgrade head`
+  (or just restart `start-crm.cmd`) before using the feature.

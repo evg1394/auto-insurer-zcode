@@ -971,6 +971,23 @@ class TaskScheduleUpdate(BaseModel):
         return self
 
 
+class TaskDependencyRead(BaseModel):
+    id: UUID
+    title: str
+    status: str
+    start_date: date
+    due_date: date
+
+
+class TaskDependenciesRead(BaseModel):
+    depends_on: list[TaskDependencyRead] = Field(default_factory=list)
+    dependents: list[TaskDependencyRead] = Field(default_factory=list)
+
+
+class TaskDependenciesUpdate(BaseModel):
+    depends_on_ids: list[UUID] = Field(default_factory=list)
+
+
 class TaskRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
