@@ -88,19 +88,6 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
     arrows.setAttribute('height', String(height));
     arrows.setAttribute('viewBox', `0 0 ${width} ${height}`);
     if (!linkNodes.length) return;
-    const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-    const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
-    marker.setAttribute('id', 'gantt-arrowhead');
-    marker.setAttribute('markerWidth', '8');
-    marker.setAttribute('markerHeight', '8');
-    marker.setAttribute('refX', '7');
-    marker.setAttribute('refY', '4');
-    marker.setAttribute('orient', 'auto');
-    const head = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    head.setAttribute('d', 'M0,0 L8,4 L0,8 Z');
-    marker.appendChild(head);
-    defs.appendChild(marker);
-    arrows.appendChild(defs);
     linkNodes.forEach((node) => {
       const from = root.querySelector(`.gantt-bar[data-task-id="${CSS.escape(node.dataset.from)}"]`);
       const to = root.querySelector(`.gantt-bar[data-task-id="${CSS.escape(node.dataset.to)}"]`);
@@ -121,7 +108,6 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
         'd',
         `M ${startX} ${startY} H ${bendX} V ${gapY} H ${entryX} V ${barCenterY} H ${tipX}`,
       );
-      path.setAttribute('marker-end', 'url(#gantt-arrowhead)');
       arrows.appendChild(path);
     });
   }
