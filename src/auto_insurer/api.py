@@ -251,6 +251,7 @@ from .services.tasks import (
     start_task,
     update_task,
 )
+from .services.trash import ENTITY_LABELS, list_deleted, purge_item, restore_item
 from .services.vehicle_catalog import VehicleCatalogUnavailable, get_vehicle_catalog
 from .services.vehicles import (
     archive_vehicle,
@@ -615,6 +616,42 @@ def restore_client_endpoint(
     if not restore_client(session, client_id):
         raise HTTPException(status_code=404, detail="Client not found in the trash")
     return {"restored": True}
+
+
+@app.get("/api/trash/items")
+def trash_items_endpoint(session: Session = Depends(get_session)) -> list[dict[str, object]]:
+    """Deleted tasks and policies kept for a restore."""
+    return [
+        {
+            "id": item.id,
+            "entity_type": item.entity_type,
+            "entity_label": ENTITY_LABELS.get(item.entity_type, item.entity_type),
+            "title": item.title,
+            "deleted_at": item.deleted_at.isoformat() if item.deleted_at else None,
+        }
+        for item in list_deleted(session)
+    ]
+
+
+@app.post("/api/trash/items/{item_id}/restore")
+def restore_trash_item_endpoint(
+    item_id: UUID, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    try:
+        entity_type = restore_item(session, item_id)
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    if entity_type is None:
+        raise HTTPException(status_code=404, detail="Trash item not found")
+    return {"restored": True, "entity_type": entity_type}
+
+
+@app.delete("/api/trash/items/{item_id}", status_code=204)
+def purge_trash_item_endpoint(
+    item_id: UUID, session: Session = Depends(get_session)
+) -> None:
+    if not purge_item(session, item_id):
+        raise HTTPException(status_code=404, detail="Trash item not found")
 
 
 @app.get("/api/clients/{client_id}/notes", response_model=list[ClientNoteRead])

@@ -33,6 +33,7 @@ from .automation import (
 )
 from .maintenance import write_safety_copy
 from .status_history import change_request_status
+from .trash import policy_payload, store_deleted
 
 
 def list_request_policies(session: Session, request_id: UUID) -> list[IssuedPolicyRead] | None:
@@ -260,6 +261,7 @@ def delete_policy(session: Session, policy_id: UUID) -> dict[str, object] | None
         client_id=policy.client_id, request_id=policy.request_id,
         title=title, payload=payload,
     )
+    store_deleted(session, "policy", policy.id, title, policy_payload(policy))
     session.delete(policy)
     session.commit()
     return {

@@ -10,6 +10,7 @@ from ..models import Client, InsuranceRequest, Task
 from ..schemas import TaskCreate, TaskUpdate
 from .activity import record_event
 from .task_dependencies import shift_successors
+from .trash import store_deleted, task_payload
 
 
 def add_years(value: date, years: int) -> date:
@@ -206,6 +207,7 @@ def delete_task(session: Session, task_id: UUID) -> bool:
     task = session.get(Task, task_id)
     if task is None:
         return False
+    store_deleted(session, "task", task.id, task.title, task_payload(task))
     session.delete(task)
     session.commit()
     return True

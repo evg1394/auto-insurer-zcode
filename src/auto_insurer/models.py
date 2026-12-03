@@ -677,6 +677,22 @@ class IssuedPolicy(Base):
     )
 
 
+class DeletedItem(Base):
+    """A deleted task or policy kept in the trash: the payload is enough to recreate the row."""
+
+    __tablename__ = "deleted_items"
+    __table_args__ = (Index("ix_deleted_items_deleted_at", "deleted_at"),)
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    entity_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    entity_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), nullable=False)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    deleted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 class ClientNote(Base):
     """A free-form note of the agent on a client card; pinned notes stay on top of the list."""
     __tablename__ = "client_notes"

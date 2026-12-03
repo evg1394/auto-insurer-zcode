@@ -2082,3 +2082,19 @@ in the database but disappeared from the working list forever. This is the first
 - Tests: the archive filter, restore, the routes, the page card and the script.
 - Full local run with `PYTHONUTF8=1`: 755 passed, 7 skipped.
 - Not verified: a real browser.
+
+## Step 106 — Trash for tasks and policies (2026-12-03, branch `feature/trash-items`)
+
+The client trash (step 105) covered hidden cards; tasks and policies were still hard-deleted. They now go to
+the trash too, with a restore and a permanent purge.
+
+- Migration `0045_deleted_items` + `DeletedItem`: entity_type, entity_id, title, payload JSONB, deleted_at.
+- `services/trash.py` serialises a task or policy into a JSON-safe payload before deletion, lists the trash,
+  restores a row (missing task links become NULL; a policy without its client is refused) and purges a
+  trash row. Hooks in `delete_task` and `delete_policy`.
+- API: `GET /api/trash/items`, `POST /api/trash/items/{id}/restore`, `DELETE /api/trash/items/{id}`.
+- The «Данные» page has a second «Корзина» card: deleted tasks/policies with «Восстановить» and «Удалить
+  навсегда» (with a confirmation).
+- Tests: payload serialisation, restore/purge, the delete hook, the migration (offline SQL), the page/script.
+- Full local run with `PYTHONUTF8=1`: 765 passed, 7 skipped.
+- Not verified: a real browser and the real migration; restart `start-crm.cmd` applies `0045`.
