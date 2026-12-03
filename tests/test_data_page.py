@@ -71,7 +71,7 @@ def test_download_is_an_archive_with_scans_by_default():
     assert 'id="backup-scans" type="checkbox" checked' in response.text
     assert 'id="backup-scans-warning" hidden' in response.text
     assert "noscans" in response.text and "data/documents" in response.text
-    assert "data.js?v=20261202-3" in response.text
+    assert "data.js?v=20261202-12" in response.text
 
 
 def test_home_page_offers_the_archive():
@@ -86,6 +86,15 @@ def test_script_switches_the_link_and_reads_archives():
     assert "scansWarning.hidden = withScans" in script
     assert "'/api/backup/archive/preview'" in script and "'/api/backup/archive/restore'" in script
     assert "{ backup, confirm: true }" in script  # the old JSON restore still works
+    assert "innerHTML" not in script
+
+
+def test_trash_card_lists_and_restores_hidden_clients():
+    page = (WEB / "templates" / "data.html").read_text(encoding="utf-8")
+    assert 'id="trash-clients"' in page and "Корзина" in page
+    script = (WEB / "static" / "data.js").read_text(encoding="utf-8")
+    assert "/api/trash/clients" in script and "/restore" in script
+    assert "Восстановить" in script and "Корзина пуста" in script
     assert "innerHTML" not in script
 
 
