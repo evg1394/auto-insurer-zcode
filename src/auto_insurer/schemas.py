@@ -245,6 +245,26 @@ class ClientPhoneMatch(BaseModel):
     phone: str
 
 
+class ClientObjectCreate(BaseModel):
+    object_type: str = Field(
+        default="other",
+        pattern=r"^(apartment|house|room|other_building|apartments|land|other)$",
+    )
+    title: str | None = Field(default=None, max_length=255)
+    area: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
+    address: str | None = Field(default=None, max_length=500)
+    cadastral_number: str | None = Field(default=None, max_length=50)
+    market_value: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
+
+
+class ClientObjectRead(ClientObjectCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    client_id: UUID
+    created_at: datetime
+    updated_at: datetime
+
+
 class ClientSearchResult(BaseModel):
     id: UUID
     name: str

@@ -2319,3 +2319,17 @@ The clients page loaded only the first 100 clients (`list_clients` default limit
 - Not done: a non-vehicle insurance object model — the «Объекты страхования» block still lists cars only; it needs
   a new `ClientObject` table and UI (next step).
 - Full local run with `PYTHONUTF8=1`: 817 passed, 7 skipped.
+
+## Step 124 — Non-vehicle insured objects and per-product fields (2026-12-08, branch `feature/insured-objects`)
+
+- Migration `0047_client_objects` + `ClientObject`: type (apartment/house/room/other_building/apartments/land/other),
+  title, area, address, cadastral number, market value. CRUD endpoints `/api/clients/{id}/objects`; the big card
+  lists them with «+ Другой объект» and edit/delete.
+- Request form product sections:
+  - КАСКО: mileage, insured sum, «в кредите» and bank;
+  - ипотека: object type, construct/life/title, address, area, cadastral, market value, loan rate, rate without
+    insurance, bank, loan end date / term days with automatic conversion from the request start date;
+  - ВЗР: Latin first/last names; НС: insured sum; имущество: type/area/address/cadastral.
+- These fields are stored in `product_data_json`; reopening a request fills them back.
+- Tests: schema/service/migration, card wiring, form fields and the mortgage term conversion.
+- Full local run with `PYTHONUTF8=1`: 822 passed, 7 skipped.

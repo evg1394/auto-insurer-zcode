@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
     <title>Клиенты — Auto Insurer CRM</title>
-    <link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261207-8">
+    <link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261207-9">
 </head>
 <body>
 <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
@@ -78,7 +78,7 @@
 
 {% include "request_modal.html" %}
 <script src="{{ url_for('static', path='/app.js') }}?v=20261207-2"></script><script src="{{ url_for('static', path='/client-documents.js') }}?v=20261117-5"></script><script src="{{ url_for('static', path='/phone-mask-fix.js') }}?v=20261012-2"></script><script src="{{ url_for('static', path='/vehicle-ui.js') }}?v=20261012-1"></script>
-<script src="{{ url_for('static', path='/task-ui.js') }}?v=20261202-8"></script><script src="{{ url_for('static', path='/request-ui.js') }}?v=20261207-3"></script><script src="{{ url_for('static', path='/client-workspace.js') }}?v=20261118-2"></script><script src="{{ url_for('static', path='/client-cards.js') }}?v=20261117-4"></script>
+<script src="{{ url_for('static', path='/task-ui.js') }}?v=20261202-8"></script><script src="{{ url_for('static', path='/request-ui.js') }}?v=20261207-4"></script><script src="{{ url_for('static', path='/client-workspace.js') }}?v=20261118-2"></script><script src="{{ url_for('static', path='/client-cards.js') }}?v=20261117-4"></script>
 
 <div class="theme-backdrop" data-theme-panel hidden><section class="theme-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title"><div class="theme-panel-head"><div><p class="theme-eyebrow">AUTO INSURER · PERSONALIZATION</p><h2 id="theme-title">Оформление интерфейса</h2></div><button class="icon-button" type="button" data-theme-close aria-label="Закрыть">×</button></div><label class="theme-setting">Тема<select data-theme-choice><option value="standard">Тема № 1 — Standard</option><option value="gloss">Тема № 2 — Gloss / Glass</option><option value="luxe">Тема № 3 — Тихий люкс</option><option value="obsidian">Тема № 4 — Обсидиан и шампань</option><option value="deep-emerald">Тема № 5 — Deep Emerald (глубокий изумруд)</option><option value="carbon-blue">Тема № 6 — Carbon &amp; Electric Blue (карбон и электрик)</option></select></label><label class="theme-setting">Акцентный цвет<select data-accent-choice><option value="blue">Электрический синий</option><option value="mint">Мятный</option><option value="violet">Аметистовый</option><option value="gold">Мягкое золото</option></select></label><label class="theme-setting">Статичный фон<select data-background-choice><option value="midnight">Полночь — сине-графитовый</option><option value="aurora">Северное сияние — бирюзовый</option><option value="royal">Королевский — индиго</option><option value="ember">Тёплый — бордовый</option><option value="slate">Минимализм — графитовый</option></select></label><p class="theme-note">Настройки градиента доступны в теме № 2. Фон статичный, без анимации.</p><button class="button button-primary theme-done" type="button" data-theme-close>Готово</button></section></div>
 <script src="{{ url_for('static', path='/reminders.js') }}?v=20261202-1"></script><script src="{{ url_for('static', path='/theme.js') }}?v=20261120-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script>

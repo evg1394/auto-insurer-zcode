@@ -62,6 +62,15 @@
   const usageBlock = document.getElementById('request-usage-block');
   const driversBlock = document.getElementById('request-drivers-block');
   const osagoFields = document.getElementById('request-osago-fields');
+  const kaskoFields = document.getElementById('request-kasko-fields');
+  const mortgageFields = document.getElementById('request-mortgage-fields');
+  const vzrFields = document.getElementById('request-vzr-fields');
+  const nsFields = document.getElementById('request-ns-fields');
+  const propertyFields = document.getElementById('request-property-fields');
+  const kaskoCredit = document.getElementById('request-kasko-credit');
+  const kaskoBankField = document.getElementById('request-kasko-bank-field');
+  const mortgageEnd = document.getElementById('request-mortgage-end');
+  const mortgageDays = document.getElementById('request-mortgage-days');
   const INSURANCE_LABELS = {
     osago: 'ОСАГО', kasko: 'КАСКО', mortgage: 'Ипотечное страхование',
     accident: 'Несчастный случай', travel: 'ВЗР (путешествия)', property: 'Имущество',
@@ -69,17 +78,49 @@
   };
 
   function syncInsuranceType() {
-    const osago = insuranceTypeSelect.value === 'osago';
-    ownerField.hidden = !osago;
-    vehicleBlock.hidden = !osago;
-    usageBlock.hidden = !osago;
+    const type = insuranceTypeSelect.value;
+    const osago = type === 'osago';
+    const kasko = type === 'kasko';
+    const vehicleTypes = osago || kasko;
+    ownerField.hidden = !vehicleTypes;
+    vehicleBlock.hidden = !vehicleTypes;
+    usageBlock.hidden = !vehicleTypes;
     osagoFields.hidden = !osago;
+    kaskoFields.hidden = !kasko;
+    mortgageFields.hidden = type !== 'mortgage';
+    vzrFields.hidden = !(type === 'travel' || type === 'vzr');
+    nsFields.hidden = type !== 'accident';
+    propertyFields.hidden = type !== 'property';
+    kaskoBankField.hidden = !kasko || !kaskoCredit.checked;
     document.getElementById('request-modal-subtitle').textContent =
-      (INSURANCE_LABELS[insuranceTypeSelect.value] || 'Страхование') + ' — страховой кейс клиента';
+      (INSURANCE_LABELS[type] || 'Страхование') + ' — страховой кейс клиента';
     syncParticipantsVisibility();
   }
 
   insuranceTypeSelect.addEventListener('change', syncInsuranceType);
+  kaskoCredit.addEventListener('change', () => { kaskoBankField.hidden = !kaskoCredit.checked; });
+
+  function daysBetween(start, end) {
+    const first = new Date(start + 'T00:00:00');
+    const second = new Date(end + 'T00:00:00');
+    if (Number.isNaN(first.valueOf()) || Number.isNaN(second.valueOf())) return '';
+    return Math.max(1, Math.round((second - first) / 86400000));
+  }
+  function syncMortgageTerm(source) {
+    const start = form.elements.start_date.value;
+    if (!start) return;
+    if (source === 'end' && mortgageEnd.value) {
+      mortgageDays.value = daysBetween(start, mortgageEnd.value) || '';
+    } else if (source === 'days' && mortgageDays.value) {
+      mortgageEnd.value = addDays(start, mortgageDays.value);
+    }
+  }
+  mortgageEnd.addEventListener('change', () => syncMortgageTerm('end'));
+  mortgageDays.addEventListener('change', () => syncMortgageTerm('days'));
+  form.elements.start_date.addEventListener('change', () => {
+    if (mortgageDays.value) syncMortgageTerm('days');
+    else if (mortgageEnd.value) syncMortgageTerm('end');
+  });
 
   const escapeHtml = value => String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -90,6 +131,17 @@
 
   const clientName = client => [client?.last_name, client?.first_name, client?.middle_name]
     .filter(Boolean).join(' ').trim() || 'Без имени';
+
+  const textOrNull = id => {
+    const element = document.getElementById(id);
+    return element && element.value.trim() ? element.value.trim() : null;
+  };
+  const numberOrNull = id => {
+    const element = document.getElementById(id);
+    if (!element || element.value.trim() === '') return null;
+    const value = Number(element.value);
+    return Number.isFinite(value) ? value : null;
+  };
 
   const apiErrorMessage = (payload, fallback) => {
     if (Array.isArray(payload?.detail)) {
@@ -754,7 +806,8 @@
   }
 
   function syncParticipantsVisibility() {
-    const limited = insuranceTypeSelect.value === 'osago' && driverAdmission.value === 'limited';
+    const type = insuranceTypeSelect.value;
+    const limited = (type === 'osago' || type === 'kasko') && driverAdmission.value === 'limited';
     const driversBlock = document.getElementById('request-drivers-block');
     if (driversBlock) driversBlock.hidden = !limited;
     participants.hidden = !limited;
@@ -907,6 +960,35 @@
       driverAdmission.value = product.driver_admission || 'limited';
       osagoPhone.value = product.insurance_phone || '';
       osagoEmail.value = product.insurance_email || '';
+      const setValue = (id, value) => {
+        const element = document.getElementById(id);
+        if (element) element.value = value ?? '';
+      };
+      setValue('request-kasko-mileage', product.mileage);
+      setValue('request-kasko-sum', product.insured_sum);
+      setValue('request-kasko-bank', product.bank);
+      document.getElementById('request-kasko-credit').checked = Boolean(product.credit);
+      setValue('request-mortgage-type', product.object_type || 'apartment');
+      setValue('request-mortgage-address', product.address);
+      setValue('request-mortgage-area', product.area);
+      setValue('request-mortgage-cadastral', product.cadastral_number);
+      setValue('request-mortgage-value', product.market_value);
+      setValue('request-mortgage-rate', product.loan_rate);
+      setValue('request-mortgage-rate-no', product.rate_without_insurance);
+      setValue('request-mortgage-bank', product.bank);
+      setValue('request-mortgage-end', product.loan_end_date);
+      setValue('request-mortgage-days', product.loan_term_days);
+      document.getElementById('request-mortgage-construct').checked = Boolean(product.construct);
+      document.getElementById('request-mortgage-life').checked = Boolean(product.life);
+      document.getElementById('request-mortgage-title').checked = Boolean(product.title);
+      setValue('request-vzr-last', product.last_name_latin);
+      setValue('request-vzr-first', product.first_name_latin);
+      setValue('request-ns-sum', product.insured_sum);
+      setValue('request-property-type', product.object_type || 'apartment');
+      setValue('request-property-area', product.area);
+      setValue('request-property-cadastral', product.cadastral_number);
+      setValue('request-property-address', product.address);
+      syncInsuranceType();
       participants.innerHTML = '';
       const drivers = request.participants.filter(item => item.role === 'driver');
       drivers.forEach(item => addDriverRow(item));
@@ -980,13 +1062,15 @@
 
     const insuranceType = insuranceTypeSelect.value;
     const osago = insuranceType === 'osago';
+    const kasko = insuranceType === 'kasko';
+    const vehicleTypes = osago || kasko;
     const policyholderId = policyholderSelect.value;
     let ownerId = ownerSelect.value;
-    const vehicle = osago ? getSelectedVehicle() : null;
+    const vehicle = vehicleTypes ? getSelectedVehicle() : null;
     if (!policyholderId) return showRequestError('Выберите страхователя.');
-    if (osago && !ownerId) return showRequestError('Выберите собственника.');
-    if (osago) {
-      if (!vehicle) return showRequestError('Для заявки ОСАГО выберите транспортное средство.');
+    if (vehicleTypes && !ownerId) return showRequestError('Выберите собственника.');
+    if (vehicleTypes) {
+      if (!vehicle) return showRequestError('Выберите транспортное средство.');
       if (!vehicle.vehicle_category) return showRequestError('У выбранного транспорта не указана категория A, B, C или D.');
       if (trailerInput.checked && vehicle.vehicle_category !== 'C') return showRequestError('Прицеп можно указать только для транспортного средства категории C.');
     } else {
@@ -1001,7 +1085,7 @@
       return showRequestError('Режим «Для регистрации / прохождения ТО» доступен только для транспорта с регистрацией в России.');
     }
 
-    const limited = osago && driverAdmission.value === 'limited';
+    const limited = vehicleTypes && driverAdmission.value === 'limited';
     const desiredParticipants = limited
       ? [...participants.querySelectorAll('.request-participant-row')].map(row => ({
           clientId: row.querySelector('.request-client-select').value,
@@ -1022,6 +1106,59 @@
       : (requestContextClientId || policyholderId);
     if (!requestClientId) return showRequestError('Не удалось определить клиента заявки.');
 
+    const osagoData = {
+      driver_admission: driverAdmission.value,
+      usage_purpose: purposeSelect.value,
+      registration_country: vehicle?.is_foreign_registered ? 'other' : 'russia',
+      trailer: Boolean(trailerInput.checked),
+      registration_or_inspection: Boolean(registrationOrInspection.checked),
+      usage_period: usagePeriodSelect.value,
+      insurance_phone: osagoPhone.value.trim() || null,
+      insurance_email: osagoEmail.value.trim() || null,
+    };
+    let productData = null;
+    if (osago) {
+      productData = osagoData;
+    } else if (kasko) {
+      productData = {
+        ...osagoData,
+        mileage: numberOrNull('request-kasko-mileage'),
+        credit: kaskoCredit.checked,
+        bank: kaskoCredit.checked ? textOrNull('request-kasko-bank') : null,
+        insured_sum: numberOrNull('request-kasko-sum'),
+      };
+    } else if (insuranceType === 'mortgage') {
+      productData = {
+        object_type: document.getElementById('request-mortgage-type').value,
+        construct: document.getElementById('request-mortgage-construct').checked,
+        life: document.getElementById('request-mortgage-life').checked,
+        title: document.getElementById('request-mortgage-title').checked,
+        address: textOrNull('request-mortgage-address'),
+        area: numberOrNull('request-mortgage-area'),
+        cadastral_number: textOrNull('request-mortgage-cadastral'),
+        market_value: numberOrNull('request-mortgage-value'),
+        loan_rate: numberOrNull('request-mortgage-rate'),
+        rate_without_insurance: numberOrNull('request-mortgage-rate-no'),
+        bank: textOrNull('request-mortgage-bank'),
+        loan_end_date: document.getElementById('request-mortgage-end').value || null,
+        loan_term_days: numberOrNull('request-mortgage-days'),
+      };
+    } else if (insuranceType === 'travel' || insuranceType === 'vzr') {
+      productData = {
+        last_name_latin: textOrNull('request-vzr-last'),
+        first_name_latin: textOrNull('request-vzr-first'),
+      };
+    } else if (insuranceType === 'accident') {
+      productData = { insured_sum: numberOrNull('request-ns-sum') };
+    } else if (insuranceType === 'property') {
+      productData = {
+        object_type: document.getElementById('request-property-type').value,
+        area: numberOrNull('request-property-area'),
+        cadastral_number: textOrNull('request-property-cadastral'),
+        address: textOrNull('request-property-address'),
+      };
+    }
+
     const payload = {
       insurance_type: insuranceType,
       source: form.elements.source.value,
@@ -1029,16 +1166,7 @@
       start_date: startDate,
       end_date: endDate,
       comment: form.elements.comment.value.trim() || null,
-      product_data_json: osago ? {
-        driver_admission: driverAdmission.value,
-        usage_purpose: purposeSelect.value,
-        registration_country: vehicle.is_foreign_registered ? 'other' : 'russia',
-        trailer: Boolean(trailerInput.checked),
-        registration_or_inspection: Boolean(registrationOrInspection.checked),
-        usage_period: usagePeriodSelect.value,
-        insurance_phone: osagoPhone.value.trim() || null,
-        insurance_email: osagoEmail.value.trim() || null,
-      } : null,
+      product_data_json: productData,
       status: currentRequest?.status || 'draft',
     };
 
@@ -1060,13 +1188,13 @@
           if (!removeResponse.ok) throw new Error(apiErrorMessage(await removeResponse.json().catch(() => null), 'Не удалось обновить водителей заявки.'));
         }
         for (const object of currentRequest.objects) {
-          if (!osago) continue;
+          if (!vehicleTypes) continue;
           const removeResponse = await fetch('/api/requests/' + requestId + '/objects/' + object.insured_object_id, {method:'DELETE'});
           if (!removeResponse.ok) throw new Error(apiErrorMessage(await removeResponse.json().catch(() => null), 'Не удалось обновить транспорт заявки.'));
         }
       }
 
-      const participantsToSave = osago
+      const participantsToSave = vehicleTypes
         ? [
             {client_id: policyholderId, role: 'policyholder', role_data_json: null},
             {client_id: ownerId, role: 'owner', role_data_json: null},
@@ -1088,7 +1216,7 @@
         if (!participantResponse.ok) throw new Error(apiErrorMessage(detail, 'Не удалось сохранить участника заявки.'));
       }
 
-      if (osago) {
+      if (vehicleTypes) {
         const objectResponse = await fetch('/api/requests/' + requestId + '/objects', {
           method:'POST',
           headers:{'Content-Type':'application/json'},

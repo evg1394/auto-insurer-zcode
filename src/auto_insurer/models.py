@@ -71,10 +71,37 @@ class Client(Base):
     documents: Mapped[list[ClientDocument]] = relationship(
         back_populates="client", cascade="all, delete-orphan"
     )
+    objects: Mapped[list[ClientObject]] = relationship(
+        back_populates="client", cascade="all, delete-orphan",
+        order_by="ClientObject.created_at.desc()"
+    )
     notes: Mapped[list[ClientNote]] = relationship(
         back_populates="client", cascade="all, delete-orphan",
         order_by="ClientNote.created_at.desc()"
     )
+
+
+class ClientObject(Base):
+    """A non-vehicle insured object: flat, house, land, room, apartments or other property."""
+    __tablename__ = "client_objects"
+    __table_args__ = (Index("ix_client_objects_client_id", "client_id"),)
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    client_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
+    )
+    object_type: Mapped[str] = mapped_column(String(30), nullable=False, default="other")
+    title: Mapped[str | None] = mapped_column(String(255))
+    area: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    address: Mapped[str | None] = mapped_column(String(500))
+    cadastral_number: Mapped[str | None] = mapped_column(String(50))
+    market_value: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    client: Mapped[Client] = relationship(back_populates="objects")
 
 
 class ClientDocument(Base):

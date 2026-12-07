@@ -52,7 +52,7 @@ shared, but the second instance does not disturb the first one on port 8765.
 
 ## Current state — 2026-12-02
 
-- Branch `fork-main`, database revision `0046_client_legal_fields`. `start-crm.cmd` runs
+- Branch `fork-main`, database revision `0047_client_objects`. `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
 - Done since the fork became independent (steps 32–65 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
   full-data backup and restore («Данные»), «Выход» with a graceful shutdown, the client card's policies and
@@ -138,10 +138,11 @@ shared, but the second instance does not disturb the first one on port 8765.
   mapped to a request status. Step 122 made the clients page load all clients and page them client-side with
   20/50/100/all options. Step 123 added an arbitrary analytics period, imported-deal figures on analytics and the
   client card, the client comment block, and all insurance types in the request form. Non-vehicle insurance
-  objects are still pending (the objects block lists cars only).
+  objects are still pending (the objects block lists cars only). Step 124 added non-vehicle insured objects
+  (flat/house/room/land) and per-product request fields for KASKO, mortgage, VZR, accident and property.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 817 tests pass and 7 skip locally without a database; CI starts `postgres:17`
-  and runs all **824** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
+- Checks: with `PYTHONUTF8=1` 822 tests pass and 7 skip locally without a database; CI starts `postgres:17`
+  and runs all **829** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
   (Playwright/Chromium) is not in CI yet — a separate infrastructure task.
 
 Known limitations / debt:

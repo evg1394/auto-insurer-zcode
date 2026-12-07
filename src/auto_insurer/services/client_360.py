@@ -20,6 +20,7 @@ from .client_addresses import list_client_addresses
 from .client_card import list_client_history, list_client_policies
 from .client_documents import list_client_documents
 from .client_notes import list_client_notes
+from .client_objects import list_client_objects
 from .clients import client_display_name, get_client
 from .deals import parse_deal_amount
 from .driver_licenses import list_driver_licenses
@@ -151,6 +152,7 @@ class ClientOverview:
     next_step_days: int | None
     notes: list[Any] = field(default_factory=list)
     deals: list[dict[str, object]] = field(default_factory=list)
+    objects: list[Any] = field(default_factory=list)
     today: date = field(default_factory=date.today)
 
     @property
@@ -398,6 +400,7 @@ def client_overview(
         addresses=list_client_addresses(session, client_id),
         licenses=list_driver_licenses(session, client_id),
         vehicles=list_client_vehicles(session, client_id, include_related=False),
+        objects=list_client_objects(session, client_id),
         documents=documents,
         document_labels=DOCUMENT_TYPE_LABELS,
         policies_active=active,
