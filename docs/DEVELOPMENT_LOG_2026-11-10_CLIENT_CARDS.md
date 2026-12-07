@@ -2224,3 +2224,12 @@ thin empty boxes under the country and relationship inputs.
 - `app.css` version `20261207-4`, `client-blocks.js` version `20261207-1`.
 - Tests: the checkbox rule, the edit hint/title and the timeline cap/scroll.
 - Full local run with `PYTHONUTF8=1`: 797 passed, 7 skipped.
+
+## Step 116 — Agent notes scroll in the big client card (2026-12-07, branch `fix/client-notes-scroll`)
+
+The notes block grew with every note. It now has a fixed 340 px scrollable area (about three notes), keeps the
+existing pinned-first order, and uses `overscroll-behavior: contain` so the page does not scroll while the list
+is scrolled. Empty and short lists render as before.
+- `app.css` version `20261207-5`.
+- Tests: the note-list height/overflow rule.
+- Full local run with `PYTHONUTF8=1`: 798 passed, 7 skipped.

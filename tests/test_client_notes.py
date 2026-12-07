@@ -135,7 +135,7 @@ def test_notes_ui_files_are_wired():
     page = (TEMPLATES / "client_360.html").read_text(encoding="utf-8")
     assert "data-client-notes" in page and "data-client-id" in page
     assert "client-notes.js') }}?v=" in page
-    assert "app.css') }}?v=20261207-4" in page
+    assert "app.css') }}?v=20261207-5" in page
     script = (STATIC / "client-notes.js").read_text(encoding="utf-8")
     assert "/notes" in script and "data-note-pin" in script
     assert "Заметок нет" in (TEMPLATES / "client_360.html").read_text(encoding="utf-8")
@@ -147,3 +147,9 @@ def test_notes_migration_is_linked_to_the_previous_revision():
     assert 'revision = "0036_client_notes"' in migration
     assert 'down_revision = "0035_request_stages"' in migration
     assert "op.create_table" in migration and "op.drop_table" in migration
+
+
+def test_note_list_scrolls_after_about_three_notes():
+    css = (STATIC / "app.css").read_text(encoding="utf-8")
+    assert ".note-list { display: grid; gap: 10px; max-height: 340px; overflow-y: auto;" in css
+    assert "overscroll-behavior: contain" in css
