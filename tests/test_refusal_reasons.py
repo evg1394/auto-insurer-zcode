@@ -40,7 +40,7 @@ def test_settings_page_lists_reasons(monkeypatch):
     assert "Причины отказа" in body and "Слишком дорого" in body
     assert "data-reason-new" in body and "data-reason-list" in body
     assert "reasons.js?v=20261119-1" in body
-    assert "app.css?v=20261207-9" in body
+    assert "app.css?v=20261207-10" in body
 
 
 def test_reasons_api_crud(monkeypatch):
@@ -131,7 +131,7 @@ def test_request_ui_has_the_reason_block():
     assert "data-refusal-reason" in script and "data-refusal-comment" in script
     assert "Причина отказа/отмены" in script
     assert "request-refusal-section" in script
-    assert "request-ui.js') }}?v=20261207-4" in (
+    assert "request-ui.js') }}?v=20261207-5" in (
         TEMPLATES / "request_page.html"
     ).read_text(encoding="utf-8")
 

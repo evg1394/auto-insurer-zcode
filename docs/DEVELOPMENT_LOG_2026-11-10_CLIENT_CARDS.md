@@ -2333,3 +2333,17 @@ The clients page loaded only the first 100 clients (`list_clients` default limit
 - These fields are stored in `product_data_json`; reopening a request fills them back.
 - Tests: schema/service/migration, card wiring, form fields and the mortgage term conversion.
 - Full local run with `PYTHONUTF8=1`: 822 passed, 7 skipped.
+
+## Step 125 — Request form: hidden blocks, unique types, owner visibility (2026-12-08, branch `fix/request-types-visibility`)
+
+The screenshot showed the owner and usage blocks still visible for a mortgage request. The JS set `hidden`, but
+author `display` rules on those elements overrode the browser's default `[hidden]` style. Added a global
+`[hidden] { display: none !important; }`, so all conditional blocks hide reliably.
+
+- The title placeholder and the section heading follow the selected type («Параметры ОСАГО» only for ОСАГО,
+  «Сроки и контакты» otherwise).
+- Removed duplicate types from the select: ИФЛ (merged into «Имущество») and the second ВЗР (merged into
+  «ВЗР (путешествия)»); old `ifl`/`vzr` requests are shown as property/travel when opened.
+- Owner is shown only for ОСАГО/КАСКО; ВЗР, НС, ипотека, ДМС and other types keep only the policyholder.
+- `app.css` version `20261207-10`, `request-ui.js` version `20261207-5`.
+- Full local run with `PYTHONUTF8=1`: 822 passed, 7 skipped.

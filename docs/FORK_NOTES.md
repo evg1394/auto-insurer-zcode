@@ -140,6 +140,8 @@ shared, but the second instance does not disturb the first one on port 8765.
   client card, the client comment block, and all insurance types in the request form. Non-vehicle insurance
   objects are still pending (the objects block lists cars only). Step 124 added non-vehicle insured objects
   (flat/house/room/land) and per-product request fields for KASKO, mortgage, VZR, accident and property.
+  Step 125 fixed conditional block visibility (global `[hidden]`), merged duplicate types and hid the owner
+  for non-vehicle products.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
 - Checks: with `PYTHONUTF8=1` 822 tests pass and 7 skip locally without a database; CI starts `postgres:17`
   and runs all **829** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
