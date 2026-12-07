@@ -124,10 +124,11 @@ shared, but the second instance does not disturb the first one on port 8765.
   (the API order for other pages is unchanged). Step 112 made the danger-zone client list a searchable
   single-column picker with a selected counter; `/api/clients` accepts `q`. Step 113 added ФЛ/ЮЛ client
   fields (legal form, ИП, ИНН, СНИЛС), driver links for organisations and DaData country suggestions for a
-  foreign driver licence.
+  foreign driver licence. Step 114 fixed the ВУ editor layout: two-column categories, space above the save
+  button, and hidden suggestion boxes no longer draw empty borders.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 793 tests pass and 7 skip locally without a database; CI starts `postgres:17`
-  and runs all **800** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
+- Checks: with `PYTHONUTF8=1` 794 tests pass and 7 skip locally without a database; CI starts `postgres:17`
+  and runs all **801** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
   (Playwright/Chromium) is not in CI yet — a separate infrastructure task.
 
 Known limitations / debt:

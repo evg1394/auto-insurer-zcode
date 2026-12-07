@@ -96,6 +96,7 @@ tbody tr.client-row:hover { background: #f9fbfd; cursor: pointer; }
 .section-title-row { display: flex; justify-content: space-between; gap: 15px; }
 .section-hint { color: var(--muted); font-size: 12px; line-height: 1.45; }
 .form-grid { display: grid; gap: 14px; margin-top: 14px; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .section-title-row + .request-list, .section-title-row + .vehicle-list, .section-title-row + .client-task-list { margin-top: 12px; }
 .two-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .three-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -123,6 +124,7 @@ textarea { resize: vertical; }
 .relationship-item .icon-button { font-size: 20px; }
 .relationship-editor { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto; gap: 8px; margin-top: 12px; }
 .relationship-candidates { display: grid; gap: 4px; margin-top: 5px; padding: 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); }
+.relationship-candidates[hidden] { display: none; }
 .relationship-candidate { border: 0; background: white; text-align: left; padding: 8px 9px; border-radius: 6px; color: var(--text); }
 .relationship-candidate:hover { background: #edf3f8; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 9px; padding-top: 20px; }

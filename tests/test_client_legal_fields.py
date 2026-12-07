@@ -115,3 +115,11 @@ def test_an_organization_request_uses_its_linked_drivers():
     assert "item.relationship_type === 'driver'" in script
     assert "addDriverRow({ client_id: driver.related_client_id })" in script
     assert "driverAdmission.value = 'unlimited'" in script
+
+def test_driver_license_editor_layout_has_spacing_and_no_empty_boxes():
+    page = (WEB / "templates" / "clients.html").read_text(encoding="utf-8")
+    assert '<div class="form-grid two-columns"><label>A<input id="driver-license-cat-a"' in page
+    assert "four-columns" not in page
+    css = (WEB / "static" / "app.css").read_text(encoding="utf-8")
+    assert ".relationship-candidates[hidden] { display: none; }" in css
+    assert ".form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }" in css
