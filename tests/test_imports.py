@@ -135,6 +135,35 @@ def test_run_import_creates_clients(monkeypatch):
     assert created[0].contacts[0].value == "+79997654321"
 
 
+def test_address_column_is_mapped_and_stored(monkeypatch):
+    table = imports.parse_csv(
+        "Фамилия/название;Имя;Адрес\nПетрова;Анна;г. Уфа ул. Ленина д. 1\n".encode()
+    )
+    mapping = imports.suggest_mapping(table.headers, "clients")
+    assert mapping["last_name"] == "Фамилия/название"
+    assert mapping["address"] == "Адрес"
+    values, errors = imports._client_values(table.rows[0], table.headers, mapping)
+    assert errors == [] and values["address"] == "г. Уфа ул. Ленина д. 1"
+
+    def fake_create(session, payload):
+        return SimpleNamespace(
+            id=uuid4(), last_name="Петрова", first_name="Анна", birth_date=None,
+            passport_series=None, passport_number=None, contacts=[],
+        )
+
+    addresses = []
+    monkeypatch.setattr(imports, "build_lookups", lambda session: imports.Lookups())
+    monkeypatch.setattr(imports, "create_client", fake_create)
+    monkeypatch.setattr(imports, "list_client_addresses", lambda session, client_id: [])
+    monkeypatch.setattr(
+        imports, "create_client_address",
+        lambda session, client_id, data: addresses.append((client_id, data)),
+    )
+    result = imports.run_import(FakeSession(), "clients", table, mapping, {"match_by": "auto", "duplicate_mode": "skip"})
+    assert result["created"] == 1
+    assert len(addresses) == 1 and addresses[0][1].full_address == "г. Уфа ул. Ленина д. 1"
+
+
 def _run_tasks_import(monkeypatch, text, options=None):
     table = imports.parse_csv(text.encode())
     mapping = imports.suggest_mapping(table.headers, "tasks")

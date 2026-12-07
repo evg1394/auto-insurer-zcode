@@ -17,7 +17,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from ..models import Client, ClientContact, Task
-from ..schemas import ClientContactCreate, ClientCreate, ClientUpdate, TaskCreate
+from ..schemas import (
+    ClientAddressCreate,
+    ClientContactCreate,
+    ClientCreate,
+    ClientUpdate,
+    TaskCreate,
+)
+from .client_addresses import create_client_address, list_client_addresses
 from .clients import create_client, get_client, update_client
 from .tasks import create_task
 
@@ -53,11 +60,12 @@ CLIENT_FIELDS = (
     ImportField("birth_date", "Дата рождения", ("дата рождения", "др", "birth", "birthdate", "birthday"), "date"),
     ImportField("phone", "Телефон", ("телефон", "мобильный", "phone", "mobile", "тел")),
     ImportField("email", "E-mail", ("email", "e-mail", "почта", "мейл", "mail")),
+    ImportField("address", "Адрес", ("адрес", "address", "адрес регистрации", "адрес проживания", "address line")),
     ImportField("passport_series", "Серия паспорта", ("серия", "серия паспорта", "passport series", "паспорт серия")),
     ImportField("passport_number", "Номер паспорта", ("номер паспорта", "паспорт", "passport", "passport number")),
     ImportField("passport_issue_date", "Дата выдачи паспорта", ("дата выдачи", "выдан", "issue date"), "date"),
     ImportField("passport_issued_by", "Кем выдан", ("кем выдан", "issued by")),
-    ImportField("comment", "Комментарий", ("комментарий", "примечание", "comment", "notes")),
+    ImportField("comment", "Комментарий", ("комментарий", "примечание", "описание", "comment", "notes")),
 )
 
 TASK_FIELDS = (
@@ -77,6 +85,10 @@ KIND_LABELS = {"clients": "Клиенты", "tasks": "Задачи"}
 
 def _norm_header(value: str) -> str:
     return re.sub(r"[^a-zа-я0-9]+", " ", value.lower().replace("ё", "е")).strip()
+
+
+def _tokens(value: str) -> set[str]:
+    return set(_norm_header(value).split())
 
 
 def _unique_headers(raw: list[str]) -> list[str]:
@@ -229,12 +241,13 @@ def suggest_mapping(headers: list[str], kind: str) -> dict[str, str]:
     used: set[int] = set()
     mapping: dict[str, str] = {}
     for item in fields:
-        synonyms = [_norm_header(value) for value in (item.label, *item.synonyms)]
+        synonym_tokens = [_tokens(value) for value in (item.label, *item.synonyms)]
         match = None
         for index, header in enumerate(normalized):
             if index in used:
                 continue
-            if header in synonyms or any(syn and (syn in header or header in syn) for syn in synonyms):
+            header_tokens = set(header.split())
+            if any(tokens and tokens <= header_tokens for tokens in synonym_tokens):
                 match = index
                 break
         if match is None:
@@ -325,6 +338,7 @@ def _client_values(row: list[str], headers: list[str], mapping: dict[str, str]) 
         "passport_series": _row_value(row, headers, mapping, "passport_series") or None,
         "passport_number": _row_value(row, headers, mapping, "passport_number") or None,
         "passport_issued_by": _row_value(row, headers, mapping, "passport_issued_by") or None,
+        "address": _row_value(row, headers, mapping, "address") or None,
         "comment": _row_value(row, headers, mapping, "comment") or None,
     }
     if not values["organization_name"] and not values["last_name"] and not values["first_name"]:
@@ -346,6 +360,8 @@ def _client_values(row: list[str], headers: list[str], mapping: dict[str, str]) 
     values["email"] = email_raw.lower() if email_raw else None
     if email_raw and not _email_ok(email_raw):
         errors.append(f"e-mail не распознан: {email_raw}")
+    if values["address"] and len(values["address"]) > 500:
+        errors.append("адрес длиннее 500 символов")
     return values, errors
 
 
@@ -533,6 +549,21 @@ def _merge_client(session: Session, client_id: UUID, values: dict[str, Any]) -> 
         contacts=contact_rows,
     )
     update_client(session, client_id, data)
+    _save_import_address(session, client_id, values.get("address"))
+
+
+def _save_import_address(session: Session, client_id: UUID, address: str | None) -> None:
+    """Add a current address from the import unless the client already has exactly that one."""
+    if not address:
+        return
+    current = next(
+        (item for item in list_client_addresses(session, client_id) if item.is_current), None
+    )
+    if current is not None and (current.full_address or "").strip() == address:
+        return
+    create_client_address(
+        session, client_id, ClientAddressCreate(full_address=address, source="manual")
+    )
 
 
 def run_import(
@@ -566,6 +597,7 @@ def run_import(
             except ValueError as error:
                 errors.append({"row": index, "message": str(error)})
                 continue
+            _save_import_address(session, client.id, values.get("address"))
             lookups.add(client)
             created += 1
         else:

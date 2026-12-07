@@ -2265,3 +2265,17 @@ page shows the total with the breakdown. Cleanup still does not purge archived c
 older than 30 days, and the note says so.
 - `data.js` version `20261207-2`.
 - Full local run with `PYTHONUTF8=1`: 804 passed, 7 skipped.
+
+## Step 120 — Import maps and stores the «Адрес» column (2026-12-07, branch `fix/import-address`)
+
+The owner's CSV from another CRM has an «Адрес» column; the import had no address field. Added:
+
+- `CLIENT_FIELDS` now has «Адрес» (aliases адрес/address/…); «Описание» maps to the comment.
+- `_client_values` reads the address; `run_import` creates a current `ClientAddress` for new clients and adds
+  one for updated clients when it differs; addresses longer than 500 characters are a row error.
+- Auto-mapping now compares **words**, not substrings: the old substring rule let the short «др» (birth date)
+  match «адрес», so the address column landed on the birth date. The real sample now maps
+  last_name/first_name/middle_name/birth_date/phone/email/address/comment correctly.
+- Tests: the mapping of the sample headers, `_client_values` and a stored address.
+- Full local run with `PYTHONUTF8=1`: 805 passed, 7 skipped.
+- Not verified: the import UI in a real browser; parsing was checked against the owner's sample file.
