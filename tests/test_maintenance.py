@@ -118,8 +118,8 @@ def test_data_page_has_the_danger_zone():
     assert 'id="danger-zone"' in page and "Опасная зона" in page
     for action in ("clients-selected", "clients-all", "requests", "tasks", "documents", "reset"):
         assert f'data-danger="{action}"' in page, action
-    assert "danger-zone.js') }}?v=20261119-1" in page
-    assert "app.css') }}?v=20261202-11" in page
+    assert "danger-zone.js') }}?v=20261207-1" in page
+    assert "app.css') }}?v=20261207-1" in page
 
 
 def test_danger_script_confirms_and_uses_the_endpoints():

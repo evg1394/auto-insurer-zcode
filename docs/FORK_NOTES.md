@@ -121,10 +121,11 @@ shared, but the second instance does not disturb the first one on port 8765.
   renewals; the page polls `/api/reminders` every five minutes while the tab is open. Step 109 added A4 print
   views for the commercial offer and the policy; PDF is produced by the browser's print dialog (no new
   dependency). Step 111 sorts each «Воронка» column by the nearest start date, so the closest card is on top
-  (the API order for other pages is unchanged).
+  (the API order for other pages is unchanged). Step 112 made the danger-zone client list a searchable
+  single-column picker with a selected counter; `/api/clients` accepts `q`.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 776 tests pass and 7 skip locally without a database; CI starts `postgres:17`
-  and runs all **783** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
+- Checks: with `PYTHONUTF8=1` 781 tests pass and 7 skip locally without a database; CI starts `postgres:17`
+  and runs all **788** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
   (Playwright/Chromium) is not in CI yet — a separate infrastructure task.
 
 Known limitations / debt:

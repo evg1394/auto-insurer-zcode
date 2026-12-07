@@ -399,9 +399,10 @@ def shutdown_endpoint(
 @app.get("/api/clients", response_model=list[ClientRead])
 def clients(
     limit: int = Query(default=100, ge=1, le=500),
+    q: str | None = Query(default=None, max_length=100),
     session: Session = Depends(get_session),
 ) -> list:
-    return list_clients(session, limit=limit)
+    return list_clients(session, limit=limit, q=q)
 
 
 @app.get("/api/clients/phone-matches", response_model=list[ClientPhoneMatch])

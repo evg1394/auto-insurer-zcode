@@ -22,7 +22,7 @@ from ..schemas import (
 from .activity import record_event
 
 
-def list_clients(session: Session, limit: int = 100) -> list[Client]:
+def list_clients(session: Session, limit: int = 100, q: str | None = None) -> list[Client]:
     statement = (
         select(Client)
         .where(Client.archived_at.is_(None))
@@ -30,6 +30,22 @@ def list_clients(session: Session, limit: int = 100) -> list[Client]:
         .order_by(Client.last_name, Client.first_name, Client.created_at.desc())
         .limit(limit)
     )
+    query = (q or "").strip()
+    if query:
+        like = f"%{query}%"
+        statement = (
+            statement.outerjoin(ClientContact, ClientContact.client_id == Client.id)
+            .where(
+                or_(
+                    Client.last_name.ilike(like),
+                    Client.first_name.ilike(like),
+                    Client.middle_name.ilike(like),
+                    Client.organization_name.ilike(like),
+                    ClientContact.value.ilike(like),
+                )
+            )
+            .distinct()
+        )
     return list(session.scalars(statement).all())
 
 

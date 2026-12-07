@@ -1678,8 +1678,15 @@ body.message-drawer-open { overflow: hidden; }
 .danger-zone h3 { margin: 0 0 4px; font-size: 15px; }
 .danger-block { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
 .danger-total { border-top-color: rgba(176, 58, 46, .45); }
-.danger-clients { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; max-height: 220px; overflow-y: auto; margin: 10px 0 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft); }
-.danger-client { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 13px; }
+.danger-clients-tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 10px 0 6px; }
+.danger-search { flex: 1 1 260px; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+.danger-search:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.danger-selected-count { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.danger-clients { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; margin: 0 0 4px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft); }
+.danger-client { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 6px; border-radius: 6px; color: var(--text); font-size: 13px; }
+.danger-client:hover { background: var(--surface); }
+.danger-client-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.danger-client-meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .danger-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .danger-zone .pipeline-message { margin: 10px 0 0; }
 

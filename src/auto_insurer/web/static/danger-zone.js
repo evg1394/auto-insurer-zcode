@@ -4,8 +4,13 @@
 
   const list = document.getElementById('danger-clients');
   const message = document.getElementById('danger-message');
+  const search = document.getElementById('danger-client-search');
+  const selectVisible = document.getElementById('danger-select-visible');
+  const selectedCount = document.getElementById('danger-selected-count');
   const selectedButton = zone.querySelector('[data-danger="clients-selected"]');
   let clients = [];
+  const selected = new Set();
+  let searchTimer = null;
 
   const escapeHtml = value => String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -22,27 +27,48 @@
   }
 
   function selectedIds() {
-    return [...list.querySelectorAll('input[type="checkbox"]:checked')].map(box => box.value);
+    return [...selected];
+  }
+
+  function clientName(client) {
+    return [client.last_name, client.first_name, client.middle_name]
+      .filter(Boolean).join(' ') || client.organization_name || 'Без имени';
+  }
+
+  function clientPhone(client) {
+    const contact = (client.contacts || []).find(item =>
+      item.contact_type === 'phone' && !item.archived_at);
+    return contact ? contact.value : '';
+  }
+
+  function refreshSelectionState() {
+    selectedButton.disabled = selected.size === 0;
+    selectedCount.textContent = 'Выбрано: ' + selected.size;
+    const visibleIds = clients.map(client => client.id);
+    const allSelected = visibleIds.length > 0 && visibleIds.every(id => selected.has(id));
+    selectVisible.disabled = visibleIds.length === 0;
+    selectVisible.textContent = allSelected ? 'Снять выбор' : 'Выбрать всех найденных';
   }
 
   function renderClients() {
     if (!clients.length) {
-      list.innerHTML = '<p class="muted">Клиентов нет.</p>';
-      selectedButton.disabled = true;
+      list.innerHTML = '<p class="muted">Клиентов не найдено.</p>';
+      refreshSelectionState();
       return;
     }
-    list.innerHTML = clients.map(client => {
-      const name = [client.last_name, client.first_name, client.middle_name]
-        .filter(Boolean).join(' ') || client.organization_name || 'Без имени';
-      return '<label class="danger-client"><input type="checkbox" value="' + escapeHtml(client.id) + '">' +
-        escapeHtml(name) + '</label>';
-    }).join('');
-    selectedButton.disabled = true;
+    list.innerHTML = clients.map(client =>
+      '<label class="danger-client"><input type="checkbox" value="' + escapeHtml(client.id) + '"' +
+        (selected.has(client.id) ? ' checked' : '') + '>' +
+        '<span class="danger-client-name">' + escapeHtml(clientName(client)) + '</span>' +
+        '<span class="danger-client-meta">' + escapeHtml(clientPhone(client)) + '</span></label>'
+    ).join('');
+    refreshSelectionState();
   }
 
-  async function loadClients() {
+  async function loadClients(query = '') {
     try {
-      const response = await fetch('/api/clients?limit=500');
+      const url = '/api/clients?limit=500' + (query ? '&q=' + encodeURIComponent(query) : '');
+      const response = await fetch(url);
       clients = response.ok ? await response.json() : [];
     } catch (_) {
       clients = [];
@@ -74,7 +100,8 @@
         const result = await post('/api/maintenance/clients/delete', { confirm: true, client_ids: ids });
         say('Удалено клиентов: ' + result.clients + ', заявок: ' + result.requests +
           ', полисов: ' + result.policies + ', документов: ' + result.documents + '.' + safetyLine(result));
-        await loadClients();
+        selected.clear();
+        await loadClients(search.value.trim());
         return;
       }
       if (action === 'clients-all') {
@@ -82,7 +109,8 @@
         const result = await post('/api/maintenance/clients/delete', { confirm: true, client_ids: null });
         say('Удалено клиентов: ' + result.clients + ', заявок: ' + result.requests +
           ', полисов: ' + result.policies + '.' + safetyLine(result));
-        await loadClients();
+        selected.clear();
+        await loadClients(search.value.trim());
         return;
       }
       if (action === 'requests') {
@@ -114,7 +142,8 @@
         }
         const result = await post('/api/maintenance/reset', { confirm: phrase });
         say('CRM очищена. Удалено записей: ' + result.total + ', файлов: ' + result.files + '.' + safetyLine(result));
-        await loadClients();
+        selected.clear();
+        await loadClients(search.value.trim());
       }
     } catch (error) {
       say(error.message || 'Не удалось выполнить удаление.', true);
@@ -122,9 +151,25 @@
   }
 
   zone.addEventListener('change', event => {
-    if (event.target.matches('input[type="checkbox"]')) {
-      selectedButton.disabled = selectedIds().length === 0;
-    }
+    if (!event.target.matches('.danger-client input[type="checkbox"]')) return;
+    if (event.target.checked) selected.add(event.target.value);
+    else selected.delete(event.target.value);
+    refreshSelectionState();
+  });
+
+  search.addEventListener('input', () => {
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => loadClients(search.value.trim()), 250);
+  });
+
+  selectVisible.addEventListener('click', () => {
+    const visibleIds = clients.map(client => client.id);
+    const allSelected = visibleIds.length > 0 && visibleIds.every(id => selected.has(id));
+    visibleIds.forEach(id => {
+      if (allSelected) selected.delete(id);
+      else selected.add(id);
+    });
+    renderClients();
   });
 
   zone.addEventListener('click', event => {
