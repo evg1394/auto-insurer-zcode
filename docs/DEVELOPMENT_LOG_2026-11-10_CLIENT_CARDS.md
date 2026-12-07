@@ -2242,3 +2242,17 @@ contain`.
 - `app.css` version `20261207-6`.
 - Tests: the two scroll caps.
 - Full local run with `PYTHONUTF8=1`: 799 passed, 7 skipped.
+
+## Step 118 — Storage sizes and safe garbage cleanup on «Данные» (2026-12-07, branch `feature/storage-cleanup`)
+
+The data page now shows how much space the CRM uses and can clean safe garbage.
+
+- `GET /api/maintenance/storage`: PostgreSQL database size (`pg_database_size`), scans, backup copies, import
+  temp files, trash rows, idempotency keys and orphaned scan files (files without a DB row).
+- `POST /api/maintenance/cleanup` (confirm): writes a safety copy, removes stale calculation attempts, old
+  idempotency keys, import temp files older than 24 h and trash rows older than 30 days.
+- The data page has a «Размер данных и очистка» card with formatted sizes and one «Очистить мусор» button.
+  Orphaned files are shown but are not deleted automatically.
+- Tests: sizes, orphans, cleanup steps and the page/script.
+- Full local run with `PYTHONUTF8=1`: 804 passed, 7 skipped.
+- Not verified: a real browser and a real PostgreSQL `pg_database_size` call (unit-tested with a fake session).
