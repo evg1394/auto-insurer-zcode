@@ -68,9 +68,11 @@ def test_client_card_opens_a_prefilled_request():
 
 def test_request_form_offers_other_insurance_types():
     page = (ROOT / "src/auto_insurer/web/templates/request_modal.html").read_text(encoding="utf-8")
-    for value in ("osago", "kasko", "mortgage", "accident", "travel", "property", "dms", "ifl", "other"):
+    for value in ("osago", "kasko", "mortgage", "accident", "travel", "property", "dms", "other"):
         assert f'<option value="{value}"' in page, value
+    assert '<option value="ifl"' not in page and '<option value="vzr"' not in page
     script = SCRIPT.read_text(encoding="utf-8")
     assert "function syncInsuranceType" in script
     assert "insuranceType === 'osago'" in script
     assert "insurance_type: insuranceType" in script
+    assert "request-terms-title" in script and "form.elements.title.placeholder" in script

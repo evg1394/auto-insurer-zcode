@@ -92,6 +92,9 @@
     nsFields.hidden = type !== 'accident';
     propertyFields.hidden = type !== 'property';
     kaskoBankField.hidden = !kasko || !kaskoCredit.checked;
+    document.getElementById('request-terms-title').textContent =
+      osago ? 'Параметры ОСАГО' : 'Сроки и контакты';
+    form.elements.title.placeholder = (INSURANCE_LABELS[type] || 'Страхование') + ' — Фамилия Имя';
     document.getElementById('request-modal-subtitle').textContent =
       (INSURANCE_LABELS[type] || 'Страхование') + ' — страховой кейс клиента';
     syncParticipantsVisibility();
@@ -943,7 +946,10 @@
       if (!documentsResponse.ok) throw new Error(apiErrorMessage(documentOptions, 'Не удалось загрузить выбранные документы.'));
       const selectedDocumentIds = documentOptions.filter(item => item.selected).map(item => item.id);
       selectedRequestDocumentIds = new Set(selectedDocumentIds);
-      form.elements.insurance_type.value = request.insurance_type;
+      const requestType = request.insurance_type === 'ifl'
+        ? 'property'
+        : request.insurance_type === 'vzr' ? 'travel' : request.insurance_type;
+      form.elements.insurance_type.value = requestType;
       syncInsuranceType();
       form.elements.source.value = request.source;
       form.elements.start_date.value = request.start_date || '';
