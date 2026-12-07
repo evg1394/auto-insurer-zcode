@@ -76,4 +76,6 @@ def test_saving_a_client_does_not_trigger_the_leave_site_prompt():
     script = (WEB / "static" / "shutdown.js").read_text(encoding="utf-8")
     assert "window.__crmAllowUnload" in script
     app = (WEB / "static" / "app.js").read_text(encoding="utf-8")
-    assert "window.__crmAllowUnload=true;modal.hidden=true;window.location.href='/clients?open='" in app
+    assert "window.__crmAllowUnload = true;" in app
+    assert "modal.hidden = true;" in app
+    assert "window.location.href = '/clients?open=' + editingClientId;" in app

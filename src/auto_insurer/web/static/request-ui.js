@@ -752,7 +752,22 @@
     ownerSelect.value = currentClientId;
     await loadVehicles(currentClientId);
     participants.innerHTML = '';
-    addDriverRow({client_id: currentClientId, role: 'driver'});
+    const client = (allClients || []).find(item => item.id === currentClientId);
+    const isOrganization = client && ['organization', 'company'].includes(client.client_type);
+    if (isOrganization) {
+      // A legal entity is not its own driver: add the linked people of type «Водитель».
+      try {
+        const response = await fetch(`/api/clients/${currentClientId}/relationships`);
+        const links = response.ok ? await response.json() : [];
+        const drivers = links.filter(item => item.relationship_type === 'driver');
+        drivers.forEach(driver => addDriverRow({ client_id: driver.related_client_id }));
+        if (!drivers.length) driverAdmission.value = 'unlimited';
+      } catch (_) {
+        driverAdmission.value = 'unlimited';
+      }
+    } else {
+      addDriverRow({client_id: currentClientId, role: 'driver'});
+    }
     syncInsuranceContactsFromPolicyholder(true);
     syncVehicleDependentFields();
     syncParticipantsVisibility();

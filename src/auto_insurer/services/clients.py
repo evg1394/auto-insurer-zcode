@@ -280,7 +280,10 @@ def _apply_client_data(client: Client, data: ClientCreate | ClientUpdate) -> Non
     client.passport_department_code = data.passport_department_code
     client.is_nonresident = data.is_nonresident
     client.organization_name = data.organization_name
+    client.legal_form = data.legal_form
     client.tax_id = data.tax_id
+    client.is_sole_proprietor = data.is_sole_proprietor
+    client.snils = data.snils
     client.comment = data.comment
 
 
