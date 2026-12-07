@@ -25,6 +25,35 @@ let editingClientId = null;
 let selectedRelatedClientId = null;
 let allRelationshipCandidates = null;
 const phoneSearchTimers = new WeakMap();
+const personFields = document.getElementById('client-person-fields');
+const orgFields = document.getElementById('client-org-fields');
+const taxWrap = document.getElementById('client-tax-wrap');
+const passportSection = document.getElementById('client-passport-section');
+const driverLicensesSection = document.getElementById('driver-licenses-section');
+const soleProprietor = form.elements.is_sole_proprietor;
+
+function currentClientType() {
+  return form.querySelector('input[name="client_type"]:checked')?.value || 'person';
+}
+function isOrganization() {
+  return currentClientType() === 'organization';
+}
+function applyClientType() {
+  const organization = isOrganization();
+  personFields.hidden = organization;
+  orgFields.hidden = !organization;
+  passportSection.hidden = organization;
+  driverLicensesSection.hidden = organization;
+  taxWrap.hidden = !organization && !soleProprietor.checked;
+  form.elements.last_name.required = !organization;
+  form.elements.organization_name.required = organization;
+  form.elements.legal_form.required = organization;
+  form.elements.tax_id.required = organization || soleProprietor.checked;
+  const phone = insuranceContacts.querySelector('.contact-value[data-contact-kind="phone"]');
+  if (phone) phone.required = !organization;
+}
+form.querySelectorAll('input[name="client_type"]').forEach(input => input.addEventListener('change', applyClientType));
+soleProprietor.addEventListener('change', applyClientType);
 
 const EMAIL_PATTERN = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z0-9]{2,}$/;
 
@@ -32,13 +61,29 @@ function normalizePhone(value) { const digits = phoneDigits(value); return digit
 function formatPhone(value) { let digits = String(value || '').replace(/\D/g, ''); if (digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8'))) digits = digits.slice(1); digits = digits.slice(0, 10); let result = '(' + digits.slice(0, 3); if (digits.length >= 3) result += ')'; if (digits.length > 3) result += ' ' + digits.slice(3, 6); if (digits.length >= 6) result += '-'; if (digits.length > 6) result += digits.slice(6, 8); if (digits.length >= 8) result += '-'; if (digits.length > 8) result += digits.slice(8, 10); return digits ? result : ''; }
 function phoneDigits(value) { let digits = String(value || '').replace(/\D/g, ''); if (digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8'))) digits = digits.slice(1); return digits.slice(0, 10); }
 function validateEmail(value) { const email = String(value || '').trim(); return email.length > 0 && !email.includes('..') && EMAIL_PATTERN.test(email); }
-function updateContactValidity(input) { if (input.dataset.contactKind === 'phone') input.setCustomValidity(normalizePhone(input.value) ? '' : 'Введите 10 цифр номера. Код страны +7 уже указан слева.'); else if (input.dataset.contactKind === 'email') input.setCustomValidity(validateEmail(input.value) ? '' : 'Введите корректный email латиницей.'); else input.setCustomValidity(''); }
+function updateContactValidity(input) { if (input.dataset.contactKind === 'phone') { if (!input.value.trim() && !input.required) { input.setCustomValidity(''); return; } input.setCustomValidity(normalizePhone(input.value) ? '' : 'Введите 10 цифр номера. Код страны +7 уже указан слева.'); } else if (input.dataset.contactKind === 'email') input.setCustomValidity(validateEmail(input.value) ? '' : 'Введите корректный email латиницей.'); else input.setCustomValidity(''); }
 function resetInsuranceContacts() { insuranceContacts.innerHTML = `<div class="contact-row"><select class="contact-type" aria-label="Тип контакта"><option value="phone">Мобильный телефон</option></select><div class="contact-input-wrap"><div class="phone-prefix" aria-hidden="true">+7</div><input class="contact-value phone-input" type="tel" inputmode="numeric" autocomplete="tel" placeholder="(___) ___-__-__" maxlength="15" data-contact-kind="phone" required><div class="phone-match-panel" hidden></div></div><label class="primary-contact"><input class="contact-primary" type="checkbox"> ★</label><button class="icon-button remove-contact" type="button" title="Удалить">×</button></div><div class="contact-row"><select class="contact-type" aria-label="Тип контакта"><option value="email">Личный email</option></select><div class="contact-input-wrap"><input class="contact-value email-input" type="email" inputmode="email" autocomplete="email" placeholder="name@example.ru" data-contact-kind="email" required><div class="field-hint" aria-live="polite"></div></div><label class="primary-contact"><input class="contact-primary" type="checkbox"> ★</label><button class="icon-button remove-contact" type="button" title="Удалить">×</button></div>`; bindContactInputs(insuranceContacts); }
 function resetRelationshipState() { selectedRelatedClientId=null; allRelationshipCandidates=null; relationshipSearch.value=''; relationshipCandidates.hidden=true; relationshipCandidates.innerHTML=''; relationshipEditor.hidden=true; relationshipsList.innerHTML='<div class="muted">Сохраните клиента, чтобы добавлять связи.</div>'; }
 function setPassportEditMode(editing) { const fields=document.getElementById('client-passport-fields'); const summary=document.getElementById('client-passport-summary'); fields.hidden=Boolean(editingClientId)&&!editing; summary.hidden=!editingClientId||editing; }
 function renderPassportSummary() { const values=[form.elements.passport_series.value.trim() ? 'Серия '+form.elements.passport_series.value.trim() : '',form.elements.passport_number.value.trim() ? '№ '+form.elements.passport_number.value.trim() : '',form.elements.passport_issue_date.value ? 'выдан '+new Date(form.elements.passport_issue_date.value+'T00:00:00').toLocaleDateString('ru-RU') : '',form.elements.passport_issued_by.value.trim(),form.elements.passport_department_code.value.trim() ? 'код '+form.elements.passport_department_code.value.trim() : ''].filter(Boolean); document.getElementById('client-passport-summary-text').textContent=values.join(' · ')||'Паспортные данные не заполнены'; }
 document.getElementById('edit-client-passport').addEventListener('click',()=>{setPassportEditMode(true);form.elements.passport_series.focus();});
-function resetFormState() { form.reset(); resetInsuranceContacts(); resetRelationshipState(); editingClientId=null; setPassportEditMode(false); modalTitle.textContent='Новый клиент'; modalSubtitle.textContent='Основные данные и контакты для страхования'; submitButton.textContent='Сохранить клиента'; formError.hidden=true; form.elements.last_name.classList.remove('field-invalid'); form.elements.first_name.classList.remove('field-invalid'); addressList.innerHTML='<div class="muted">Адрес можно добавить до сохранения клиента.</div>'; const deleteButton=document.getElementById('delete-client-button'); if(deleteButton)deleteButton.hidden=true; }
+function resetFormState() {
+  form.reset();
+  resetInsuranceContacts();
+  resetRelationshipState();
+  editingClientId = null;
+  applyClientType();
+  setPassportEditMode(false);
+  modalTitle.textContent = 'Новый клиент';
+  modalSubtitle.textContent = 'Основные данные и контакты для страхования';
+  submitButton.textContent = 'Сохранить клиента';
+  formError.hidden = true;
+  form.elements.last_name.classList.remove('field-invalid');
+  form.elements.first_name.classList.remove('field-invalid');
+  addressList.innerHTML = '<div class="muted">Адрес можно добавить до сохранения клиента.</div>';
+  const deleteButton = document.getElementById('delete-client-button');
+  if (deleteButton) deleteButton.hidden = true;
+}
 function openModal() { resetFormState(); modal.hidden=false; setTimeout(()=>form.querySelector('input[name="last_name"]').focus(),0); }
 function closeModal() { modal.hidden=true; resetFormState(); }
 document.querySelectorAll('[data-open-client-form]').forEach(button=>button.addEventListener('click',openModal));
@@ -62,7 +107,16 @@ function validateClientName(){const lastName=form.elements.last_name;const first
 ['last_name','first_name'].forEach(name=>form.elements[name].addEventListener('input',()=>{validateClientName();if(form.elements.last_name.value.trim()||form.elements.first_name.value.trim())formError.hidden=true;}));
 function fillContactRows(contacts){insuranceContacts.innerHTML='';const insurance=contacts.filter(c=>c.purpose==='insurance');const communication=contacts.filter(c=>c.purpose==='communication');insurance.forEach(c=>addInsuranceContact(c));if(!insurance.length)resetInsuranceContacts();const channels={telegram:'',max:'',whatsapp:''};communication.forEach(c=>{if(Object.hasOwn(channels,c.contact_type))channels[c.contact_type]=c.value;});document.querySelectorAll('[data-channel]').forEach(input=>input.value=channels[input.dataset.channel]||'');}
 async function loadRelationships(){if(!editingClientId)return;try{const response=await fetch(`/api/clients/${editingClientId}/relationships`);if(!response.ok)throw new Error();renderRelationships(await response.json());}catch(error){relationshipsList.innerHTML='<div class="muted">Не удалось загрузить связанные клиенты.</div>';}}
-function renderRelationships(relationships){if(!relationships.length){relationshipsList.innerHTML='<div class="muted">Пока нет связанных клиентов.</div>';return;}relationshipsList.innerHTML=relationships.map(item=>`<div class="relationship-item"><div><strong>${escapeHtml(item.related_client_name)}</strong><span class="tag">${item.relationship_type==='family'?'Семья':'Связанный клиент'}</span></div><button class="icon-button relationship-remove" type="button" data-relationship-id="${item.id}" title="Удалить связь">×</button></div>`).join('');}
+function renderRelationships(relationships) {
+  if (!relationships.length) {
+    relationshipsList.innerHTML = '<div class="muted">Пока нет связанных клиентов.</div>';
+    return;
+  }
+  const labels = { family: 'Семья', related: 'Связанный клиент', driver: 'Водитель' };
+  relationshipsList.innerHTML = relationships.map(item =>
+    `<div class="relationship-item"><div><strong>${escapeHtml(item.related_client_name)}</strong><span class="tag">${labels[item.relationship_type] || 'Связанный клиент'}</span></div><button class="icon-button relationship-remove" type="button" data-relationship-id="${item.id}" title="Удалить связь">×</button></div>`
+  ).join('');
+}
 async function loadRelationshipCandidates(){if(allRelationshipCandidates)return allRelationshipCandidates;const response=await fetch('/api/clients?limit=500');if(!response.ok)throw new Error();allRelationshipCandidates=await response.json();return allRelationshipCandidates;}
 function renderRelationshipCandidates(query){const normalized=query.trim().toLowerCase();if(!normalized){relationshipCandidates.hidden=true;relationshipCandidates.innerHTML='';selectedRelatedClientId=null;return;}const candidates=(allRelationshipCandidates||[]).filter(c=>c.id!==editingClientId).map(c=>({id:c.id,name:[c.last_name,c.first_name,c.middle_name].filter(Boolean).join(' ')||'Без имени'})).filter(c=>c.name.toLowerCase().includes(normalized)).slice(0,8);relationshipCandidates.hidden=false;relationshipCandidates.innerHTML=candidates.length?candidates.map(c=>`<button class="relationship-candidate" type="button" data-client-id="${c.id}">${escapeHtml(c.name)}</button>`).join(''):'<div class="muted">Совпадений не найдено.</div>';if(!candidates.length)selectedRelatedClientId=null;}
 relationshipSearch.addEventListener('focus',async()=>{if(!editingClientId)return;relationshipEditor.hidden=false;try{await loadRelationshipCandidates();renderRelationshipCandidates(relationshipSearch.value);}catch(error){relationshipCandidates.hidden=false;relationshipCandidates.innerHTML='<div class="muted">Не удалось загрузить клиентов.</div>';}});
@@ -70,7 +124,56 @@ relationshipSearch.addEventListener('input',async()=>{selectedRelatedClientId=nu
 relationshipCandidates.addEventListener('click',event=>{const candidate=event.target.closest('.relationship-candidate');if(!candidate)return;selectedRelatedClientId=candidate.dataset.clientId;relationshipSearch.value=candidate.textContent.trim();relationshipCandidates.hidden=true;});
 addRelationshipButton.addEventListener('click',async()=>{if(!editingClientId||!selectedRelatedClientId){relationshipCandidates.hidden=false;relationshipCandidates.innerHTML='<div class="muted">Сначала выберите клиента из списка.</div>';return;}addRelationshipButton.disabled=true;try{const response=await fetch(`/api/clients/${editingClientId}/relationships`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({related_client_id:selectedRelatedClientId,relationship_type:relationshipType.value})});if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.detail||'Не удалось добавить связь.');}relationshipSearch.value='';selectedRelatedClientId=null;relationshipCandidates.hidden=true;await loadRelationships();document.dispatchEvent(new CustomEvent('client-relationships-changed'));}catch(error){relationshipCandidates.hidden=false;relationshipCandidates.innerHTML=`<div class="field-hint">${escapeHtml(error.message)}</div>`;}finally{addRelationshipButton.disabled=false;}});
 relationshipsList.addEventListener('click',async event=>{const button=event.target.closest('.relationship-remove');if(!button||!editingClientId)return;const response=await fetch(`/api/clients/${editingClientId}/relationships/${button.dataset.relationshipId}`,{method:'DELETE'});if(response.ok){await loadRelationships();document.dispatchEvent(new CustomEvent('client-relationships-changed'));}});
-async function openClient(clientId){resetFormState();try{const response=await fetch(`/api/clients/${clientId}`);if(!response.ok)throw new Error('Не удалось загрузить клиента.');const client=await response.json();editingClientId=client.id;const deleteButton=document.getElementById('delete-client-button');if(deleteButton)deleteButton.hidden=false;modalTitle.textContent='Карточка клиента';modalSubtitle.textContent='Редактирование основных данных и контактов';submitButton.textContent='Сохранить изменения';form.elements.last_name.value=client.last_name||'';form.elements.first_name.value=client.first_name||'';form.elements.middle_name.value=client.middle_name||'';form.elements.birth_date.value=client.birth_date||'';form.elements.gender.value=client.gender||'';form.elements.passport_series.value=client.passport_series||'';form.elements.passport_number.value=client.passport_number||'';form.elements.passport_issue_date.value=client.passport_issue_date||'';form.elements.passport_issued_by.value=client.passport_issued_by||'';form.elements.passport_department_code.value=client.passport_department_code||'';renderPassportSummary();setPassportEditMode(false);form.elements.is_nonresident.checked=Boolean(client.is_nonresident);form.elements.comment.value=client.comment||'';fillContactRows(client.contacts||[]);relationshipEditor.hidden=false;relationshipsList.innerHTML='<div class="muted">Загружаю связи…</div>';modal.hidden=false;await loadRelationships();await loadDriverLicenses(client.id);await loadClientAddresses();setTimeout(()=>form.querySelector('input[name="last_name"]').focus(),0);}catch(error){window.alert(error.message||'Не удалось открыть клиента.');}}
+async function openClient(clientId) {
+  resetFormState();
+  try {
+    const response = await fetch(`/api/clients/${clientId}`);
+    if (!response.ok) throw new Error('Не удалось загрузить клиента.');
+    const client = await response.json();
+    editingClientId = client.id;
+    const deleteButton = document.getElementById('delete-client-button');
+    if (deleteButton) deleteButton.hidden = false;
+    modalTitle.textContent = 'Карточка клиента';
+    modalSubtitle.textContent = 'Редактирование основных данных и контактов';
+    submitButton.textContent = 'Сохранить изменения';
+    form.querySelectorAll('input[name="client_type"]').forEach(input => {
+      input.checked = input.value === (['organization', 'company'].includes(client.client_type) ? 'organization' : 'person');
+    });
+    form.elements.last_name.value = client.last_name || '';
+    form.elements.first_name.value = client.first_name || '';
+    form.elements.middle_name.value = client.middle_name || '';
+    form.elements.birth_date.value = client.birth_date || '';
+    form.elements.gender.value = client.gender || '';
+    form.elements.snils.value = client.snils || '';
+    form.elements.passport_series.value = client.passport_series || '';
+    form.elements.passport_number.value = client.passport_number || '';
+    form.elements.passport_issue_date.value = client.passport_issue_date || '';
+    form.elements.passport_issued_by.value = client.passport_issued_by || '';
+    form.elements.passport_department_code.value = client.passport_department_code || '';
+    form.elements.organization_name.value = client.organization_name || '';
+    form.elements.legal_form.value = client.legal_form || '';
+    form.elements.tax_id.value = client.tax_id || '';
+    form.elements.is_sole_proprietor.checked = Boolean(client.is_sole_proprietor);
+    renderPassportSummary();
+    setPassportEditMode(false);
+    form.elements.is_nonresident.checked = Boolean(client.is_nonresident);
+    form.elements.comment.value = client.comment || '';
+    fillContactRows(client.contacts || []);
+    applyClientType();
+    relationshipEditor.hidden = false;
+    relationshipsList.innerHTML = '<div class="muted">Загружаю связи…</div>';
+    modal.hidden = false;
+    await loadRelationships();
+    await loadDriverLicenses(client.id);
+    await loadClientAddresses();
+    const focusTarget = client.client_type === 'organization'
+      ? form.querySelector('input[name="organization_name"]')
+      : form.querySelector('input[name="last_name"]');
+    setTimeout(() => focusTarget?.focus(), 0);
+  } catch (error) {
+    window.alert(error.message || 'Не удалось открыть клиента.');
+  }
+}
 window.openClient = openClient;
 document.getElementById('delete-client-button')?.addEventListener('click',async()=>{if(!editingClientId)return;const clientName=[form.elements.last_name.value,form.elements.first_name.value,form.elements.middle_name.value].filter(Boolean).join(' ')||'этого клиента';if(!window.confirm('Удалить карточку клиента «'+clientName+'»?\n\nКарточка будет скрыта из рабочего списка. Вернуть её можно в разделе «Данные» → «Корзина». История заявок, задач и связи с семьёй сохранятся.'))return;const button=document.getElementById('delete-client-button');button.disabled=true;try{const response=await fetch('/api/clients/'+editingClientId,{method:'DELETE'});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.detail||'Не удалось удалить клиента.');modal.hidden=true;window.location.reload();}catch(error){showToast(error.message||'Не удалось удалить клиента.',true);}finally{button.disabled=false;}});
 
@@ -84,7 +187,111 @@ if (clientIdToOpen && !clientOpenParams.get('request')) {
   else window.addEventListener('load', openClientFromUrl, { once: true });
 }
 document.querySelectorAll('.client-row[data-client-id]').forEach(row=>row.addEventListener('dblclick',()=>{window.location.href='/clients/'+encodeURIComponent(row.dataset.clientId);}));
-form.addEventListener('submit',async event=>{event.preventDefault();formError.hidden=true;insuranceContacts.querySelectorAll('.contact-value').forEach(updateContactValidity);if(!validateClientName()){showFormError('Укажите имя или фамилию клиента.');form.elements.first_name.focus();return;}if(!form.checkValidity()){showFormError('Проверьте телефон и email.');form.querySelector(':invalid')?.focus();return;}const data=new FormData(form);const contacts=collectContacts();const insuranceTypes=contacts.filter(c=>c.purpose==='insurance').map(c=>c.contact_type);if(!insuranceTypes.includes('phone')||!insuranceTypes.includes('email')){showFormError('Укажите мобильный телефон и личный email для страхового оформления.');return;}const payload={client_type:'person',last_name:data.get('last_name').trim()||null,first_name:data.get('first_name').trim()||null,middle_name:data.get('middle_name').trim()||null,birth_date:data.get('birth_date')||null,gender:data.get('gender')||null,passport_series:data.get('passport_series').trim()||null,passport_number:data.get('passport_number').trim()||null,passport_issue_date:data.get('passport_issue_date')||null,passport_issued_by:data.get('passport_issued_by').trim()||null,passport_department_code:data.get('passport_department_code').trim()||null,is_nonresident:form.elements.is_nonresident.checked,comment:data.get('comment').trim()||null,contacts};const url=editingClientId?`/api/clients/${editingClientId}`:'/api/clients';const method=editingClientId?'PUT':'POST';try{const response=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!response.ok){let message='Не удалось сохранить клиента.';try{const result=await response.json();message=Array.isArray(result.detail)?result.detail.map(i=>i.msg).join('; '):(result.detail||message);}catch(_){}showFormError(message);return;}if(editingClientId){window.__crmAllowUnload=true;modal.hidden=true;window.location.href='/clients?open='+editingClientId;}else{closeModal();window.location.reload();}}catch(error){showFormError('Нет связи с локальным сервером CRM.');}});
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  formError.hidden = true;
+  insuranceContacts.querySelectorAll('.contact-value').forEach(updateContactValidity);
+  const organization = isOrganization();
+  if (organization) {
+    if (!form.elements.organization_name.value.trim()) {
+      showFormError('Укажите наименование организации.');
+      form.elements.organization_name.focus();
+      return;
+    }
+    if (!/^\d{10}$/.test(form.elements.tax_id.value.trim())) {
+      showFormError('ИНН юридического лица — 10 цифр.');
+      form.elements.tax_id.focus();
+      return;
+    }
+    if (!form.elements.legal_form.value) {
+      showFormError('Выберите организационную форму.');
+      form.elements.legal_form.focus();
+      return;
+    }
+  } else {
+    if (!validateClientName()) {
+      showFormError('Укажите имя или фамилию клиента.');
+      form.elements.first_name.focus();
+      return;
+    }
+    if (form.elements.is_sole_proprietor.checked && !/^\d{12}$/.test(form.elements.tax_id.value.trim())) {
+      showFormError('ИНН индивидуального предпринимателя — 12 цифр.');
+      form.elements.tax_id.focus();
+      return;
+    }
+    const snils = form.elements.snils.value.replace(/\D/g, '');
+    if (form.elements.snils.value.trim() && snils.length !== 11) {
+      showFormError('СНИЛС — 11 цифр.');
+      form.elements.snils.focus();
+      return;
+    }
+  }
+  if (!form.checkValidity()) {
+    showFormError('Проверьте обязательные поля, телефон и email.');
+    form.querySelector(':invalid')?.focus();
+    return;
+  }
+  const data = new FormData(form);
+  const contacts = collectContacts();
+  const insuranceTypes = contacts.filter(c => c.purpose === 'insurance').map(c => c.contact_type);
+  if (!insuranceTypes.includes('email')) {
+    showFormError('Укажите email для страхового оформления.');
+    return;
+  }
+  if (!organization && !insuranceTypes.includes('phone')) {
+    showFormError('Укажите мобильный телефон для страхового оформления.');
+    return;
+  }
+  const payload = {
+    client_type: organization ? 'organization' : 'person',
+    last_name: organization ? null : data.get('last_name').trim() || null,
+    first_name: organization ? null : data.get('first_name').trim() || null,
+    middle_name: organization ? null : data.get('middle_name').trim() || null,
+    birth_date: organization ? null : data.get('birth_date') || null,
+    gender: organization ? null : data.get('gender') || null,
+    passport_series: organization ? null : data.get('passport_series').trim() || null,
+    passport_number: organization ? null : data.get('passport_number').trim() || null,
+    passport_issue_date: organization ? null : data.get('passport_issue_date') || null,
+    passport_issued_by: organization ? null : data.get('passport_issued_by').trim() || null,
+    passport_department_code: organization ? null : data.get('passport_department_code').trim() || null,
+    is_nonresident: organization ? false : form.elements.is_nonresident.checked,
+    organization_name: organization ? data.get('organization_name').trim() : null,
+    legal_form: organization ? data.get('legal_form') : null,
+    tax_id: (organization || form.elements.is_sole_proprietor.checked) ? data.get('tax_id').trim() : null,
+    is_sole_proprietor: organization ? false : form.elements.is_sole_proprietor.checked,
+    snils: organization ? null : data.get('snils').replace(/\D/g, '') || null,
+    comment: data.get('comment').trim() || null,
+    contacts,
+  };
+  const url = editingClientId ? `/api/clients/${editingClientId}` : '/api/clients';
+  const method = editingClientId ? 'PUT' : 'POST';
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      let message = 'Не удалось сохранить клиента.';
+      try {
+        const result = await response.json();
+        message = Array.isArray(result.detail) ? result.detail.map(i => i.msg).join('; ') : (result.detail || message);
+      } catch (_) {}
+      showFormError(message);
+      return;
+    }
+    if (editingClientId) {
+      window.__crmAllowUnload = true;
+      modal.hidden = true;
+      window.location.href = '/clients?open=' + editingClientId;
+    } else {
+      closeModal();
+      window.location.reload();
+    }
+  } catch (error) {
+    showFormError('Нет связи с локальным сервером CRM.');
+  }
+});
 const search=document.getElementById('client-search');const searchEmpty=document.getElementById('client-search-empty');search.addEventListener('input',()=>{const query=search.value.trim().toLowerCase();let visible=0;document.querySelectorAll('.client-row').forEach(row=>{const match=!query||row.dataset.search.includes(query);row.hidden=!match;if(match)visible+=1;});if(searchEmpty)searchEmpty.hidden=visible>0||!query;});
 // Keyboard: «/» jumps to the search field, Escape clears it.
 document.addEventListener('keydown',event=>{
@@ -102,6 +309,64 @@ const driverLicenseForeign = document.getElementById('driver-license-foreign');
 let editingDriverLicenseId = null;
 let editingDriverLicenseCurrent = true;
 let loadedDriverLicenses = [];
+const countryInput = document.getElementById('driver-license-country');
+const countrySuggestions = document.getElementById('driver-license-country-suggestions');
+let countryTimer = null;
+
+function syncDriverLicenseCountry() {
+  const foreign = driverLicenseForeign.checked;
+  countryInput.readOnly = !foreign;
+  countryInput.classList.toggle('is-readonly', !foreign);
+  if (!foreign) {
+    countryInput.value = 'Россия';
+    countrySuggestions.hidden = true;
+    countrySuggestions.innerHTML = '';
+  } else if (countryInput.value === 'Россия') {
+    countryInput.value = '';
+  }
+}
+
+function renderCountrySuggestions(names) {
+  if (!names.length) {
+    countrySuggestions.hidden = true;
+    countrySuggestions.innerHTML = '';
+    return;
+  }
+  countrySuggestions.hidden = false;
+  countrySuggestions.innerHTML = names.map(name =>
+    `<button class="relationship-candidate" type="button" data-country="${escapeHtml(name)}">${escapeHtml(name)}</button>`
+  ).join('');
+}
+
+countryInput.addEventListener('input', () => {
+  if (!driverLicenseForeign.checked) return;
+  window.clearTimeout(countryTimer);
+  const query = countryInput.value.trim();
+  if (query.length < 2) {
+    countrySuggestions.hidden = true;
+    return;
+  }
+  countryTimer = window.setTimeout(async () => {
+    try {
+      const response = await fetch('/api/integrations/dadata/country?q=' + encodeURIComponent(query));
+      if (!response.ok) { countrySuggestions.hidden = true; return; }
+      const payload = await response.json();
+      renderCountrySuggestions((payload.suggestions || []).filter(name => typeof name === 'string'));
+    } catch (_) {
+      countrySuggestions.hidden = true;
+    }
+  }, 250);
+});
+
+countrySuggestions.addEventListener('click', event => {
+  const button = event.target.closest('[data-country]');
+  if (!button) return;
+  countryInput.value = button.dataset.country;
+  countrySuggestions.hidden = true;
+  countrySuggestions.innerHTML = '';
+});
+
+driverLicenseForeign.addEventListener('change', syncDriverLicenseCountry);
 
 function driverLicenseField(id) {
   return document.getElementById(id);
@@ -114,6 +379,7 @@ function clearDriverLicenseEditor() {
   driverLicenseForeign.checked = false;
   ['country','series','number','issue-date','expiry-date','last-name','first-name','middle-name','cat-a','cat-b','cat-c','cat-d']
     .forEach(name => { driverLicenseField('driver-license-'+name).value = ''; });
+  syncDriverLicenseCountry();
   driverLicenseError.hidden = true;
 }
 
@@ -170,6 +436,7 @@ function openDriverLicenseEditor(license = null) {
     const input = driverLicenseField(`driver-license-cat-${category.category.toLowerCase()}`);
     if (input) input.value = category.experience_start_date || '';
   }
+  syncDriverLicenseCountry();
   driverLicenseEditor.hidden = false;
 }
 

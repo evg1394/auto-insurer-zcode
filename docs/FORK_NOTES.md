@@ -52,7 +52,7 @@ shared, but the second instance does not disturb the first one on port 8765.
 
 ## Current state — 2026-12-02
 
-- Branch `fork-main`, database revision `0045_deleted_items`. `start-crm.cmd` runs
+- Branch `fork-main`, database revision `0046_client_legal_fields`. `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
 - Done since the fork became independent (steps 32–65 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
   full-data backup and restore («Данные»), «Выход» with a graceful shutdown, the client card's policies and
@@ -122,10 +122,12 @@ shared, but the second instance does not disturb the first one on port 8765.
   views for the commercial offer and the policy; PDF is produced by the browser's print dialog (no new
   dependency). Step 111 sorts each «Воронка» column by the nearest start date, so the closest card is on top
   (the API order for other pages is unchanged). Step 112 made the danger-zone client list a searchable
-  single-column picker with a selected counter; `/api/clients` accepts `q`.
+  single-column picker with a selected counter; `/api/clients` accepts `q`. Step 113 added ФЛ/ЮЛ client
+  fields (legal form, ИП, ИНН, СНИЛС), driver links for organisations and DaData country suggestions for a
+  foreign driver licence.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 781 tests pass and 7 skip locally without a database; CI starts `postgres:17`
-  and runs all **788** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
+- Checks: with `PYTHONUTF8=1` 793 tests pass and 7 skip locally without a database; CI starts `postgres:17`
+  and runs all **800** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
   (Playwright/Chromium) is not in CI yet — a separate infrastructure task.
 
 Known limitations / debt:

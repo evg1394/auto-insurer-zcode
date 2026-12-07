@@ -56,6 +56,12 @@ def suggest_fms_units(
     return _suggest("fms_unit", query, count, credentials)
 
 
+def suggest_countries(
+    query: str, count: int = 10, credentials: Credentials | None = None
+) -> list[dict]:
+    return _suggest("country", query, count, credentials)
+
+
 def check_connection(credentials: Credentials) -> tuple[bool, str]:
     """Cheap diagnostic call; never raises and never includes the key in the message."""
     if not credentials.enabled:

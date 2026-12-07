@@ -1674,6 +1674,11 @@ body.message-drawer-open { overflow: hidden; }
 
 /* Danger zone on the «Данные» page */
 .danger-zone { border-color: rgba(176, 58, 46, .45); }
+.client-type-switch { display: flex; flex-wrap: wrap; gap: 10px; }
+.client-type-switch label { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); cursor: pointer; font-size: 14px; }
+.client-type-switch label:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.client-type-switch input { margin: 0; }
+input.is-readonly { opacity: .75; cursor: default; }
 .danger-zone h2 { color: #b03a2e; }
 .danger-zone h3 { margin: 0 0 4px; font-size: 15px; }
 .danger-block { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }

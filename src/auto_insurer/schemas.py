@@ -10,6 +10,22 @@ EMAIL_PATTERN = r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-
 VEHICLE_PLATE_LETTERS = "ABEKMHOPCTYXАВЕКМНОРСТУХ"
 
 
+def _inn_digits(value: str | None, length: int, label: str) -> str:
+    digits = "".join(ch for ch in (value or "") if ch.isdigit())
+    if len(digits) != length:
+        raise ValueError(f"{label} — {length} цифр.")
+    return digits
+
+
+def _normalize_snils(value: str | None) -> str | None:
+    digits = "".join(ch for ch in (value or "") if ch.isdigit())
+    if not digits:
+        return None
+    if len(digits) != 11:
+        raise ValueError("СНИЛС — 11 цифр.")
+    return f"{digits[:3]}-{digits[3:6]}-{digits[6:9]} {digits[9:]}"
+
+
 class ClientAddressCreate(BaseModel):
     full_address: str = Field(min_length=1, max_length=500)
     fias_id: str | None = Field(default=None, max_length=100)
@@ -150,9 +166,40 @@ class ClientCreate(BaseModel):
     passport_department_code: str | None = Field(default=None, max_length=20)
     is_nonresident: bool = False
     organization_name: str | None = Field(default=None, max_length=255)
+    legal_form: str | None = Field(default=None, max_length=50)
     tax_id: str | None = Field(default=None, max_length=32)
+    is_sole_proprietor: bool = False
+    snils: str | None = Field(default=None, max_length=20)
     comment: str | None = None
     contacts: list[ClientContactCreate] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_client_type(self) -> ClientCreate:
+        kind = (self.client_type or "").strip().lower()
+        kind = {"individual": "person", "company": "organization"}.get(kind, kind)
+        if kind not in {"person", "organization"}:
+            raise ValueError("Тип клиента: физическое или юридическое лицо.")
+        self.client_type = kind
+        if kind == "organization":
+            self.organization_name = (self.organization_name or "").strip() or None
+            if not self.organization_name:
+                raise ValueError("Укажите наименование организации.")
+            self.legal_form = (self.legal_form or "").strip() or None
+            if not self.legal_form:
+                raise ValueError("Выберите организационную форму.")
+            self.tax_id = _inn_digits(self.tax_id, 10, "ИНН юридического лица")
+            self.is_sole_proprietor = False
+            self.snils = None
+            self.is_nonresident = False
+        else:
+            self.legal_form = None
+            self.organization_name = (self.organization_name or "").strip() or None
+            if self.is_sole_proprietor:
+                self.tax_id = _inn_digits(self.tax_id, 12, "ИНН индивидуального предпринимателя")
+            else:
+                self.tax_id = (self.tax_id or "").strip() or None
+            self.snils = _normalize_snils(self.snils)
+        return self
 
 
 class ClientUpdate(ClientCreate):
@@ -182,7 +229,10 @@ class ClientRead(BaseModel):
     passport_department_code: str | None
     is_nonresident: bool
     organization_name: str | None
+    legal_form: str | None
     tax_id: str | None
+    is_sole_proprietor: bool
+    snils: str | None
     comment: str | None
     created_at: datetime
     updated_at: datetime
@@ -204,7 +254,7 @@ class ClientSearchResult(BaseModel):
 
 class ClientRelationshipCreate(BaseModel):
     related_client_id: UUID
-    relationship_type: str = Field(default="family", pattern=r"^(family|related)$")
+    relationship_type: str = Field(default="family", pattern=r"^(family|related|driver)$")
 
 
 class ClientRelationshipRead(BaseModel):

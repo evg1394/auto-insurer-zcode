@@ -43,7 +43,10 @@ class Client(Base):
     passport_department_code: Mapped[str | None] = mapped_column(String(20))
     is_nonresident: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     organization_name: Mapped[str | None] = mapped_column(String(255))
+    legal_form: Mapped[str | None] = mapped_column(String(50))
     tax_id: Mapped[str | None] = mapped_column(String(32))
+    is_sole_proprietor: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    snils: Mapped[str | None] = mapped_column(String(20))
     comment: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

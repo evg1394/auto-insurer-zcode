@@ -870,7 +870,7 @@ Verified on an isolated `check_51` schema with a full client (contacts, address,
 requests, active KASKO and expired OSAGO, two documents, an open request task and status history): the page
 returned 200 with the policy tile «КАСКО · KASKO-778899», premium and commission, «Следующее действие»,
 request statuses «Андеррайтинг»/«Полис выпущен», timeline and coverage; `/clients?open=…` redirected (302) to
-the page; `&edit=1` opened the full client dialog; click-to-copy showed «Скопировано: +79991234567».
+the page; `&edit=1` opened the full client dialog; click-to-copy showed «Скопировано: +80091234567».
 Chromium at 1400 and 390 px in Standard, «Тихий люкс» and «Обсидиан и шампань»: three columns on desktop,
 one column on the phone, no horizontal page scroll. Full local run with `PYTHONUTF8=1`: 511 passed,
 1 environment-only failure, Ruff and `node --check` clean.
@@ -2179,3 +2179,23 @@ keeps the selection visible. Selection survives filtering; it is cleared after a
 - Tests: the SQL filter, the page, the script and the CSS.
 - Full local run with `PYTHONUTF8=1`: 781 passed, 7 skipped.
 - Not verified: a real browser.
+
+## Step 113 — ФЛ/ЮЛ client card, ИП/СНИЛС and DaData countries for the ВУ (2026-12-07, branch `feature/client-legal-entities`)
+
+- Migration `0046_client_legal_fields`: `clients.legal_form`, `clients.is_sole_proprietor`, `clients.snils`;
+  legacy `company`/`individual` values are normalised to `organization`/`person`.
+- `ClientCreate` validation: an organization needs a name, an organisation form and a 10-digit ИНН; an
+  individual entrepreneur needs a 12-digit ИНН; СНИЛС is optional and normalised to `000-000-000 00`;
+  `relationship_type` now accepts `driver`.
+- The client form has a ФЛ/ЮЛ switch: ЮЛ shows the legal form, name and ИНН, hides the passport and the
+  client's own ВУ, keeps addresses/documents, and its drivers are linked person clients (type «Водитель»).
+  ФЛ keeps the existing fields, adds «Является ИП» (reveals ИНН) and an optional СНИЛС. For ЮЛ the phone is
+  optional; email stays required.
+- Driver-licence country: the field is read-only «Россия» until «Иностранное ВУ» is ticked; then it becomes
+  editable with DaData country suggestions. `GET /api/integrations/dadata/country` returns only unique
+  Cyrillic country names; `suggest_countries` uses the `country` DaData endpoint.
+- Honest limits: a new client's address is still added right after the first save (the existing address
+  editor needs a client id); the country suggestions require a configured DaData key and are not verified in
+  a real browser.
+- Tests: model/migration, schema validation, the country endpoint, and the form wiring.
+- Full local run with `PYTHONUTF8=1`: 793 passed, 7 skipped.

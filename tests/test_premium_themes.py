@@ -52,7 +52,7 @@ def test_all_four_premium_themes_are_offered_on_every_page():
         ):
             assert f'value="{value}"' in page, f"{name} has no {value} option"
             assert label in page, f"{name} has no label {label}"
-        assert "app.css') }}?v=20261207-1" in page
+        assert "app.css') }}?v=20261207-2" in page
 
 
 def test_quiet_luxe_palette_follows_the_owner_file():

@@ -97,6 +97,8 @@ def _client_name(client: Client | None) -> str:
 def _request_title_client_name(client: Client | None) -> str:
     if client is None:
         return "Без имени"
+    if getattr(client, "client_type", "person") == "organization":
+        return client.organization_name or "Без имени"
     return " ".join(part for part in (client.last_name, client.first_name) if part).strip() or "Без имени"
 
 

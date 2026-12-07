@@ -168,7 +168,12 @@ from .services.clients_export import (
     export_file_name,
 )
 from .services.connectors import CONNECTORS
-from .services.dadata import DaDataUnavailable, suggest_addresses, suggest_fms_units
+from .services.dadata import (
+    DaDataUnavailable,
+    suggest_addresses,
+    suggest_countries,
+    suggest_fms_units,
+)
 from .services.daily_summary import build_daily_summary
 from .services.driver_licenses import (
     create_driver_license,
@@ -552,6 +557,24 @@ def dadata_fms_suggestions(
     except DaDataUnavailable as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
     return {"suggestions": suggestions, "configured": creds.available}
+
+
+@app.get("/api/integrations/dadata/country")
+def dadata_country_suggestions(
+    q: str = Query(min_length=2, max_length=100), session: Session = Depends(get_session)
+) -> dict:
+    """Country names only, in Cyrillic — no codes or extra fields for the ВУ form."""
+    creds = integrations_service.resolve_credentials(session, "dadata")
+    try:
+        suggestions = suggest_countries(q, credentials=creds)
+    except DaDataUnavailable as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    names: list[str] = []
+    for item in suggestions:
+        value = (item.get("value") or "").strip()
+        if value and value not in names:
+            names.append(value)
+    return {"suggestions": names, "configured": creds.available}
 
 
 @app.get("/api/clients/{client_id}", response_model=ClientRead)
