@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>{{ overview.name }} — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261207-7">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261207-8">
 </head>
 <body>
 <div class="app-shell">
@@ -48,6 +48,8 @@
 <h2>Адреса <button class="client360-block-edit" type="button" data-edit-block="address">Изменить</button></h2>
 {% if overview.addresses %}<div class="client360-rows">{% for address in overview.addresses[:3] %}<div class="client360-row"><span>{% if address.is_current %}Текущий{% else %}Адрес{% endif %}</span><b>{{ address.full_address }}</b></div>{% endfor %}</div>{% else %}<p class="client360-empty">Адреса не добавлены.</p>{% endif %}
 </section>
+
+{% if overview.client.comment %}<section class="client360-card"><h2>Комментарий</h2><p class="client360-comment">{{ overview.client.comment }}</p></section>{% endif %}
 
 <section class="client360-card">
 <h2>Водительское удостоверение <button class="client360-block-edit" type="button" data-edit-block="license">Изменить</button></h2>
@@ -109,6 +111,11 @@
 <section class="client360-card">
 <h2>Заявки</h2>
 {% if overview.requests %}<div class="client360-rows">{% for request in overview.requests[:6] %}<div class="client360-row"><span><a class="client360-link" href="/requests/{{ request.id }}">{{ request.title }}</a></span><b><span class="status-pill" data-tone="{{ request_tones.get(request.status, 'neutral') }}">{{ request_labels.get(request.status, request.status) }}</span></b></div>{% endfor %}</div>{% else %}<p class="client360-empty">Заявок ещё нет.</p>{% endif %}
+</section>
+
+<section class="client360-card">
+<h2>Сделки <span class="client360-count">{{ overview.deals|length }}</span></h2>
+{% if overview.deals %}<div class="client360-rows">{% for deal in overview.deals[:6] %}<div class="client360-row"><span>{{ deal.title }}{% if deal.amount_text %} · {{ deal.amount_text }} ₽{% endif %}</span><b>{% if deal.date %}{{ deal.date.strftime('%d.%m.%Y') }}{% else %}{{ request_labels.get(deal.status, deal.status) }}{% endif %}</b></div>{% endfor %}</div>{% else %}<p class="client360-empty">Сделок нет.</p>{% endif %}
 </section>
 
 <section class="client360-card">

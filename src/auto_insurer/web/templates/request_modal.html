@@ -14,7 +14,7 @@
 <section class="form-section">
 <div class="section-title">Параметры заявки</div>
 <div class="form-grid two-columns">
-<label>Вид страхования<select name="insurance_type"><option value="osago">ОСАГО</option></select></label>
+<label>Вид страхования<select name="insurance_type"><option value="osago">ОСАГО</option><option value="kasko">КАСКО</option><option value="mortgage">Ипотечное страхование</option><option value="accident">Несчастный случай</option><option value="travel">ВЗР (путешествия)</option><option value="property">Имущество</option><option value="dms">ДМС</option><option value="ifl">ИФЛ</option><option value="vzr">ВЗР</option><option value="other">Другое</option></select></label>
 <label>Канал обращения<select name="source"><option value="manual">Вручную</option><option value="telegram">Telegram</option><option value="max">MAX</option><option value="whatsapp">WhatsApp</option><option value="phone">Телефон</option><option value="email">Email</option><option value="renewal">Пролонгация</option><option value="other">Другое</option></select></label>
 </div>
 <label style="margin-top:14px">Название заявки<input name="title" maxlength="255" placeholder="ОСАГО — Фамилия Имя"></label>
@@ -24,14 +24,14 @@
 <div class="section-title">Основные данные</div>
 <div class="form-grid two-columns">
 <label>Страхователь<select id="request-policyholder" class="request-select"><option value="">Выберите клиента</option></select></label>
-<label>Собственник<select id="request-owner" class="request-select"><option value="">Выберите клиента</option></select></label>
+<label id="request-owner-field">Собственник<select id="request-owner" class="request-select"><option value="">Выберите клиента</option></select></label>
 </div>
-<div class="request-subsection">
+<div class="request-subsection" id="request-vehicle-block">
 <div class="section-title">Транспортное средство</div>
 <div class="section-hint">Показываются только ТС, напрямую привязанные к выбранному собственнику. Связи через семью/других клиентов в заявку не попадают. Страна регистрации относится к транспортному средству.</div>
 <div id="request-vehicle-list" class="request-vehicle-list"><div class="muted">Загрузка автомобилей…</div></div>
 </div>
-<div class="request-product-grid request-subsection">
+<div class="request-product-grid request-subsection" id="request-usage-block">
 <label>Цель использования<select id="request-usage-purpose" class="request-select"></select></label>
 <label id="request-trailer-field" class="request-checkbox"><input id="request-trailer" type="checkbox"><span>С прицепом</span></label>
 <label>Допуск водителей<select id="request-driver-admission" name="driver_admission" class="request-select"><option value="limited">Ограничено</option><option value="unlimited">Без ограничений</option></select></label>
@@ -47,9 +47,11 @@
 <div class="request-product-grid">
 <label>Дата начала<input name="start_date" type="date"></label>
 <label>Дата окончания<input name="end_date" type="date"></label>
+<div id="request-osago-fields">
 <label>Страна регистрации<select id="request-registration-country" class="request-select"><option value="russia">Россия</option><option value="other">Прочие страны</option></select></label>
 <label class="request-checkbox" id="request-registration-mode-field"><input id="request-registration-or-inspection" type="checkbox"><span>Для регистрации / прохождения ТО</span></label>
 <label>Период<select id="request-usage-period" class="request-select"></select></label>
+</div>
 <label>Телефон<input id="request-insurance-phone" name="insurance_phone" type="tel"></label>
 <label>Email<input id="request-insurance-email" name="insurance_email" type="email"></label>
 </div>

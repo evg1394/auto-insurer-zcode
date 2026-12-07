@@ -862,6 +862,9 @@ textarea { resize: vertical; }
 .analytics-page > * { min-width: 0; }
 .analytics-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px; }
 .analytics-card { margin-bottom: 16px; }
+.analytics-period { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 18px; }
+.analytics-period label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.analytics-period input[type="date"] { padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
 .analytics-bars-wrap { overflow-x: auto; }
 .analytics-table-wrap { overflow-x: auto; }
 .analytics-bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; align-items: end; height: 190px; padding-top: 8px; }
@@ -1632,7 +1635,9 @@ body.message-drawer-open { overflow: hidden; }
 .client360-block-edit { padding: 2px 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-soft); color: var(--muted); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
 .client360-block-edit:hover { border-color: var(--accent); color: var(--accent); }
 .client360-object-meta .client360-block-edit { margin-left: 6px; }
-.block-form { display: grid; gap: 12px; margin: 0; }
+.client360-comment { margin: 0; color: var(--text); font-size: 13px; white-space: pre-wrap; }
+#request-osago-fields { display: contents; }
+#request-osago-fields[hidden] { display: none; }.block-form { display: grid; gap: 12px; margin: 0; }
 .block-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
 .block-field { display: grid; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .block-field input:not([type="checkbox"]):not([type="radio"]), .block-field select, .block-field textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); color: var(--text); font: inherit; font-weight: 400; font-size: 13px; }

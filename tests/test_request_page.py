@@ -64,3 +64,13 @@ def test_client_card_opens_a_prefilled_request():
     assert "addDriverRow({client_id: currentClientId, role: 'driver'})" in script
     assert "syncInsuranceContactsFromPolicyholder(true)" in script
     assert "currentVehicles.length === 1" in script  # the only car is preselected
+
+
+def test_request_form_offers_other_insurance_types():
+    page = (ROOT / "src/auto_insurer/web/templates/request_modal.html").read_text(encoding="utf-8")
+    for value in ("osago", "kasko", "mortgage", "accident", "travel", "property", "dms", "ifl", "other"):
+        assert f'<option value="{value}"' in page, value
+    script = SCRIPT.read_text(encoding="utf-8")
+    assert "function syncInsuranceType" in script
+    assert "insuranceType === 'osago'" in script
+    assert "insurance_type: insuranceType" in script

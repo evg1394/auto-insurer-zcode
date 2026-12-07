@@ -21,6 +21,7 @@ from .client_card import list_client_history, list_client_policies
 from .client_documents import list_client_documents
 from .client_notes import list_client_notes
 from .clients import client_display_name, get_client
+from .deals import parse_deal_amount
 from .driver_licenses import list_driver_licenses
 from .message_templates import list_sent_messages
 from .request_statuses import STATUS_LABELS
@@ -149,6 +150,7 @@ class ClientOverview:
     next_step: dict | None
     next_step_days: int | None
     notes: list[Any] = field(default_factory=list)
+    deals: list[dict[str, object]] = field(default_factory=list)
     today: date = field(default_factory=date.today)
 
     @property
@@ -363,6 +365,18 @@ def client_overview(
     policies = list_client_policies(session, client_id, today=reference) or []
     active, archive = _policy_tiles(policies, reference)
     requests = list_requests(session, client_id=client_id, limit=100)
+    deals = [
+        {
+            "title": request.title,
+            "status": request.status,
+            "date": request.start_date,
+            "amount_text": (
+                money(amount) if (amount := parse_deal_amount(request.comment)) is not None else None
+            ),
+        }
+        for request in requests
+        if request.source == "other"
+    ]
     tasks = list_tasks(session, client_id=client_id, statuses=["open", "in_progress"], limit=100)
     documents = list_client_documents(session, client_id)
     history = list_client_history(session, client_id, limit=25) or []
@@ -416,5 +430,6 @@ def client_overview(
         next_step=next_step,
         next_step_days=(next_step["due_date"] - reference).days if next_step else None,
         notes=notes,
+        deals=deals,
         today=reference,
     )

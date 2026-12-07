@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>Аналитика — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261207-7">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261207-8">
 </head>
 <body>
 <div class="app-shell">
@@ -11,10 +11,19 @@
 <main class="main-content analytics-page">
 <header class="topbar"><div><p class="pipeline-eyebrow">ПОРТФЕЛЬ</p><h1>Аналитика</h1><p>Что происходит с портфелем: премии, страховые, продукты и продления. Период: {{ data.period }}.</p></div></header>
 
+<form class="analytics-period" method="get">
+<label>С <input type="date" name="start" value="{{ data.period_start }}"></label>
+<label>По <input type="date" name="end" value="{{ data.period_end }}"></label>
+<button class="button button-secondary" type="submit">Показать</button>
+<a class="button button-secondary" href="/analytics">12 месяцев</a>
+<a class="button button-secondary" href="/analytics?start={{ this_year_start }}&end={{ today }}">Этот год</a>
+<a class="button button-secondary" href="/analytics?start={{ last_year_start }}&end={{ last_year_end }}">Прошлый год</a>
+</form>
+
 <section class="analytics-metrics">
 <div class="metric"><div class="metric-label">Действующих полисов</div><div class="metric-value">{{ data.totals.active_policies }}</div></div>
-<div class="metric"><div class="metric-label">Премий за 12 месяцев</div><div class="metric-value">{{ data.totals.premium_12m }} ₽</div></div>
-<div class="metric"><div class="metric-label">Средняя премия</div><div class="metric-value">{{ data.totals.average_premium }} ₽</div></div><div class="metric"><div class="metric-label">КВ за 12 месяцев</div><div class="metric-value">{{ data.totals.commission_12m }} ₽</div></div>
+<div class="metric"><div class="metric-label">Премия за период</div><div class="metric-value">{{ data.totals.premium_12m }} ₽</div></div>
+<div class="metric"><div class="metric-label">Средняя премия</div><div class="metric-value">{{ data.totals.average_premium }} ₽</div></div><div class="metric"><div class="metric-label">КВ за период</div><div class="metric-value">{{ data.totals.commission_12m }} ₽</div></div>
 <div class="metric"><div class="metric-label">Средний % КВ</div><div class="metric-value">{{ data.totals.commission_rate }}%</div></div>
 <div class="metric"><div class="metric-label">Заявок в работе · конверсия</div><div class="metric-value">{{ data.totals.open_requests }} · {{ data.totals.conversion }}%</div></div>
 </section>
@@ -22,7 +31,7 @@
 <section class="dashboard-card analytics-card">
 <h2>Премии по месяцам</h2>
 {% if data.monthly and data.totals.premium_12m != '0,00' %}
-<div class="analytics-bars-wrap"><div class="analytics-bars">
+<div class="analytics-bars-wrap"><div class="analytics-bars" style="grid-template-columns: repeat({{ data.monthly|length }}, minmax(28px, 1fr)); min-width: {{ [data.monthly|length * 38, 520]|max }}px;">
 {% for item in data.monthly %}<div class="analytics-bar" title="{{ item.label }}: {{ item.premium }} ₽ · {{ item.policies }} пол."><div class="analytics-bar-fill" style="height: {{ [item.height, 2]|max }}%"></div><span class="analytics-bar-label">{{ item.label }}</span></div>{% endfor %}
 </div></div>
 {% else %}
@@ -49,6 +58,16 @@
 {% else %}<p class="empty-small">Пока нет данных.</p>{% endif %}
 </section>
 </div>
+
+<section class="dashboard-card analytics-card">
+<h2>Сделки из импорта</h2>
+<p class="section-hint">Успешные сделки, импортированные как заявки, за выбранный период.</p>
+<div class="analytics-metrics">
+<div class="metric"><div class="metric-label">Сделок</div><div class="metric-value">{{ data.deals.count }}</div></div>
+<div class="metric"><div class="metric-label">Стоимость</div><div class="metric-value">{{ data.deals.premium }} ₽</div></div>
+<div class="metric"><div class="metric-label">Средняя сделка</div><div class="metric-value">{{ data.deals.average }} ₽</div></div>
+</div>
+</section>
 
 <section class="dashboard-card analytics-card">
 <h2>Продления</h2>
