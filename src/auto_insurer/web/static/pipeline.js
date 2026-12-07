@@ -20,6 +20,13 @@
   const stageLabel = id => stages.find(stage => stage.id === id)?.label || id;
   function announce(text, isError=false) { message.hidden = !text; message.textContent = text; message.dataset.kind = isError ? 'error' : 'success'; }
   function filteredRequests() { const q = search.value.trim().toLocaleLowerCase('ru-RU'); return requests.filter(r => !q || `${r.title} ${r.client_name} ${r.insurance_type}`.toLocaleLowerCase('ru-RU').includes(q)); }
+  function nearestKey(request) { return request.start_date || request.end_date || '9999-12-31'; }
+  function byNearest(a, b) {
+    const first = nearestKey(a);
+    const second = nearestKey(b);
+    if (first !== second) return first < second ? -1 : 1;
+    return String(a.end_date || '').localeCompare(String(b.end_date || ''));
+  }
   function render() {
     const items = filteredRequests();
     const active = requests.filter(r => !['issued','refused','cancelled'].includes(r.status)).length;
@@ -30,7 +37,7 @@
     document.getElementById('pipeline-offers').textContent = offers;
     document.getElementById('pipeline-closed').textContent = closed;
     board.innerHTML = stages.map(stage => {
-      const cards = items.filter(r => r.status === stage.id);
+      const cards = items.filter(r => r.status === stage.id).sort(byNearest);
       return `<section class="pipeline-column" data-pipeline-status="${stage.id}" aria-label="${stage.label}"><header class="pipeline-column-head"><span class="pipeline-stage-dot tone-${stage.tone}"></span><h2>${stage.label}</h2><span class="pipeline-count">${cards.length}</span></header><div class="pipeline-dropzone" data-pipeline-status="${stage.id}">${cards.length ? cards.map(renderCard).join('') : '<div class="pipeline-empty">Перетащите заявку сюда</div>'}</div></section>`;
     }).join('');
     board.querySelectorAll('[draggable="true"]').forEach(card => {
