@@ -128,9 +128,10 @@ shared, but the second instance does not disturb the first one on port 8765.
   button, and hidden suggestion boxes no longer draw empty borders. Step 115 fixed the big-card ВУ checkbox
   alignment, labelled the editor as a replacement of the current card, and made the 25-event timeline scroll
   in a 520 px panel. Step 116 capped the agent-notes list at about three visible notes with its own scroll.
+  Step 117 capped the objects and active-policy lists in the same way.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 798 tests pass and 7 skip locally without a database; CI starts `postgres:17`
-  and runs all **805** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
+- Checks: with `PYTHONUTF8=1` 799 tests pass and 7 skip locally without a database; CI starts `postgres:17`
+  and runs all **806** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
   (Playwright/Chromium) is not in CI yet — a separate infrastructure task.
 
 Known limitations / debt:

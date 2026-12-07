@@ -170,7 +170,7 @@ def test_template_has_no_external_assets():
         encoding="utf-8"
     )
     assert "http://" not in page and "https://" not in page
-    assert "app.css') }}?v=20261207-5" in page
+    assert "app.css') }}?v=20261207-6" in page
     assert "????" not in page
 
 
@@ -182,3 +182,11 @@ def test_header_keeps_the_page_margins():
     assert "padding: 14px var(--content-pad" in header
     assert "--content-pad: 34px" in css  # the default page padding
     assert css.count("--content-pad:") >= 3  # default, narrow screens and gloss
+
+
+def test_vehicle_and_policy_lists_scroll_instead_of_growing():
+    css = (ROOT / "src/auto_insurer/web/static/app.css").read_text(encoding="utf-8")
+    objects = next(line for line in css.splitlines() if line.startswith(".client360-objects {"))
+    assert "max-height: 300px" in objects and "overflow-y: auto" in objects
+    policies = next(line for line in css.splitlines() if line.startswith(".policy-grid {"))
+    assert "max-height: 380px" in policies and "overflow-y: auto" in policies

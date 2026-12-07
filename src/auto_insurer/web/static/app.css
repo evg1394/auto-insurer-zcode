@@ -1046,10 +1046,10 @@ textarea { resize: vertical; }
 .client360-row > b, .client360-row > span:last-child { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 .client360-empty { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
 .client360-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--surface-soft); color: var(--muted); font-size: 11px; }
-.client360-objects { display: grid; gap: 10px; }
+.client360-objects { display: grid; gap: 10px; max-height: 300px; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; }
 .client360-object { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft); font-size: 13px; }
 .client360-object-meta { margin-top: 3px; color: var(--muted); font-size: 12px; }
-.policy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.policy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; max-height: 380px; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; }
 .policy-tile { display: grid; gap: 7px; min-width: 0; padding: 13px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-soft); }
 .policy-tile-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .policy-tile-badges { display: flex; align-items: center; gap: 6px; }
