@@ -2233,3 +2233,12 @@ is scrolled. Empty and short lists render as before.
 - `app.css` version `20261207-5`.
 - Tests: the note-list height/overflow rule.
 - Full local run with `PYTHONUTF8=1`: 798 passed, 7 skipped.
+
+## Step 117 — Objects and policies scroll in the big client card (2026-12-07, branch `fix/client-objects-scroll`)
+
+The «Объекты страхования» block had the same growth problem as notes. Its list is now capped at 300 px with its
+own scroll; the active-policy grid is capped at 380 px for the same reason. Both use `overscroll-behavior:
+contain`.
+- `app.css` version `20261207-6`.
+- Tests: the two scroll caps.
+- Full local run with `PYTHONUTF8=1`: 799 passed, 7 skipped.
