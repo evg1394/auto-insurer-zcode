@@ -2199,3 +2199,16 @@ keeps the selection visible. Selection survives filtering; it is cleared after a
   a real browser.
 - Tests: model/migration, schema validation, the country endpoint, and the form wiring.
 - Full local run with `PYTHONUTF8=1`: 793 passed, 7 skipped.
+
+## Step 114 — Driver-licence editor layout (2026-12-07, branch `fix/driver-license-layout`)
+
+The owner's screenshots showed «Сохранить ВУ» glued to the category dates, four full-width category fields, and
+thin empty boxes under the country and relationship inputs.
+
+- The A/B/C/D experience dates use `form-grid two-columns` (a 2×2 grid).
+- A generic `.form-actions` rule adds `margin-top: 14px` and a gap, so the save button is not glued.
+- `.relationship-candidates[hidden] { display: none; }` hides the suggestion containers: their `display: grid`
+  overrode the browser's `[hidden]` rule, which produced the empty bordered boxes.
+- `app.css` version `20261207-3`.
+- Tests: the 2×2 grid, the action spacing and the hidden rule.
+- Full local run with `PYTHONUTF8=1`: 794 passed, 7 skipped.
