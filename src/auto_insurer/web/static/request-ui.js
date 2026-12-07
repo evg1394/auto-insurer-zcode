@@ -56,6 +56,30 @@
   const requestClientSelect = document.getElementById('request-client-select');
   const deleteRequestButton = document.getElementById('delete-request-button');
   const submitButton = form.querySelector('button[type="submit"]');
+  const insuranceTypeSelect = form.elements.insurance_type;
+  const ownerField = document.getElementById('request-owner-field');
+  const vehicleBlock = document.getElementById('request-vehicle-block');
+  const usageBlock = document.getElementById('request-usage-block');
+  const driversBlock = document.getElementById('request-drivers-block');
+  const osagoFields = document.getElementById('request-osago-fields');
+  const INSURANCE_LABELS = {
+    osago: 'ОСАГО', kasko: 'КАСКО', mortgage: 'Ипотечное страхование',
+    accident: 'Несчастный случай', travel: 'ВЗР (путешествия)', property: 'Имущество',
+    dms: 'ДМС', ifl: 'ИФЛ', vzr: 'ВЗР', other: 'Другое страхование',
+  };
+
+  function syncInsuranceType() {
+    const osago = insuranceTypeSelect.value === 'osago';
+    ownerField.hidden = !osago;
+    vehicleBlock.hidden = !osago;
+    usageBlock.hidden = !osago;
+    osagoFields.hidden = !osago;
+    document.getElementById('request-modal-subtitle').textContent =
+      (INSURANCE_LABELS[insuranceTypeSelect.value] || 'Страхование') + ' — страховой кейс клиента';
+    syncParticipantsVisibility();
+  }
+
+  insuranceTypeSelect.addEventListener('change', syncInsuranceType);
 
   const escapeHtml = value => String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -730,7 +754,7 @@
   }
 
   function syncParticipantsVisibility() {
-    const limited = driverAdmission.value === 'limited';
+    const limited = insuranceTypeSelect.value === 'osago' && driverAdmission.value === 'limited';
     const driversBlock = document.getElementById('request-drivers-block');
     if (driversBlock) driversBlock.hidden = !limited;
     participants.hidden = !limited;
@@ -840,8 +864,8 @@
       await renderRequestDocuments([]);
     }
     document.getElementById('request-modal-title').textContent = 'Новая заявка';
-    document.getElementById('request-modal-subtitle').textContent = 'ОСАГО — страховой кейс клиента';
     submitButton.textContent = 'Создать заявку';
+    syncInsuranceType();
     modal.hidden = false;
   }
 
@@ -867,6 +891,7 @@
       const selectedDocumentIds = documentOptions.filter(item => item.selected).map(item => item.id);
       selectedRequestDocumentIds = new Set(selectedDocumentIds);
       form.elements.insurance_type.value = request.insurance_type;
+      syncInsuranceType();
       form.elements.source.value = request.source;
       form.elements.start_date.value = request.start_date || '';
       form.elements.end_date.value = request.end_date || '';
@@ -953,24 +978,30 @@
       return showRequestError('Дождитесь успешной загрузки документов или повторите загрузку перед сохранением заявки, чтобы случайно не потерять сохранённый выбор.');
     }
 
+    const insuranceType = insuranceTypeSelect.value;
+    const osago = insuranceType === 'osago';
     const policyholderId = policyholderSelect.value;
-    const ownerId = ownerSelect.value;
-    const vehicle = getSelectedVehicle();
+    let ownerId = ownerSelect.value;
+    const vehicle = osago ? getSelectedVehicle() : null;
     if (!policyholderId) return showRequestError('Выберите страхователя.');
-    if (!ownerId) return showRequestError('Выберите собственника.');
-    if (!vehicle) return showRequestError('Для заявки ОСАГО выберите транспортное средство.');
-    if (!vehicle.vehicle_category) return showRequestError('У выбранного транспорта не указана категория A, B, C или D.');
-    if (trailerInput.checked && vehicle.vehicle_category !== 'C') return showRequestError('Прицеп можно указать только для транспортного средства категории C.');
+    if (osago && !ownerId) return showRequestError('Выберите собственника.');
+    if (osago) {
+      if (!vehicle) return showRequestError('Для заявки ОСАГО выберите транспортное средство.');
+      if (!vehicle.vehicle_category) return showRequestError('У выбранного транспорта не указана категория A, B, C или D.');
+      if (trailerInput.checked && vehicle.vehicle_category !== 'C') return showRequestError('Прицеп можно указать только для транспортного средства категории C.');
+    } else {
+      ownerId = policyholderId;
+    }
 
     const startDate = form.elements.start_date.value || null;
     const endDate = form.elements.end_date.value || null;
     if (!startDate || !endDate) return showRequestError('Укажите даты начала и окончания страхования.');
     if (endDate < startDate) return showRequestError('Дата окончания не может быть раньше даты начала.');
-    if (registrationOrInspection.checked && registrationCountry.value !== 'russia') {
+    if (osago && registrationOrInspection.checked && registrationCountry.value !== 'russia') {
       return showRequestError('Режим «Для регистрации / прохождения ТО» доступен только для транспорта с регистрацией в России.');
     }
 
-    const limited = driverAdmission.value === 'limited';
+    const limited = osago && driverAdmission.value === 'limited';
     const desiredParticipants = limited
       ? [...participants.querySelectorAll('.request-participant-row')].map(row => ({
           clientId: row.querySelector('.request-client-select').value,
@@ -992,13 +1023,13 @@
     if (!requestClientId) return showRequestError('Не удалось определить клиента заявки.');
 
     const payload = {
-      insurance_type: 'osago',
+      insurance_type: insuranceType,
       source: form.elements.source.value,
       title: form.elements.title.value.trim() || null,
       start_date: startDate,
       end_date: endDate,
       comment: form.elements.comment.value.trim() || null,
-      product_data_json: {
+      product_data_json: osago ? {
         driver_admission: driverAdmission.value,
         usage_purpose: purposeSelect.value,
         registration_country: vehicle.is_foreign_registered ? 'other' : 'russia',
@@ -1007,7 +1038,7 @@
         usage_period: usagePeriodSelect.value,
         insurance_phone: osagoPhone.value.trim() || null,
         insurance_email: osagoEmail.value.trim() || null,
-      },
+      } : null,
       status: currentRequest?.status || 'draft',
     };
 
@@ -1029,20 +1060,23 @@
           if (!removeResponse.ok) throw new Error(apiErrorMessage(await removeResponse.json().catch(() => null), 'Не удалось обновить водителей заявки.'));
         }
         for (const object of currentRequest.objects) {
+          if (!osago) continue;
           const removeResponse = await fetch('/api/requests/' + requestId + '/objects/' + object.insured_object_id, {method:'DELETE'});
           if (!removeResponse.ok) throw new Error(apiErrorMessage(await removeResponse.json().catch(() => null), 'Не удалось обновить транспорт заявки.'));
         }
       }
 
-      const participantsToSave = [
-        {client_id: policyholderId, role: 'policyholder', role_data_json: null},
-        {client_id: ownerId, role: 'owner', role_data_json: null},
-        ...desiredParticipants.map(item => ({
-          client_id: item.clientId,
-          role: 'driver',
-          role_data_json: item.roleData,
-        })),
-      ];
+      const participantsToSave = osago
+        ? [
+            {client_id: policyholderId, role: 'policyholder', role_data_json: null},
+            {client_id: ownerId, role: 'owner', role_data_json: null},
+            ...desiredParticipants.map(item => ({
+              client_id: item.clientId,
+              role: 'driver',
+              role_data_json: item.roleData,
+            })),
+          ]
+        : [{client_id: policyholderId, role: 'policyholder', role_data_json: null}];
 
       for (const participant of participantsToSave) {
         const participantResponse = await fetch('/api/requests/' + requestId + '/participants', {
@@ -1054,13 +1088,15 @@
         if (!participantResponse.ok) throw new Error(apiErrorMessage(detail, 'Не удалось сохранить участника заявки.'));
       }
 
-      const objectResponse = await fetch('/api/requests/' + requestId + '/objects', {
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({vehicle_id:vehicle.id, role:'main'}),
-      });
-      const objectResult = await objectResponse.json().catch(() => null);
-      if (!objectResponse.ok) throw new Error(apiErrorMessage(objectResult, 'Не удалось привязать транспорт к заявке.'));
+      if (osago) {
+        const objectResponse = await fetch('/api/requests/' + requestId + '/objects', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({vehicle_id:vehicle.id, role:'main'}),
+        });
+        const objectResult = await objectResponse.json().catch(() => null);
+        if (!objectResponse.ok) throw new Error(apiErrorMessage(objectResult, 'Не удалось привязать транспорт к заявке.'));
+      }
 
       const selectedDocumentIds = [...selectedDocumentIdsFromUi()];
       const documentSelectionResponse = await fetch('/api/requests/' + requestId + '/documents', {

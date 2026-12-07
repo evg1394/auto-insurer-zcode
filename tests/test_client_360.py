@@ -170,7 +170,7 @@ def test_template_has_no_external_assets():
         encoding="utf-8"
     )
     assert "http://" not in page and "https://" not in page
-    assert "app.css') }}?v=20261207-7" in page
+    assert "app.css') }}?v=20261207-8" in page
     assert "????" not in page
 
 
@@ -190,3 +190,9 @@ def test_vehicle_and_policy_lists_scroll_instead_of_growing():
     assert "max-height: 300px" in objects and "overflow-y: auto" in objects
     policies = next(line for line in css.splitlines() if line.startswith(".policy-grid {"))
     assert "max-height: 380px" in policies and "overflow-y: auto" in policies
+
+
+def test_client_card_shows_the_comment_and_imported_deals():
+    page = (ROOT / "src/auto_insurer/web/templates/client_360.html").read_text(encoding="utf-8")
+    assert "overview.client.comment" in page
+    assert "overview.deals" in page and "Сделки" in page

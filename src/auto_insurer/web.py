@@ -9,12 +9,13 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from .db import SessionLocal
-from .services.analytics import analytics_overview
+from .services.analytics import analytics_overview, period_bounds
 from .services.calculations import list_request_quotes
 from .services.client_360 import TIMELINE_FILTERS, TIMELINE_GROUPS, client_overview
 from .services.clients import list_clients
 from .services.daily_summary import build_daily_summary
 from .services.dashboard import get_sales_overview
+from .services.deals import deals_summary
 from .services.document_directory import DocumentFilter, document_directory
 from .services.message_templates import VARIABLES, list_templates
 from .services.offers_export import STATUS_LABELS as QUOTE_STATUS_LABELS
@@ -204,13 +205,33 @@ def pipeline_page(request: Request):
 
 
 @router.get("/analytics", name="web_analytics")
-def analytics_page(request: Request):
+def analytics_page(request: Request, start: str | None = None, end: str | None = None):
+    try:
+        period_end = date.fromisoformat(end) if end else date.today()
+        period_start = date.fromisoformat(start) if start else None
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400, detail="Даты периода должны быть в формате ГГГГ-ММ-ДД."
+        ) from error
+    if period_start and period_start > period_end:
+        period_start, period_end = period_end, period_start
+    bounds_start, bounds_end = period_bounds(
+        today=period_end, start=period_start, end=period_end
+    )
     with SessionLocal() as session:
-        data = analytics_overview(session)
+        data = analytics_overview(session, start=period_start, end=period_end)
+        deals = deals_summary(session, start=bounds_start, end=bounds_end)
     return templates.TemplateResponse(
         request=request,
         name="analytics.html",
-        context={"data": data, "shutdown_token": shutdown_token(request)},
+        context={
+            "data": {**data, "deals": deals},
+            "shutdown_token": shutdown_token(request),
+            "today": period_end,
+            "this_year_start": date(period_end.year, 1, 1),
+            "last_year_start": date(period_end.year - 1, 1, 1),
+            "last_year_end": date(period_end.year - 1, 12, 31),
+        },
     )
 
 

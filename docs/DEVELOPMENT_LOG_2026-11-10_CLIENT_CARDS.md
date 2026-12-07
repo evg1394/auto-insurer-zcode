@@ -2306,3 +2306,16 @@ The clients page loaded only the first 100 clients (`list_clients` default limit
 - Tests: the unlimited query, the controls, and the Node harness (which now runs the real pagination block).
 - Full local run with `PYTHONUTF8=1`: 811 passed, 7 skipped.
 - Not verified: a real browser; with thousands of clients loading the full list may be heavy (paging is client-side).
+
+## Step 123 — Analytics period, imported deals, client comment, request types (2026-12-08, branch `feature/analytics-deals-types`)
+
+- Analytics accepts `?start=&end=`, has date inputs and «12 месяцев / Этот год / Прошлый год» presets; the chart
+  renders one column per month for the chosen span (24 months for two years, etc.).
+- `services/deals.py` reads imported deals (requests with source «other»), parses «Стоимость: …» from the comment,
+  and adds a «Сделки из импорта» block to analytics. The big client card now has a «Сделки» block with amount/date.
+- The client's comment is shown in a «Комментарий» block on the big card.
+- The request form offers all insurance types (ОСАГО, КАСКО, ипотека, НС, ВЗР, имущество, ДМС, ИФЛ, другое);
+  non-ОСАГО hides owner/vehicle/driver/OSAGO fields and saves a request with the policyholder only.
+- Not done: a non-vehicle insurance object model — the «Объекты страхования» block still lists cars only; it needs
+  a new `ClientObject` table and UI (next step).
+- Full local run with `PYTHONUTF8=1`: 817 passed, 7 skipped.

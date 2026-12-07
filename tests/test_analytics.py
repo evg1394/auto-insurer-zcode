@@ -101,6 +101,18 @@ def test_zero_premium_does_not_divide_by_zero():
     assert all(item["height"] == 0 for item in data["monthly"])
 
 
+def test_period_can_span_past_years():
+    data = analytics_overview(
+        _session(), start=date(2024, 1, 1), end=date(2025, 12, 31)
+    )
+    assert len(data["monthly"]) == 24
+    assert data["monthly"][0]["label"] == "янв 24"
+    assert data["monthly"][-1]["label"] == "дек 25"
+    assert data["period"] == "янв 24 — дек 25"
+    assert data["period_start"] == "2024-01-01"
+    assert data["period_end"] == "2025-12-31"
+
+
 def test_page_renders_the_numbers(monkeypatch):
     payload = {
         "totals": {"active_policies": 3, "premium_12m": "25 500,00", "average_premium": "8 500,00",
@@ -122,8 +134,15 @@ def test_page_renders_the_numbers(monkeypatch):
             "total": 3, "without_reason": 1,
         },
         "period": "дек 25 — ноя 26",
+        "period_start": "2025-12-01",
+        "period_end": "2026-11-17",
+        "deals": {"count": 2, "priced": 2, "premium": "12 000,00", "average": "6 000,00"},
     }
-    monkeypatch.setattr(web, "analytics_overview", lambda session: payload)
+    monkeypatch.setattr(web, "analytics_overview", lambda session, **kwargs: payload)
+    monkeypatch.setattr(
+        web, "deals_summary",
+        lambda session, **kwargs: payload["deals"],
+    )
     response = TestClient(api.app).get("/analytics")
     assert response.status_code == 200
     body = response.text
@@ -142,3 +161,11 @@ def test_analytics_page_has_no_external_scripts():
     page = (WEB / "templates" / "analytics.html").read_text(encoding="utf-8")
     assert "http://" not in page and "https://" not in page
     assert "data-theme-open" in page and "data-exit" in page
+
+
+def test_analytics_page_has_period_controls_and_deals():
+    page = (WEB / "templates" / "analytics.html").read_text(encoding="utf-8")
+    assert 'name="start"' in page and 'name="end"' in page
+    assert "Этот год" in page and "Прошлый год" in page
+    assert "Сделки из импорта" in page and "data.deals" in page
+    assert "repeat({{ data.monthly|length }}" in page

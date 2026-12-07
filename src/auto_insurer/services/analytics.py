@@ -30,11 +30,24 @@ def _month_label(value: date) -> str:
     return f"{MONTH_NAMES[value.month - 1]} {str(value.year)[2:]}"
 
 
+def period_bounds(
+    *, today: date | None = None, start: date | None = None, end: date | None = None,
+    months: int = 12,
+) -> tuple[date, date]:
+    reference = end or today or date.today()
+    period_start = start or _shift_months(date(reference.year, reference.month, 1), -(months - 1))
+    period_start = min(period_start, reference)
+    return period_start, reference
+
+
 def analytics_overview(
-    session: Session, *, today: date | None = None, months: int = 12
+    session: Session, *, today: date | None = None, months: int = 12,
+    start: date | None = None, end: date | None = None,
 ) -> dict[str, object]:
-    reference = today or date.today()
-    period_start = _shift_months(date(reference.year, reference.month, 1), -(months - 1))
+    period_start, reference = period_bounds(
+        today=today, start=start, end=end, months=months
+    )
+    span = (reference.year - period_start.year) * 12 + reference.month - period_start.month + 1
 
     active_policies = session.scalar(
         select(func.count())
@@ -105,7 +118,7 @@ def analytics_overview(
         for row in monthly_rows
     }
     monthly = []
-    for index in range(months):
+    for index in range(span):
         month_start = _shift_months(period_start, index)
         policies, premium = by_month.get(month_start, (0, Decimal(0)))
         monthly.append({
@@ -216,4 +229,6 @@ def analytics_overview(
         "renewals": renewals,
         "refusals": refusals,
         "period": f"{_month_label(period_start)} — {_month_label(reference)}",
+        "period_start": period_start.isoformat(),
+        "period_end": reference.isoformat(),
     }
