@@ -22,14 +22,17 @@ from ..schemas import (
 from .activity import record_event
 
 
-def list_clients(session: Session, limit: int = 100, q: str | None = None) -> list[Client]:
+def list_clients(
+    session: Session, limit: int | None = 100, q: str | None = None
+) -> list[Client]:
     statement = (
         select(Client)
         .where(Client.archived_at.is_(None))
         .options(selectinload(Client.contacts))
         .order_by(Client.last_name, Client.first_name, Client.created_at.desc())
-        .limit(limit)
     )
+    if limit is not None:
+        statement = statement.limit(limit)
     query = (q or "").strip()
     if query:
         like = f"%{query}%"

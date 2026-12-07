@@ -29,6 +29,12 @@ def test_list_clients_searches_names_organizations_and_phones():
     assert "limit" in sql.lower()
 
 
+def test_list_clients_without_a_limit_has_no_limit_clause():
+    session = _Session()
+    list_clients(session, limit=None)
+    assert "LIMIT" not in session.sql[0].upper()
+
+
 def test_list_clients_without_a_query_does_not_join_contacts():
     session = _Session()
     list_clients(session)

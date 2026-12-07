@@ -47,6 +47,11 @@ h1 { margin: 0 0 5px; font-size: 27px; letter-spacing: -.4px; }
 .button-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
 .button-secondary:hover { background: var(--surface-soft); }
 .button:disabled { opacity: .55; cursor: default; }
+.clients-page-size { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.clients-page-size select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 12px; }
+.clients-pager { display: flex; align-items: center; gap: 6px; }
+.clients-page-info { min-width: 90px; text-align: center; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.clients-pager .button { padding: 6px 10px; }
 .table-wrap { overflow: visible; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
