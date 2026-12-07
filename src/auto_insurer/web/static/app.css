@@ -1570,7 +1570,7 @@ body.policy-drawer-open { overflow: hidden; }
 .note-form[hidden] { display: none; }
 .note-form textarea { width: 100%; min-height: 84px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft); color: var(--text); font: inherit; font-size: 13px; resize: vertical; }
 .note-form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.note-list { display: grid; gap: 10px; }
+.note-list { display: grid; gap: 10px; max-height: 340px; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; }
 .note-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft); }
 .note-item.is-pinned { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 .note-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
