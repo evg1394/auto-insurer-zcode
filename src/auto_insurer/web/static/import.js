@@ -37,7 +37,7 @@
     errorBox.hidden = !message;
   };
 
-  const kindLabel = () => kindSelect.value === 'tasks' ? 'задач' : 'клиентов';
+  const kindLabel = () => kindSelect.value === 'tasks' ? 'задач' : kindSelect.value === 'deals' ? 'сделок' : 'клиентов';
 
   function currentMapping() {
     const mapping = {};
@@ -76,7 +76,7 @@
           ['skip', 'Пропустить строку'], ['update', 'Дополнить карточку клиента'],
         ], options.duplicate_mode || 'skip') +
         '</div>';
-    } else {
+    } else if (state.kind === 'tasks') {
       optionsBox.innerHTML = '<h3>Параметры импорта задач</h3><div class="import-form-grid">' +
         '<label class="import-field">Срок по умолчанию (дней)<input data-option="default_due_days" type="number" min="1" max="365" value="' +
           escapeHtml(options.default_due_days || 7) + '"></label>' +
@@ -85,6 +85,8 @@
         '<label class="import-checkbox"><input data-option="allow_without_client" type="checkbox"' +
           (options.allow_without_client ? ' checked' : '') + '> Создавать задачи без найденного клиента</label>' +
         '</div>';
+    } else {
+      optionsBox.innerHTML = '<h3>Параметры импорта сделок</h3><p class="section-hint">Сделки импортируются как заявки в воронке. Клиент ищется по полю «Контакт» (фамилия). Сделки без найденного клиента пропускаются.</p>';
     }
   }
 
@@ -326,6 +328,7 @@
       resultCard.hidden = false;
       document.getElementById('import-to-clients').hidden = state.kind !== 'clients';
       document.getElementById('import-to-tasks').hidden = state.kind !== 'tasks';
+      document.getElementById('import-to-deals').hidden = state.kind !== 'deals';
       resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (error) {
       showError(error.message || 'Не удалось выполнить импорт.');

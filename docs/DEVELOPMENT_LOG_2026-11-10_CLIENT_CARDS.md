@@ -2279,3 +2279,19 @@ The owner's CSV from another CRM has an «Адрес» column; the import had no
 - Tests: the mapping of the sample headers, `_client_values` and a stored address.
 - Full local run with `PYTHONUTF8=1`: 805 passed, 7 skipped.
 - Not verified: the import UI in a real browser; parsing was checked against the owner's sample file.
+
+## Step 121 — Import tasks by contact surname and deals as requests (2026-12-08, branch `feature/import-deals`)
+
+The owner's three exports come from one CRM; the task and deal files carry the client's surname in «Контакт».
+
+- Task dates with time (`01.07.2026 03:00`) are parsed; «Тип» values such as «Задача» map to `general`, and the
+  contact surname is matched to `clients.last_name` (unique matches only; ambiguous surnames stay unlinked).
+- New import kind «Сделки»: title, contact, stage, amount, close date, description, failure reason, deal ID.
+  A deal becomes an `InsuranceRequest` linked to the matched client, with status from the stage (the current rows
+  are «Успешно закрыто» → `issued`), close date as start/closed date, and stage/amount/description in the comment.
+  Duplicate deals (title + client) are skipped; unknown contacts are skipped in preview/import.
+- UI: a «Сделки» option on the import page, a «К воронке» link, and a note that deals become requests.
+- Verified mapping against the owner's `activities_…csv` and `deals_…csv`; tests cover both.
+- Full local run with `PYTHONUTF8=1`: 809 passed, 7 skipped.
+- Not verified: the import UI in a real browser; the client base is not imported in the test environment, so a
+  preview there would show skipped rows until the clients exist.
