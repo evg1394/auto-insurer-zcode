@@ -131,6 +131,7 @@ shared, but the second instance does not disturb the first one on port 8765.
   Step 117 capped the objects and active-policy lists in the same way. Step 118 added a «Размер данных и
   очистка» card on «Данные»: database/folder sizes plus a «Очистить мусор» action that writes a safety copy
   and removes stale attempts, old idempotency keys, import temp files and trash rows older than 30 days.
+  Step 119 made that card count archived clients in the trash as well as deleted tasks/policies.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
 - Checks: with `PYTHONUTF8=1` 804 tests pass and 7 skip locally without a database; CI starts `postgres:17`
   and runs all **811** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E

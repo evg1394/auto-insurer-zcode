@@ -368,7 +368,12 @@
       'Временные файлы импорта',
       data.imports.files + ' файлов · ' + formatBytes(data.imports.bytes),
     ));
-    storageBox.appendChild(storageRow('Корзина', data.trash_items + ' записей'));
+    storageBox.appendChild(storageRow(
+      'Корзина',
+      ((Number(data.trash_clients) || 0) + (Number(data.trash_items) || 0)) +
+        ' (клиентов ' + (Number(data.trash_clients) || 0) +
+        ', задач/полисов ' + (Number(data.trash_items) || 0) + ')',
+    ));
     storageBox.appendChild(storageRow('Ключи идемпотентности', String(data.idempotency_keys)));
     if (data.orphaned_documents && data.orphaned_documents.files) {
       storageBox.appendChild(storageRow(

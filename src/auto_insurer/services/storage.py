@@ -7,7 +7,7 @@ from pathlib import Path
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
-from ..models import ClientDocumentFile, DeletedItem, IdempotencyKey
+from ..models import Client, ClientDocumentFile, DeletedItem, IdempotencyKey
 from .backup import DEFAULT_SAFETY_DIR
 from .idempotency import cleanup as cleanup_idempotency
 from .imports import IMPORT_DIR, cleanup_imports
@@ -67,6 +67,14 @@ def storage_overview(
         "backups": _dir_stats(backups_dir),
         "imports": _dir_stats(imports_dir),
         "orphaned_documents": _orphaned_documents(session, documents_dir),
+        "trash_clients": int(
+            session.scalar(
+                select(func.count())
+                .select_from(Client)
+                .where(Client.archived_at.is_not(None))
+            )
+            or 0
+        ),
         "trash_items": int(
             session.scalar(select(func.count()).select_from(DeletedItem)) or 0
         ),
