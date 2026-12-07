@@ -2153,3 +2153,14 @@ without `TEST_DATABASE_URL`; the fixtures are unchanged (they create and drop `c
 - E2E (Playwright/Chromium) is still not in CI: the old extension e2e suite was removed with the extension, and a
   new browser suite is a separate infrastructure task; not done in this pass.
 - CI green on `98c9e6b`.
+
+## Step 111 — «Воронка»: the nearest card on top (2026-12-07, branch `fix/pipeline-order`)
+
+The owner reported that each stage column went from the latest date to the earliest (the API returns requests
+newest-created first). Each column is now sorted by the nearest start date: ISO ascending, the end date as a
+tiebreaker, cards without dates last. The API order for other pages is unchanged.
+
+- `pipeline.js`: `nearestKey`/`byNearest`, applied after filtering a column; version `20261207-1`.
+- Tests: the comparator, the column sort and the asset version.
+- Full local run with `PYTHONUTF8=1`: 776 passed, 7 skipped.
+- Not verified: a real browser.
