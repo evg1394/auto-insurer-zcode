@@ -71,7 +71,7 @@ def test_download_is_an_archive_with_scans_by_default():
     assert 'id="backup-scans" type="checkbox" checked' in response.text
     assert 'id="backup-scans-warning" hidden' in response.text
     assert "noscans" in response.text and "data/documents" in response.text
-    assert "data.js?v=20261207-1" in response.text
+    assert "data.js?v=20261207-2" in response.text
 
 
 def test_home_page_offers_the_archive():
@@ -114,6 +114,7 @@ def test_storage_card_shows_sizes_and_cleans_garbage():
     script = (WEB / "static" / "data.js").read_text(encoding="utf-8")
     assert "/api/maintenance/storage" in script and "/api/maintenance/cleanup" in script
     assert "formatBytes" in script and "window.confirm" in script
+    assert "trash_clients" in script
     assert "innerHTML" not in script
 
 

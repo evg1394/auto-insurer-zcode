@@ -2256,3 +2256,12 @@ The data page now shows how much space the CRM uses and can clean safe garbage.
 - Tests: sizes, orphans, cleanup steps and the page/script.
 - Full local run with `PYTHONUTF8=1`: 804 passed, 7 skipped.
 - Not verified: a real browser and a real PostgreSQL `pg_database_size` call (unit-tested with a fake session).
+
+## Step 119 — Storage «Корзина» counts archived clients (2026-12-07, branch `fix/storage-trash-count`)
+
+The storage card showed 0 in the trash while the card below listed a hidden client: it counted only
+`deleted_items` (tasks/policies). It now returns `trash_clients` (archived clients) and `trash_items`, and the
+page shows the total with the breakdown. Cleanup still does not purge archived clients — only tasks/policies
+older than 30 days, and the note says so.
+- `data.js` version `20261207-2`.
+- Full local run with `PYTHONUTF8=1`: 804 passed, 7 skipped.

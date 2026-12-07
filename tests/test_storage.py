@@ -16,6 +16,8 @@ class _FakeSession:
         sql = str(statement)
         if "pg_database_size" in sql:
             return 5_000_000
+        if "archived_at" in sql:
+            return 1
         if "deleted_items" in sql:
             return 4
         if "idempotency_keys" in sql:
@@ -57,6 +59,7 @@ def test_storage_overview_reports_database_folders_and_orphans(tmp_path):
     assert data["backups"] == {"files": 1, "bytes": 5}
     assert data["imports"] == {"files": 1, "bytes": 3}
     assert data["orphaned_documents"] == {"files": 1, "bytes": 20}
+    assert data["trash_clients"] == 1
     assert data["trash_items"] == 4 and data["idempotency_keys"] == 7
 
 
