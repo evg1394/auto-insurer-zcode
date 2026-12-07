@@ -15,6 +15,7 @@
     address: 'Адрес',
     license: 'Водительское удостоверение',
     vehicle: 'Автомобиль',
+    object: 'Объект страхования',
   };
   let current = { block: null, data: null, changed: false };
 
@@ -118,6 +119,25 @@
       (license ? '<p class="section-hint">Это редактирование текущего ВУ: сохранение заменит его данные. Чтобы сохранить историю замены, добавьте новое ВУ в полной карточке клиента.</p>' : '');
   }
 
+  function objectHtml(object) {
+    const labels = {
+      apartment: 'Квартира', house: 'Дом', room: 'Комната',
+      other_building: 'Другое строение', apartments: 'Апартаменты',
+      land: 'Земельный участок', other: 'Другой объект',
+    };
+    const options = Object.entries(labels).map(([value, label]) =>
+      '<option value="' + value + '"' + (object?.object_type === value ? ' selected' : '') + '>' + label + '</option>'
+    ).join('');
+    return '<div class="block-grid">' +
+      '<label class="block-field">Тип<select name="object_type">' + options + '</select></label>' +
+      field('title', 'Название', object?.title) +
+      field('area', 'Площадь, м²', object?.area, 'number', 'step="0.01" min="0"') +
+      field('market_value', 'Рыночная стоимость, ₽', object?.market_value, 'number', 'step="0.01" min="0"') +
+      field('cadastral_number', 'Кадастровый номер', object?.cadastral_number) +
+      field('address', 'Адрес', object?.address, 'text', '', true) +
+      '</div>';
+  }
+
   function vehicleHtml(vehicle) {
     return '<div class="block-grid">' +
       field('make', 'Марка', vehicle?.make) +
@@ -130,7 +150,7 @@
       '</div>' + area('comment', 'Комментарий', vehicle?.comment);
   }
 
-  const SAVE_LABELS = { personal: 'Сохранить данные', address: 'Сохранить адрес', license: 'Сохранить ВУ', vehicle: 'Сохранить автомобиль' };
+  const SAVE_LABELS = { personal: 'Сохранить данные', address: 'Сохранить адрес', license: 'Сохранить ВУ', vehicle: 'Сохранить автомобиль', object: 'Сохранить объект' };
 
   function withActions(html, block) {
     return html + '<div class="block-actions"><button class="button button-primary" type="submit">' +
@@ -162,6 +182,11 @@
         const vehicles = await request('/api/clients/' + clientId + '/vehicles');
         current.data = identifier ? (vehicles || []).find(item => item.id === identifier) : null;
         form.innerHTML = withActions(vehicleHtml(current.data), block);
+      } else if (block === 'object') {
+        const objects = await request('/api/clients/' + clientId + '/objects');
+        current.data = identifier ? (objects || []).find(item => item.id === identifier) : null;
+        title.textContent = current.data ? 'Объект страхования' : 'Новый объект';
+        form.innerHTML = withActions(objectHtml(current.data), block);
       }
       const first = form.querySelector('input, textarea');
       if (first) first.focus();
@@ -337,17 +362,43 @@
     return false;
   }
 
+  async function saveObject() {
+    const data = values();
+    const existing = current.data;
+    const payload = {
+      object_type: data.object_type || 'other',
+      title: data.title,
+      area: data.area ? Number(data.area) : null,
+      market_value: data.market_value ? Number(data.market_value) : null,
+      cadastral_number: data.cadastral_number,
+      address: data.address,
+    };
+    await request(
+      existing
+        ? '/api/clients/' + clientId + '/objects/' + existing.id
+        : '/api/clients/' + clientId + '/objects',
+      {
+        method: existing ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
+    );
+    return false;
+  }
+
   const SAVE = {
     personal: savePersonal,
     address: saveAddress,
     license: saveLicense,
     vehicle: saveVehicle,
+    object: saveObject,
   };
   const SUCCESS = {
     personal: 'Данные клиента сохранены.',
     address: 'Адрес сохранён.',
     license: 'Водительское удостоверение сохранено.',
     vehicle: 'Автомобиль сохранён.',
+    object: 'Объект страхования сохранён.',
   };
 
   function warningHtml(count) {
@@ -434,6 +485,26 @@
     if (vehicle) {
       event.preventDefault();
       open('vehicle', vehicle.dataset.editVehicle);
+      return;
+    }
+    const objectEdit = event.target.closest('[data-edit-object]');
+    if (objectEdit) {
+      event.preventDefault();
+      open('object', objectEdit.dataset.editObject);
+      return;
+    }
+    if (event.target.closest('[data-object-add]')) {
+      event.preventDefault();
+      open('object');
+      return;
+    }
+    const objectDelete = event.target.closest('[data-delete-object]');
+    if (objectDelete) {
+      event.preventDefault();
+      if (!window.confirm('Удалить объект страхования?')) return;
+      request('/api/clients/' + clientId + '/objects/' + objectDelete.dataset.deleteObject, {
+        method: 'DELETE',
+      }).then(() => window.location.reload()).catch(error => showStatus(error.message, true));
       return;
     }
     if (event.target.closest('[data-block-close]') || event.target.closest('[data-block-cancel]')) {

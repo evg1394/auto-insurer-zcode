@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>{{ overview.name }} — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261207-8">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261207-9">
 </head>
 <body>
 <div class="app-shell">
@@ -62,8 +62,11 @@
 </section>
 
 <section class="client360-card">
-<h2>Объекты страхования <button class="client360-block-edit" type="button" data-edit-block="vehicle">Добавить</button></h2>
-{% if overview.vehicles %}<div class="client360-objects">{% for vehicle in overview.vehicles %}<div class="client360-object"><div><b>{{ vehicle.make or 'Автомобиль' }} {{ vehicle.model or '' }}</b>{% if vehicle.year %} · {{ vehicle.year }}{% endif %}</div><div class="client360-object-meta">{{ vehicle.registration_number or 'без номера' }}{% if vehicle.vin %} · VIN {{ vehicle.vin }}{% endif %} <button class="client360-block-edit" type="button" data-edit-vehicle="{{ vehicle.id }}">Изменить</button></div></div>{% endfor %}</div>{% else %}<p class="client360-empty">Автомобили не добавлены.</p>{% endif %}
+<h2>Объекты страхования <button class="client360-block-edit" type="button" data-edit-block="vehicle">Добавить авто</button><button class="client360-block-edit" type="button" data-object-add>+ Другой объект</button></h2>
+{% if overview.vehicles or overview.objects %}<div class="client360-objects">
+{% for vehicle in overview.vehicles %}<div class="client360-object"><div><b>{{ vehicle.make or 'Автомобиль' }} {{ vehicle.model or '' }}</b>{% if vehicle.year %} · {{ vehicle.year }}{% endif %}</div><div class="client360-object-meta">{{ vehicle.registration_number or 'без номера' }}{% if vehicle.vin %} · VIN {{ vehicle.vin }}{% endif %} <button class="client360-block-edit" type="button" data-edit-vehicle="{{ vehicle.id }}">Изменить</button></div></div>{% endfor %}
+{% for object in overview.objects %}<div class="client360-object"><div><b>{{ {'apartment': 'Квартира', 'house': 'Дом', 'room': 'Комната', 'other_building': 'Другое строение', 'apartments': 'Апартаменты', 'land': 'Земельный участок', 'other': 'Другой объект'}.get(object.object_type, object.object_type) }}{% if object.title %} · {{ object.title }}{% endif %}</b></div><div class="client360-object-meta">{{ object.address or 'адрес не указан' }}{% if object.area %} · {{ object.area }} м²{% endif %}{% if object.cadastral_number %} · кадастр {{ object.cadastral_number }}{% endif %} <button class="client360-block-edit" type="button" data-edit-object="{{ object.id }}">Изменить</button> <button class="client360-block-edit" type="button" data-delete-object="{{ object.id }}">Удалить</button></div></div>{% endfor %}
+</div>{% else %}<p class="client360-empty">Объекты не добавлены.</p>{% endif %}
 </section>
 
 <section class="client360-card">
@@ -206,7 +209,7 @@
 <script src="{{ url_for('static', path='/client-360.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/client-notes.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/client-message.js') }}?v=20261119-1"></script>
-<script src="{{ url_for('static', path='/client-blocks.js') }}?v=20261207-1"></script>
+<script src="{{ url_for('static', path='/client-blocks.js') }}?v=20261207-2"></script>
 <script src="{{ url_for('static', path='/client-timeline.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/client-policy.js') }}?v=20261119-1"></script>
 <script src="{{ url_for('static', path='/reminders.js') }}?v=20261202-1"></script><script src="{{ url_for('static', path='/theme.js') }}?v=20261120-1"></script><script src="{{ url_for('static', path='/shutdown.js') }}?v=20261118-1"></script><script src="{{ url_for('static', path='/client-ocr.js') }}?v=20261202-4"></script><script src="{{ url_for('static', path='/policy-drawer.js') }}?v=20261202-15"></script>

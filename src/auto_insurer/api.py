@@ -30,6 +30,8 @@ from .schemas import (
     ClientNoteCreate,
     ClientNoteRead,
     ClientNoteUpdate,
+    ClientObjectCreate,
+    ClientObjectRead,
     ClientPhoneMatch,
     ClientPolicyRead,
     ClientRead,
@@ -145,6 +147,12 @@ from .services.client_notes import (
     delete_client_note,
     list_client_notes,
     update_client_note,
+)
+from .services.client_objects import (
+    create_client_object,
+    delete_client_object,
+    list_client_objects,
+    update_client_object,
 )
 from .services.client_stats import client_stats
 from .services.clients import (
@@ -488,6 +496,47 @@ def delete_client_address_endpoint(
 ) -> dict[str, bool]:
     if not delete_client_address(session, client_id, address_id):
         raise HTTPException(status_code=404, detail="Address not found")
+    return {"deleted": True}
+
+
+@app.get("/api/clients/{client_id}/objects", response_model=list[ClientObjectRead])
+def client_objects_endpoint(
+    client_id: UUID, session: Session = Depends(get_session)
+) -> list:
+    return list_client_objects(session, client_id)
+
+
+@app.post(
+    "/api/clients/{client_id}/objects", response_model=ClientObjectRead, status_code=201
+)
+def create_client_object_endpoint(
+    client_id: UUID, data: ClientObjectCreate, session: Session = Depends(get_session)
+) -> ClientObjectRead:
+    result = create_client_object(session, client_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return result
+
+
+@app.put(
+    "/api/clients/{client_id}/objects/{object_id}", response_model=ClientObjectRead
+)
+def update_client_object_endpoint(
+    client_id: UUID, object_id: UUID, data: ClientObjectCreate,
+    session: Session = Depends(get_session),
+) -> ClientObjectRead:
+    result = update_client_object(session, client_id, object_id, data)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Object not found")
+    return result
+
+
+@app.delete("/api/clients/{client_id}/objects/{object_id}")
+def delete_client_object_endpoint(
+    client_id: UUID, object_id: UUID, session: Session = Depends(get_session)
+) -> dict[str, bool]:
+    if not delete_client_object(session, client_id, object_id):
+        raise HTTPException(status_code=404, detail="Object not found")
     return {"deleted": True}
 
 

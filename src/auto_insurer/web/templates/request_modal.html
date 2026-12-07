@@ -58,6 +58,62 @@
 <div class="section-hint" style="margin-top:8px">Телефон и email по умолчанию берутся из страховых контактов страхователя. В этой заявке их можно изменить, не меняя карточку клиента.</div>
 </section>
 
+<section class="form-section" id="request-kasko-fields" hidden>
+<div class="section-title">Параметры КАСКО</div>
+<div class="form-grid three-columns">
+<label>Пробег, км<input id="request-kasko-mileage" type="number" min="0" step="1"></label>
+<label>Страховая сумма, ₽<input id="request-kasko-sum" type="number" min="0" step="0.01"></label>
+<label class="request-checkbox"><input id="request-kasko-credit" type="checkbox"><span>Автомобиль в кредите</span></label>
+<label id="request-kasko-bank-field" hidden>Банк<input id="request-kasko-bank" maxlength="255" placeholder="Название банка"></label>
+</div>
+</section>
+
+<section class="form-section" id="request-mortgage-fields" hidden>
+<div class="section-title">Параметры ипотеки</div>
+<div class="form-grid three-columns">
+<label>Тип объекта<select id="request-mortgage-type"><option value="apartment">Квартира</option><option value="room">Комната</option><option value="house">Дом</option><option value="other_building">Другие строения</option><option value="land">Земельный участок</option><option value="apartments">Апартаменты</option></select></label>
+<label>Адрес<input id="request-mortgage-address" maxlength="500"></label>
+<label>Площадь, м²<input id="request-mortgage-area" type="number" min="0" step="0.01"></label>
+<label>Кадастровый номер<input id="request-mortgage-cadastral" maxlength="50"></label>
+<label>Рыночная стоимость, ₽<input id="request-mortgage-value" type="number" min="0" step="0.01"></label>
+<label>Ставка по кредиту, %<input id="request-mortgage-rate" type="number" min="0" step="0.01"></label>
+<label>Ставка при отказе от страховки, %<input id="request-mortgage-rate-no" type="number" min="0" step="0.01"></label>
+<label>Банк<input id="request-mortgage-bank" maxlength="255" placeholder="Название банка"></label>
+<label>Дата окончания кредита<input id="request-mortgage-end" type="date"></label>
+<label>Срок кредита, дней<input id="request-mortgage-days" type="number" min="1" step="1"></label>
+</div>
+<div class="form-grid three-columns">
+<label class="request-checkbox"><input id="request-mortgage-construct" type="checkbox"><span>Конструктив</span></label>
+<label class="request-checkbox"><input id="request-mortgage-life" type="checkbox"><span>Жизнь</span></label>
+<label class="request-checkbox"><input id="request-mortgage-title" type="checkbox"><span>Титул</span></label>
+</div>
+</section>
+
+<section class="form-section" id="request-vzr-fields" hidden>
+<div class="section-title">Параметры ВЗР</div>
+<div class="form-grid two-columns">
+<label>Фамилия как в загранпаспорте<input id="request-vzr-last" maxlength="100" placeholder="IVANOV"></label>
+<label>Имя как в загранпаспорте<input id="request-vzr-first" maxlength="100" placeholder="IVAN"></label>
+</div>
+</section>
+
+<section class="form-section" id="request-ns-fields" hidden>
+<div class="section-title">Параметры страхования от несчастного случая</div>
+<div class="form-grid two-columns">
+<label>Страховая сумма, ₽<input id="request-ns-sum" type="number" min="0" step="0.01"></label>
+</div>
+</section>
+
+<section class="form-section" id="request-property-fields" hidden>
+<div class="section-title">Параметры страхования имущества</div>
+<div class="form-grid three-columns">
+<label>Тип объекта<select id="request-property-type"><option value="apartment">Квартира</option><option value="house">Дом</option><option value="room">Комната</option><option value="other_building">Другие строения</option><option value="apartments">Апартаменты</option><option value="land">Земельный участок</option><option value="other">Другое</option></select></label>
+<label>Площадь, м²<input id="request-property-area" type="number" min="0" step="0.01"></label>
+<label>Кадастровый номер<input id="request-property-cadastral" maxlength="50"></label>
+<label style="grid-column:1/-1">Адрес<input id="request-property-address" maxlength="500"></label>
+</div>
+</section>
+
 <section class="form-section" id="request-documents-section">
 <div class="section-title">Документы для этой заявки</div>
 <div class="section-hint">Выберите подходящие документы страхователя, собственника и водителей, а также документы выбранного ТС. Выбор сохраняется отдельно для каждой заявки; можно продолжить работу без документов.</div>
