@@ -114,7 +114,8 @@
       ).join('') + '</div></div>' +
       '<div class="block-field block-field-wide"><label class="import-checkbox"><input type="checkbox" name="is_foreign"' +
       (license?.is_foreign ? ' checked' : '') + '> Иностранное ВУ</label></div>' +
-      field('license_country', 'Страна выдачи (для иностранного)', license?.license_country);
+      field('license_country', 'Страна выдачи (для иностранного)', license?.license_country) +
+      (license ? '<p class="section-hint">Это редактирование текущего ВУ: сохранение заменит его данные. Чтобы сохранить историю замены, добавьте новое ВУ в полной карточке клиента.</p>' : '');
   }
 
   function vehicleHtml(vehicle) {
@@ -155,6 +156,7 @@
       } else if (block === 'license') {
         const licenses = await request('/api/clients/' + clientId + '/driver-licenses');
         current.data = (licenses || []).find(item => item.is_current) || (licenses || [])[0] || null;
+        title.textContent = current.data ? 'Редактирование ВУ' : 'Новое ВУ';
         form.innerHTML = withActions(licenseHtml(current.data), block);
       } else if (block === 'vehicle') {
         const vehicles = await request('/api/clients/' + clientId + '/vehicles');

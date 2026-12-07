@@ -1074,7 +1074,7 @@ textarea { resize: vertical; }
 .next-step-title { font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
 .next-step-meta { color: var(--muted); font-size: 12px; }
 .next-step-actions { margin-top: 8px; }
-.client360-timeline { display: grid; gap: 10px; }
+.client360-timeline { display: grid; gap: 10px; max-height: 520px; overflow-y: auto; padding-right: 6px; }
 .client360-event { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 .client360-event:first-child { padding-top: 0; border-top: 0; }
 .client360-event-date { color: var(--muted); font-size: 12px; }
@@ -1630,7 +1630,7 @@ body.message-drawer-open { overflow: hidden; }
 .block-form { display: grid; gap: 12px; margin: 0; }
 .block-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
 .block-field { display: grid; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 600; }
-.block-field input, .block-field select, .block-field textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); color: var(--text); font: inherit; font-weight: 400; font-size: 13px; }
+.block-field input:not([type="checkbox"]):not([type="radio"]), .block-field select, .block-field textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); color: var(--text); font: inherit; font-weight: 400; font-size: 13px; }
 .block-field textarea { min-height: 64px; resize: vertical; line-height: 1.45; }
 .block-field-wide { grid-column: 1 / -1; }
 .block-checklist { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 4px 0 0; }

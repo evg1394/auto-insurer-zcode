@@ -2212,3 +2212,15 @@ thin empty boxes under the country and relationship inputs.
 - `app.css` version `20261207-3`.
 - Tests: the 2×2 grid, the action spacing and the hidden rule.
 - Full local run with `PYTHONUTF8=1`: 794 passed, 7 skipped.
+
+## Step 115 — Big client card: ВУ checkbox alignment, edit semantics, timeline height (2026-12-07, branch `fix/client-card-ux`)
+
+- The «Иностранное ВУ» checkbox was stretched to 100% by the generic `.block-field input` rule, pushing the
+  label to the right edge; the rule now excludes checkboxes and radios (also fixes the category checkboxes).
+- The ВУ block is titled «Редактирование ВУ» and explains that saving replaces the current card; to keep a
+  replacement history, add a new ВУ in the full client card (the big card edits the current one).
+- The timeline was already capped at 25 events server-side; it now scrolls inside a 520 px panel and says
+  «Показаны последние 25 событий» when the cap is hit, so the page does not grow with the feed.
+- `app.css` version `20261207-4`, `client-blocks.js` version `20261207-1`.
+- Tests: the checkbox rule, the edit hint/title and the timeline cap/scroll.
+- Full local run with `PYTHONUTF8=1`: 797 passed, 7 skipped.

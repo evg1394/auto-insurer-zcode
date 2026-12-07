@@ -138,5 +138,24 @@ def test_licence_category_rows_are_reused_on_update():
 
 def test_client_card_asset_version_was_bumped():
     page = (TEMPLATES / "client_360.html").read_text(encoding="utf-8")
-    assert "app.css') }}?v=20261207-3" in page
-    assert "client-blocks.js') }}?v=20261119-1" in page
+    assert "app.css') }}?v=20261207-4" in page
+    assert "client-blocks.js') }}?v=20261207-1" in page
+
+
+def test_driver_license_checkboxes_are_not_stretched():
+    css = (STATIC / "app.css").read_text(encoding="utf-8")
+    assert '.block-field input:not([type="checkbox"]):not([type="radio"])' in css
+
+
+def test_driver_license_block_explains_that_it_replaces_the_current_card():
+    script = (STATIC / "client-blocks.js").read_text(encoding="utf-8")
+    assert "Редактирование ВУ" in script
+    assert "сохранение заменит его данные" in script
+    assert "добавьте новое ВУ в полной карточке клиента" in script
+
+
+def test_timeline_is_capped_and_scrolls_instead_of_growing_the_page():
+    css = (STATIC / "app.css").read_text(encoding="utf-8")
+    assert ".client360-timeline { display: grid; gap: 10px; max-height: 520px; overflow-y: auto;" in css
+    page = (TEMPLATES / "client_360.html").read_text(encoding="utf-8")
+    assert "Показаны последние 25 событий." in page
