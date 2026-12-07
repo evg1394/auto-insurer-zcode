@@ -2295,3 +2295,14 @@ The owner's three exports come from one CRM; the task and deal files carry the c
 - Full local run with `PYTHONUTF8=1`: 809 passed, 7 skipped.
 - Not verified: the import UI in a real browser; the client base is not imported in the test environment, so a
   preview there would show skipped rows until the clients exist.
+
+## Step 122 — Clients page: pagination and a «show all» option (2026-12-08, branch `fix/clients-pagination`)
+
+The clients page loaded only the first 100 clients (`list_clients` default limit) with no way to see the rest.
+
+- `list_clients(..., limit=None)` omits the SQL limit; the clients page now loads the full list.
+- The toolbar has «Показывать: 20 / 50 / 100 / все», a «X–Y из Z» indicator and prev/next buttons; search and
+  the table/cards toggle work with the current filtered set. Default is 50 per page.
+- Tests: the unlimited query, the controls, and the Node harness (which now runs the real pagination block).
+- Full local run with `PYTHONUTF8=1`: 811 passed, 7 skipped.
+- Not verified: a real browser; with thousands of clients loading the full list may be heavy (paging is client-side).

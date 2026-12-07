@@ -103,11 +103,18 @@ function runTheme(savedView, narrow = false) {
 
 function runSearch() {
   const appSource = fs.readFileSync(path.join(STATIC, "app.js"), "utf8");
-  const line = appSource.split("\n").find((l) => l.includes("getElementById('client-search')"));
-  if (!line) return { error: "client-search handler not found in app.js" };
+  const begin = appSource.indexOf("const search = document.getElementById('client-search')");
+  if (begin < 0) return { error: "client-search handler not found in app.js" };
+  const finish = appSource.indexOf("\npaginateClients();", begin);
+  if (finish < 0) return { error: "paginateClients() not found in app.js" };
+  const block = appSource.slice(begin, finish + "\npaginateClients();".length);
 
   const search = makeElement();
   const emptyMessage = makeElement({ hidden: true });
+  const perPage = makeElement({ value: "50" });
+  const pageInfo = makeElement();
+  const prev = makeElement({ disabled: true });
+  const next = makeElement({ disabled: true });
   const rows = [
     makeElement({ dataset: { search: "иванов пётр +79001112233" } }),
     makeElement({ dataset: { search: "петрова анна +79004445566" } }),
@@ -115,18 +122,28 @@ function runSearch() {
   ];
   const document = {
     getElementById: (id) =>
-      ({ "client-search": search, "client-search-empty": emptyMessage })[id] ?? null,
+      ({
+        "client-search": search,
+        "client-search-empty": emptyMessage,
+        "clients-per-page": perPage,
+        "clients-page-info": pageInfo,
+        "clients-prev": prev,
+        "clients-next": next,
+      })[id] ?? null,
     querySelectorAll: (selector) => (selector === ".client-row" ? rows : []),
   };
   let error = null;
   try {
-    vm.runInNewContext(line, { document });
+    vm.runInNewContext(block, { document });
   } catch (exc) {
     error = String(exc);
   }
   const state = () => ({
     hidden: rows.map((row) => Boolean(row.hidden)),
     emptyHidden: Boolean(emptyMessage.hidden),
+    pageInfo: pageInfo.textContent,
+    prevDisabled: Boolean(prev.disabled),
+    nextDisabled: Boolean(next.disabled),
   });
   const type = (text) => {
     search.value = text;

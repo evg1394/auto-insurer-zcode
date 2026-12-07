@@ -155,7 +155,7 @@ def test_plain_client_link_redirects_to_the_360_page():
 
 
 def test_edit_and_request_links_still_open_the_full_dialog(monkeypatch):
-    monkeypatch.setattr(web, "list_clients", lambda session: [])
+    monkeypatch.setattr(web, "list_clients", lambda session, **kwargs: [])
     client_id = uuid4()
     response = TestClient(api.app).get(f"/clients?open={client_id}&edit=1")
     assert response.status_code == 200
@@ -170,7 +170,7 @@ def test_template_has_no_external_assets():
         encoding="utf-8"
     )
     assert "http://" not in page and "https://" not in page
-    assert "app.css') }}?v=20261207-6" in page
+    assert "app.css') }}?v=20261207-7" in page
     assert "????" not in page
 
 

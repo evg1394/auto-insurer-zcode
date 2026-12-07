@@ -292,7 +292,44 @@ form.addEventListener('submit', async event => {
     showFormError('Нет связи с локальным сервером CRM.');
   }
 });
-const search=document.getElementById('client-search');const searchEmpty=document.getElementById('client-search-empty');search.addEventListener('input',()=>{const query=search.value.trim().toLowerCase();let visible=0;document.querySelectorAll('.client-row').forEach(row=>{const match=!query||row.dataset.search.includes(query);row.hidden=!match;if(match)visible+=1;});if(searchEmpty)searchEmpty.hidden=visible>0||!query;});
+const search = document.getElementById('client-search');
+const searchEmpty = document.getElementById('client-search-empty');
+const perPageSelect = document.getElementById('clients-per-page');
+const pageInfo = document.getElementById('clients-page-info');
+const prevPageButton = document.getElementById('clients-prev');
+const nextPageButton = document.getElementById('clients-next');
+let clientsPage = 1;
+
+function clientRows() {
+  return [...document.querySelectorAll('.client-row')];
+}
+
+function paginateClients(reset = false) {
+  if (reset) clientsPage = 1;
+  const query = search.value.trim().toLowerCase();
+  const matched = clientRows().filter(row => !query || (row.dataset.search || '').includes(query));
+  const mode = perPageSelect.value;
+  const perPage = mode === 'all' ? Math.max(matched.length, 1) : Number(mode) || 50;
+  const pages = Math.max(1, Math.ceil(matched.length / perPage));
+  if (clientsPage > pages) clientsPage = pages;
+  if (clientsPage < 1) clientsPage = 1;
+  const start = (clientsPage - 1) * perPage;
+  const end = Math.min(start + perPage, matched.length);
+  const visible = new Set(matched.slice(start, end));
+  clientRows().forEach(row => { row.hidden = !visible.has(row); });
+  if (searchEmpty) searchEmpty.hidden = matched.length > 0 || !query;
+  pageInfo.textContent = matched.length
+    ? (mode === 'all' ? 'все ' + matched.length : (start + 1) + '–' + end + ' из ' + matched.length)
+    : 'Ничего не найдено';
+  prevPageButton.disabled = clientsPage <= 1 || mode === 'all';
+  nextPageButton.disabled = clientsPage >= pages || mode === 'all';
+}
+
+search.addEventListener('input', () => paginateClients(true));
+perPageSelect.addEventListener('change', () => paginateClients(true));
+prevPageButton.addEventListener('click', () => { clientsPage -= 1; paginateClients(); });
+nextPageButton.addEventListener('click', () => { clientsPage += 1; paginateClients(); });
+paginateClients();
 // Keyboard: «/» jumps to the search field, Escape clears it.
 document.addEventListener('keydown',event=>{
   const typing=event.target instanceof HTMLElement&&(event.target.matches('input,textarea,select')||event.target.isContentEditable);

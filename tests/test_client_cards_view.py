@@ -66,10 +66,13 @@ def test_narrow_screen_defaults_to_cards(harness):
 def test_client_search_filters_rows_and_shows_empty_message(harness):
     search = harness["search"]
     assert search["error"] is None
-    assert search["match"] == {"hidden": [False, True, True], "emptyHidden": True}
+    assert search["match"]["hidden"] == [False, True, True]
+    assert search["match"]["emptyHidden"] is True
     assert search["phone"]["hidden"] == [True, False, True]
-    assert search["noMatch"] == {"hidden": [True, True, True], "emptyHidden": False}
-    assert search["cleared"] == {"hidden": [False, False, False], "emptyHidden": True}
+    assert search["noMatch"]["hidden"] == [True, True, True]
+    assert search["noMatch"]["emptyHidden"] is False
+    assert search["cleared"]["hidden"] == [False, False, False]
+    assert search["cleared"]["emptyHidden"] is True
 
 
 def test_theme_script_has_no_undefined_storage_helper():
@@ -88,3 +91,12 @@ def test_hidden_rows_stay_hidden_in_cards_layout():
 def test_clients_page_has_empty_search_result_row():
     template = (TEMPLATES / "clients.html").read_text(encoding="utf-8")
     assert 'id="client-search-empty"' in template
+
+
+def test_clients_page_has_page_size_and_pager():
+    template = (TEMPLATES / "clients.html").read_text(encoding="utf-8")
+    for identifier in ("clients-per-page", "clients-page-info", "clients-prev", "clients-next"):
+        assert f'id="{identifier}"' in template
+    assert '<option value="all">все</option>' in template
+    script = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "function paginateClients" in script and "perPageSelect" in script

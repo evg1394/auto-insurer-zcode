@@ -87,7 +87,7 @@ def clients_page(request: Request):
         else:
             return RedirectResponse(f"/clients/{open_id}", status_code=302)
     with SessionLocal() as session:
-        clients = list_clients(session)
+        clients = list_clients(session, limit=None)
     return render_page(request, "clients.html", {"clients": clients})
 
 
