@@ -323,4 +323,99 @@
   }
 
   loadTrashItems();
+
+  // --- Хранилище: размеры и безопасная очистка мусора. ---
+  const storageBox = document.getElementById('storage-overview');
+  const cleanupButton = document.getElementById('cleanup-garbage');
+
+  function formatBytes(value) {
+    const bytes = Number(value) || 0;
+    if (bytes < 1024) return bytes + ' Б';
+    const units = ['КБ', 'МБ', 'ГБ', 'ТБ'];
+    let size = bytes / 1024;
+    let index = 0;
+    while (size >= 1024 && index < units.length - 1) {
+      size /= 1024;
+      index += 1;
+    }
+    return size.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' ' + units[index];
+  }
+
+  function storageRow(label, value) {
+    const line = document.createElement('div');
+    line.className = 'backup-row';
+    const name = document.createElement('span');
+    name.className = 'backup-row-label';
+    name.textContent = label;
+    const amount = document.createElement('strong');
+    amount.textContent = value;
+    line.append(name, amount);
+    return line;
+  }
+
+  function renderStorage(data) {
+    clear(storageBox);
+    storageBox.appendChild(storageRow('База данных', formatBytes(data.database_bytes)));
+    storageBox.appendChild(storageRow(
+      'Сканы документов',
+      data.documents.files + ' файлов · ' + formatBytes(data.documents.bytes),
+    ));
+    storageBox.appendChild(storageRow(
+      'Резервные копии',
+      data.backups.files + ' файлов · ' + formatBytes(data.backups.bytes),
+    ));
+    storageBox.appendChild(storageRow(
+      'Временные файлы импорта',
+      data.imports.files + ' файлов · ' + formatBytes(data.imports.bytes),
+    ));
+    storageBox.appendChild(storageRow('Корзина', data.trash_items + ' записей'));
+    storageBox.appendChild(storageRow('Ключи идемпотентности', String(data.idempotency_keys)));
+    if (data.orphaned_documents && data.orphaned_documents.files) {
+      storageBox.appendChild(storageRow(
+        'Файлы без записи в базе',
+        data.orphaned_documents.files + ' · ' + formatBytes(data.orphaned_documents.bytes) +
+          ' (не удаляются автоматически)',
+      ));
+    }
+  }
+
+  async function loadStorage() {
+    if (!storageBox) return;
+    try {
+      const response = await fetch('/api/maintenance/storage');
+      if (!response.ok) throw new Error();
+      renderStorage(await response.json());
+    } catch (error) {
+      clear(storageBox);
+      const problem = document.createElement('p');
+      problem.className = 'muted';
+      problem.textContent = 'Не удалось получить размер данных.';
+      storageBox.appendChild(problem);
+    }
+  }
+
+  if (cleanupButton) cleanupButton.addEventListener('click', async () => {
+    if (!window.confirm(
+      'Очистить мусор? Это удалит старые попытки расчёта, ключи идемпотентности, временные файлы импорта ' +
+      'и записи корзины старше 30 дней. Перед очисткой будет сохранена страховочная копия.',
+    )) return;
+    cleanupButton.disabled = true;
+    try {
+      const { ok, result } = await post('/api/maintenance/cleanup', { confirm: true });
+      if (!ok) throw new Error(result.detail || 'Не удалось очистить данные.');
+      showMessage(
+        'Очищено: попыток расчёта — ' + result.stale_attempts +
+        ', ключей — ' + result.idempotency_keys +
+        ', записей корзины — ' + result.trash_items + '.',
+        'ok',
+      );
+      await loadStorage();
+    } catch (error) {
+      showMessage(error.message || 'Не удалось очистить данные.', 'error');
+    } finally {
+      cleanupButton.disabled = false;
+    }
+  });
+
+  loadStorage();
 })();

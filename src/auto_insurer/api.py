@@ -244,6 +244,7 @@ from .services.requests import (
 from .services.search import search_everything
 from .services.stale_calculations import cleanup_stale_calculations
 from .services.status_history import list_status_history
+from .services.storage import cleanup_garbage, storage_overview
 from .services.task_dependencies import list_dependencies, set_dependencies
 from .services.tasks import (
     complete_task,
@@ -2086,6 +2087,25 @@ def maintenance_reset(
         )
     try:
         return reset_all(session)
+    except MaintenanceError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+
+@app.get("/api/maintenance/storage")
+def maintenance_storage(session: Session = Depends(get_session)) -> dict[str, object]:
+    """Database and folder sizes for the «Данные» page."""
+    return storage_overview(session)
+
+
+@app.post("/api/maintenance/cleanup")
+def maintenance_cleanup(
+    payload: MaintenanceConfirm, session: Session = Depends(get_session)
+) -> dict[str, object]:
+    """Remove safe garbage after a safety copy: stale attempts, old keys, temp imports, old trash rows."""
+    if not payload.confirm:
+        raise HTTPException(status_code=400, detail="Очистка не подтверждена.")
+    try:
+        return cleanup_garbage(session)
     except MaintenanceError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
 
