@@ -7,7 +7,7 @@ import json
 import re
 import zipfile
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
@@ -16,7 +16,7 @@ from xml.etree import ElementTree
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from ..models import Client, ClientContact, Task
+from ..models import Client, ClientContact, InsuranceRequest, Task
 from ..schemas import (
     ClientAddressCreate,
     ClientContactCreate,
@@ -32,7 +32,10 @@ IMPORT_DIR = Path("data/imports")
 MAX_BYTES = 10 * 1024 * 1024
 MAX_ROWS = 5000
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
-DATE_FORMATS = ("%d.%m.%Y", "%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%Y.%m.%d", "%d.%m.%y")
+DATE_FORMATS = (
+    "%d.%m.%Y", "%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%Y.%m.%d", "%d.%m.%y",
+    "%d.%m.%Y %H:%M", "%d.%m.%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S", "%d.%m.%y %H:%M",
+)
 
 
 @dataclass(frozen=True)
@@ -71,16 +74,33 @@ CLIENT_FIELDS = (
 TASK_FIELDS = (
     ImportField("title", "Название задачи", ("задача", "название", "тема", "title", "task", "name"), required=True),
     ImportField("description", "Описание", ("описание", "комментарий", "description", "comment", "notes")),
-    ImportField("due_date", "Срок", ("срок", "дата", "дедлайн", "due", "due date", "deadline"), "date"),
+    ImportField("due_date", "Срок", ("срок", "дата", "окончание", "дедлайн", "due", "due date", "deadline"), "date"),
     ImportField("start_date", "Дата начала", ("начало", "start", "start date"), "date"),
     ImportField("task_type", "Тип", ("тип", "категория", "type", "category")),
     ImportField("client_phone", "Телефон клиента", ("телефон", " phone", "мобильный", "client phone"), "phone"),
     ImportField("client_email", "E-mail клиента", ("email", "почта", "client email")),
-    ImportField("client_name", "ФИО клиента", ("фио", "клиент", "client", "client name")),
+    ImportField("client_name", "ФИО клиента", ("фио", "клиент", "контакт", "client", "client name", "contact")),
 )
 
-FIELDS = {"clients": CLIENT_FIELDS, "tasks": TASK_FIELDS}
-KIND_LABELS = {"clients": "Клиенты", "tasks": "Задачи"}
+DEAL_FIELDS = (
+    ImportField("title", "Название сделки", ("название", "сделка", "title", "deal"), required=True),
+    ImportField("client_name", "Контакт", ("контакт", "клиент", "contact", "client"), required=True),
+    ImportField("stage", "Этап", ("этап", "статус", "stage", "status")),
+    ImportField("amount", "Стоимость", ("стоимость", "сумма", "amount", "price")),
+    ImportField("close_date", "Дата закрытия", ("дата закрытия", "дата", "close date", "closed"), "date"),
+    ImportField("description", "Описание", ("описание", "комментарий", "description", "notes")),
+    ImportField("failure_reason", "Причина провала", ("причина провала", "причина", "reason")),
+    ImportField("deal_id", "ID сделки", ("id", "номер", "deal id", "идентификатор")),
+)
+
+FIELDS = {"clients": CLIENT_FIELDS, "tasks": TASK_FIELDS, "deals": DEAL_FIELDS}
+KIND_LABELS = {"clients": "Клиенты", "tasks": "Задачи", "deals": "Сделки"}
+
+TASK_TYPE_ALIASES = {
+    "задача": "general", "звонок": "general", "встреча": "general",
+    "продление": "renewal", "связаться": "follow_up", "связь": "follow_up",
+    "general": "general", "renewal": "renewal", "follow_up": "follow_up",
+}
 
 
 def _norm_header(value: str) -> str:
@@ -297,6 +317,7 @@ class Lookups:
         self.emails: dict[str, UUID] = {}
         self.passports: dict[str, UUID] = {}
         self.names: dict[str, UUID] = {}
+        self.last_names: dict[str, list[UUID]] = {}
 
     def add(self, client: Client) -> None:
         for contact in getattr(client, "contacts", []) or []:
@@ -308,6 +329,8 @@ class Lookups:
                 self.emails[(contact.value or "").strip().lower()] = client.id
         if client.passport_series or client.passport_number:
             self.passports[f"{client.passport_series or ''}|{client.passport_number or ''}"] = client.id
+        if client.last_name:
+            self.last_names.setdefault(client.last_name.strip().lower(), []).append(client.id)
         if client.last_name and client.first_name:
             birth = client.birth_date.isoformat() if client.birth_date else ""
             self.names[f"{client.last_name.lower()}|{client.first_name.lower()}|{birth}"] = client.id
@@ -413,7 +436,7 @@ def _task_values(row: list[str], headers: list[str], mapping: dict[str, str], op
     return {
         "title": title,
         "description": _row_value(row, headers, mapping, "description") or None,
-        "task_type": _row_value(row, headers, mapping, "task_type") or options.get("task_type") or "general",
+        "task_type": _task_type(_row_value(row, headers, mapping, "task_type"), options),
         "client_phone": normalize_phone(_row_value(row, headers, mapping, "client_phone")),
         "client_email": _row_value(row, headers, mapping, "client_email").lower() or None,
         "client_name": _row_value(row, headers, mapping, "client_name") or None,
@@ -422,7 +445,15 @@ def _task_values(row: list[str], headers: list[str], mapping: dict[str, str], op
     }, errors
 
 
-def _task_client(values: dict[str, Any], lookups: Lookups) -> UUID | None:
+def _task_type(raw: str, options: dict[str, Any]) -> str:
+    value = (raw or "").strip().lower()
+    mapped = TASK_TYPE_ALIASES.get(value)
+    if mapped:
+        return mapped
+    return options.get("task_type") or "general"
+
+
+def _client_by_contact(values: dict[str, Any], lookups: Lookups) -> UUID | None:
     if values.get("client_phone"):
         found = lookups.phones.get(values["client_phone"])
         if found:
@@ -431,13 +462,124 @@ def _task_client(values: dict[str, Any], lookups: Lookups) -> UUID | None:
         found = lookups.emails.get(values["client_email"])
         if found:
             return found
-    if values.get("client_name"):
-        parts = values["client_name"].lower().split()
-        if parts:
-            for key, client_id in lookups.names.items():
-                if key.startswith(parts[0] + "|"):
-                    return client_id
+    name = (values.get("client_name") or "").strip().lower()
+    if not name:
+        return None
+    parts = name.split()
+    candidates = set(lookups.last_names.get(name, []))
+    if not candidates and parts:
+        candidates = set(lookups.last_names.get(parts[0], []))
+    if len(candidates) == 1:
+        return candidates.pop()
+    if parts:
+        matches = {client_id for key, client_id in lookups.names.items() if key.startswith(parts[0] + "|")}
+        if len(matches) == 1:
+            return matches.pop()
     return None
+
+
+def _task_client(values: dict[str, Any], lookups: Lookups) -> UUID | None:
+    return _client_by_contact(values, lookups)
+
+
+def _deal_values(
+    row: list[str], headers: list[str], mapping: dict[str, str]
+) -> tuple[dict[str, Any], list[str]]:
+    errors: list[str] = []
+    title = _row_value(row, headers, mapping, "title")
+    if not title:
+        errors.append("пустое название сделки")
+    close_raw = _row_value(row, headers, mapping, "close_date")
+    close_date = parse_date(close_raw) if close_raw else None
+    if close_raw and close_date is None:
+        errors.append(f"не распознана дата закрытия: {close_raw}")
+    values = {
+        "title": title,
+        "client_name": _row_value(row, headers, mapping, "client_name") or None,
+        "stage": _row_value(row, headers, mapping, "stage") or None,
+        "amount": _row_value(row, headers, mapping, "amount") or None,
+        "close_date": close_date,
+        "description": _row_value(row, headers, mapping, "description") or None,
+        "failure_reason": _row_value(row, headers, mapping, "failure_reason") or None,
+        "deal_id": _row_value(row, headers, mapping, "deal_id") or None,
+    }
+    return values, errors
+
+
+def _deal_insurance_type(values: dict[str, Any]) -> str:
+    text = f"{values.get('title') or ''} {values.get('description') or ''}".lower()
+    if "осаго" in text:
+        return "osago"
+    if "каско" in text:
+        return "kasko"
+    if "ипотек" in text or "ифл" in text:
+        return "mortgage"
+    if "дмс" in text:
+        return "dms"
+    if "несчаст" in text or re.search(r"(^|\s)нс(\s|$)", text):
+        return "accident"
+    if "путешеств" in text or "взр" in text:
+        return "travel"
+    if "имуществ" in text or "квартир" in text:
+        return "property"
+    return "other"
+
+
+def _deal_status(stage: str | None) -> str:
+    value = (stage or "").lower()
+    if "провал" in value or "отказ" in value or "не реализован" in value:
+        return "refused"
+    if "отмен" in value:
+        return "cancelled"
+    if "успешн" in value or "закрыт" in value or "выигран" in value:
+        return "issued"
+    if "оплат" in value:
+        return "awaiting_payment"
+    if "документ" in value:
+        return "awaiting_documents"
+    if "андеррайт" in value:
+        return "underwriting"
+    if "расч" in value:
+        return "calculating"
+    return "draft"
+
+
+def _deal_comment(values: dict[str, Any]) -> str | None:
+    parts = []
+    if values.get("deal_id"):
+        parts.append("ID сделки: " + values["deal_id"])
+    if values.get("stage"):
+        parts.append("Этап: " + values["stage"])
+    if values.get("amount"):
+        parts.append("Стоимость: " + values["amount"])
+    if values.get("description"):
+        parts.append(values["description"])
+    if values.get("failure_reason"):
+        parts.append("Причина провала: " + values["failure_reason"])
+    return "\n".join(parts) or None
+
+
+def _create_deal_request(session: Session, client_id: UUID, values: dict[str, Any]) -> None:
+    closed_at = (
+        datetime.combine(values["close_date"], datetime.min.time(), tzinfo=UTC)
+        if values.get("close_date")
+        else None
+    )
+    session.add(
+        InsuranceRequest(
+            id=uuid4(),
+            client_id=client_id,
+            insurance_type=_deal_insurance_type(values),
+            status=_deal_status(values.get("stage")),
+            source="other",
+            title=values["title"],
+            start_date=values.get("close_date"),
+            end_date=None,
+            comment=_deal_comment(values),
+            closed_at=closed_at,
+        )
+    )
+    session.commit()
 
 
 def preview_import(
@@ -450,6 +592,10 @@ def preview_import(
     if kind == "tasks" and session is not None:
         for task in session.scalars(select(Task)).all():
             tasks.add((task.title.lower(), str(task.client_id or ""), task.due_date.isoformat()))
+    deals: set[tuple[str, str]] = set()
+    if kind == "deals" and session is not None:
+        for request in session.scalars(select(InsuranceRequest)).all():
+            deals.add((request.title.lower(), str(request.client_id or "")))
     rows: list[dict[str, Any]] = []
     counts = {"create": 0, "update": 0, "skip": 0, "error": 0}
     for index, row in enumerate(table.rows, 2):
@@ -477,7 +623,7 @@ def preview_import(
                     temp.contacts.append(ClientContact(contact_type="email", value=values["email"]))
                 lookups.add(temp)
             preview_values = {key: (value.isoformat() if isinstance(value, date) else value) for key, value in values.items()}
-        else:
+        elif kind == "tasks":
             values, errors = _task_values(row, table.headers, mapping, options)
             client_id = _task_client(values, lookups)
             duplicate = (values["title"].lower(), str(client_id or ""), values["due_date"].isoformat()) in tasks
@@ -491,6 +637,22 @@ def preview_import(
                 action, message = "create", "новая задача" + (" (без клиента)" if not client_id else "")
             if action == "create":
                 tasks.add((values["title"].lower(), str(client_id or ""), values["due_date"].isoformat()))
+            preview_values = {key: (value.isoformat() if isinstance(value, date) else value) for key, value in values.items()}
+        else:
+            values, errors = _deal_values(row, table.headers, mapping)
+            client_id = _client_by_contact(values, lookups)
+            key = (values["title"].lower(), str(client_id or ""))
+            duplicate = key in deals
+            if errors:
+                action, message = "error", "; ".join(errors)
+            elif not client_id:
+                action, message = "skip", "клиент не найден в базе"
+            elif duplicate:
+                action, message = "skip", "такая сделка уже есть"
+            else:
+                action, message = "create", "новая сделка"
+            if action == "create":
+                deals.add(key)
             preview_values = {key: (value.isoformat() if isinstance(value, date) else value) for key, value in values.items()}
         counts[action] += 1
         if len(rows) < 10:
@@ -578,6 +740,10 @@ def run_import(
         (task.title.lower(), str(task.client_id or ""), task.due_date.isoformat())
         for task in session.scalars(select(Task)).all()
     }
+    existing_deals = {
+        (request.title.lower(), str(request.client_id or ""))
+        for request in session.scalars(select(InsuranceRequest)).all()
+    } if kind == "deals" else set()
     for index, row in enumerate(table.rows, 2):
         if kind == "clients":
             values, row_errors = _client_values(row, table.headers, mapping)
@@ -600,7 +766,7 @@ def run_import(
             _save_import_address(session, client.id, values.get("address"))
             lookups.add(client)
             created += 1
-        else:
+        elif kind == "tasks":
             values, row_errors = _task_values(row, table.headers, mapping, options)
             if row_errors:
                 errors.append({"row": index, "message": "; ".join(row_errors)})
@@ -625,6 +791,26 @@ def run_import(
                 errors.append({"row": index, "message": str(error)})
                 continue
             existing_tasks.add(key)
+            created += 1
+        else:
+            values, row_errors = _deal_values(row, table.headers, mapping)
+            if row_errors:
+                errors.append({"row": index, "message": "; ".join(row_errors)})
+                continue
+            client_id = _client_by_contact(values, lookups)
+            if not client_id:
+                skipped += 1
+                continue
+            key = (values["title"].lower(), str(client_id))
+            if key in existing_deals:
+                skipped += 1
+                continue
+            try:
+                _create_deal_request(session, client_id, values)
+            except ValueError as error:
+                errors.append({"row": index, "message": str(error)})
+                continue
+            existing_deals.add(key)
             created += 1
     return {"total": len(table.rows), "created": created, "updated": updated, "skipped": skipped, "errors": errors}
 

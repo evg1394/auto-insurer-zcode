@@ -14,7 +14,7 @@
 <section class="content-card import-card" id="import-upload-card">
 <h2>1. Выберите файл</h2>
 <div class="import-form-grid">
-<label class="import-field">Что импортируем<select id="import-kind"><option value="clients">Клиенты</option><option value="tasks">Задачи</option></select></label>
+<label class="import-field">Что импортируем<select id="import-kind"><option value="clients">Клиенты</option><option value="tasks">Задачи</option><option value="deals">Сделки</option></select></label>
 <label class="import-field import-file-field">Файл (.csv или .xlsx)<input id="import-file" type="file" accept=".csv,.txt,.xlsx"></label>
 <label class="import-field">Разделитель CSV<select id="import-delimiter"><option value="auto">Определить автоматически</option><option value=";">Точка с запятой ;</option><option value=",">Запятая ,</option><option value="&#9;">Табуляция</option><option value="|">Вертикальная черта |</option></select></label>
 <label class="import-field">Кодировка CSV<select id="import-encoding"><option value="auto">Определить автоматически</option><option value="utf-8">UTF-8</option><option value="cp1251">Windows-1251</option></select></label>
@@ -46,7 +46,7 @@
 <section class="content-card import-card" id="import-result-card" hidden>
 <h2>3. Результат</h2>
 <div id="import-result"></div>
-<div class="import-actions"><a class="button button-secondary" href="/clients" id="import-to-clients">К клиентам</a><a class="button button-secondary" href="/tasks" id="import-to-tasks" hidden>К задачам</a><button class="button button-primary" type="button" id="import-restart">Импортировать ещё</button></div>
+<div class="import-actions"><a class="button button-secondary" href="/clients" id="import-to-clients">К клиентам</a><a class="button button-secondary" href="/tasks" id="import-to-tasks" hidden>К задачам</a><a class="button button-secondary" href="/pipeline" id="import-to-deals" hidden>К воронке</a><button class="button button-primary" type="button" id="import-restart">Импортировать ещё</button></div>
 </section>
 </main></div>
 

@@ -133,10 +133,12 @@ shared, but the second instance does not disturb the first one on port 8765.
   and removes stale attempts, old idempotency keys, import temp files and trash rows older than 30 days.
   Step 119 made that card count archived clients in the trash as well as deleted tasks/policies. Step 120 added
   the «Адрес» column to client import (stored as a current address) and switched auto-mapping from substring to
-  word matching, so «др» no longer captures «адрес».
+  word matching, so «др» no longer captures «адрес». Step 121 added task linking by the contact surname, time-aware
+  date parsing for task exports, and a «Сделки» import kind that creates client-linked requests with the stage
+  mapped to a request status.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 805 tests pass and 7 skip locally without a database; CI starts `postgres:17`
-  and runs all **812** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
+- Checks: with `PYTHONUTF8=1` 809 tests pass and 7 skip locally without a database; CI starts `postgres:17`
+  and runs all **816** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
   (Playwright/Chromium) is not in CI yet — a separate infrastructure task.
 
 Known limitations / debt:
