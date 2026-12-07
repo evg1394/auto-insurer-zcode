@@ -2164,3 +2164,18 @@ tiebreaker, cards without dates last. The API order for other pages is unchanged
 - Tests: the comparator, the column sort and the asset version.
 - Full local run with `PYTHONUTF8=1`: 776 passed, 7 skipped.
 - Not verified: a real browser.
+
+## Step 112 — «Данные»: a searchable, compact client picker in the danger zone (2026-12-07, branch `fix/danger-clients`)
+
+The owner reported the danger-zone client list: the grid broke with longer names and it would grow into a huge
+wall for dozens or hundreds of clients. The list is now a single scrollable column (260 px) with a checkbox, the
+name (ellipsised) and the phone; a search field filters on the server (`GET /api/clients?q=`, matching name,
+organization and contact value), «Выбрать всех найденных» toggles the visible page, and a live «Выбрано: N»
+keeps the selection visible. Selection survives filtering; it is cleared after a deletion.
+
+- `clients.py`/`api.py`: `list_clients(..., q=...)` and the `q` parameter on `/api/clients` (500 max, distinct join).
+- `data.html`: search, select-all and counter; `danger-zone.js`: 250 ms debounce, selection set, phone line;
+  `app.css`: single-column rows.
+- Tests: the SQL filter, the page, the script and the CSS.
+- Full local run with `PYTHONUTF8=1`: 781 passed, 7 skipped.
+- Not verified: a real browser.
