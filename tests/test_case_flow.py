@@ -62,7 +62,8 @@ def test_pipeline_counts_issued_as_closed_and_columns_scroll():
     assert "finalStatuses = new Set(['issued'" in script
     assert "archiveStatuses" in script
     css = (WEB / "static" / "app.css").read_text(encoding="utf-8")
-    assert "max-height: calc(100vh - 360px)" in css
+    assert "max-height: calc(100vh - 400px)" in css
+    assert "repeat(7, minmax(0, 1fr))" in css
     dropzone = next(line for line in css.splitlines() if line.startswith(".pipeline-dropzone"))
     assert "overflow-y: auto" in dropzone
 
