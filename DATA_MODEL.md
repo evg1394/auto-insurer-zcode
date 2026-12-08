@@ -108,7 +108,8 @@ The central operational case.
 - `id` — PK, UUID
 - `client_id` — primary/requesting client
 - `insurance_type` — osago/kasko/mortgage/accident/travel/property/dms/etc.
-- `status`
+- `status` — draft / awaiting_documents / calculating / quote_sent / underwriting / awaiting_payment /
+  issued / refused / cancelled; refused and cancelled live in the archive
 - `source` — telegram/max/whatsapp/phone/email/manual/renewal/etc.
 - `title`
 - `comment`
@@ -117,6 +118,20 @@ The central operational case.
 - `closed_at`
 
 A request may exist without a resulting policy.
+
+### `client_objects`
+
+Non-vehicle insured objects attached to a client card:
+
+- `id` — PK, UUID
+- `client_id` — FK to `clients`, cascade delete
+- `object_type` — apartment / house / room / other_building / apartments / land / other
+- `title`, `area`, `address`, `cadastral_number`, `market_value`
+- `created_at`, `updated_at`
+
+Cars stay in `vehicles` with `client_vehicle_links`; client objects cover flats, houses, rooms, land and similar
+property. Request-specific product data (KASKO mileage/credit/bank, mortgage rates/term, VZR Latin names,
+accident sum) lives in the request's `product_data_json`.
 
 ### `insured_objects`
 

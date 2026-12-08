@@ -2420,3 +2420,13 @@ author `display` rules on those elements overrode the browser's default `[hidden
   scrollbar.
 - `app.css` version `20261207-16`.
 - Full local run with `PYTHONUTF8=1`: 832 passed, 7 skipped.
+
+## Step 133 — README and documentation refresh (2026-12-09, branch `docs/readme-refresh`)
+
+- README now describes the current case flow (seven stages + archive, one next-action task), quick requests,
+  non-vehicle objects, product-specific fields, client pagination, arbitrary analytics periods, the deals import,
+  quick paste/drag-and-drop and the task-card link from the calendar; the duplicated n8n blocks were removed and
+  the test counts are current.
+- `SESSION_START` and `FORK_NOTES` are dated 2026-12-09; `AGENT_HANDOFF` counts are current.
+- `ARCHITECTURE.md` request lifecycle and `DATA_MODEL.md` request statuses/client objects now match the code.
+- No code changes; full local run remains 832 passed, 7 skipped.

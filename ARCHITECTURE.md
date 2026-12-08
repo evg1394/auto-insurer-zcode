@@ -195,19 +195,17 @@ The exact physical schema is documented separately in `DATA_MODEL.md`.
 
 ## 6. Request lifecycle
 
-A typical request may move through states such as:
+This is a local, single-agent CRM, so requests use **one universal funnel** for every insurance type; the
+product is a field inside the request, not a separate funnel. The working stages are:
 
-New → Collecting data → Ready for calculation → Calculating → Quotes received → Awaiting client decision → Selected / Preparing issue → Issued
+Новая → Документы → Расчёт → КП отправлено → Андеррайтинг → Оформление → Полис оформлен
 
-Terminal or exceptional states include:
+The order is not enforced: for ОСАГО the calculation may come before the documents, for КАСКО and ипотека the
+documents come first. Refusal and cancellation are outcomes, not columns: they move the request to the archive.
+The single source of the status codes and labels is `src/auto_insurer/services/request_statuses.py`.
 
-- client refusal;
-- insurer refusal;
-- technical failure / unable to calculate;
-- cancelled;
-- closed without policy.
-
-The state machine should remain configurable enough to support product-specific differences without creating a separate application per insurance type.
+Each open request has at most one automatic «next action» task, chosen by its stage; a stage change updates that
+task rather than creating a second one.
 
 ## 7. Policy and renewal lifecycle
 
