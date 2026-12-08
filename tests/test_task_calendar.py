@@ -109,3 +109,10 @@ def test_calendar_styles_exist():
     for selector in (".calendar-grid", ".calendar-day", ".calendar-task.is-overdue",
                      ".calendar-day.is-today"):
         assert selector in css, selector
+
+
+def test_calendar_task_links_open_the_task_card():
+    page = (TEMPLATES / "calendar.html").read_text(encoding="utf-8")
+    assert 'href="/tasks?task={{ task.id }}"' in page
+    script = (STATIC / "task-ui.js").read_text(encoding="utf-8")
+    assert "get('task')" in script and "openTaskDetails(taskParam)" in script

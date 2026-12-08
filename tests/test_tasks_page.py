@@ -538,6 +538,6 @@ def test_task_dialog_subtitle_matches_the_current_status():
 def test_task_ui_asset_is_versioned_everywhere():
     for name in ("clients.html", "request_page.html", "index.html", "pipeline.html", "tasks.html"):
         page = (TEMPLATES / name).read_text(encoding="utf-8")
-        assert "task-ui.js') }}?v=20261202-8" in page, name
+        assert "task-ui.js') }}?v=20261202-9" in page, name
     api = (ROOT / "src/auto_insurer/web.py").read_text(encoding="utf-8")
     assert "task-ui.js" not in api  # render_page no longer injects it
