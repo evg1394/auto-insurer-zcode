@@ -64,6 +64,7 @@
   const requestClientPicker = document.getElementById('request-client-picker');
   const requestClientSelect = document.getElementById('request-client-select');
   const deleteRequestButton = document.getElementById('delete-request-button');
+  const quickSaveButton = document.getElementById('request-quick-save');
   const submitButton = form.querySelector('button[type="submit"]');
   const insuranceTypeSelect = form.elements.insurance_type;
   const ownerField = document.getElementById('request-owner-field');
@@ -1043,8 +1044,8 @@
     }
     document.getElementById('request-modal-title').textContent = 'Новая заявка';
     submitButton.textContent = 'Создать заявку';
-    syncInsuranceType();
-    modal.hidden = false;
+    quickSaveButton.hidden = false;
+    syncInsuranceType();    modal.hidden = false;
   }
 
   async function openRequestEditor(requestId) {
@@ -1130,6 +1131,7 @@
         (request.insurance_type === 'osago' ? 'ОСАГО' : request.insurance_type) +
         ' · ' + (statusLabels[request.status] || request.status);
       submitButton.textContent = 'Сохранить изменения';
+      quickSaveButton.hidden = true;
       submitButton.disabled = false;
       ensureRequestTasksSection();
       loadRequestTasks(request.id);
@@ -1180,6 +1182,36 @@
       error.hidden = false;
     }
   }
+
+  async function quickSaveRequest() {
+    error.hidden = true;
+    const clientId = requestClientPicker.hidden
+      ? (policyholderSelect.value || requestContextClientId || currentClientId)
+      : requestClientSelect.value;
+    if (!clientId) return showRequestError('Выберите клиента — остальное можно заполнить позже.');
+    quickSaveButton.disabled = true;
+    try {
+      const response = await fetch('/api/clients/' + clientId + '/requests', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          insurance_type: insuranceTypeSelect.value,
+          source: form.elements.source.value,
+          title: form.elements.title.value.trim() || null,
+          comment: form.elements.comment.value.trim() || null,
+          status: 'draft',
+        }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result) throw new Error(apiErrorMessage(result, 'Не удалось создать быструю заявку.'));
+      window.location.href = '/requests/' + result.id;
+    } catch (err) {
+      showRequestError(err.message || 'Не удалось создать быструю заявку.');
+      quickSaveButton.disabled = false;
+    }
+  }
+
+  quickSaveButton?.addEventListener('click', quickSaveRequest);
 
   async function saveRequest(event) {
     event.preventDefault();
