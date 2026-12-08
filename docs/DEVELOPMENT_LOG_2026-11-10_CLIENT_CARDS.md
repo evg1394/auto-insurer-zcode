@@ -2409,3 +2409,14 @@ author `display` rules on those elements overrode the browser's default `[hidden
   `board.scrollWidth == board.clientWidth` (no horizontal scroll), only the issued column's card area scrolls.
 - `app.css` version `20261207-15`.
 - Full local run with `PYTHONUTF8=1`: 832 passed, 7 skipped.
+
+## Step 132 — The real funnel scroll was the board itself (2026-12-09, branch `fix/pipeline-board-scroll`)
+
+- CDP measurement showed the page itself was not scrolling: `.pipeline-board` had `overflow-x: auto`, which also
+  makes `overflow-y: auto`; its grid scroll area was **13 725 px** tall (all 68 cards), so the board scrolled
+  vertically and looked like a page scroll with empty space below the columns.
+- Set `overflow-y: hidden` on the board and clipped each column; only the column's card area scrolls now.
+- CDP at 1900×910: `document.scrollHeight = 910 = innerHeight`, board height 543 px, no page or board vertical
+  scrollbar.
+- `app.css` version `20261207-16`.
+- Full local run with `PYTHONUTF8=1`: 832 passed, 7 skipped.

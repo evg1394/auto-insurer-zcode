@@ -146,7 +146,7 @@ shared, but the second instance does not disturb the first one on port 8765.
   columns scroll and added vehicle search/create directly in the request window. Step 128 added «Быстрая заявка»
   that needs only the client and the insurance type. Step 129 made calendar task links open the exact task card.
   Step 130 removed the extra page scrollbar in the funnel. Step 131 made the seven columns fit wide screens and
-  removed the leftover page scroll.
+  removed the leftover page scroll. Step 132 found and removed the board's own vertical scroll area.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
 - Checks: with `PYTHONUTF8=1` 832 tests pass and 7 skip locally without a database; CI starts `postgres:17`
   and runs all **839** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
