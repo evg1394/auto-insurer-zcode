@@ -31,6 +31,7 @@ def test_pipeline_has_seven_working_columns_and_an_archive():
 def test_next_request_task_endpoint_is_registered():
     paths = api.app.openapi()["paths"]
     assert "/api/requests/{request_id}/next-task" in paths
+    assert "/api/requests/board" in paths
     task = automation.next_request_task
     assert callable(task)
 
@@ -61,6 +62,8 @@ def test_pipeline_counts_issued_as_closed_and_columns_scroll():
     script = (WEB / "static" / "pipeline.js").read_text(encoding="utf-8")
     assert "finalStatuses = new Set(['issued'" in script
     assert "archiveStatuses" in script
+    assert "ISSUED_PREVIEW = 10" in script and "ARCHIVE_PREVIEW = 12" in script
+    assert "Все оформленные" in script and "/policies" in script
     css = (WEB / "static" / "app.css").read_text(encoding="utf-8")
     assert "max-height: calc(100vh - 400px)" in css
     assert "repeat(7, minmax(0, 1fr))" in css

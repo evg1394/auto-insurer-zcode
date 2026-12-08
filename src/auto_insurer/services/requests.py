@@ -4,7 +4,7 @@ import logging
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
@@ -39,7 +39,7 @@ from ..schemas import (
 from .activity import record_event
 from .automation import safe_ensure_request_task
 from .driver_licenses import save_current_driver_license_from_request
-from .request_statuses import TERMINAL_STATUSES
+from .request_statuses import ACTIVE_STATUSES, TERMINAL_STATUSES
 from .status_history import change_request_status
 
 INSURANCE_TYPE_LABELS = {
@@ -211,6 +211,45 @@ def list_requests(
     if insurance_type is not None:
         query = query.where(InsuranceRequest.insurance_type == insurance_type)
     return [_request_read(request) for request in session.scalars(query).all()]
+
+
+def board_requests(session: Session) -> dict[str, object]:
+    """Requests for the funnel: all active plus a small preview of completed and archived cases."""
+    status_rows = session.execute(
+        select(InsuranceRequest.status, func.count()).group_by(InsuranceRequest.status)
+    ).all()
+    counts = {status: count for status, count in status_rows}
+    active = list(
+        session.scalars(
+            _request_query()
+            .where(InsuranceRequest.status.in_(ACTIVE_STATUSES))
+            .order_by(InsuranceRequest.created_at.desc())
+        ).all()
+    )
+    ordered_by_close = func.coalesce(InsuranceRequest.closed_at, InsuranceRequest.created_at).desc()
+    issued = list(
+        session.scalars(
+            _request_query()
+            .where(InsuranceRequest.status == "issued")
+            .order_by(ordered_by_close)
+            .limit(10)
+        ).all()
+    )
+    archive = list(
+        session.scalars(
+            _request_query()
+            .where(InsuranceRequest.status.in_(("refused", "cancelled")))
+            .order_by(ordered_by_close)
+            .limit(12)
+        ).all()
+    )
+    return {
+        "total": sum(counts.values()),
+        "counts": counts,
+        "active": [_request_read(request) for request in active],
+        "issued": [_request_read(request) for request in issued],
+        "archive": [_request_read(request) for request in archive],
+    }
 
 
 def create_request(
