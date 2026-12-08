@@ -2440,3 +2440,15 @@ author `display` rules on those elements overrode the browser's default `[hidden
 - Real database check: total 68, counts `{"issued": 68}`, active 0, issued preview 10, archive 0.
 - `pipeline.js` version `20261207-5`, `app.css` version `20261207-17`.
 - Full local run with `PYTHONUTF8=1`: 832 passed, 7 skipped.
+
+## Step 135 — Windows installer 0.1.0 (2026-12-09, branch `feature/windows-installer`)
+
+- Added `packaging/`: portable runtime staging, a Python silent launcher, Inno Setup script, icon, third-party
+  notices and build instructions.
+- Installer: per-user, no admin, Russian wizard, custom program and data folders, 2 GB free-space check,
+  desktop/Start-menu shortcuts, silent `pythonw.exe launcher.py` start, PostgreSQL on port 5433, preservers data
+  on uninstall.
+- Built `AutoInsurer-0.1.0-Setup.exe` (194 MB compressed; portable folder 774 MB) and tested silent install,
+  first-run DB init, launch/HTTP, graceful `/api/system/shutdown`, and silent uninstall preserving the data dir.
+- n8n is not bundled (separate optional install); update check is the next step.
+- Full local run with `PYTHONUTF8=1`: 834 passed, 7 skipped.
