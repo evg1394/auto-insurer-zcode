@@ -2391,3 +2391,11 @@ author `display` rules on those elements overrode the browser's default `[hidden
 - The calendar footnote now says «открыть карточку задачи».
 - `task-ui.js` version `20261202-9`.
 - Full local run with `PYTHONUTF8=1`: 832 passed, 7 skipped.
+
+## Step 130 — One scrollbar in the funnel (2026-12-08, branch `fix/pipeline-double-scroll`)
+
+- The viewport-height check showed a second (page) vertical scrollbar next to the column one. The column cap was
+  reduced to `calc(100vh - 360px)` and the card area gets `overscroll-behavior: contain`, so the page itself no
+  longer scrolls and only the column's card list scrolls.
+- `app.css` version `20261207-14`.
+- Full local run with `PYTHONUTF8=1`: 832 passed, 7 skipped.
