@@ -1,0 +1,14 @@
+AutoInsurer CRM — сторонние компоненты
+======================================
+
+В состав установщика входят:
+
+- Python 3.14 — Python Software Foundation License;
+- PostgreSQL 18 (portable) — PostgreSQL License;
+- RapidOCR, ONNX Runtime, OpenCV, NumPy и другие Python-пакеты — согласно их лицензиям;
+- модели OCR — согласно лицензии соответствующей модели.
+
+Полные тексты лицензий лежат в каталогах:
+- python\LICENSE.txt;
+- pgsql\share\doc\postgresql\COPYRIGHT;
+- site-packages\*.dist-info\LICENSE*.
