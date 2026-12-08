@@ -2399,3 +2399,13 @@ author `display` rules on those elements overrode the browser's default `[hidden
   longer scrolls and only the column's card list scrolls.
 - `app.css` version `20261207-14`.
 - Full local run with `PYTHONUTF8=1`: 832 passed, 7 skipped.
+
+## Step 131 — Final funnel scroll fix (2026-12-09, branch `fix/pipeline-final-scroll`)
+
+- The previous cap still left the page scrollable because of the browser chrome height. The column cap is now
+  `calc(100vh - 400px)`; on screens ≥1500px the seven columns share the width, so the horizontal board scrollbar
+  disappears there too (below 1500px it stays, as seven 264px columns cannot fit).
+- Verified in headless Chrome via CDP at 1673×761: `document.scrollHeight == innerHeight` (no page scroll),
+  `board.scrollWidth == board.clientWidth` (no horizontal scroll), only the issued column's card area scrolls.
+- `app.css` version `20261207-15`.
+- Full local run with `PYTHONUTF8=1`: 832 passed, 7 skipped.
