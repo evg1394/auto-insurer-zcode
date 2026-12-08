@@ -143,10 +143,11 @@ shared, but the second instance does not disturb the first one on port 8765.
   Step 125 fixed conditional block visibility (global `[hidden]`), merged duplicate types and hid the owner
   for non-vehicle products. Step 126 reworked the case flow: one universal funnel, an archive for refusals,
   one next-action task per request, a startup hint and quick clipboard/file input. Step 127 made the pipeline
-  columns scroll and added vehicle search/create directly in the request window.
+  columns scroll and added vehicle search/create directly in the request window. Step 128 added «Быстрая заявка»
+  that needs only the client and the insurance type.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 830 tests pass and 7 skip locally without a database; CI starts `postgres:17`
-  and runs all **837** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
+- Checks: with `PYTHONUTF8=1` 831 tests pass and 7 skip locally without a database; CI starts `postgres:17`
+  and runs all **838** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
   (Playwright/Chromium) is not in CI yet — a separate infrastructure task.
 
 Known limitations / debt:

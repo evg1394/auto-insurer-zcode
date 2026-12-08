@@ -2374,3 +2374,12 @@ author `display` rules on those elements overrode the browser's default `[hidden
   `/api/vehicles/search`; a found car is linked to the owner (`/link`), no match opens a creation form that posts
   `/api/clients/{id}/vehicles` and selects the new car automatically.
 - Full local run with `PYTHONUTF8=1`: 830 passed, 7 skipped.
+
+## Step 128 — Quick request without all the data (2026-12-08, branch `feature/quick-request`)
+
+- The request window has **«Быстрая заявка»**: only the client and the insurance type are required; the title
+  and comment are optional. It saves a draft without dates, vehicle, owner or participants and opens the case
+  so the rest can be filled in later.
+- The normal «Создать заявку» still validates the full form for a ready-to-work case.
+- No backend change: `start_date`, `end_date` and the product data were already optional in the create schema.
+- Full local run with `PYTHONUTF8=1`: 831 passed, 7 skipped.
