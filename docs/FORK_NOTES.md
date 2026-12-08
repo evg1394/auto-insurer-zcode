@@ -1,6 +1,6 @@
 # Fork notes — this is now an independent project
 
-Status: 2026-12-01. Read this together with `docs/AGENT_HANDOFF.md` (the product rules still apply).
+Status: 2026-12-09. Read this together with `docs/AGENT_HANDOFF.md` (the product rules still apply).
 
 ## What this folder is
 
@@ -50,7 +50,7 @@ cd D:\AutoInsurer\fork-auto-insurer
 Then open http://127.0.0.1:8898. It uses the same local PostgreSQL as the main copy (same `.env`), so data is
 shared, but the second instance does not disturb the first one on port 8765.
 
-## Current state — 2026-12-02
+## Current state — 2026-12-09
 
 - Branch `fork-main`, database revision `0047_client_objects`. `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
