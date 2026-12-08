@@ -23,7 +23,8 @@
     {id:'cancelled',label:'Отмена',tone:'burgundy'},
   ];
   const allStages = [...stages, ...archiveStages];
-  const terminal = new Set(archiveStages.map(stage => stage.id));
+  const archiveStatuses = new Set(archiveStages.map(stage => stage.id));
+  const finalStatuses = new Set(['issued', ...archiveStages.map(stage => stage.id)]);
   let requests = [];
   let draggedId = null;
   const escape = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
@@ -40,7 +41,7 @@
   }
   function render() {
     const items = filteredRequests();
-    const active = requests.filter(r => !terminal.has(r.status)).length;
+    const active = requests.filter(r => !finalStatuses.has(r.status)).length;
     const sent = requests.filter(r => r.status === 'quote_sent').length;
     const closed = requests.length - active;
     document.getElementById('pipeline-total').textContent = requests.length;
@@ -51,7 +52,7 @@
       const cards = items.filter(r => r.status === stage.id).sort(byNearest);
       return `<section class="pipeline-column" data-pipeline-status="${stage.id}" aria-label="${stage.label}"><header class="pipeline-column-head"><span class="pipeline-stage-dot tone-${stage.tone}"></span><h2>${stage.label}</h2><span class="pipeline-count">${cards.length}</span></header><div class="pipeline-dropzone" data-pipeline-status="${stage.id}">${cards.length ? cards.map(renderCard).join('') : '<div class="pipeline-empty">Перетащите заявку сюда</div>'}</div></section>`;
     }).join('');
-    const archived = items.filter(r => terminal.has(r.status)).sort(byNearest);
+    const archived = items.filter(r => archiveStatuses.has(r.status)).sort(byNearest);
     if (archive && archiveList) {
       archive.hidden = archived.length === 0;
       archiveList.innerHTML = archived.map(r => renderCard(r, true)).join('');
@@ -70,7 +71,7 @@
   }
   function renderCard(r, archived=false) {
     const stage = allStages.find(item=>item.id===r.status)||stages[0];
-    const type = r.insurance_type==='osago'?'ОСАГО':r.insurance_type==='kasko'?'КАСКО':r.insurance_type;
+    const type = r.insurance_type==='osago'?'ОСАГО':r.insurance_type==='kasko'?'КАСКО':r.insurance_type==='other'?'Другое':r.insurance_type;
     return `<article class="pipeline-card tone-${stage.tone}" ${archived?'':'draggable="true"'} data-request-id="${escape(r.id)}" aria-label="${escape(r.title)}"><div class="pipeline-card-top"><span class="pipeline-product">${escape(type)}</span>${archived?'':'<span class="pipeline-grip" aria-hidden="true">⠿</span>'}</div><h3>${escape(r.title||'Заявка')}</h3><p class="pipeline-client">${escape(r.client_name||'Клиент не указан')}</p><div class="pipeline-dates"><span>${date(r.start_date)}</span><span aria-hidden="true">→</span><span>${date(r.end_date)}</span></div><div class="pipeline-card-footer"><button class="pipeline-open" type="button" data-pipeline-open="${escape(r.id)}">Открыть заявку</button><label class="pipeline-move-label"><span class="sr-only">Переместить заявку на этап</span><select data-pipeline-move data-request-id="${escape(r.id)}" aria-label="Переместить ${escape(r.title)} на этап">${allStages.map(s=>`<option value="${s.id}" ${s.id===r.status?'selected':''}>${s.label}</option>`).join('')}</select></label></div></article>`;
   }
   function closeTaskModal() { if (taskModal) taskModal.hidden = true; }
@@ -91,14 +92,14 @@
   async function moveRequest(id,nextStatus) {
     const item=requests.find(r=>r.id===id); if(!item||item.status===nextStatus){render();return;}
     if(nextStatus==='issued'&&!window.confirm('Перевести заявку в статус «Полис оформлен»? Полис должен быть уже записан.')){render();return;}
-    if(terminal.has(nextStatus)&&!window.confirm(`Перевести заявку в архив: «${stageLabel(nextStatus)}»?`)){render();return;}
+    if(archiveStatuses.has(nextStatus)&&!window.confirm(`Перевести заявку в архив: «${stageLabel(nextStatus)}»?`)){render();return;}
     const previous=item.status; announce('Сохраняю изменение этапа…');
     try {
       const response=await fetch(`/api/requests/${id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({insurance_type:item.insurance_type,source:item.source||'manual',title:item.title,start_date:item.start_date,end_date:item.end_date,comment:item.comment,product_data_json:item.product_data_json,status:nextStatus})});
       const result=await response.json().catch(()=>null);
       if(!response.ok)throw new Error(typeof result?.detail==='string'?result.detail:'Не удалось изменить этап заявки.');
       requests=requests.map(r=>r.id===id?result:r); render(); announce(`Заявка перемещена: ${stageLabel(previous)} → ${stageLabel(nextStatus)}.`);
-      if (!terminal.has(nextStatus)) await openNextTask(id);
+      if (!finalStatuses.has(nextStatus)) await openNextTask(id);
     } catch(error) { render(); announce(error.message||'Ошибка сохранения этапа.',true); }
   }
   async function load() { board.innerHTML='<div class="pipeline-loading">Загружаю заявки…</div>'; try { const response=await fetch('/api/requests?limit=500'); const result=await response.json().catch(()=>[]); if(!response.ok)throw new Error('Не удалось загрузить заявки.'); requests=result; render(); announce(requests.length?'':'Пока нет заявок. Создайте первую из раздела клиентов.'); } catch(error) { board.innerHTML=`<div class="pipeline-error">${escape(error.message||'Не удалось загрузить заявки.')}</div>`; } }
