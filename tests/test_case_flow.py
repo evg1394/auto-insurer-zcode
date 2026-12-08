@@ -55,3 +55,25 @@ def test_pipeline_task_modal_saves_the_date():
     assert "/next-task" in script
     assert "/schedule" in script
     assert "pipeline-task-due" in script
+
+
+def test_pipeline_counts_issued_as_closed_and_columns_scroll():
+    script = (WEB / "static" / "pipeline.js").read_text(encoding="utf-8")
+    assert "finalStatuses = new Set(['issued'" in script
+    assert "archiveStatuses" in script
+    css = (WEB / "static" / "app.css").read_text(encoding="utf-8")
+    assert "max-height: calc(100vh - 250px)" in css
+    dropzone = next(line for line in css.splitlines() if line.startswith(".pipeline-dropzone"))
+    assert "overflow-y: auto" in dropzone
+
+
+def test_request_form_can_find_or_create_a_vehicle():
+    page = (WEB / "templates" / "request_modal.html").read_text(encoding="utf-8")
+    for identifier in ("request-add-vehicle", "request-vehicle-modal", "request-vehicle-search",
+                       "request-vehicle-results", "request-vehicle-new-form"):
+        assert f'id="{identifier}"' in page, identifier
+    script = (WEB / "static" / "request-ui.js").read_text(encoding="utf-8")
+    assert "/api/vehicles/search" in script
+    assert "/link" in script
+    assert "/vehicles" in script and "createVehicleAndSelect" in script
+    assert "renderVehicleSearchResults" in script

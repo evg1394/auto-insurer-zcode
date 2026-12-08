@@ -30,6 +30,7 @@
 <div class="section-title">Транспортное средство</div>
 <div class="section-hint">Показываются только ТС, напрямую привязанные к выбранному собственнику. Связи через семью/других клиентов в заявку не попадают. Страна регистрации относится к транспортному средству.</div>
 <div id="request-vehicle-list" class="request-vehicle-list"><div class="muted">Загрузка автомобилей…</div></div>
+<div class="request-vehicle-actions"><button class="button button-secondary" type="button" id="request-add-vehicle">Добавить автомобиль</button></div>
 </div>
 <div class="request-product-grid request-subsection" id="request-usage-block">
 <label>Цель использования<select id="request-usage-purpose" class="request-select"></select></label>
@@ -142,6 +143,30 @@
 </section>
 <div id="request-form-error" class="form-error" hidden></div>
 <div class="modal-actions"><button class="button button-secondary" type="button" data-close-request>Отмена</button><button class="button button-secondary" type="button" id="delete-request-button" hidden>Удалить заявку</button><button class="button button-primary" type="submit">Создать заявку</button></div>
+</form>
+</div></div>
+
+<div id="request-vehicle-modal" class="modal-backdrop" hidden>
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="request-vehicle-modal-title">
+<div class="modal-header"><div><h2 id="request-vehicle-modal-title">Автомобиль</h2><p>Найдите ТС в базе или создайте новое.</p></div><button class="icon-button" type="button" id="request-vehicle-close" aria-label="Закрыть">×</button></div>
+<div id="request-vehicle-search-step">
+<label>Поиск по ГРЗ, VIN, СТС или модели<input id="request-vehicle-search" type="search" placeholder="А123ВС77, VIN, номер СТС…" autocomplete="off"></label>
+<div id="request-vehicle-results" class="request-vehicle-results"><p class="muted">Начните вводить запрос.</p></div>
+<button class="button button-secondary" type="button" id="request-vehicle-new">Создать новый автомобиль</button>
+</div>
+<form id="request-vehicle-new-form" class="client-form" hidden>
+<div class="form-grid two-columns">
+<label>Марка<input name="make" maxlength="100"></label>
+<label>Модель<input name="model" maxlength="100"></label>
+<label>Год<input name="year" type="number" min="1900" max="2100"></label>
+<label>Категория<select name="vehicle_category"><option value="">Не указана</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select></label>
+<label>Госномер<input name="registration_number" maxlength="20" placeholder="А123ВС77"></label>
+<label>VIN<input name="vin" maxlength="32" placeholder="17 символов"></label>
+<label>Номер кузова<input name="body_number" maxlength="50"></label>
+<label>Номер шасси<input name="chassis_number" maxlength="50"></label>
+</div>
+<div id="request-vehicle-error" class="form-error" hidden></div>
+<div class="modal-actions"><button class="button button-secondary" type="button" id="request-vehicle-back">Назад к поиску</button><button class="button button-primary" type="submit">Создать и выбрать</button></div>
 </form>
 </div></div>
 

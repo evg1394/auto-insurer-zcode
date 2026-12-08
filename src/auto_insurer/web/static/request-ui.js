@@ -41,6 +41,14 @@
   const form = document.getElementById('request-form');
   const error = document.getElementById('request-form-error');
   const vehicleList = document.getElementById('request-vehicle-list');
+  const addVehicleButton = document.getElementById('request-add-vehicle');
+  const vehicleModal = document.getElementById('request-vehicle-modal');
+  const vehicleSearchStep = document.getElementById('request-vehicle-search-step');
+  const vehicleSearch = document.getElementById('request-vehicle-search');
+  const vehicleResults = document.getElementById('request-vehicle-results');
+  const vehicleNewForm = document.getElementById('request-vehicle-new-form');
+  const vehicleNewError = document.getElementById('request-vehicle-error');
+  let vehicleSearchTimer = null;
   const participants = document.getElementById('request-participants');
   const policyholderSelect = document.getElementById('request-policyholder');
   const ownerSelect = document.getElementById('request-owner');
@@ -302,7 +310,7 @@
   function renderVehicleChoices(selectedVehicleId = '') {
     if (!vehicleList) return;
     if (!currentVehicles.length) {
-      vehicleList.innerHTML = '<div class="request-empty">У клиента нет доступных автомобилей. Добавьте автомобиль в карточке клиента.</div>';
+      vehicleList.innerHTML = '<div class="request-empty">У клиента нет доступных автомобилей. Добавьте автомобиль кнопкой ниже.</div>';
       syncVehicleDependentFields();
       return;
     }
@@ -318,6 +326,119 @@
     ).join('');
     syncVehicleDependentFields();
   }
+
+  function closeVehicleModal() {
+    if (vehicleModal) vehicleModal.hidden = true;
+  }
+
+  function openVehicleModal() {
+    if (!ownerSelect.value) {
+      showRequestError('Сначала выберите собственника автомобиля.');
+      return;
+    }
+    if (!vehicleModal) return;
+    vehicleSearchStep.hidden = false;
+    vehicleNewForm.hidden = true;
+    vehicleNewError.hidden = true;
+    vehicleSearch.value = '';
+    vehicleResults.innerHTML = '<p class="muted">Начните вводить запрос.</p>';
+    vehicleModal.hidden = false;
+    vehicleSearch.focus();
+  }
+
+  function renderVehicleSearchResults(rows) {
+    if (!rows.length) {
+      vehicleResults.innerHTML = '<p class="muted">Ничего не найдено. Создайте новый автомобиль.</p>';
+      return;
+    }
+    vehicleResults.innerHTML = rows.map(vehicle =>
+      '<button class="request-vehicle-result" type="button" data-vehicle-pick="' + vehicle.id + '">' +
+      '<strong>' + escapeHtml(vehicle.title) + '</strong>' +
+      '<span>' + escapeHtml(vehicle.details || 'Идентификаторы не заполнены') + '</span>' +
+      '</button>'
+    ).join('');
+    vehicleResults.querySelectorAll('[data-vehicle-pick]').forEach(button => {
+      button.addEventListener('click', () => linkVehicleToOwner(button.dataset.vehiclePick));
+    });
+  }
+
+  async function searchVehicles(query) {
+    const response = await fetch('/api/vehicles/search?q=' + encodeURIComponent(query));
+    const rows = await response.json().catch(() => []);
+    if (!response.ok) {
+      vehicleResults.innerHTML = '<p class="form-error">Не удалось выполнить поиск.</p>';
+      return;
+    }
+    renderVehicleSearchResults(rows);
+  }
+
+  async function linkVehicleToOwner(vehicleId) {
+    const response = await fetch(
+      '/api/clients/' + ownerSelect.value + '/vehicles/' + vehicleId + '/link',
+      { method: 'POST' },
+    );
+    const result = await response.json().catch(() => null);
+    if (!response.ok) {
+      vehicleResults.innerHTML = '<p class="form-error">' +
+        escapeHtml(apiErrorMessage(result, 'Не удалось привязать автомобиль.')) + '</p>';
+      return;
+    }
+    await loadVehicles(ownerSelect.value);
+    renderVehicleChoices(vehicleId);
+    closeVehicleModal();
+  }
+
+  async function createVehicleAndSelect(event) {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(vehicleNewForm).entries());
+    const payload = {
+      make: data.make || null,
+      model: data.model || null,
+      year: data.year ? Number(data.year) : null,
+      vehicle_category: data.vehicle_category || null,
+      registration_number: data.registration_number || null,
+      vin: data.vin || null,
+      body_number: data.body_number || null,
+      chassis_number: data.chassis_number || null,
+    };
+    const response = await fetch('/api/clients/' + ownerSelect.value + '/vehicles', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok) {
+      vehicleNewError.textContent = apiErrorMessage(result, 'Не удалось создать автомобиль.');
+      vehicleNewError.hidden = false;
+      return;
+    }
+    await loadVehicles(ownerSelect.value);
+    renderVehicleChoices(result.id);
+    closeVehicleModal();
+  }
+
+  addVehicleButton?.addEventListener('click', openVehicleModal);
+  document.getElementById('request-vehicle-close')?.addEventListener('click', closeVehicleModal);
+  document.getElementById('request-vehicle-back')?.addEventListener('click', () => {
+    vehicleNewForm.hidden = true;
+    vehicleSearchStep.hidden = false;
+  });
+  document.getElementById('request-vehicle-new')?.addEventListener('click', () => {
+    vehicleSearchStep.hidden = true;
+    vehicleNewForm.hidden = false;
+    vehicleNewError.hidden = true;
+    vehicleNewForm.elements.make.focus();
+  });
+  vehicleNewForm?.addEventListener('submit', createVehicleAndSelect);
+  vehicleSearch?.addEventListener('input', () => {
+    clearTimeout(vehicleSearchTimer);
+    const query = vehicleSearch.value.trim();
+    if (query.length < 2) {
+      vehicleResults.innerHTML = '<p class="muted">Введите минимум 2 символа.</p>';
+      return;
+    }
+    vehicleSearchTimer = setTimeout(() => searchVehicles(query), 220);
+  });
 
 
   const documentTypeLabels = {

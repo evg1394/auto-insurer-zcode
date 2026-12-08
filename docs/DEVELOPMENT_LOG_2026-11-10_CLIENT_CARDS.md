@@ -2363,3 +2363,14 @@ author `display` rules on those elements overrode the browser's default `[hidden
 - Full local run with `PYTHONUTF8=1`: 828 passed, 7 skipped.
 - Not verified: a real browser; existing open tasks with the old title are renamed on the next stage change
   (no startup backfill, to avoid touching the working database during startup).
+
+## Step 127 — Pipeline height and a car from the request (2026-12-08, branch `fix/pipeline-height-vehicle`)
+
+- Columns are capped to the viewport and their card areas scroll: 200 requests no longer stretch the page and
+  leave empty columns hanging down.
+- «Полис оформлен» no longer counts as active: total/active/closed now match (68 issued = 0 active / 68 closed),
+  and the product `other` is shown as «Другое» on the card.
+- The request window has **«Добавить автомобиль»**: search by plate, VIN, СТС or model via
+  `/api/vehicles/search`; a found car is linked to the owner (`/link`), no match opens a creation form that posts
+  `/api/clients/{id}/vehicles` and selects the new car automatically.
+- Full local run with `PYTHONUTF8=1`: 830 passed, 7 skipped.
