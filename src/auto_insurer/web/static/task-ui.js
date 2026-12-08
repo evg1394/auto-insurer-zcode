@@ -285,5 +285,5 @@ async function loadTaskClients(selectedId) {
   }
 
   window.openTaskDetails = openTaskDetails;
-  document.addEventListener('DOMContentLoaded',()=>{ensureTaskDetailModal();ensureTaskEditModal();ensureClientTasksModal();bindTaskDetails();bindCompletionFeedback();loadClientTaskBadges();bindClientOpen();});
+  document.addEventListener('DOMContentLoaded',()=>{ensureTaskDetailModal();ensureTaskEditModal();ensureClientTasksModal();bindTaskDetails();bindCompletionFeedback();loadClientTaskBadges();bindClientOpen();const taskParam=new URLSearchParams(location.search).get('task');if(taskParam)setTimeout(()=>openTaskDetails(taskParam),50);});
 })();

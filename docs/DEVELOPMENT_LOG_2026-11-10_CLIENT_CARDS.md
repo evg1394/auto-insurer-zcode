@@ -2383,3 +2383,11 @@ author `display` rules on those elements overrode the browser's default `[hidden
 - The normal «Создать заявку» still validates the full form for a ready-to-work case.
 - No backend change: `start_date`, `end_date` and the product data were already optional in the create schema.
 - Full local run with `PYTHONUTF8=1`: 831 passed, 7 skipped.
+
+## Step 129 — Calendar opens the task itself (2026-12-08, branch `fix/calendar-task-link`)
+
+- Calendar task links go to `/tasks?task=<id>` instead of the request or the whole task list; `task-ui.js` reads
+  the `task` parameter and opens the detail modal for that exact task.
+- The calendar footnote now says «открыть карточку задачи».
+- `task-ui.js` version `20261202-9`.
+- Full local run with `PYTHONUTF8=1`: 832 passed, 7 skipped.
