@@ -1,31 +1,45 @@
 """The request status vocabulary, in one place.
 
-The agent works one policy request through these stages; only `issued`, `refused` and `cancelled` are final.
+The agent moves one insurance case through these stages; only `issued`, `refused` and `cancelled` are final.
 """
 
 STATUS_LABELS = {
-    "draft": "Черновик",
-    "calculating": "На расчёте",
-    "awaiting_documents": "Ожидает документы",
+    "draft": "Новая",
+    "awaiting_documents": "Документы",
+    "calculating": "Расчёт",
+    "quote_sent": "КП отправлено",
     "underwriting": "Андеррайтинг",
-    "awaiting_payment": "Ожидает оплаты",
-    "issued": "Полис выпущен",
-    "refused": "Отклонена агентом",
-    "cancelled": "Отменена клиентом",
+    "awaiting_payment": "Оформление",
+    "issued": "Полис оформлен",
+    "refused": "Отказ",
+    "cancelled": "Отмена",
 }
 ACTIVE_STATUSES = (
     "draft",
-    "calculating",
     "awaiting_documents",
+    "calculating",
+    "quote_sent",
     "underwriting",
     "awaiting_payment",
 )
 TERMINAL_STATUSES = {"issued", "refused", "cancelled"}
 
+# The order of the working board; refused/cancelled live in the archive.
+STATUS_ORDER = (
+    "draft",
+    "awaiting_documents",
+    "calculating",
+    "quote_sent",
+    "underwriting",
+    "awaiting_payment",
+    "issued",
+)
+
 STATUS_TONES = {
     "draft": "neutral",
-    "calculating": "blue",
     "awaiting_documents": "gold",
+    "calculating": "blue",
+    "quote_sent": "violet",
     "underwriting": "violet",
     "awaiting_payment": "gold",
     "issued": "mint",

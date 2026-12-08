@@ -54,10 +54,21 @@ def test_awaiting_payment_requires_an_offer_handed_to_the_client():
         )
 
 
+def test_quote_sent_requires_an_offer_handed_to_the_client():
+    for current in ("draft", "awaiting_documents", "calculating", "underwriting"):
+        with pytest.raises(RequestStatusError):
+            validate_status_change(
+                current, "quote_sent", has_issued_policy=False, has_sent_quote=False
+            )
+        validate_status_change(
+            current, "quote_sent", has_issued_policy=False, has_sent_quote=True
+        )
+
+
 def test_status_labels_are_the_agent_stage_list():
     assert ALL == [
-        "draft", "calculating", "awaiting_documents", "underwriting",
+        "draft", "awaiting_documents", "calculating", "quote_sent", "underwriting",
         "awaiting_payment", "issued", "refused", "cancelled",
     ]
-    assert STATUS_LABELS["awaiting_payment"] == "Ожидает оплаты"
-    assert STATUS_LABELS["issued"] == "Полис выпущен"
+    assert STATUS_LABELS["awaiting_payment"] == "Оформление"
+    assert STATUS_LABELS["issued"] == "Полис оформлен"

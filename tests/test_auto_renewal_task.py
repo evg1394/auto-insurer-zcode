@@ -95,37 +95,16 @@ def test_policy_service_calls_automation_before_commit():
     )
 
 
-def test_follow_up_task_is_due_in_two_days_and_idempotent():
-    session = FakeSession()
-    task = automation.ensure_follow_up_task(session, REQUEST, TODAY)
-    assert task.task_type == "follow_up" and task.due_date == date(2026, 11, 14)
-    assert task.request_id == REQUEST.id and task.client_id == REQUEST.client_id
-    assert automation.ensure_follow_up_task(FakeSession(existing=uuid4()), REQUEST, TODAY) is None
-
-
-def test_follow_up_failure_is_contained(monkeypatch):
-    def boom(*args, **kwargs):
-        raise OperationalError("insert", {}, Exception("x"))
-
-    monkeypatch.setattr(automation, "ensure_follow_up_task", boom)
-    session = FakeSession()
-    automation.safe_ensure_follow_up_task(session, REQUEST, TODAY)
-    assert session.rolled_back is True
-
-
 def test_automation_can_be_switched_off_in_settings():
-    for code, call in (
-        ("auto_renewal_task", lambda s: automation.safe_ensure_renewal_task(s, REQUEST, _policy(), TODAY)),
-        ("auto_follow_up_task", lambda s: automation.safe_ensure_follow_up_task(s, REQUEST, TODAY)),
-    ):
-        session = FakeSession()
-        session.settings[code] = SimpleNamespace(provider=code, enabled=False, secret_encrypted=None)
-        call(session)
-        assert session.added == [], code
+    session = FakeSession()
+    session.settings["auto_renewal_task"] = SimpleNamespace(
+        provider="auto_renewal_task", enabled=False, secret_encrypted=None
+    )
+    automation.safe_ensure_renewal_task(session, REQUEST, _policy(), TODAY)
+    assert session.added == []
 
 
 def test_automation_is_on_by_default():
     from auto_insurer.services.integrations import resolve_credentials
 
-    for code in ("auto_renewal_task", "auto_follow_up_task"):
-        assert resolve_credentials(FakeSession(), code).available is True
+    assert resolve_credentials(FakeSession(), "auto_renewal_task").available is True

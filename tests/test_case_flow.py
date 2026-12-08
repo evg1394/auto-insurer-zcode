@@ -1,0 +1,57 @@
+"""The simplified case flow: universal stages, one next-action task, archive and startup hint."""
+from pathlib import Path
+
+from auto_insurer import api
+from auto_insurer.services import automation
+from auto_insurer.services.request_statuses import ACTIVE_STATUSES, STATUS_LABELS, TERMINAL_STATUSES
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "src/auto_insurer/web"
+
+
+def test_universal_stage_order_and_archive():
+    assert list(STATUS_LABELS)[:7] == [
+        "draft", "awaiting_documents", "calculating", "quote_sent", "underwriting",
+        "awaiting_payment", "issued",
+    ]
+    assert TERMINAL_STATUSES == {"issued", "refused", "cancelled"}
+    assert set(ACTIVE_STATUSES) == set(STATUS_LABELS) - TERMINAL_STATUSES
+
+
+def test_pipeline_has_seven_working_columns_and_an_archive():
+    script = (WEB / "static" / "pipeline.js").read_text(encoding="utf-8")
+    for label in ("Новая", "Документы", "Расчёт", "КП отправлено", "Андеррайтинг", "Оформление", "Полис оформлен"):
+        assert f"label:'{label}'" in script, label
+    assert "pipeline-archive" in script and "archiveStages" in script
+    page = (WEB / "templates" / "pipeline.html").read_text(encoding="utf-8")
+    assert 'id="pipeline-archive"' in page
+    assert 'id="pipeline-task-modal"' in page
+
+
+def test_next_request_task_endpoint_is_registered():
+    paths = api.app.openapi()["paths"]
+    assert "/api/requests/{request_id}/next-task" in paths
+    task = automation.next_request_task
+    assert callable(task)
+
+
+def test_summary_shows_a_startup_banner():
+    page = (WEB / "templates" / "summary.html").read_text(encoding="utf-8")
+    assert "startup-banner" in page
+    assert "Что сделать сейчас" in page
+    assert "просрочено" in page and "продления" in page
+
+
+def test_quick_paste_and_file_drop_are_wired():
+    blocks = (WEB / "static" / "client-blocks.js").read_text(encoding="utf-8")
+    assert "data-quick-paste" in blocks and "parseClipboard" in blocks
+    assert "passport_series" in blocks and "birth_date" in blocks
+    ocr = (WEB / "static" / "client-ocr.js").read_text(encoding="utf-8")
+    assert "is-drop-target" in ocr and "dataTransfer" in ocr
+
+
+def test_pipeline_task_modal_saves_the_date():
+    script = (WEB / "static" / "pipeline.js").read_text(encoding="utf-8")
+    assert "/next-task" in script
+    assert "/schedule" in script
+    assert "pipeline-task-due" in script

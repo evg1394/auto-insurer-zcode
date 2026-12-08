@@ -58,7 +58,7 @@ def test_recognition_merges_the_front_and_back_of_a_licence():
 def test_ocr_assets_have_a_fresh_cache_version():
     card = (WEB / "templates" / "client_360.html").read_text(encoding="utf-8")
     documents = (WEB / "templates" / "documents.html").read_text(encoding="utf-8")
-    assert "client-ocr.js') }}?v=20261202-4" in card
+    assert "client-ocr.js') }}?v=20261202-5" in card
     assert "ocr.js') }}?v=20261202-4" in documents
     assert "category_dates" in (WEB / "static" / "ocr.js").read_text(encoding="utf-8")
 

@@ -68,5 +68,5 @@ def test_timeline_filter_script_toggles_events():
 
 def test_client_card_asset_versions_are_current():
     page = (TEMPLATES / "client_360.html").read_text(encoding="utf-8")
-    assert "app.css') }}?v=20261207-10" in page
+    assert "app.css') }}?v=20261207-11" in page
     assert "client-timeline.js') }}?v=20261119-1" in page

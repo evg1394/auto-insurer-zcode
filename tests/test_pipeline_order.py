@@ -15,4 +15,4 @@ def test_pipeline_sorts_cards_by_the_nearest_start_date():
 
 
 def test_pipeline_asset_version_is_bumped_for_the_new_sorting():
-    assert "pipeline.js') }}?v=20261207-1" in TEMPLATE.read_text(encoding="utf-8")
+    assert "pipeline.js') }}?v=20261207-2" in TEMPLATE.read_text(encoding="utf-8")

@@ -347,6 +347,25 @@ Nothing is written without the agent's button.
     fileName.textContent = file ? file.name : 'Файл не выбран';
   });
 
+  root.addEventListener('dragover', event => {
+    event.preventDefault();
+    root.classList.add('is-drop-target');
+  });
+  root.addEventListener('dragleave', event => {
+    if (!root.contains(event.relatedTarget)) root.classList.remove('is-drop-target');
+  });
+  root.addEventListener('drop', event => {
+    event.preventDefault();
+    root.classList.remove('is-drop-target');
+    const dropped = event.dataTransfer?.files?.[0];
+    if (!dropped) return;
+    const transfer = new DataTransfer();
+    transfer.items.add(dropped);
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    showMessage('Файл перетащен. Нажмите «Распознать», чтобы проверить данные.', 'ok');
+  });
+
   runButton.addEventListener('click', async () => {
     if (!file) {
       showMessage('Сначала выберите фото или скан документа.', 'error');

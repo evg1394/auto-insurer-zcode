@@ -2347,3 +2347,19 @@ author `display` rules on those elements overrode the browser's default `[hidden
 - Owner is shown only for ОСАГО/КАСКО; ВЗР, НС, ипотека, ДМС and other types keep only the policyholder.
 - `app.css` version `20261207-10`, `request-ui.js` version `20261207-5`.
 - Full local run with `PYTHONUTF8=1`: 822 passed, 7 skipped.
+
+## Step 126 — Case flow: one funnel, next-action task, archive, quick paste (2026-12-08, branch `feature/case-flow`)
+
+- Universal stages: **Новая, Документы, Расчёт, КП отправлено, Андеррайтинг, Оформление, Полис оформлен**;
+  отказ и отмена ушли в «Архив», а не в колонки. Добавлен статус `quote_sent`; подписи и порядок — в
+  `request_statuses.py`, воронка показывает архив и модалку срока следующей задачи.
+- У заявки **одна** автоматическая задача «следующее действие»: заголовок и срок зависят от этапа, при
+  смене этапа та же задача обновляется, терминальный этап её закрывает; ручной срок сохраняется. Задача
+  «взять в работу» и отдельная follow-up задача удалены; старт задачи больше не двигает этап.
+- «Сводка дня» показывает плашку «Что сделать сейчас» с просрочкой, задачами на сегодня и продлениями.
+- Быстрый ввод: кнопка «Вставить из буфера» в личных данных клиента распознаёт ФИО, паспорт, дату
+  рождения, кем выдан, код подразделения и ИНН; файл можно перетащить в OCR-блок карточки.
+- Ссылки WhatsApp/Telegram из карточки уже были — используются как deep links.
+- Full local run with `PYTHONUTF8=1`: 828 passed, 7 skipped.
+- Not verified: a real browser; existing open tasks with the old title are renamed on the next stage change
+  (no startup backfill, to avoid touching the working database during startup).
