@@ -2430,3 +2430,13 @@ author `display` rules on those elements overrode the browser's default `[hidden
 - `SESSION_START` and `FORK_NOTES` are dated 2026-12-09; `AGENT_HANDOFF` counts are current.
 - `ARCHITECTURE.md` request lifecycle and `DATA_MODEL.md` request statuses/client objects now match the code.
 - No code changes; full local run remains 832 passed, 7 skipped.
+
+## Step 134 — Completed cases no longer flood the funnel (2026-12-09, branch `fix/pipeline-completed-preview`)
+
+- The «Полис оформлен» column now shows the **10 latest** completed requests and a link to «Полисы»; the archive
+  shows the **12 latest** refusals/cancellations. Counters stay global.
+- New `GET /api/requests/board` returns the status counts, all active requests, a 10-request issued preview and a
+  12-request archive preview, so 1 000 completed cases are not loaded and rendered in full.
+- Real database check: total 68, counts `{"issued": 68}`, active 0, issued preview 10, archive 0.
+- `pipeline.js` version `20261207-5`, `app.css` version `20261207-17`.
+- Full local run with `PYTHONUTF8=1`: 832 passed, 7 skipped.

@@ -1006,6 +1006,14 @@ class InsuranceRequestRead(BaseModel):
     objects: list[RequestObjectRead]
 
 
+class RequestBoardRead(BaseModel):
+    total: int
+    counts: dict[str, int]
+    active: list[InsuranceRequestRead]
+    issued: list[InsuranceRequestRead]
+    archive: list[InsuranceRequestRead]
+
+
 class TaskCreate(BaseModel):
     client_id: UUID | None = None
     request_id: UUID | None = None

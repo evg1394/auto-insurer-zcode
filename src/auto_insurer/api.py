@@ -67,6 +67,7 @@ from .schemas import (
     RefusalReasonCreate,
     RefusalReasonRead,
     RefusalReasonUpdate,
+    RequestBoardRead,
     RequestDataSnapshotRead,
     RequestDocumentOptionRead,
     RequestDocumentSelectionUpdate,
@@ -239,6 +240,7 @@ from .services.requests import (
     RequestStatusError,
     add_request_object,
     add_request_participant,
+    board_requests,
     create_request,
     create_request_snapshot,
     delete_request,
@@ -1143,6 +1145,11 @@ def requests(
         insurance_type=insurance_type,
         limit=limit,
     )
+
+
+@app.get("/api/requests/board", response_model=RequestBoardRead)
+def requests_board(session: Session = Depends(get_session)) -> RequestBoardRead:
+    return board_requests(session)
 
 
 @app.get("/api/clients/{client_id}/requests", response_model=list[InsuranceRequestRead])
