@@ -15,14 +15,15 @@
     driver: 'Водитель',
   };
   const statusLabels = {
-    draft: 'Черновик',
-    calculating: 'На расчёте',
-    awaiting_documents: 'Ожидает документы',
+    draft: 'Новая',
+    awaiting_documents: 'Документы',
+    calculating: 'Расчёт',
+    quote_sent: 'КП отправлено',
     underwriting: 'Андеррайтинг',
-    awaiting_payment: 'Ожидает оплаты',
-    issued: 'Полис выпущен',
-    refused: 'Отклонена агентом',
-    cancelled: 'Отменена клиентом',
+    awaiting_payment: 'Оформление',
+    issued: 'Полис оформлен',
+    refused: 'Отказ',
+    cancelled: 'Отмена',
   };
   const purposeOptions = [
     ['personal', 'Личная'],
@@ -1819,14 +1820,12 @@
             '<div class="request-next-meta">'+(auto.status==='in_progress'?'взята в работу':'новая задача')+' · срок '+formatDate(auto.due_date)+'</div>'+
           '</div>'+
           '<div class="request-next-actions">'+
-            (auto.status==='in_progress'
-              ? '<button class="button button-primary" type="button" data-complete-request-task="'+auto.id+'">Завершить</button>'
-              : '<button class="button button-primary" type="button" data-start-request-task="'+auto.id+'">Взять в работу</button>')+
-            '<button class="button button-secondary" type="button" data-cancel-request-task="'+auto.id+'">Отменить</button>'+
+            '<button class="button button-primary" type="button" data-complete-request-task="'+auto.id+'">Выполнить</button>'+
+            '<button class="button button-secondary" type="button" data-cancel-request-task="'+auto.id+'">Снять</button>'+
           '</div>'+
         '</div>';
       } else {
-        html+='<div class="request-next-empty">Активной задачи по заявке нет. Она создаётся автоматически вместе с каждой новой заявкой.</div>';
+        html+='<div class="request-next-empty">Активной задачи по заявке нет: она появится при переходе на следующий этап.</div>';
       }
       if(others.length){
         html+='<div class="request-next-other">Другие задачи по заявке</div>';
@@ -1846,14 +1845,6 @@
           button.disabled=true;
           const done=await fetch('/api/tasks/'+button.dataset.completeRequestTask+'/complete',{method:'POST'});
           if(!done.ok){button.disabled=false;list.innerHTML='<div class="form-error">Не удалось завершить задачу.</div>';return;}
-          await loadRequestTasks(requestId);
-        });
-      });
-      list.querySelectorAll('[data-start-request-task]').forEach(button => {
-        button.addEventListener('click', async () => {
-          button.disabled=true;
-          const done=await fetch('/api/tasks/'+button.dataset.startRequestTask+'/start',{method:'POST'});
-          if(!done.ok){button.disabled=false;list.innerHTML='<div class="form-error">Не удалось взять задачу в работу.</div>';return;}
           await loadRequestTasks(requestId);
         });
       });
@@ -1940,7 +1931,7 @@
     const section=document.createElement('section');
     section.id='request-tasks-section';
     section.className='form-section request-tasks-section';
-    section.innerHTML='<div class="section-title">Задача по заявке</div><div class="section-hint">Задача создаётся автоматически. «Взять в работу» — вы занимаетесь заявкой, «Отменить» — не берёте её.</div><div class="request-task-list request-list"><div class="request-empty">Загружаю задачи…</div></div>';
+    section.innerHTML='<div class="section-title">Задача по заявке</div><div class="section-hint">Автоматическая задача подсказывает следующее действие и меняется вместе с этапом. «Выполнить» — дело сделано, «Снять» — больше не напоминать.</div><div class="request-task-list request-list"><div class="request-empty">Загружаю задачи…</div></div>';
     host.insertAdjacentElement('afterbegin', section);
   }
 

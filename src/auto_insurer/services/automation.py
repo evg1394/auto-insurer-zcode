@@ -16,13 +16,17 @@ logger = logging.getLogger(__name__)
 # The renewal tracker starts at 60 days, so the automatic task should too.
 RENEWAL_LEAD_DAYS = 60
 RENEWAL_WINDOW_DAYS = 14
-FOLLOW_UP_DAYS = 2
-FOLLOW_UP_TITLE = "Узнать решение клиента"
 REQUEST_TASK_TYPE = "request"
-REQUEST_TASK_DESCRIPTION = (
-    "Создано автоматически при появлении заявки. «Снять» — больше не напоминать по этой заявке."
-)
 TERMINAL_REQUEST_STATUSES = {"issued", "refused", "cancelled"}
+# One «next action» task per request, chosen by the stage. (title, days until due)
+REQUEST_STAGE_ACTIONS = {
+    "draft": ("Собрать данные по заявке", 1),
+    "awaiting_documents": ("Собрать документы", 2),
+    "calculating": ("Сделать расчёт", 1),
+    "quote_sent": ("Узнать решение клиента", 2),
+    "underwriting": ("Получить решение СК", 2),
+    "awaiting_payment": ("Проконтролировать оплату", 2),
+}
 
 
 def renewal_task_dates(end_date: date, today: date) -> tuple[date, date] | None:
@@ -129,42 +133,87 @@ def safe_ensure_client_renewal_task(
         logger.warning("Client renewal task was not created: %s", type(error).__name__)
 
 
-def ensure_request_task(
+def sync_request_task(
     session: Session, request: InsuranceRequest, today: date | None = None
 ) -> Task | None:
-    """One task per request: the agent's next action right after the request appears.
+    """Keep exactly one open «next action» task for a request, matching its current stage.
 
-    It is created automatically and is the only task the request needs. The agent completes it when the
-    work is done or dismisses it in one click; it is never recreated for the same request.
+    A finished request closes its task. A stage change updates the same task instead of creating a second
+    one, so the request never duplicates itself in the task feed. The agent may edit the due date; a manual
+    schedule is preserved.
     """
-    existing = session.scalar(
-        select(Task.id).where(Task.request_id == request.id, Task.task_type == REQUEST_TASK_TYPE)
-    )
-    if existing is not None:
+    if request.status in TERMINAL_REQUEST_STATUSES:
+        complete_request_tasks(session, request.id)
         return None
-    start = today or date.today()
-    due = start + timedelta(days=1)
+    action = REQUEST_STAGE_ACTIONS.get(request.status)
+    if action is None:
+        return None
+    title, days = action
+    today = today or date.today()
+    due = today + timedelta(days=days)
+    existing = session.scalar(
+        select(Task).where(
+            Task.request_id == request.id,
+            Task.task_type == REQUEST_TASK_TYPE,
+            Task.status.in_(("open", "in_progress")),
+        )
+    )
+    description = f"Следующее действие по заявке на этапе «{request.status}». Создано автоматически."
+    if existing is not None:
+        existing.title = title
+        existing.description = description
+        if not existing.schedule_manually_edited:
+            existing.start_date = today
+            existing.due_date = due
+            existing.base_start_date = today
+            existing.base_due_date = due
+        return existing
     task = Task(
         id=uuid4(), client_id=request.client_id, request_id=request.id,
-        title=f"Заявка: {request.title}"[:255],
-        description=REQUEST_TASK_DESCRIPTION,
-        task_type=REQUEST_TASK_TYPE, start_date=start, due_date=due,
-        base_start_date=start, base_due_date=due, recurrence="none", recurrence_years=1,
+        title=title, description=description,
+        task_type=REQUEST_TASK_TYPE, start_date=today, due_date=due,
+        base_start_date=today, base_due_date=due, recurrence="none", recurrence_years=1,
         status="open",
     )
     session.add(task)
     return task
 
 
+def ensure_request_task(
+    session: Session, request: InsuranceRequest, today: date | None = None
+) -> Task | None:
+    """Backward-compatible name for the one-task-per-request rule."""
+    return sync_request_task(session, request, today)
+
+
+def safe_sync_request_task(
+    session: Session, request: InsuranceRequest, today: date | None = None
+) -> None:
+    """Never blocks the request: a failed task must not lose the request the agent just saved."""
+    try:
+        with session.begin_nested():
+            sync_request_task(session, request, today)
+    except SQLAlchemyError as error:
+        logger.warning("Request task was not synced: %s", type(error).__name__)
+
+
 def safe_ensure_request_task(
     session: Session, request: InsuranceRequest, today: date | None = None
 ) -> None:
-    """Never blocks the request: a failed task must not lose the request the agent just created."""
-    try:
-        with session.begin_nested():
-            ensure_request_task(session, request, today)
-    except SQLAlchemyError as error:
-        logger.warning("Request task was not created: %s", type(error).__name__)
+    safe_sync_request_task(session, request, today)
+
+
+def next_request_task(session: Session, request_id) -> Task | None:
+    """The single open «next action» task of a request, if it exists."""
+    return session.scalar(
+        select(Task)
+        .where(
+            Task.request_id == request_id,
+            Task.task_type == REQUEST_TASK_TYPE,
+            Task.status.in_(("open", "in_progress")),
+        )
+        .order_by(Task.created_at.desc())
+    )
 
 
 def complete_request_tasks(session: Session, request_id) -> int:
@@ -179,43 +228,6 @@ def complete_request_tasks(session: Session, request_id) -> int:
         .values(status="completed", completed_at=datetime.now(UTC))
     )
     return result.rowcount or 0
-
-
-def ensure_follow_up_task(
-    session: Session, request: InsuranceRequest, today: date | None = None
-) -> Task | None:
-    """One open «find out the client's decision» task per request, due in two days."""
-    existing = session.scalar(
-        select(Task.id).where(
-            Task.request_id == request.id,
-            Task.task_type == "follow_up",
-            Task.status == "open",
-        )
-    )
-    if existing is not None:
-        return None
-    start = today or date.today()
-    due = start + timedelta(days=FOLLOW_UP_DAYS)
-    task = Task(
-        id=uuid4(), client_id=request.client_id, request_id=request.id, title=FOLLOW_UP_TITLE,
-        description="Предложение передано клиенту. Создано автоматически.",
-        task_type="follow_up", start_date=start, due_date=due, base_start_date=start,
-        base_due_date=due, recurrence="none", recurrence_years=1,
-    )
-    session.add(task)
-    return task
-
-
-def safe_ensure_follow_up_task(
-    session: Session, request: InsuranceRequest, today: date | None = None
-) -> None:
-    if not resolve_credentials(session, "auto_follow_up_task").available:
-        return
-    try:
-        with session.begin_nested():
-            ensure_follow_up_task(session, request, today)
-    except SQLAlchemyError as error:
-        logger.warning("Follow-up task was not created: %s", type(error).__name__)
 
 
 def backfill_renewal_tasks(session: Session, today: date | None = None) -> int:

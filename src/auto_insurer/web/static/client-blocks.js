@@ -70,6 +70,65 @@
     return data;
   }
 
+  function quickPasteHtml() {
+    return '<div class="block-quick-paste"><button class="button button-secondary" type="button" data-quick-paste>Вставить из буфера</button><span class="block-quick-paste-status" data-quick-paste-status></span></div>';
+  }
+
+  function parseClipboard(text) {
+    const set = (name, value) => {
+      const input = form.elements[name];
+      if (input && value && !input.value) {
+        input.value = value;
+        return 1;
+      }
+      return 0;
+    };
+    const iso = value => {
+      const match = /(\d{2})[.\/](\d{2})[.\/](\d{4})/.exec(value || '');
+      return match ? `${match[3]}-${match[2]}-${match[1]}` : null;
+    };
+    let filled = 0;
+    const name = (label) => {
+      const match = new RegExp(label + '[:\\s]+([А-ЯЁа-яё-]+)', 'i').exec(text);
+      return match ? match[1] : null;
+    };
+    filled += set('last_name', name('Фамилия'));
+    filled += set('first_name', name('Имя'));
+    filled += set('middle_name', name('Отчество'));
+    const birth = /Дата рождения[:\s]+([\d.\/]+)/i.exec(text);
+    if (birth) filled += set('birth_date', iso(birth[1]));
+    const issue = /Дата выдачи[:\s]+([\d.\/]+)/i.exec(text);
+    if (issue) filled += set('passport_issue_date', iso(issue[1]));
+    const code = /Код подразделения[:\s]+(\d{3}[-\s]?\d{3})/i.exec(text);
+    if (code) filled += set('passport_department_code', code[1].replace(/\s/g, '-'));
+    const issued = /Кем выдан[:\s]+([^\n]+)/i.exec(text);
+    if (issued) filled += set('passport_issued_by', issued[1].trim());
+    const tax = /ИНН[:\s]+(\d{10,12})/i.exec(text);
+    if (tax) filled += set('tax_id', tax[1]);
+    const passport = /(\d{4})\s*(?:№|номер)?\s*(\d{6})/.exec(text);
+    if (passport) {
+      filled += set('passport_series', passport[1]);
+      filled += set('passport_number', passport[2]);
+    }
+    return filled;
+  }
+
+  async function quickPaste() {
+    const status = form.querySelector('[data-quick-paste-status]');
+    let text = '';
+    try {
+      text = await navigator.clipboard.readText();
+    } catch (_) {
+      text = window.prompt('Вставьте текст из мессенджера:') || '';
+    }
+    if (!text.trim()) {
+      if (status) status.textContent = 'Буфер обмена пуст.';
+      return;
+    }
+    const filled = parseClipboard(text);
+    if (status) status.textContent = filled ? `Заполнено полей: ${filled}.` : 'Ничего не распознано.';
+  }
+
   function personalHtml(client) {
     if (client.client_type === 'organization') {
       return '<div class="block-grid">' +
@@ -88,7 +147,7 @@
       field('passport_department_code', 'Код подразделения', client.passport_department_code) +
       field('passport_issued_by', 'Кем выдан', client.passport_issued_by, 'text', '', true) +
       field('tax_id', 'ИНН', client.tax_id) +
-      '</div>' + area('comment', 'Комментарий', client.comment);
+      '</div>' + quickPasteHtml() + area('comment', 'Комментарий', client.comment);
   }
 
   function addressHtml(address) {
@@ -505,6 +564,11 @@
       request('/api/clients/' + clientId + '/objects/' + objectDelete.dataset.deleteObject, {
         method: 'DELETE',
       }).then(() => window.location.reload()).catch(error => showStatus(error.message, true));
+      return;
+    }
+    if (event.target.closest('[data-quick-paste]')) {
+      event.preventDefault();
+      quickPaste();
       return;
     }
     if (event.target.closest('[data-block-close]') || event.target.closest('[data-block-cancel]')) {

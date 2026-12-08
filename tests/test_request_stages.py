@@ -1,4 +1,4 @@
-"""The request stage vocabulary: Черновик → На расчёте → … → Полис выпущен."""
+"""The request stage vocabulary: Новая → Документы → Расчёт → КП отправлено → … → Полис оформлен."""
 import re
 from pathlib import Path
 
@@ -16,17 +16,19 @@ OLD_CODES = ("awaiting_decision", "offer_sent", "data_collection", "issuance")
 
 def test_stage_list_matches_the_owner_vocabulary():
     assert list(STATUS_LABELS) == [
-        "draft", "calculating", "awaiting_documents", "underwriting",
+        "draft", "awaiting_documents", "calculating", "quote_sent", "underwriting",
         "awaiting_payment", "issued", "refused", "cancelled",
     ]
-    assert STATUS_LABELS["draft"] == "Черновик"
-    assert STATUS_LABELS["awaiting_documents"] == "Ожидает документы"
+    assert STATUS_LABELS["draft"] == "Новая"
+    assert STATUS_LABELS["awaiting_documents"] == "Документы"
+    assert STATUS_LABELS["calculating"] == "Расчёт"
+    assert STATUS_LABELS["quote_sent"] == "КП отправлено"
     assert STATUS_LABELS["underwriting"] == "Андеррайтинг"
-    assert STATUS_LABELS["awaiting_payment"] == "Ожидает оплаты"
-    assert STATUS_LABELS["issued"] == "Полис выпущен"
-    assert STATUS_LABELS["refused"] == "Отклонена агентом"
-    assert STATUS_LABELS["cancelled"] == "Отменена клиентом"
-    assert ACTIVE_STATUSES == tuple(STATUS_LABELS)[:5]
+    assert STATUS_LABELS["awaiting_payment"] == "Оформление"
+    assert STATUS_LABELS["issued"] == "Полис оформлен"
+    assert STATUS_LABELS["refused"] == "Отказ"
+    assert STATUS_LABELS["cancelled"] == "Отмена"
+    assert ACTIVE_STATUSES == tuple(STATUS_LABELS)[:6]
     assert TERMINAL_STATUSES == {"issued", "refused", "cancelled"}
 
 
@@ -65,13 +67,15 @@ def test_migration_rewrites_requests_and_history():
 def test_dashboard_and_pipeline_show_the_new_stages():
     assert [status for status, _ in ACTIVE_STAGES] == list(ACTIVE_STATUSES)
     assert [label for _, label in ACTIVE_STAGES] == [
-        "Черновики", "На расчёте", "Ожидают документы", "Андеррайтинг", "Ожидают оплаты",
+        "Новые", "Документы", "Расчёт", "КП отправлено", "Андеррайтинг", "Оформление",
     ]
     pipeline = (SRC / "web/static/pipeline.js").read_text(encoding="utf-8")
-    for status, label in zip(ACTIVE_STATUSES, ("Черновик", "На расчёте", "Ожидает документы", "Андеррайтинг", "Ожидает оплаты")):
+    for status, label in zip(
+        ACTIVE_STATUSES,
+        ("Новая", "Документы", "Расчёт", "КП отправлено", "Андеррайтинг", "Оформление"),
+    ):
         assert f"id:'{status}',label:'{label}'" in pipeline
-    assert "id:'new'" not in pipeline and "awaiting_decision" not in pipeline
-    assert "label:'Отклонена агентом'" in pipeline and "label:'Отменена клиентом'" in pipeline
+    assert "label:'Отказ'" in pipeline and "label:'Отмена'" in pipeline
 
 
 def test_request_and_client_views_use_the_new_labels():
@@ -79,6 +83,7 @@ def test_request_and_client_views_use_the_new_labels():
     workspace = (SRC / "web/static/client-workspace.js").read_text(encoding="utf-8")
     theme = (SRC / "web/static/theme.js").read_text(encoding="utf-8")
     for text in (request_ui, workspace, theme):
-        assert "awaiting_payment: 'Ожидает оплаты'" in text or "['Ожидает оплаты','gold']" in text
+        assert "Оформление" in text and "Отказ" in text
+    assert "quote_sent: 'КП отправлено'" in request_ui
     assert "underwriting: 'Андеррайтинг'" in request_ui
-    assert "issued: 'Полис выпущен'" in request_ui
+    assert "issued: 'Полис оформлен'" in request_ui

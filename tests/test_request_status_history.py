@@ -15,6 +15,9 @@ class FakeSession:
     def add(self, obj):
         self.added.append(obj)
 
+    def scalar(self, statement):
+        return None
+
 
 def _request(status="draft"):
     return SimpleNamespace(

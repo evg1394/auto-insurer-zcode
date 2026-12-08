@@ -24,6 +24,9 @@ class FakeSession:
     def add(self, item):
         self.added.append(item)
 
+    def scalar(self, statement):
+        return None
+
 
 def test_record_event_builds_a_journal_row():
     session = FakeSession()

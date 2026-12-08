@@ -141,10 +141,11 @@ shared, but the second instance does not disturb the first one on port 8765.
   objects are still pending (the objects block lists cars only). Step 124 added non-vehicle insured objects
   (flat/house/room/land) and per-product request fields for KASKO, mortgage, VZR, accident and property.
   Step 125 fixed conditional block visibility (global `[hidden]`), merged duplicate types and hid the owner
-  for non-vehicle products.
+  for non-vehicle products. Step 126 reworked the case flow: one universal funnel, an archive for refusals,
+  one next-action task per request, a startup hint and quick clipboard/file input.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 822 tests pass and 7 skip locally without a database; CI starts `postgres:17`
-  and runs all **829** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
+- Checks: with `PYTHONUTF8=1` 828 tests pass and 7 skip locally without a database; CI starts `postgres:17`
+  and runs all **835** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
   (Playwright/Chromium) is not in CI yet — a separate infrastructure task.
 
 Known limitations / debt:

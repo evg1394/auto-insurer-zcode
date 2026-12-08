@@ -32,11 +32,9 @@ def change_request_status(
         payload={"from": previous_status, "to": new_status, "source": source},
     )
     request.status = new_status
-    if new_status in {"issued", "refused", "cancelled"}:
-        # A finished request no longer needs its «take it into work» reminder.
-        from .automation import complete_request_tasks
+    from .automation import sync_request_task
 
-        complete_request_tasks(session, request.id)
+    sync_request_task(session, request)
     return True
 
 

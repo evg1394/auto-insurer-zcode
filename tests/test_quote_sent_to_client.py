@@ -33,9 +33,8 @@ FOLLOW_UPS = []
 
 @pytest.fixture(autouse=True)
 def _follow_up_recorder(monkeypatch):
-    FOLLOW_UPS.clear()
     monkeypatch.setattr(
-        calculations, "safe_ensure_follow_up_task", lambda session, request: FOLLOW_UPS.append(request)
+        "auto_insurer.services.automation.sync_request_task", lambda session, request: None
     )
 
 
@@ -61,17 +60,17 @@ def test_column_exists_and_is_nullable():
     assert InsuranceQuote.__table__.columns["sent_to_client_at"].nullable is True
 
 
-def test_sending_records_time_and_moves_request_to_awaiting_payment():
+def test_sending_records_time_and_moves_request_to_quote_sent():
     quote, request = _quote(), _request("calculating")
     session = FakeSession(quote, request)
     mark_quote_sent(session, "r1", "q1", True)
     assert isinstance(quote.sent_to_client_at, datetime) and quote.sent_to_client_at.tzinfo == UTC
-    assert request.status == "awaiting_payment"
+    assert request.status == "quote_sent"
     assert session.added[0].source == "quote_sent" and session.commits == 1
 
 
 def test_sending_never_regresses_a_later_stage():
-    for later in ("awaiting_payment", "issued", "refused", "cancelled"):
+    for later in ("quote_sent", "awaiting_payment", "issued", "refused", "cancelled"):
         request = _request(later)
         mark_quote_sent(FakeSession(_quote(), request), "r1", "q1", True)
         assert request.status == later
@@ -91,9 +90,9 @@ def test_sending_twice_keeps_the_first_timestamp():
 
 
 def test_undo_clears_the_fact_without_changing_request_status():
-    quote, request = _quote(sent=datetime.now(UTC)), _request("awaiting_payment")
+    quote, request = _quote(sent=datetime.now(UTC)), _request("quote_sent")
     mark_quote_sent(FakeSession(quote, request), "r1", "q1", False)
-    assert quote.sent_to_client_at is None and request.status == "awaiting_payment"
+    assert quote.sent_to_client_at is None and request.status == "quote_sent"
 
 
 def test_unknown_quote_returns_none():
@@ -139,14 +138,3 @@ def test_request_form_keeps_stage_in_sync_after_marking_sent():
     )
     assert "/sent'" in script
     assert "currentRequest.status = fresh.status" in script
-
-
-def test_follow_up_task_only_on_first_send_never_on_repeat_or_undo():
-    quote, request = _quote(), _request("quoted")
-    session = FakeSession(quote, request)
-    mark_quote_sent(session, "r1", "q1", True)
-    assert FOLLOW_UPS == [request]
-    mark_quote_sent(session, "r1", "q1", True)  # already sent: no second task
-    assert FOLLOW_UPS == [request]
-    mark_quote_sent(session, "r1", "q1", False)
-    assert FOLLOW_UPS == [request]

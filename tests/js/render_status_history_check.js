@@ -14,8 +14,8 @@ const html = renderStatusHistory(rows);
 console.log(JSON.stringify({
   empty: renderStatusHistory([]),
   itemCount: (html.match(/request-item/g) || []).length,
-  transition: html.includes('На расчёте → <strong>Ожидает оплаты</strong>'),
+  transition: html.includes('Расчёт → <strong>Оформление</strong>'),
   sourceLabel: html.includes('передано клиенту'),
-  nullFromShown: html.includes('— → <strong>Черновик</strong>'),
+  nullFromShown: html.includes('— → <strong>Новая</strong>'),
   unknownSourceKept: html.includes('something_new'),
 }));

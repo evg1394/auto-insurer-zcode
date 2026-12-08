@@ -11,11 +11,12 @@ from sqlalchemy.orm import Session
 from ..models import Client, InsuranceQuote, InsuranceRequest, IssuedPolicy
 
 ACTIVE_STAGES = (
-    ("draft", "Черновики"),
-    ("calculating", "На расчёте"),
-    ("awaiting_documents", "Ожидают документы"),
+    ("draft", "Новые"),
+    ("awaiting_documents", "Документы"),
+    ("calculating", "Расчёт"),
+    ("quote_sent", "КП отправлено"),
     ("underwriting", "Андеррайтинг"),
-    ("awaiting_payment", "Ожидают оплаты"),
+    ("awaiting_payment", "Оформление"),
 )
 EXPIRING_WITHIN_DAYS = 30
 LIST_LIMIT = 5

@@ -75,6 +75,11 @@ def validate_status_change(
         raise RequestStatusError(
             "Статус «Полис выпущен» ставится только после записи оформленного полиса по заявке."
         )
+    if new == "quote_sent" and not has_sent_quote:
+        raise RequestStatusError(
+            "Статус «КП отправлено» ставится после того, как предложение передано клиенту: "
+            "отметьте передачу у предложения."
+        )
     if new == "awaiting_payment" and not has_sent_quote:
         raise RequestStatusError(
             "Статус «Ожидает оплаты» ставится после того, как предложение передано клиенту: "
@@ -244,7 +249,7 @@ def create_request(
         payload={"insurance_type": data.insurance_type, "status": "draft"},
     )
     session.commit()
-    # Every new request gets exactly one «take it into work» task; the request itself is already saved.
+    # Every new request gets one «next action» task, chosen by its initial stage.
     safe_ensure_request_task(session, request)
     session.commit()
     return get_request(session, request.id)

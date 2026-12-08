@@ -14,7 +14,6 @@ from ..schemas import (
     InsuranceQuoteRead,
     InsuranceQuoteStatusUpdate,
 )
-from .automation import safe_ensure_follow_up_task
 from .status_history import change_request_status
 
 REQUEST_CALCULATION_START_STATUSES = {"draft", "awaiting_documents", "underwriting"}
@@ -191,7 +190,9 @@ def update_quote_status(
     session.refresh(quote)
     return InsuranceQuoteRead.model_validate(quote)
 
-REQUEST_AWAITING_PAYMENT_FROM = {"draft", "calculating", "awaiting_documents", "underwriting", "awaiting_payment"}
+REQUEST_QUOTE_SENT_FROM = {
+    "draft", "awaiting_documents", "calculating", "underwriting",
+}
 
 
 class QuoteStateError(ValueError):
@@ -220,11 +221,9 @@ def mark_quote_sent(
         if newly_sent:
             quote.sent_to_client_at = datetime.now(UTC)
         request = session.get(InsuranceRequest, request_id)
-        if request is not None:
-            if newly_sent:
-                safe_ensure_follow_up_task(session, request)
+        if request is not None and newly_sent:
             _advance_request_status(
-                session, request, REQUEST_AWAITING_PAYMENT_FROM, "awaiting_payment", "quote_sent"
+                session, request, REQUEST_QUOTE_SENT_FROM, "quote_sent", "quote_sent"
             )
     else:
         quote.sent_to_client_at = None

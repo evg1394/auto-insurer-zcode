@@ -1,4 +1,4 @@
-"""A new request gets one automatic «take it into work» task, and the request UI can close it in one click."""
+"""One automatic «next action» task per request, updated when the stage changes."""
 import contextlib
 from datetime import date, datetime
 from pathlib import Path
@@ -14,10 +14,8 @@ from auto_insurer.db import get_session
 from auto_insurer.models import InsuranceRequest, Task
 from auto_insurer.schemas import InsuranceRequestCreate
 from auto_insurer.services import automation, requests
-from auto_insurer.services.automation import (
-    ensure_request_task,
-    safe_ensure_request_task,
-)
+from auto_insurer.services.automation import ensure_request_task, safe_ensure_request_task
+from auto_insurer.services.request_statuses import STATUS_LABELS
 from auto_insurer.services.status_history import change_request_status
 from auto_insurer.services.task_directory import TYPE_LABELS, TYPE_OPTIONS
 from auto_insurer.services.tasks import start_task
@@ -60,14 +58,23 @@ def _request(**overrides):
     return SimpleNamespace(**values)
 
 
-def test_request_task_is_created_once_with_the_next_day_deadline():
-    request = _request()
+def _task(request, title="Собрать документы", due=date(2026, 11, 20)):
+    return SimpleNamespace(
+        id=uuid4(), client_id=request.client_id, request_id=request.id, title=title,
+        description="", status="open", task_type="request", start_date=date(2026, 11, 18),
+        due_date=due, base_start_date=date(2026, 11, 18), base_due_date=due,
+        schedule_manually_edited=False, recurrence="none", recurrence_years=1,
+    )
+
+
+def test_request_task_uses_the_stage_action_and_due_date():
+    request = _request(status="draft")
     session = FakeSession(scalar_results=[None])
     task = ensure_request_task(session, request, today=date(2026, 11, 18))
     assert task is not None
     assert task.request_id == request.id and task.client_id == request.client_id
     assert task.task_type == "request" and task.status == "open"
-    assert task.title == "Заявка: ОСАГО — Иванов Иван"
+    assert task.title == "Собрать данные по заявке"
     assert task.start_date == date(2026, 11, 18)
     assert task.due_date == date(2026, 11, 19)
     assert task.base_due_date == task.due_date
@@ -76,10 +83,35 @@ def test_request_task_is_created_once_with_the_next_day_deadline():
     assert session.added == [task]
 
 
-def test_second_request_task_is_not_created():
-    session = FakeSession(scalar_results=[uuid4()])
-    assert ensure_request_task(session, _request(), today=date(2026, 11, 18)) is None
+def test_second_call_updates_the_same_task_instead_of_creating_another():
+    request = _request(status="quote_sent")
+    existing = _task(request)
+    session = FakeSession(scalar_results=[existing])
+    task = ensure_request_task(session, request, today=date(2026, 11, 18))
+    assert task is existing
     assert session.added == []
+    assert existing.title == "Узнать решение клиента"
+    assert existing.due_date == date(2026, 11, 20)
+
+
+def test_manual_due_date_is_preserved_on_stage_change():
+    request = _request(status="calculating")
+    existing = _task(request, due=date(2026, 12, 1))
+    existing.schedule_manually_edited = True
+    session = FakeSession(scalar_results=[existing])
+    ensure_request_task(session, request, today=date(2026, 11, 18))
+    assert existing.title == "Сделать расчёт"
+    assert existing.due_date == date(2026, 12, 1)
+
+
+def test_every_active_stage_has_a_next_action():
+    assert set(automation.REQUEST_STAGE_ACTIONS) == {
+        "draft", "awaiting_documents", "calculating", "quote_sent", "underwriting",
+        "awaiting_payment",
+    }
+    assert set(STATUS_LABELS) - {"issued", "refused", "cancelled"} == set(
+        automation.REQUEST_STAGE_ACTIONS
+    )
 
 
 class NestedSession(FakeSession):
@@ -135,17 +167,21 @@ def test_finished_request_closes_its_open_automatic_task():
     assert "tasks.status IN" in sql
 
 
-def test_non_terminal_status_keeps_the_task_open():
+def test_non_terminal_status_updates_the_task_in_place():
     request = _request(status="draft")
-    session = FakeSession()
+    existing = _task(request)
+    session = FakeSession(scalar_results=[existing])
     assert change_request_status(session, request, "calculating", "manual") is True
+    assert request.status == "calculating"
+    assert existing.title == "Сделать расчёт"
     assert session.statements == []
+    assert session.added and not any(isinstance(item, Task) for item in session.added)
 
 
 def test_dismiss_endpoint_cancels_the_task(monkeypatch):
     payload = {
         "id": str(uuid4()), "client_id": None, "client_name": None, "request_id": None,
-        "request_title": None, "title": "Взять в работу", "description": None,
+        "request_title": None, "title": "Собрать данные по заявке", "description": None,
         "status": "cancelled", "task_type": "request", "start_date": "2026-11-18",
         "due_date": "2026-11-19", "recurrence": "none", "recurrence_years": 1,
         "schedule_manually_edited": False, "completed_at": datetime.now().isoformat(),
@@ -165,13 +201,12 @@ def test_dismiss_endpoint_cancels_the_task(monkeypatch):
 
 def test_request_ui_offers_done_and_dismiss_for_the_automatic_task():
     script = (STATIC / "request-ui.js").read_text(encoding="utf-8")
-    assert "Взять в работу" in script and "Отменить" in script
-    assert "data-start-request-task" in script
-    assert "data-cancel-request-task" in script
+    assert "Выполнить" in script and "Снять" in script
     assert "data-complete-request-task" in script
-    assert "/start" in script and "/dismiss" in script
+    assert "data-cancel-request-task" in script
+    assert "Взять в работу" not in script
+    assert "/dismiss" in script
     assert "task.task_type==='request'" in script
-    assert "data-new-request-task" not in script  # no more manual task-link step
 
 
 def test_request_task_type_is_visible_in_the_tasks_page():
@@ -214,13 +249,13 @@ class StartSession:
         return None
 
 
-def test_taking_a_request_task_into_work_moves_the_request_forward():
+def test_starting_the_task_does_not_move_the_request_stage_by_itself():
     request = SimpleNamespace(id=uuid4(), client_id=uuid4(), title="ОСАГО", status="draft")
     client = SimpleNamespace(client_type="person", organization_name=None,
                              last_name="Иванов", first_name="Иван", middle_name=None)
     task = SimpleNamespace(
         id=uuid4(), client_id=request.client_id, client=client, request_id=request.id,
-        request=request, title="Взять в работу: ОСАГО", description=None, status="open",
+        request=request, title="Собрать данные по заявке", description=None, status="open",
         task_type="request", start_date=date(2026, 11, 18), due_date=date(2026, 11, 19),
         recurrence="none", recurrence_years=1, schedule_manually_edited=False,
         completed_at=None, created_at=None, updated_at=None,
@@ -229,8 +264,7 @@ def test_taking_a_request_task_into_work_moves_the_request_forward():
     result = start_task(session, task.id)
     assert result["status"] == "in_progress"
     assert task.status == "in_progress"
-    assert task.title == "Заявка: ОСАГО"  # the instruction in a legacy title is gone
-    assert request.status == "calculating"
+    assert request.status == "draft"
     assert session.commits == 1
 
 

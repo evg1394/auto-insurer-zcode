@@ -693,7 +693,7 @@ class VehicleSearchResult(BaseModel):
 
 
 INSURANCE_TYPES_PATTERN = r"^(osago|kasko|mortgage|accident|travel|property|dms|ifl|vzr|other)$"
-REQUEST_STATUS_PATTERN = r"^(draft|calculating|awaiting_documents|underwriting|awaiting_payment|issued|refused|cancelled)$"
+REQUEST_STATUS_PATTERN = r"^(draft|awaiting_documents|calculating|quote_sent|underwriting|awaiting_payment|issued|refused|cancelled)$"
 REQUEST_SOURCE_PATTERN = r"^(telegram|max|whatsapp|phone|email|manual|renewal|other)$"
 PARTICIPANT_ROLE_PATTERN = r"^(owner|policyholder|driver|insured|beneficiary|borrower|co_borrower|other)$"
 
