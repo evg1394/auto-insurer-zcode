@@ -321,8 +321,8 @@ $env:PYTHONUTF8='1'
 foreach ($f in Get-ChildItem src\auto_insurer\web\static\*.js) { node --check $f.FullName }
 ```
 
-Сейчас локально проходят **838 тестов** (7 тестов PostgreSQL пропускаются без `TEST_DATABASE_URL`), в CI с
-PostgreSQL — **845**. Ruff и `node --check` чистые.
+Сейчас локально проходят **840 тестов** (7 тестов PostgreSQL пропускаются без `TEST_DATABASE_URL`), в CI с
+PostgreSQL — **847**. Ruff и `node --check` чистые.
 
 Миграции применяются автоматически при запуске; вручную:
 
