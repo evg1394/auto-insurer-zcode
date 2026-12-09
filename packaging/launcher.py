@@ -128,11 +128,18 @@ def random_password(length: int = 24) -> str:
 
 def link_data(data: Path) -> None:
     link = INSTALL / "data"
-    if link.exists():
+    if os.path.lexists(link):
         return
     code, output = run(["cmd.exe", "/c", "mklink", "/J", str(link), str(data)], timeout=30)
     if code != 0:
-        raise RuntimeError("Не удалось связать папку данных: " + output.strip())
+        # A concurrent first start can create the junction between the check and mklink.
+        if os.path.lexists(link):
+            return
+        log("mklink failed: " + output.strip())
+        raise RuntimeError(
+            "Не удалось связать папку данных. Проверьте, что папка программы доступна для записи, "
+            "и повторите запуск."
+        )
 
 
 def ensure_database(data: Path) -> None:

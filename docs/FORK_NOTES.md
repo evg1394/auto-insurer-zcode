@@ -148,7 +148,7 @@ shared, but the second instance does not disturb the first one on port 8765.
   Step 130 removed the extra page scrollbar in the funnel. Step 131 made the seven columns fit wide screens and
   removed the leftover page scroll. Step 132 found and removed the board's own vertical scroll area. Step 134
   capped the completed/archive previews and added the `/api/requests/board` endpoint. Step 135 added the Windows
-  installer and the `packaging/` build scripts; version 0.1.0 is tagged and published, and the repository is public.
+  installer and the `packaging/` build scripts; version 0.1.1 is tagged and published, and the repository is public.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
 - Checks: with `PYTHONUTF8=1` 834 tests pass and 7 skip locally without a database; CI starts `postgres:17`
   and runs all **841** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E

@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "0.1.0",
+    [string]$Version = "",
     [string]$OutputDir = "",
     [switch]$SkipPortable
 )
@@ -8,6 +8,11 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 if (-not $OutputDir) { $OutputDir = Join-Path $Root "dist" }
 $Iscc = Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe"
+if (-not $Version) {
+    $IssText = Get-Content (Join-Path $PSScriptRoot "installer.iss") -Raw
+    $Version = [regex]::Match($IssText, '#define MyAppVersion "([^"]+)"').Groups[1].Value
+}
+if (-not $Version) { throw "Не удалось определить версию из installer.iss" }
 
 if (-not $SkipPortable) {
     powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "build-portable.ps1") -Version $Version
