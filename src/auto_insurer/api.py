@@ -269,6 +269,7 @@ from .services.tasks import (
     update_task,
 )
 from .services.trash import ENTITY_LABELS, list_deleted, purge_item, restore_item
+from .services.updates import check_for_update
 from .services.vehicle_catalog import VehicleCatalogUnavailable, get_vehicle_catalog
 from .services.vehicles import (
     archive_vehicle,
@@ -389,6 +390,11 @@ def health() -> dict[str, str]:
     with engine.connect() as connection:
         connection.execute(text("SELECT 1"))
     return {"status": "ok", "database": "ok"}
+
+
+@app.get("/api/system/update")
+def update_status() -> dict[str, object]:
+    return check_for_update()
 
 
 @app.post("/api/system/shutdown")

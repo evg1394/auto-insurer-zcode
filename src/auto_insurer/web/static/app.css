@@ -402,6 +402,15 @@ textarea { resize: vertical; }
 .startup-badge.is-danger { background: rgba(190, 55, 70, .16); color: #ff9aa6; }
 .startup-badge.is-warning { background: rgba(214, 158, 46, .16); color: #ffd28a; }
 .startup-link { margin-left: auto; color: var(--accent); font-weight: 600; }
+.update-banner { position: fixed; z-index: 2500; left: 50%; top: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: min(760px, calc(100vw - 32px)); padding: 10px 14px; border: 1px solid rgba(var(--accent-rgb), .45); border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: 0 12px 40px rgba(0,0,0,.28); font-size: 13px; }
+.update-banner .button { padding: 6px 10px; }
+.help-page { max-width: 1180px; }
+.help-intro { margin: 0 0 18px; padding: 16px 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--muted); line-height: 1.6; }
+.help-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; align-items: start; }
+.help-card { padding: 14px 16px; margin: 0; }
+.help-card summary { cursor: pointer; font-weight: 600; color: var(--text); }
+.help-card ul { margin: 10px 0 0 18px; color: var(--muted); line-height: 1.55; }
+.help-card a { color: var(--accent); }
 .block-quick-paste { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
 .block-quick-paste-status { color: var(--muted); font-size: 12px; }
 [data-client-ocr].is-drop-target { outline: 2px dashed var(--accent); outline-offset: 6px; border-radius: 12px; }
