@@ -1,5 +1,5 @@
 ﻿#define MyAppName "AutoInsurer CRM"
-#define MyAppVersion "0.1.4"
+#define MyAppVersion "0.1.5"
 #define MyAppPublisher "AutoInsurer"
 #define MyAppPython "python\pythonw.exe"
 
@@ -67,10 +67,18 @@ begin
     'По умолчанию данные хранятся отдельно от программы — в профиле пользователя. ' +
     'Можно выбрать другую папку, например на диске D:.',
     False, '');
-  DataPage.Add('');
+  DataPage.Add('Папка данных:');
   DataPage.Values[0] := ExpandConstant('{localappdata}\AutoInsurer\data');
   if ExpandConstant('{param:DATA|}') <> '' then
     DataPage.Values[0] := ExpandConstant('{param:DATA|}');
+end;
+
+function UpdateReadyMemo(Space, NewLine, MemoUserInfo, MemoDirInfo, MemoTypeInfo,
+  MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
+begin
+  Result := MemoDirInfo + NewLine + NewLine +
+    'Папка данных:' + NewLine + Space + DataPage.Values[0] + NewLine + NewLine +
+    MemoGroupInfo + MemoTasksInfo;
 end;
 
 function GetDataDir(Param: String): String;

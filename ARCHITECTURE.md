@@ -223,56 +223,48 @@ The primary relational database is PostgreSQL, running locally on the Windows PC
 
 No Docker and no cloud-hosted database are required.
 
-The installer/application setup should treat PostgreSQL as a managed local dependency so the user does not need to operate it manually.
+The Windows installer bundles PostgreSQL 18 as a portable runtime (port 5433). `launcher.py` initialises the
+cluster, starts it on demand, applies Alembic migrations and stops it when the CRM exits. The user chooses a
+data folder; the installer creates a junction `{app}\data` to it.
 
-The application should use a dedicated local application-data directory containing at least:
+The application uses a dedicated local application-data directory containing at least:
 
-- PostgreSQL connection/configuration information;
+- PostgreSQL cluster and connection configuration;
 - documents/attachments;
 - backups;
 - application configuration;
-- logs.
+- logs (`launcher.log`, `app.log`, `postgres.log`).
 
 The database must never be treated as the only copy of user documents.
 
 ## 9. n8n integration
 
-The application will expose a local HTTP API, bound to localhost only by default.
+The CRM exposes a local HTTP API, bound to localhost only by default:
 
-Conceptually:
+http://127.0.0.1:8898/api/...
 
-http://127.0.0.1:<port>/api/...
-
-The API will support operations such as:
+The API supports operations such as:
 
 - create/find/update clients;
-- create/update requests;
+- create/update requests and their statuses;
 - read request data for automation;
 - create tasks;
-- record calculation results;
-- create/update policies;
-- create renewals;
-- receive/emit automation events.
+- read calculation results and policies;
+- create/update policies and renewals;
+- receive/emit automation events (`/api/automation/events`, `/api/automation/daily`,
+  `/api/automation/renewals`, `/api/automation/tasks/overdue`).
 
-n8n remains an automation/orchestration layer. The CRM remains the system of record for its own domain data.
+n8n is **not bundled** with the CRM. It is installed separately at the user's choice; the CRM only provides
+the API token and documentation. n8n remains an automation/orchestration layer, not the CRM data store.
 
-The CRM API is the preferred boundary for business operations. Direct PostgreSQL access from n8n may be used for carefully controlled reporting/integration cases, but n8n must not depend on internal table structure for core business workflows.
+The CRM API is the preferred boundary for business operations. Direct PostgreSQL access from n8n is not
+supported for core workflows.
 
-## 10. Browser automation boundary
+## 10. Browser automation boundary (removed)
 
-Browser automation for insurance company and aggregator websites is a separate integration layer.
-
-The core CRM must not depend on browser automation being available.
-
-A future provider integration may:
-
-1. read structured request data from the CRM;
-2. open the provider website in a controlled browser session;
-3. populate permitted fields;
-4. pause for human review where appropriate;
-5. record the result as a calculation attempt and/or quote.
-
-Each provider integration should be isolated so that changes to one website do not destabilize the core CRM.
+The browser extension and PySide6 UI were removed on 2026-12-03. Browser automation of insurer/aggregator
+websites is no longer part of the project; integrations with insurers are API-only when keys and documentation
+appear.
 
 ## 11. AI and semantic search
 

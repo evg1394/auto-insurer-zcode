@@ -1,5 +1,7 @@
 # Development log — Dashboard + Tasks
 
+> **Исторический документ.** Оставлен для истории; актуальные инструкции — README, Wiki, docs/SESSION_START.md.
+
 ## Decision
 The CRM home page is now the operational dashboard rather than the client list. The client list is available at `/clients`.
 

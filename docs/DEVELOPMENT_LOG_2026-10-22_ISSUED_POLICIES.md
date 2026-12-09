@@ -1,5 +1,7 @@
 # Issued policy foundation ? 2026-10-22
 
+> **Исторический документ.** Оставлен для истории; актуальные инструкции — README, Wiki, docs/SESSION_START.md.
+
 ## Scope
 
 - Added `issued_policies` via migration `0026_issued_policies`.

@@ -1,5 +1,7 @@
 # Integrations centre — design (stage 4)
 
+> **Исторический документ.** Оставлен для истории; актуальные инструкции — README, Wiki, docs/SESSION_START.md.
+
 Goal: one place in the CRM to see, enable/disable and diagnose every external service
 (DaData now; insurer APIs, LLM/MCP later) without editing `.env` by hand.
 

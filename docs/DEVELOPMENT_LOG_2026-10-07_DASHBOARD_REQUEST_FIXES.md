@@ -1,5 +1,7 @@
 # Development log — 2026-10-07 — dashboard/request creation fixes
 
+> **Исторический документ.** Оставлен для истории; актуальные инструкции — README, Wiki, docs/SESSION_START.md.
+
 ## User-observed issues
 - Dashboard metric clicks changed the main task block, producing duplicate or empty sections alongside the dedicated «На сегодня» / «Следующие 7 дней» blocks.
 - «+ Новая заявка» on the dashboard navigated to /clients?newRequest=1 instead of opening the request flow in place.

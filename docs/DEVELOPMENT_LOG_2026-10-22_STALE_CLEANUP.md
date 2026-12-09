@@ -1,5 +1,7 @@
 # Automatic stale calculation cleanup ? 2026-10-22
 
+> **Исторический документ.** Оставлен для истории; актуальные инструкции — README, Wiki, docs/SESSION_START.md.
+
 ## Implemented
 
 - Added migration `0027_stale_calc_marker` and persisted `requests.needs_fresh_calculation`.
