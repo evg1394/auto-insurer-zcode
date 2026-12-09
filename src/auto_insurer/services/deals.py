@@ -5,7 +5,7 @@ import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..models import InsuranceRequest
@@ -52,8 +52,12 @@ def deals_summary(
     rows = list_deals(session, start=start, end=end)
     amounts = [amount for row in rows if (amount := parse_deal_amount(row.comment)) is not None]
     total = sum(amounts, Decimal(0))
+    ever_count = session.scalar(
+        select(func.count()).select_from(InsuranceRequest).where(InsuranceRequest.source == "other")
+    ) or 0
     return {
         "count": len(rows),
+        "ever_count": ever_count,
         "priced": len(amounts),
         "premium": money(total),
         "average": money(total / len(amounts)) if amounts else money(None),

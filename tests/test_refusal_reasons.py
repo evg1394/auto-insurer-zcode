@@ -40,7 +40,7 @@ def test_settings_page_lists_reasons(monkeypatch):
     assert "Причины отказа" in body and "Слишком дорого" in body
     assert "data-reason-new" in body and "data-reason-list" in body
     assert "reasons.js?v=20261119-1" in body
-    assert "app.css?v=20261207-18" in body
+    assert "app.css?v=20261207-19" in body
 
 
 def test_reasons_api_crud(monkeypatch):

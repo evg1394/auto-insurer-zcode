@@ -13,6 +13,9 @@ class _Session:
     def scalars(self, statement):
         return SimpleNamespace(all=lambda: self.rows)
 
+    def scalar(self, statement):
+        return len(self.rows)
+
 
 def test_deal_amount_is_parsed_from_the_comment():
     assert deals.parse_deal_amount("Стоимость: 7 302,09\nЭтап: Успешно закрыто") == Decimal("7302.09")
@@ -27,5 +30,5 @@ def test_deals_summary_counts_and_sums_the_period():
     ]
     summary = deals.deals_summary(_Session(rows), start=date(2025, 1, 1), end=date(2025, 12, 31))
     assert summary == {
-        "count": 2, "priced": 2, "premium": "12 302,09", "average": "6 151,04",
+        "count": 2, "ever_count": 2, "priced": 2, "premium": "12 302,09", "average": "6 151,04",
     }

@@ -15,6 +15,7 @@ class ProviderSpec:
     needs_secret: bool = True
     default_enabled: bool = True
     generated: bool = False  # the secret is a pairing code created by the CRM, not typed in
+    hidden: bool = False  # kept for tests/connectors but not shown on the Интеграции page
 
 
 SPECS: dict[str, ProviderSpec] = {
@@ -23,6 +24,7 @@ SPECS: dict[str, ProviderSpec] = {
         "Демо-страховая — тестовые расчёты (вымышленные цены, ничего не отправляется наружу)",
         needs_secret=False,
         default_enabled=False,
+        hidden=True,
     ),
     "automation": ProviderSpec(
         "Автоматизация — n8n и другие локальные сценарии (API-токен)",
@@ -107,7 +109,11 @@ def _public_view(session: Session, provider: str) -> dict[str, object]:
 
 
 def list_integrations(session: Session) -> list[dict[str, object]]:
-    return [_public_view(session, provider) for provider in PROVIDERS]
+    return [
+        _public_view(session, provider)
+        for provider, spec in SPECS.items()
+        if not spec.hidden
+    ]
 
 
 def get_integration(session: Session, provider: str) -> dict[str, object]:

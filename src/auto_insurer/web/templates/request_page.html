@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
 <title>{{ request_title }} — AutoInsurer</title>
-<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261207-18">
+<link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261207-19">
 </head>
 <body data-request-page="1">
 <div class="app-shell">
-<aside class="sidebar"><div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM</div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/summary">Сводка дня</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item" href="/calendar">Календарь</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item" href="/renewals">Продления</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a><a class="nav-item" href="/help">Справка</a></nav><div class="sidebar-footer theme-entry"><span>Локальная CRM</span><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Оформление</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
+<aside class="sidebar"><div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM · <button class="version-link" type="button" data-check-update title="Проверить обновления">v{{ app_version }}</button></div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/summary">Сводка дня</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item" href="/calendar">Календарь</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item" href="/renewals">Продления</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a><a class="nav-item" href="/help">Справка</a></nav><div class="sidebar-footer theme-entry"><span>Локальная CRM</span><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Оформление</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
 <main class="main-content request-page">
 <header class="topbar"><div><p class="pipeline-eyebrow">ЗАЯВКА</p><h1>Карточка заявки</h1><p>Закройте карточку, чтобы вернуться на страницу, где вы были.</p></div><div class="topbar-actions"><a class="button button-secondary" href="/print/requests/{{ request_id }}" target="_blank" rel="noopener">Печать КП</a><a class="button button-secondary" href="/tasks">Задачи</a><a class="button button-secondary" href="/clients">Клиенты</a></div></header>
 <section class="content-card request-page-card"><p class="request-page-note">Заявка открыта в окне выше. Если окно закрылось, обновите страницу или вернитесь назад.</p></section>
@@ -24,5 +24,5 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof window.openRequestEditor === 'function') window.openRequestEditor('{{ request_id }}');
 });
 </script>
-<script src="{{ url_for('static', path='/update-check.js') }}?v=20261209-1"></script>
+<script src="{{ url_for('static', path='/update-check.js') }}?v=20261209-2"></script>
 </body></html>
