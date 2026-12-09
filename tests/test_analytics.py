@@ -136,7 +136,7 @@ def test_page_renders_the_numbers(monkeypatch):
         "period": "дек 25 — ноя 26",
         "period_start": "2025-12-01",
         "period_end": "2026-11-17",
-        "deals": {"count": 2, "priced": 2, "premium": "12 000,00", "average": "6 000,00"},
+        "deals": {"count": 2, "ever_count": 2, "priced": 2, "premium": "12 000,00", "average": "6 000,00"},
     }
     monkeypatch.setattr(web, "analytics_overview", lambda session, **kwargs: payload)
     monkeypatch.setattr(

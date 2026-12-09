@@ -393,8 +393,8 @@ def health() -> dict[str, str]:
 
 
 @app.get("/api/system/update")
-def update_status() -> dict[str, object]:
-    return check_for_update()
+def update_status(force: bool = Query(default=False)) -> dict[str, object]:
+    return check_for_update(force=force)
 
 
 @app.post("/api/system/shutdown")

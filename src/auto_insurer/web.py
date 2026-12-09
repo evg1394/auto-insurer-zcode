@@ -43,9 +43,11 @@ from .services.task_directory import (
     task_gantt,
 )
 from .services.tasks import list_tasks
+from .version import __version__
 
 WEB_DIR = Path(__file__).parent / "web"
 templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
+templates.env.globals["app_version"] = __version__
 router = APIRouter()
 
 

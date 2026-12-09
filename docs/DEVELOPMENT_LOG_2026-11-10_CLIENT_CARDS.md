@@ -2481,3 +2481,15 @@ author `display` rules on those elements overrode the browser's default `[hidden
   `docs/wiki`: Home, Installation, Clients, Requests, Tasks, Policies, Data, Analytics, OCR, FAQ and `_Sidebar`.
 - The in-app «Справка» page now links to a live Wiki; the README documentation list includes it.
 - No code changes.
+
+## Step 139 — Light-theme footer, version check, analytics and n8n docs (2026-12-09, branch `feature/ui-version-n8n`)
+
+- Sidebar footer and «Выход» use the sidebar text colour in Standard; they are readable on the dark sidebar.
+- The brand shows `v0.1.3`; clicking it forces `/api/system/update?force=true` and shows the update banner or a
+  short «последняя версия»/«нет связи» notice.
+- The analytics columns got a bottom gap before «Сделки из импорта»; the deals block is hidden when no deals have
+  ever been imported.
+- The demo insurer is hidden from «Интеграции» (kept as an internal test connector).
+- Added the n8n card in «Интеграции», the n8n Wiki page and the installer's «n8n — инструкция» shortcut/link.
+- Bumped to **0.1.3**; tested install, version link, n8n card, hidden deals block and uninstall.
+- Full local run with `PYTHONUTF8=1`: 838 passed, 7 skipped.

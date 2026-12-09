@@ -9,4 +9,5 @@
 - [Данные](Data)
 - [Аналитика](Analytics)
 - [OCR](OCR)
+- [n8n](n8n)
 - [FAQ](FAQ)
