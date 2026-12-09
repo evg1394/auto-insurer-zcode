@@ -2519,3 +2519,11 @@ author `display` rules on those elements overrode the browser's default `[hidden
 - Renamed the sidebar button «Оформление» to the shorter «Тема»; the panel title remains «Оформление интерфейса».
 - Bumped to **0.1.6**, rebuilt the installer and verified `/settings/data` serves both «Справка» and «Тема».
 - Full local run with `PYTHONUTF8=1`: 838 passed, 7 skipped.
+
+## Step 143 — Duplicate «Справка» on the help page (2026-12-09, branch `fix/help-duplicate`)
+
+- The script that added the missing help link on data pages also inserted a normal link before the already
+  active «Справка» on `help.html`. Removed the duplicate and strengthened the test to require exactly one
+  `/help` link per page.
+- Bumped to **0.1.7**, rebuilt the installer.
+- Full local run with `PYTHONUTF8=1`: 838 passed, 7 skipped.
