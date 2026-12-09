@@ -2511,3 +2511,11 @@ author `display` rules on those elements overrode the browser's default `[hidden
   `ARCHITECTURE.md` (portable PostgreSQL, data folder, n8n not bundled) and version/count references.
 - Bumped to **0.1.5**; verified the data page in the interactive installer (field, default path and prompt).
 - Full local run with `PYTHONUTF8=1`: 838 passed, 7 skipped.
+
+## Step 142 — Help link on data pages, theme button label (2026-12-09, branch `fix/help-data-theme`)
+
+- Pages with the active «Данные» item (`data.html`, `import.html`, `reasons.html`, `templates.html`) had a
+  different active-link markup and therefore no «Справка» item. Added it and extended the template test.
+- Renamed the sidebar button «Оформление» to the shorter «Тема»; the panel title remains «Оформление интерфейса».
+- Bumped to **0.1.6**, rebuilt the installer and verified `/settings/data` serves both «Справка» and «Тема».
+- Full local run with `PYTHONUTF8=1`: 838 passed, 7 skipped.
