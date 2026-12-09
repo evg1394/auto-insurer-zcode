@@ -2461,3 +2461,16 @@ author `display` rules on those elements overrode the browser's default `[hidden
   show raw cmd output; the postinstall launch is an unchecked option.
 - Bumped to **0.1.1**; rebuilt and tested silent install, launch, graceful shutdown and uninstall preserving data.
 - Full local run with `PYTHONUTF8=1`: 834 passed, 7 skipped.
+
+## Step 137 — Update check and in-app help (2026-12-09, branch `feature/update-help`)
+
+- `GET /api/system/update` checks GitHub Releases at most once every 14 days and caches the result in
+  `data/update-check.json`; a dismissible banner appears when a newer version exists. Failures retry after a day
+  and never block the CRM.
+- Added the **«Справка»** page (`/help`) and a «Справка» entry in the sidebar of every page. The page works
+  offline and links to the GitHub Wiki and to the Markdown source in `docs/wiki`.
+- Prepared Wiki pages (`docs/wiki/`) and `packaging/publish-wiki.ps1`. GitHub only creates the wiki Git repository
+  after the first page is saved in the web UI, so the pages are published after that one-time click.
+- Bumped version to **0.1.2**; rebuilt the installer and checked `/help` and `/api/system/update` on a real
+  installation.
+- Full local run with `PYTHONUTF8=1`: 838 passed, 7 skipped.
