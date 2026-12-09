@@ -2452,3 +2452,12 @@ author `display` rules on those elements overrode the browser's default `[hidden
   first-run DB init, launch/HTTP, graceful `/api/system/shutdown`, and silent uninstall preserving the data dir.
 - n8n is not bundled (separate optional install); update check is the next step.
 - Full local run with `PYTHONUTF8=1`: 834 passed, 7 skipped.
+
+## Step 136 — Installer data-folder race, release 0.1.1 (2026-12-09, branch `fix/installer-data-link`)
+
+- The post-install launcher could race with the `--install` launcher: `link_data` checked `Path.exists` before
+  `mklink`; the other process created the junction first and the second failed with «уже существует», showing a
+  message with cmd's OEM mojibake. It now uses `os.path.lexists`, rechecks after a failed `mklink`, and does not
+  show raw cmd output; the postinstall launch is an unchecked option.
+- Bumped to **0.1.1**; rebuilt and tested silent install, launch, graceful shutdown and uninstall preserving data.
+- Full local run with `PYTHONUTF8=1`: 834 passed, 7 skipped.
