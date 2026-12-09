@@ -25,7 +25,7 @@
 
 Сборка установщика: `.\packaging\build-installer.ps1` (подробности — [`packaging/README.md`](packaging/README.md)).
 Ограничения первой версии: установщик не подписан (SmartScreen/антивирус могут предупредить), n8n в комплект
-не входит, проверка обновлений пока не встроена.
+не входит, Wiki требует однократного создания первой страницы через GitHub.
 
 ### Запуск из исходников
 
@@ -321,8 +321,8 @@ $env:PYTHONUTF8='1'
 foreach ($f in Get-ChildItem src\auto_insurer\web\static\*.js) { node --check $f.FullName }
 ```
 
-Сейчас локально проходят **834 теста** (7 тестов PostgreSQL пропускаются без `TEST_DATABASE_URL`), в CI с
-PostgreSQL — **841**. Ruff и `node --check` чистые.
+Сейчас локально проходят **838 тестов** (7 тестов PostgreSQL пропускаются без `TEST_DATABASE_URL`), в CI с
+PostgreSQL — **845**. Ruff и `node --check` чистые.
 
 Миграции применяются автоматически при запуске; вручную:
 
