@@ -15,7 +15,7 @@ def test_version_comparison():
     assert updates.is_newer("1.0.0", "0.9.9")
     assert not updates.is_newer("v0.1.1", "0.1.1")
     assert not updates.is_newer(None, "0.1.1")
-    assert __version__ == "0.1.5"
+    assert __version__ == "0.1.6"
 
 
 def test_update_check_caches_success_and_returns_available(monkeypatch, tmp_path):
@@ -59,9 +59,10 @@ def test_update_endpoint_and_help_page_are_registered():
     assert "/api/system/update" in api.app.openapi()["paths"]
     page = (WEB / "templates" / "help.html").read_text(encoding="utf-8")
     assert "Справка" in page and "github.com/evg1394/auto-insurer-zcode/wiki" in page
-    for name in ("clients.html", "pipeline.html", "tasks.html"):
+    for name in ("clients.html", "pipeline.html", "tasks.html", "data.html", "import.html", "reasons.html", "templates.html"):
         text = (WEB / "templates" / name).read_text(encoding="utf-8")
         assert 'href="/help"' in text, name
         assert "update-check.js" in text, name
+        assert "</span> Тема</button>" in text, name
     script = (WEB / "static" / "update-check.js").read_text(encoding="utf-8")
     assert "/api/system/update" in script and "auto-insurer-update-dismissed" in script
