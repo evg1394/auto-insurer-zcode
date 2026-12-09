@@ -2527,3 +2527,11 @@ author `display` rules on those elements overrode the browser's default `[hidden
   `/help` link per page.
 - Bumped to **0.1.7**, rebuilt the installer.
 - Full local run with `PYTHONUTF8=1`: 838 passed, 7 skipped.
+
+## Step 144 — Program folder page on upgrade (2026-12-09, branch `fix/installer-dir-page`)
+
+- On an existing installation Inno Setup's default `DisableDirPage=auto` hid the program-folder page, so only
+  the custom data-folder page was shown. Set `DisableDirPage=no`; the wizard now always asks for the program
+  folder (pre-filled with the previous path) and then the data folder.
+- Bumped to **0.1.8**, rebuilt the installer and checked the directory page in the interactive wizard.
+- Full local run with `PYTHONUTF8=1`: 838 passed, 7 skipped.

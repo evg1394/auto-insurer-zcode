@@ -9,7 +9,7 @@ def test_installer_files_and_version():
     for name in ("installer.iss", "build-portable.ps1", "build-installer.ps1", "launcher.py", "app.ico"):
         assert (PACKAGING / name).exists(), name
     iss = (PACKAGING / "installer.iss").read_text(encoding="utf-8-sig")
-    assert '#define MyAppVersion "0.1.7"' in iss
+    assert '#define MyAppVersion "0.1.8"' in iss
     assert "CreateInputDirPage" in iss and "{param:DATA|}" in iss
     assert "pythonw.exe" in iss and "launcher.py" in iss
     assert "Привилегии" not in iss  # the wizard is Russian, not a half-translated template
