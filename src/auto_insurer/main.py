@@ -29,6 +29,30 @@ def open_browser_when_ready(url: str, host: str, port: int, timeout: float = 60.
     webbrowser.open(url)
 
 
+def watch_browser_close(
+    server: uvicorn.Server,
+    leaving_grace: float = 10.0,
+    idle_grace: float = 60.0,
+) -> None:
+    """Stop the server when the last tab has unloaded and no heartbeat follows.
+
+    A normal internal navigation sends «leaving» from the old page and a heartbeat from the new
+    one, so the pending shutdown is cancelled. Closing the tab/browser sends only «leaving».
+    The idle check is a fallback for a browser that never delivered the leaving request.
+    """
+    while not server.should_exit:
+        now = time.monotonic()
+        leaving_at = getattr(app.state, "leaving_at", None)
+        if leaving_at is not None and now - leaving_at >= leaving_grace:
+            server.should_exit = True
+            return
+        last_heartbeat = getattr(app.state, "last_heartbeat", None)
+        if last_heartbeat is not None and now - last_heartbeat >= idle_grace:
+            server.should_exit = True
+            return
+        time.sleep(0.5)
+
+
 def main() -> None:
     settings = get_settings()
     url = f"http://{settings.api_host}:{settings.api_port}/"
@@ -50,6 +74,7 @@ def main() -> None:
             args=(url, settings.api_host, settings.api_port),
             daemon=True,
         ).start()
+    threading.Thread(target=watch_browser_close, args=(server,), daemon=True).start()
     server.run()
 
 
