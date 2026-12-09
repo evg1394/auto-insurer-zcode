@@ -1,5 +1,7 @@
 # Development log — 2026-10-07 — Task ↔ Request
 
+> **Исторический документ.** Оставлен для истории; актуальные инструкции — README, Wiki, docs/SESSION_START.md.
+
 ## Implemented
 
 The agreed semantic relationship between the operational Task and the insurance Request is now implemented on branch crm-foundation.

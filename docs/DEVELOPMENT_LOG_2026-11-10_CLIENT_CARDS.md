@@ -2501,3 +2501,13 @@ author `display` rules on those elements overrode the browser's default `[hidden
   like the Start-menu «n8n — инструкция» shortcut.
 - Bumped to **0.1.4** and rebuilt the installer; the app itself is unchanged.
 - Full local run with `PYTHONUTF8=1`: 838 passed, 7 skipped.
+
+## Step 141 — Data folder page and documentation audit (2026-12-09, branch `fix/installer-data-page-docs`)
+
+- The data-folder page had an empty field prompt, so it could look like a blank page; it now has a visible
+  «Папка данных:» label, and the Ready page shows the chosen data folder before installation.
+- Added `docs/README.md` with a map of current and historical documents. Marked old development context,
+  redesign/fork plans and dated logs as historical; refreshed `TECH_STACK.md`, `WISHLIST.md`, `AGENT.md`,
+  `ARCHITECTURE.md` (portable PostgreSQL, data folder, n8n not bundled) and version/count references.
+- Bumped to **0.1.5**; verified the data page in the interactive installer (field, default path and prompt).
+- Full local run with `PYTHONUTF8=1`: 838 passed, 7 skipped.

@@ -1,5 +1,7 @@
 # Development log — 2026-10-05
 
+> **Исторический документ.** Оставлен для истории; актуальные инструкции — README, Wiki, docs/SESSION_START.md.
+
 ## Client contact validation / phone mask
 
 ### Observed bug

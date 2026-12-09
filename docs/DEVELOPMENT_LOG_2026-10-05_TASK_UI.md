@@ -1,5 +1,7 @@
 # Development log — 2026-10-05 — task UX feedback
 
+> **Исторический документ.** Оставлен для истории; актуальные инструкции — README, Wiki, docs/SESSION_START.md.
+
 ## User verification
 
 The dashboard and client list were tested manually. The core task creation/completion flow worked, but the first dashboard iteration exposed a UX problem: tasks were presented as passive information.

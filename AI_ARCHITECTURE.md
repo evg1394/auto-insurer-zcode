@@ -1,5 +1,7 @@
 # AI Assistant / Agent Layer
 
+> **Проектный документ по опциональному ИИ.** В текущей поставке LLM не включена.
+
 ## Purpose
 
 The CRM may optionally provide an AI assistant/agent. AI is an additional capability, not a requirement for normal CRM operation.

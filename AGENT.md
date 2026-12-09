@@ -10,8 +10,9 @@
 - **Backend:** Python 3.14, FastAPI, PostgreSQL, SQLAlchemy 2 (ORM), Alembic, Jinja2, Pydantic 2.
 - **Frontend:** Vanilla JavaScript (ES6+, классические IIFE-скрипты без сборщика), семантический HTML5,
   CSS3 с переменными. React/Vue/Webpack/Vite не используются.
-- **Automation / Dev:** Windows Batch (`start-crm.cmd`) для запуска, проверки PostgreSQL и миграций;
-  pytest, Ruff и `node --check` для проверок; GitHub Actions (`ci.yml`) на каждый push.
+- **Automation / Dev:** Windows Batch (`start-crm.cmd`) для запуска из исходников и Windows-установщик
+  (`packaging/`) для обычного пользователя; pytest, Ruff и `node --check`; GitHub Actions (`ci.yml`) на push.
+- **n8n:** в поставку не входит. CRM даёт локальный API и токен; установка n8n — отдельно по Wiki.
 - **Тесты:** pytest, отдельные JS-проверки через Node. Полный прогон — с `PYTHONUTF8=1`.
 
 ## Architecture & Conventions
@@ -47,9 +48,9 @@
 - Полис выпускается только записью полиса; из `issued` допустима только отмена.
 - У заявки одна автоматическая задача «следующее действие»: она меняется при смене этапа, а не создаётся
   второй раз; задача по продлению — за 60 дней до окончания полиса.
-- Импорт клиентов/задач — стандартная библиотека (CSV + XLSX), без openpyxl/pandas.
+- Импорт клиентов/задач/сделок — стандартная библиотека (CSV + XLSX), без openpyxl/pandas.
 - Внешние LLM и мессенджеры по умолчанию выключены; любые автоматические действия — с подтверждением
-  агентом.
+  агентом. n8n не входит в установщик; его подключение — только через API-токен и Wiki.
 
 ## Workflow & Verification
 

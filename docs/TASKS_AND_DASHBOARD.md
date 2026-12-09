@@ -1,5 +1,7 @@
 # Dashboard and Smart Task Recurrence
 
+> **Исторический документ.** Оставлен для истории; актуальные инструкции — README, Wiki, docs/SESSION_START.md.
+
 ## Purpose
 
 The CRM should open on an operational dashboard rather than the client directory. The dashboard is a working cockpit, not a statistics page.

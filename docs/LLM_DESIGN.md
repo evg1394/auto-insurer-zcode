@@ -1,5 +1,7 @@
 # AI / LLM foundation — design (stage 8)
 
+> **Исторический документ.** Оставлен для истории; актуальные инструкции — README, Wiki, docs/SESSION_START.md.
+
 Principle: **nothing leaves the computer unless the owner switches it on, and what leaves is
 anonymised.** The CRM works fully without AI.
 

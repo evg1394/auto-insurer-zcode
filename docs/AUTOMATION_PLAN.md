@@ -1,5 +1,7 @@
 # Automation plan (stage 7)
 
+> **Исторический документ.** Оставлен для истории; актуальные инструкции — README, Wiki, docs/SESSION_START.md.
+
 Audit result: before stage 7 the CRM creates tasks only by hand or by the annual recurrence of a
 completed task. No task is created from a business event. Reminders are the dashboard task lists.
 

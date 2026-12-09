@@ -1,5 +1,7 @@
 # Development Log — 2026-10-05 — Insurance request foundation
 
+> **Исторический документ.** Оставлен для истории; актуальные инструкции — README, Wiki, docs/SESSION_START.md.
+
 ## Goal
 Start the next high-value domain slice after clients, tasks and vehicles: the insurance request/case that connects a requesting client, insurance product, participants and insured objects.
 

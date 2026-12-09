@@ -1,5 +1,7 @@
 # Development checkpoint — 2026-10-08
 
+> **Исторический документ.** Оставлен для истории; актуальные инструкции — README, Wiki, docs/SESSION_START.md.
+
 ## Purpose
 
 Control point after completion and manual verification of the client driver-license history slice. This log records the current project state and the agreed next development sequence so the project can be resumed without relying on chat history.

@@ -1,5 +1,8 @@
 # Redesign plan — insurance-agent CRM (agreed 2026-11-18)
 
+> **Исторический документ.** План раннего редизайна; часть пунктов уже сделана, статусы и названия этапов
+> устарели. Актуальная воронка — 7 этапов + архив, см. `README.md`, `docs/SESSION_START.md` и Wiki.
+
 The owner reviewed three references (AgencyZoom, HawkSoft, EZLynx in `1.txt`) and the target structure
 (`2.pdf`: Customer 360°, policy drawer, UX patterns), then approved the plan with three decisions:
 

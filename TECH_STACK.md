@@ -1,5 +1,9 @@
 # Auto Insurer CRM — Technical Stack
 
+> **Актуально на 2026-12-09.** Python 3.14, FastAPI, SQLAlchemy 2, PostgreSQL 18 (portable, порт 5433 в
+> установщике), Jinja2 + vanilla JS. Приложение и зависимости входят в установщик; n8n отдельно и в поставку
+> не входит. Подробности — `README.md`, `packaging/README.md`, Wiki.
+
 ## 1. Target platform
 
 - Windows desktop application.

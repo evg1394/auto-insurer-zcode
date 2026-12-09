@@ -1,5 +1,7 @@
 # Development Log — 2026-10-05 — Vehicle foundation
 
+> **Исторический документ.** Оставлен для истории; актуальные инструкции — README, Wiki, docs/SESSION_START.md.
+
 ## Goal
 Move from the task slice to the next high-value domain for the main OSAGO/KASKO workflow: reusable vehicle records attached to client cards.
 
