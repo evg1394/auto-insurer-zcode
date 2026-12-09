@@ -1,9 +1,10 @@
 """Exit button: the UI can stop the server, and only the UI can."""
+import time
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from auto_insurer import api
+from auto_insurer import api, main
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "src/auto_insurer/web"
@@ -23,13 +24,39 @@ def test_every_page_has_the_exit_control_and_the_token():
         assert "/shutdown.js" in page, f"{name} does not load the exit script"
 
 
-def test_script_asks_first_and_sends_the_token():
+def test_script_sends_the_token_without_blocking_dialogs():
     script = (WEB / "static" / "shutdown.js").read_text(encoding="utf-8")
-    assert "window.confirm" in script
+    assert "window.confirm" not in script
+    assert "beforeunload" not in script
+    assert "window.alert" not in script
     assert "X-CRM-Token" in script
     assert "/api/system/shutdown" in script
-    assert "beforeunload" in script
+    assert "/api/system/heartbeat" in script
+    assert "/api/system/leaving" in script
     assert "innerHTML" not in script
+
+
+def test_browser_close_signal_and_heartbeat_clear_it():
+    server = FakeServer()
+    api.app.state.server = server
+    api.app.state.shutdown_token = "secret-token"
+    try:
+        client = TestClient(api.app)
+        response = client.post(
+            "/api/system/leaving", headers={"X-CRM-Token": "secret-token"}
+        )
+        assert response.status_code == 200
+        assert api.app.state.leaving_at is not None
+        response = client.post(
+            "/api/system/heartbeat", headers={"X-CRM-Token": "secret-token"}
+        )
+        assert response.status_code == 200
+        assert api.app.state.leaving_at is None
+        assert client.post("/api/system/leaving").status_code == 403
+    finally:
+        api.app.state.server = None
+        api.app.state.shutdown_token = None
+        api.app.state.leaving_at = None
 
 
 def test_shutdown_is_unavailable_without_a_running_server():
@@ -61,6 +88,18 @@ def test_shutdown_needs_the_page_token():
         api.app.state.shutdown_token = None
 
 
+def test_watchdog_stops_after_leaving():
+    server = FakeServer()
+    api.app.state.leaving_at = time.monotonic() - 11
+    api.app.state.last_heartbeat = time.monotonic()
+    try:
+        main.watch_browser_close(server, leaving_grace=10)
+        assert server.should_exit is True
+    finally:
+        api.app.state.leaving_at = None
+        api.app.state.last_heartbeat = None
+
+
 def test_page_renders_the_token_from_the_server():
     api.app.state.shutdown_token = "rendered-token"
     try:
@@ -70,11 +109,7 @@ def test_page_renders_the_token_from_the_server():
         api.app.state.shutdown_token = None
 
 
-def test_saving_a_client_does_not_trigger_the_leave_site_prompt():
-    # The client editor redirects after saving. It closes the dialog and marks the navigation as
-    # deliberate, otherwise the beforeunload guard shows the browser's «Leave site?» prompt.
-    script = (WEB / "static" / "shutdown.js").read_text(encoding="utf-8")
-    assert "window.__crmAllowUnload" in script
+def test_saving_a_client_navigates_normally():
     app = (WEB / "static" / "app.js").read_text(encoding="utf-8")
     assert "window.__crmAllowUnload = true;" in app
     assert "modal.hidden = true;" in app

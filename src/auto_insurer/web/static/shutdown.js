@@ -1,11 +1,17 @@
 (() => {
   const meta = document.querySelector('meta[name="crm-shutdown-token"]');
   const button = document.querySelector('[data-exit]');
-  if (!meta || !button) return;
+  if (!meta) return;
   const token = meta.content || '';
+  let closed = false;
+  let heartbeat = null;
 
-  function hasOpenDialog() {
-    return document.querySelector('.modal-backdrop:not([hidden]), .theme-backdrop:not([hidden])') !== null;
+  function request(path) {
+    return fetch(path, {
+      method: 'POST',
+      headers: { 'X-CRM-Token': token },
+      keepalive: true,
+    });
   }
 
   function farewell() {
@@ -20,36 +26,32 @@
     document.body.className = 'farewell-page';
   }
 
-  button.addEventListener('click', async () => {
-    const question = hasOpenDialog()
-      ? 'В открытом окне могут быть несохранённые данные. Закрыть CRM и потерять их?'
-      : 'Закрыть CRM? Приложение остановится, вкладку можно будет закрыть.';
-    if (!window.confirm(question)) return;
-    button.disabled = true;
-    try {
-      const response = await fetch('/api/system/shutdown', {
-        method: 'POST',
-        headers: { 'X-CRM-Token': token },
-      });
-      if (!response.ok) {
-        const result = await response.json().catch(() => ({}));
-        window.alert(result.detail || 'Не удалось закрыть CRM.');
-        button.disabled = false;
-        return;
+  function beat() {
+    if (!closed) request('/api/system/heartbeat').catch(() => {});
+  }
+
+  beat();
+  heartbeat = window.setInterval(beat, 3000);
+
+  if (button) {
+    button.addEventListener('click', async () => {
+      if (closed) return;
+      closed = true;
+      button.disabled = true;
+      window.clearInterval(heartbeat);
+      try {
+        await request('/api/system/shutdown');
+      } catch (error) {
+        // The server may close the connection before the response arrives — that is success.
       }
       farewell();
-    } catch (error) {
-      // The server may close the connection before the answer arrives — that is still success.
-      farewell();
-    }
-  });
+    });
+  }
 
-  // Accidental tab close with a dialog open: let the browser ask first. The app sets
-  // window.__crmAllowUnload before a deliberate navigation (for example after saving a client),
-  // so its own redirects never trigger the browser's «Leave site?» prompt.
-  window.addEventListener('beforeunload', (event) => {
-    if (window.__crmAllowUnload || !hasOpenDialog()) return;
-    event.preventDefault();
-    event.returnValue = '';
+  // Internal navigation and reload immediately open a new page, whose heartbeat cancels the
+  // pending shutdown. Closing the tab/browser sends «leaving» and no heartbeat follows.
+  window.addEventListener('pagehide', (event) => {
+    if (closed || event.persisted) return;
+    request('/api/system/leaving').catch(() => {});
   });
 })();

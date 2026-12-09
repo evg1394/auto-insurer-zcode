@@ -2535,3 +2535,14 @@ author `display` rules on those elements overrode the browser's default `[hidden
   folder (pre-filled with the previous path) and then the data folder.
 - Bumped to **0.1.8**, rebuilt the installer and checked the directory page in the interactive wizard.
 - Full local run with `PYTHONUTF8=1`: 838 passed, 7 skipped.
+
+## Step 145 — Closing the tab stops the CRM (2026-12-09, branch `feature/browser-close-shutdown`)
+
+- The «Выход» button stops the server only when clicked; closing the tab/browser left the app and PostgreSQL
+  running. Added `/api/system/leaving` and `/api/system/heartbeat`; `shutdown.js` sends a heartbeat every
+  3 seconds and a `pagehide` leaving signal. `main.py` watches: leaving + no heartbeat for 10 seconds stops
+  the server; 60 seconds without any heartbeat is a fallback. Internal navigation/reload sends leaving and a
+  fresh heartbeat, so it does not stop the app.
+- Removed the blocking `window.confirm` from «Выход» and the `beforeunload` browser prompt: no extra dialogs.
+- Bumped to **0.1.9**, rebuilt the installer; endpoint and watchdog unit tests added.
+- Full local run with `PYTHONUTF8=1`: 840 passed, 7 skipped.

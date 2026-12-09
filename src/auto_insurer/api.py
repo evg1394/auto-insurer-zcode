@@ -2,6 +2,7 @@ import asyncio
 import base64
 import logging
 import secrets
+import time
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Any
@@ -415,8 +416,40 @@ def shutdown_endpoint(
         )
     if not x_crm_token or not secrets.compare_digest(x_crm_token, token):
         raise HTTPException(status_code=403, detail="Неверный ключ закрытия.")
+    app.state.leaving_at = None
     server.should_exit = True
     return {"status": "closing"}
+
+
+@app.post("/api/system/heartbeat")
+def heartbeat_endpoint(
+    x_crm_token: str | None = Header(default=None, alias="X-CRM-Token"),
+) -> dict[str, str]:
+    """Keepalive from an open CRM tab; clears a pending browser-close shutdown."""
+    server = getattr(app.state, "server", None)
+    token = getattr(app.state, "shutdown_token", None)
+    if server is None or not token:
+        raise HTTPException(status_code=503, detail="CRM запущена в режиме разработки.")
+    if not x_crm_token or not secrets.compare_digest(x_crm_token, token):
+        raise HTTPException(status_code=403, detail="Неверный ключ.")
+    app.state.last_heartbeat = time.monotonic()
+    app.state.leaving_at = None
+    return {"status": "alive"}
+
+
+@app.post("/api/system/leaving")
+def leaving_endpoint(
+    x_crm_token: str | None = Header(default=None, alias="X-CRM-Token"),
+) -> dict[str, str]:
+    """Mark that the page is unloading; a heartbeat from another tab cancels it."""
+    server = getattr(app.state, "server", None)
+    token = getattr(app.state, "shutdown_token", None)
+    if server is None or not token:
+        raise HTTPException(status_code=503, detail="CRM запущена в режиме разработки.")
+    if not x_crm_token or not secrets.compare_digest(x_crm_token, token):
+        raise HTTPException(status_code=403, detail="Неверный ключ.")
+    app.state.leaving_at = time.monotonic()
+    return {"status": "leaving"}
 
 
 @app.get("/api/clients", response_model=list[ClientRead])

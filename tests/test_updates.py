@@ -15,7 +15,7 @@ def test_version_comparison():
     assert updates.is_newer("1.0.0", "0.9.9")
     assert not updates.is_newer("v0.1.1", "0.1.1")
     assert not updates.is_newer(None, "0.1.1")
-    assert __version__ == "0.1.8"
+    assert __version__ == "0.1.9"
 
 
 def test_update_check_caches_success_and_returns_available(monkeypatch, tmp_path):
@@ -24,12 +24,12 @@ def test_update_check_caches_success_and_returns_available(monkeypatch, tmp_path
     calls = []
     monkeypatch.setattr(
         updates, "_fetch_latest",
-        lambda: (calls.append(1) or ("v0.1.9", "https://example.test/v0.1.9")),
+        lambda: (calls.append(1) or ("v0.1.10", "https://example.test/v0.1.10")),
     )
     moment = datetime(2026, 12, 9, tzinfo=UTC)
     first = updates.check_for_update(now=moment)
     assert first["available"] is True
-    assert first["latest"] == "v0.1.9"
+    assert first["latest"] == "v0.1.10"
     assert calls == [1]
     second = updates.check_for_update(now=moment + timedelta(days=3))
     assert second["available"] is True and calls == [1]
