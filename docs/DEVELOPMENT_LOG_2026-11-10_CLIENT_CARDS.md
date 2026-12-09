@@ -2474,3 +2474,10 @@ author `display` rules on those elements overrode the browser's default `[hidden
 - Bumped version to **0.1.2**; rebuilt the installer and checked `/help` and `/api/system/update` on a real
   installation.
 - Full local run with `PYTHONUTF8=1`: 838 passed, 7 skipped.
+
+## Step 138 — Wiki published (2026-12-09, branch `docs/wiki-publish`)
+
+- The owner created the first GitHub Wiki page; `packaging/publish-wiki.ps1` then published all pages from
+  `docs/wiki`: Home, Installation, Clients, Requests, Tasks, Policies, Data, Analytics, OCR, FAQ and `_Sidebar`.
+- The in-app «Справка» page now links to a live Wiki; the README documentation list includes it.
+- No code changes.
