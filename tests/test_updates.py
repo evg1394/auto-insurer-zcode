@@ -15,7 +15,7 @@ def test_version_comparison():
     assert updates.is_newer("1.0.0", "0.9.9")
     assert not updates.is_newer("v0.1.1", "0.1.1")
     assert not updates.is_newer(None, "0.1.1")
-    assert __version__ == "0.1.3"
+    assert __version__ == "0.1.4"
 
 
 def test_update_check_caches_success_and_returns_available(monkeypatch, tmp_path):
