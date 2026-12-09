@@ -1,5 +1,5 @@
-#define MyAppName "AutoInsurer CRM"
-#define MyAppVersion "0.1.3"
+﻿#define MyAppName "AutoInsurer CRM"
+#define MyAppVersion "0.1.4"
 #define MyAppPublisher "AutoInsurer"
 #define MyAppPython "python\pythonw.exe"
 
@@ -46,7 +46,7 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppPython}"; Parameters
 [Run]
 Filename: "{app}\python\python.exe"; Parameters: """{app}\launcher.py"" --install --data ""{code:GetDataDir}"""; StatusMsg: "Настраиваю базу данных…"; Flags: runhidden waituntilterminated
 Filename: "{app}\{#MyAppPython}"; Parameters: """{app}\launcher.py"""; Description: "Запустить {#MyAppName}"; Flags: nowait postinstall skipifsilent unchecked
-Filename: "https://github.com/evg1394/auto-insurer-zcode/wiki/n8n"; Description: "Открыть инструкцию по n8n"; Flags: postinstall nowait skipifsilent unchecked
+Filename: "https://github.com/evg1394/auto-insurer-zcode/wiki/n8n"; Description: "Открыть инструкцию по n8n"; Flags: postinstall nowait skipifsilent unchecked shellexec
 
 [UninstallRun]
 Filename: "cmd.exe"; Parameters: "/c rmdir ""{app}\data"""; Flags: runhidden; RunOnceId: "RemoveDataLink"

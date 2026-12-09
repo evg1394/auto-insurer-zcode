@@ -2493,3 +2493,11 @@ author `display` rules on those elements overrode the browser's default `[hidden
 - Added the n8n card in «Интеграции», the n8n Wiki page and the installer's «n8n — инструкция» shortcut/link.
 - Bumped to **0.1.3**; tested install, version link, n8n card, hidden deals block and uninstall.
 - Full local run with `PYTHONUTF8=1`: 838 passed, 7 skipped.
+
+## Step 140 — Installer opens the n8n Wiki link (2026-12-09, branch `fix/installer-url`)
+
+- The finish-page «Открыть инструкцию по n8n» started only `CreateProcess` on the URL and Windows reported
+  «Не удается найти указанный файл». Added the Inno `shellexec` flag so the URL opens in the default browser,
+  like the Start-menu «n8n — инструкция» shortcut.
+- Bumped to **0.1.4** and rebuilt the installer; the app itself is unchanged.
+- Full local run with `PYTHONUTF8=1`: 838 passed, 7 skipped.
