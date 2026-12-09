@@ -150,6 +150,7 @@ shared, but the second instance does not disturb the first one on port 8765.
   capped the completed/archive previews and added the `/api/requests/board` endpoint. Step 135 added the Windows
   installer and the `packaging/` build scripts; version 0.1.2 is tagged and published, and the repository is public.
   Step 137 added the 14-day update check, the in-app `/help` page and the Wiki/Markdown help sources.
+  Step 138 published the Wiki pages.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
 - Checks: with `PYTHONUTF8=1` 838 tests pass and 7 skip locally without a database; CI starts `postgres:17`
   and runs all **845** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E

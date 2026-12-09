@@ -335,6 +335,7 @@ PostgreSQL — **845**. Ruff и `node --check` чистые.
 
 ## Документация
 
+- [Wiki на GitHub](https://github.com/evg1394/auto-insurer-zcode/wiki) — руководство для пользователя;
 - [`AGENT.md`](AGENT.md) — правила проекта и обязательные проверки;
 - [`docs/SESSION_START.md`](docs/SESSION_START.md) — с чего начинать сессию;
 - [`docs/FORK_NOTES.md`](docs/FORK_NOTES.md) — состояние форка и ближайшие задачи;
