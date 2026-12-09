@@ -11,6 +11,8 @@
 
 ## Быстрый старт (Windows)
 
+Скачать установщик: **[AutoInsurer-0.1.0-Setup.exe](https://github.com/evg1394/auto-insurer-zcode/releases/tag/v0.1.0)**.
+
 Для обычного ПК с Windows 10/11 x64 — **установщик** `AutoInsurer-0.1.0-Setup.exe`:
 
 - русский мастер, установка для текущего пользователя без администратора;
