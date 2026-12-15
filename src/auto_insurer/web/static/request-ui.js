@@ -1357,21 +1357,22 @@
 
       const participantsToSave = vehicleTypes
         ? [
-            {client_id: policyholderId, role: 'policyholder', role_data_json: null},
-            {client_id: ownerId, role: 'owner', role_data_json: null},
-            ...desiredParticipants.map(item => ({
+            {client_id: policyholderId, role: 'policyholder', role_data_json: null, is_primary: true},
+            {client_id: ownerId, role: 'owner', role_data_json: null, is_primary: true},
+            ...desiredParticipants.map((item, index) => ({
               client_id: item.clientId,
               role: 'driver',
               role_data_json: item.roleData,
+              is_primary: index === 0,
             })),
           ]
-        : [{client_id: policyholderId, role: 'policyholder', role_data_json: null}];
+        : [{client_id: policyholderId, role: 'policyholder', role_data_json: null, is_primary: true}];
 
       for (const participant of participantsToSave) {
         const participantResponse = await fetch('/api/requests/' + requestId + '/participants', {
           method: 'POST',
           headers: {'Content-Type':'application/json'},
-          body: JSON.stringify({...participant, is_primary:true}),
+          body: JSON.stringify(participant),
         });
         const detail = await participantResponse.json().catch(() => null);
         if (!participantResponse.ok) throw new Error(apiErrorMessage(detail, 'Не удалось сохранить участника заявки.'));

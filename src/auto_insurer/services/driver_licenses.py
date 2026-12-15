@@ -185,6 +185,14 @@ def save_current_driver_license_from_request(
     current = next((item for item in list_driver_licenses(session, client_id) if item.is_current), None)
     if current is not None and _same_current_license(current, payload):
         return current
+    if (
+        current is not None
+        and current.issue_date is not None
+        and payload.issue_date is not None
+        and payload.issue_date < current.issue_date
+    ):
+        # The request was built from an older licence: keep the fresher one already on the card.
+        return current
     payload.holder_last_name = client.last_name
     payload.holder_first_name = client.first_name
     payload.holder_middle_name = client.middle_name

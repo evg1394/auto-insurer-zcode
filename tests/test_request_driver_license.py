@@ -124,6 +124,17 @@ def test_changed_request_licence_becomes_the_new_current_one(monkeypatch):
     assert payload.holder_last_name == "Иванов" and payload.holder_first_name == "Иван"
 
 
+def test_stale_request_licence_does_not_overwrite_a_newer_current_one(monkeypatch):
+    called = []
+    monkeypatch.setattr(driver_licenses, "create_driver_license", lambda *args: called.append(args))
+    current = _licence(issue_date=date(2024, 5, 1), number="999999")
+    session = FakeSession(_client(), [current])
+    result = driver_licenses.save_current_driver_license_from_request(
+        session, "c1", _role_data(license_number="123456", license_issue_date="2018-01-10")
+    )
+    assert result is current and called == []
+
+
 def test_request_service_saves_the_licence_only_for_drivers():
     source = (ROOT / "src/auto_insurer/services/requests.py").read_text(encoding="utf-8")
     assert 'if data.role == "driver":' in source
@@ -137,6 +148,12 @@ def test_request_form_offers_saved_current_and_previous_licences():
     assert "driver-saved-license" in script
     assert "previous-saved-license" in script
     assert "/driver-licenses" in script
+
+
+def test_only_the_first_driver_is_marked_primary_when_saving():
+    script = (STATIC / "request-ui.js").read_text(encoding="utf-8")
+    assert "is_primary: index === 0" in script
+    assert "{...participant, is_primary:true}" not in script
     assert "fillCurrentLicense" in script and "fillPreviousLicense" in script
     assert "renderDriverData(row, {})" in script  # changing the driver clears the old client's licence
     assert "licenseAutoFilled" in script  # unchecking «Указать предыдущее ВУ» must stick
