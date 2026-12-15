@@ -4,13 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="crm-shutdown-token" content="{{ shutdown_token }}">
     <title>Клиенты — Auto Insurer CRM</title>
-    <link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261207-19">
+    <link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}?v=20261215-1">
+<link rel="icon" type="image/x-icon" href="{{ url_for('static', path='/favicon.ico') }}">
 </head>
 <body>
 <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 <div class="app-shell">
 <aside class="sidebar">
-    <div class="brand"><div class="brand-mark">AI</div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM · <button class="version-link" type="button" data-check-update title="Проверить обновления">v{{ app_version }}</button></div></div></div>
+    <div class="brand"><div class="brand-mark"><img src="{{ url_for('static', path='/logo.png') }}?v=20261215-1" alt="Auto Insurer" width="36" height="36"></div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM · <button class="version-link" type="button" data-check-update title="Проверить обновления">v{{ app_version }}</button></div></div></div>
     <nav class="nav">
         <a class="nav-item" href="/">Главная</a><a class="nav-item" href="/summary">Сводка дня</a><a class="nav-item active" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item" href="/calendar">Календарь</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item" href="/renewals">Продления</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a><a class="nav-item" href="/help">Справка</a>
     </nav>
