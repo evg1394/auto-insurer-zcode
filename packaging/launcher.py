@@ -1,7 +1,7 @@
 """Silent launcher for the installed AutoInsurer CRM.
 
-Run by pythonw.exe from the desktop shortcut: links the data folder (a local SQLite database
-plus scans and backups), applies migrations, starts the web app. No console window is created.
+Run by pythonw.exe from the desktop shortcut: applies migrations in the chosen data folder
+(a local SQLite database plus scans and backups), starts the web app. No console window is created.
 """
 from __future__ import annotations
 
@@ -97,38 +97,38 @@ def random_password(length: int = 24) -> str:
     return "".join(secrets.choice(alphabet) for _ in range(length))
 
 
-def link_data(data: Path) -> None:
+def remove_legacy_data_link() -> None:
+    """Remove the `data` junction created by older versions; the app now uses the absolute data path."""
     link = INSTALL / "data"
-    if os.path.lexists(link):
-        return
-    code, output = run(["cmd.exe", "/c", "mklink", "/J", str(link), str(data)], timeout=30)
-    if code != 0:
-        # A concurrent first start can create the junction between the check and mklink.
-        if os.path.lexists(link):
-            return
-        log("mklink failed: " + output.strip())
-        raise RuntimeError(
-            "Не удалось связать папку данных. Проверьте, что папка программы доступна для записи, "
-            "и повторите запуск."
-        )
+    try:
+        if link.is_junction():
+            os.rmdir(link)
+    except OSError:
+        pass
 
 
 def write_env(data: Path) -> None:
     env_file = INSTALL / ".env"
-    url = database_url(data)
+    values = {
+        "AUTO_INSURER_DATABASE_URL": database_url(data),
+        "AUTO_INSURER_DATA_DIR": str(data),
+    }
     if env_file.exists():
         lines = env_file.read_text(encoding="utf-8").splitlines()
-        found = False
+        seen = set()
         for index, line in enumerate(lines):
-            if line.startswith("AUTO_INSURER_DATABASE_URL="):
-                lines[index] = "AUTO_INSURER_DATABASE_URL=" + url
-                found = True
-        if not found:
-            lines.append("AUTO_INSURER_DATABASE_URL=" + url)
+            for key, value in values.items():
+                if line.startswith(key + "="):
+                    lines[index] = key + "=" + value
+                    seen.add(key)
+        for key, value in values.items():
+            if key not in seen:
+                lines.append(key + "=" + value)
         env_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
         return
     env_file.write_text(
-        f"AUTO_INSURER_DATABASE_URL={url}\n"
+        f"AUTO_INSURER_DATABASE_URL={values['AUTO_INSURER_DATABASE_URL']}\n"
+        f"AUTO_INSURER_DATA_DIR={values['AUTO_INSURER_DATA_DIR']}\n"
         f"AUTO_INSURER_API_PORT={APP_PORT}\n"
         f"AUTO_INSURER_SECRET_KEY={random_password(40)}\n"
         "AUTO_INSURER_OCR_ENABLED=true\n",
@@ -142,6 +142,7 @@ def python_env(data: Path) -> dict[str, str]:
     env["PYTHONUTF8"] = "1"
     env["AUTO_INSURER_API_PORT"] = str(APP_PORT)
     env["AUTO_INSURER_DATABASE_URL"] = database_url(data)
+    env["AUTO_INSURER_DATA_DIR"] = str(data)
     return env
 
 
@@ -205,7 +206,7 @@ def main() -> None:
                     time.sleep(0.25)
                 open_browser()
                 return
-        link_data(data)
+        remove_legacy_data_link()
         write_env(data)
         if install:
             migrations(data)

@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models import ClientDocument, ClientDocumentFile
+from ..paths import data_path
 
 MAX_BYTES = 20 * 1024 * 1024
 ALLOWED = {
@@ -24,7 +25,7 @@ ALLOWED = {
     ".png": "image/png",
     ".webp": "image/webp",
 }
-DEFAULT_DIR = Path("data/documents")
+DEFAULT_DIR = data_path("documents")
 
 
 class DocumentFileError(ValueError):

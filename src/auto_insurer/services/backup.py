@@ -22,10 +22,11 @@ from sqlalchemy import delete, func, insert, select, types
 from sqlalchemy.orm import Session
 
 from ..db import Base
+from ..paths import data_path
 
 FORMAT = "auto-insurer-backup"
 VERSION = 1
-DEFAULT_SAFETY_DIR = Path("data/backups")
+DEFAULT_SAFETY_DIR = data_path("backups")
 
 
 class BackupError(ValueError):
