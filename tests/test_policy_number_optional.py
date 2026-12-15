@@ -50,12 +50,20 @@ def test_database_column_is_nullable_and_migration_matches():
 
 
 def _offline_sql() -> str:
+    import os
     import subprocess
     import sys
 
     out = subprocess.run(
         [sys.executable, "-m", "alembic", "upgrade", "0030_integration_settings:head", "--sql"],
         capture_output=True, text=True, check=False, cwd=ROOT,
+        encoding="utf-8", errors="replace",
+        env={
+            "AUTO_INSURER_DATABASE_URL": "postgresql+psycopg://u:p@localhost/db",
+            "PATH": os.environ.get("PATH", ""),
+            "SYSTEMROOT": os.environ.get("SYSTEMROOT", ""),
+            "PYTHONIOENCODING": "utf-8",
+        },
     )
     assert out.returncode == 0, out.stderr
     return out.stdout

@@ -74,7 +74,7 @@ def test_migration_renders_offline_sql():
         [sys.executable, "-m", "alembic", "upgrade", "0045_deleted_items:head", "--sql"],
         capture_output=True, text=True, timeout=120, check=False,
         encoding="utf-8", errors="replace",
-        env={"DATABASE_URL": "postgresql+psycopg://u:p@localhost/db", "PATH": os.environ.get("PATH", ""),
+        env={"AUTO_INSURER_DATABASE_URL": "postgresql+psycopg://u:p@localhost/db", "PATH": os.environ.get("PATH", ""),
              "SYSTEMROOT": os.environ.get("SYSTEMROOT", ""), "PYTHONIOENCODING": "utf-8"},
     )
     assert result.returncode == 0, result.stderr[-800:]

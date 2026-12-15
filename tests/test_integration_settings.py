@@ -1,4 +1,5 @@
 """Integration settings: encrypted secrets, DB-over-env resolution, offline migration SQL."""
+import os
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -106,6 +107,13 @@ def test_migration_0030_offline_sql():
     out = subprocess.run(
         [sys.executable, "-m", "alembic", "upgrade", "0029_quote_sent_to_client:head", "--sql"],
         capture_output=True, text=True, check=False,
+        encoding="utf-8", errors="replace",
+        env={
+            "AUTO_INSURER_DATABASE_URL": "postgresql+psycopg://u:p@localhost/db",
+            "PATH": os.environ.get("PATH", ""),
+            "SYSTEMROOT": os.environ.get("SYSTEMROOT", ""),
+            "PYTHONIOENCODING": "utf-8",
+        },
     )
     assert out.returncode == 0, out.stderr
     assert "CREATE TABLE integration_settings" in out.stdout
