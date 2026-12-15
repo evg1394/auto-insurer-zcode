@@ -156,12 +156,20 @@ shared, but the second instance does not disturb the first one on port 8765.
   theme button. Step 144 forces the program-folder page on upgrades. Step 145 stops the CRM shortly after
   the last tab closes, without browser confirmation dialogs.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 838 tests pass and 7 skip locally without a database; CI starts `postgres:17`
-  and runs all **845** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
+- Checks: with `PYTHONUTF8=1` 876 tests pass and 9 skip locally without a database; CI starts `postgres:17`
+  and runs all **885** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
   (Playwright/Chromium) is not in CI yet — a separate infrastructure task.
 
 Known limitations / debt:
 
+- SQLite (the default database) creates its schema from the models; future schema changes for an existing
+  SQLite file need an extra mechanism (portable migrations or an automatic column-adder). Moving existing
+  PostgreSQL data to SQLite is done through the JSON backup: export from PG, restore into a fresh SQLite.
+- The funnel cards and request form still duplicate some status/insurance-type labels in JavaScript
+  (`pipeline.js`, `request-ui.js`, `client-workspace.js`) instead of taking them from the API.
+- `api.py` and `request-ui.js` are still large monoliths; the form now saves through one `/full` endpoint,
+  but the code behind it has not been split into modules yet.
+- The Windows installer is unsigned and E2E (Playwright) is not in CI.
 
 ## Next tasks, in the owner's order
 

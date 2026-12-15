@@ -1,7 +1,7 @@
 # Auto Insurer CRM — Technical Stack
 
-> **Актуально на 2026-12-09.** Python 3.14, FastAPI, SQLAlchemy 2, PostgreSQL 18 (portable, порт 5433 в
-> установщике), Jinja2 + vanilla JS. Приложение и зависимости входят в установщик; n8n отдельно и в поставку
+> **Актуально на 2026-12-09.** Python 3.14, FastAPI, SQLAlchemy 2, SQLite (WAL) по умолчанию / PostgreSQL
+> опционально, Jinja2 + vanilla JS. Приложение и зависимости входят в установщик; n8n отдельно и в поставку
 > не входит. Подробности — `README.md`, `packaging/README.md`, Wiki.
 
 ## 1. Target platform
@@ -10,9 +10,9 @@
 - Single local user.
 - No Docker.
 - No cloud-hosted CRM server.
-- PostgreSQL runs locally as a Windows service.
+- SQLite (WAL) is the default local database file; PostgreSQL can run locally as a Windows service when configured.
 
-The application should feel like a normal Windows program. The user should not need to operate PostgreSQL, Python, or a web server manually.
+The application should feel like a normal Windows program. The user should not need to operate a database server, Python, or a web server manually.
 
 ## 2. Application language
 
@@ -44,9 +44,9 @@ Initial UI priorities:
 
 ## 4. Database
 
-PostgreSQL, running locally.
+SQLite (WAL) file by default; PostgreSQL is supported optionally through `AUTO_INSURER_DATABASE_URL`.
 
-The application connects through a local PostgreSQL connection. The installer/setup process is responsible for ensuring that the required PostgreSQL instance/database exists.
+By default the application uses a local SQLite file created on first start; a PostgreSQL instance can be configured instead.
 
 Potential PostgreSQL features:
 
@@ -81,7 +81,7 @@ Domain model
         │
 Repositories / data access
         │
-PostgreSQL
+SQLite (WAL) / PostgreSQL
 ```
 
 Integrations sit beside the application layer:
@@ -213,7 +213,7 @@ Development should remain simple:
 ```text
 Git
 Python
-PostgreSQL
+SQLite (WAL) / PostgreSQL
 IDE/editor
 n8n (when integration work is needed)
 ```
@@ -226,7 +226,7 @@ The application must eventually provide a simple user-facing backup/restore mech
 
 Backups should cover:
 
-- PostgreSQL database;
+- database file (SQLite; or a PostgreSQL backup);
 - document files;
 - application configuration needed to restore the installation.
 
@@ -235,7 +235,7 @@ A database backup without the associated document directory is not considered a 
 ## 18. Implementation order
 
 1. Project skeleton and development tooling.
-2. PostgreSQL connection and Alembic migrations.
+2. Database schema and Alembic migrations.
 3. Core domain tables.
 4. Client CRUD.
 5. Request/participant/object workflow.

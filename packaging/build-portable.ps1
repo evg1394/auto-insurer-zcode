@@ -1,7 +1,6 @@
 ﻿param(
     [string]$Version = "0.1.0",
     [string]$PythonHome = "$env:LOCALAPPDATA\Programs\Python\Python314",
-    [string]$PostgresHome = "C:\Program Files\PostgreSQL\18",
     [string]$OutputDir = ""
 )
 
@@ -10,7 +9,7 @@ $Root = Split-Path -Parent $PSScriptRoot
 if (-not $OutputDir) { $OutputDir = Join-Path $Root "build\portable\AutoInsurer" }
 $VenvSite = Join-Path $Root ".venv\Lib\site-packages"
 
-foreach ($path in @($PythonHome, $PostgresHome, $VenvSite)) {
+foreach ($path in @($PythonHome, $VenvSite)) {
     if (-not (Test-Path $path)) { throw "Не найдено: $path" }
 }
 
@@ -33,13 +32,8 @@ Copy-Item (Join-Path $Root "src\auto_insurer\*") $AppDir -Recurse -Force
 Copy-Item (Join-Path $Root "alembic") (Join-Path $OutputDir "alembic") -Recurse -Force
 Copy-Item (Join-Path $Root "alembic.ini") (Join-Path $OutputDir "alembic.ini") -Force
 Copy-Item (Join-Path $Root "models") (Join-Path $OutputDir "models") -Recurse -Force
-
-Write-Host "Копирую PostgreSQL..."
-$PgOut = Join-Path $OutputDir "pgsql"
-New-Item -ItemType Directory -Path $PgOut | Out-Null
-foreach ($folder in @("bin", "lib", "share")) {
-    Copy-Item (Join-Path $PostgresHome $folder) (Join-Path $PgOut $folder) -Recurse -Force
-}
+Get-ChildItem $AppDir -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
+Get-ChildItem (Join-Path $OutputDir "alembic") -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
 
 Write-Host "Собираю лаунчер..."
 Copy-Item (Join-Path $Root "packaging\launcher.py") (Join-Path $OutputDir "launcher.py") -Force

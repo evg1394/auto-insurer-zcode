@@ -27,7 +27,7 @@ The first product version should support:
 - tasks;
 - communication history;
 - change/history tracking;
-- local PostgreSQL storage;
+- local storage (SQLite WAL by default, PostgreSQL optional);
 - a local HTTP API for n8n;
 - backup and restore.
 
@@ -219,21 +219,22 @@ When renewal requires a new insurance request, the renewal stores a reference to
 
 ## 8. Local storage
 
-The primary relational database is PostgreSQL, running locally on the Windows PC.
+The primary relational database is SQLite (WAL) by default, stored as a local file on the Windows PC.
+PostgreSQL remains supported through `AUTO_INSURER_DATABASE_URL`.
 
 No Docker and no cloud-hosted database are required.
 
-The Windows installer bundles PostgreSQL 18 as a portable runtime (port 5433). `launcher.py` initialises the
-cluster, starts it on demand, applies Alembic migrations and stops it when the CRM exits. The user chooses a
-data folder; the installer creates a junction `{app}\data` to it.
+`launcher.py` links the chosen data folder, creates the local SQLite database in it and applies the schema
+(SQLite is created from the models; PostgreSQL uses the Alembic chain). The user chooses a data folder; the
+installer creates a junction `{app}\data` to it.
 
 The application uses a dedicated local application-data directory containing at least:
 
-- PostgreSQL cluster and connection configuration;
+- database file (SQLite; or PostgreSQL connection configuration);
 - documents/attachments;
 - backups;
 - application configuration;
-- logs (`launcher.log`, `app.log`, `postgres.log`).
+- logs (`launcher.log`, `app.log`).
 
 The database must never be treated as the only copy of user documents.
 
@@ -257,7 +258,7 @@ The API supports operations such as:
 n8n is **not bundled** with the CRM. It is installed separately at the user's choice; the CRM only provides
 the API token and documentation. n8n remains an automation/orchestration layer, not the CRM data store.
 
-The CRM API is the preferred boundary for business operations. Direct PostgreSQL access from n8n is not
+The CRM API is the preferred boundary for business operations. Direct database access from n8n is not
 supported for core workflows.
 
 ## 10. Browser automation boundary (removed)
@@ -268,7 +269,7 @@ appear.
 
 ## 11. AI and semantic search
 
-PostgreSQL is selected partly because the future AI layer may use PostgreSQL's vector capabilities through `pgvector`.
+The schema stays portable: when PostgreSQL is configured, the future AI layer may use its vector capabilities through `pgvector`.
 
 `pgvector` is not required for the first CRM MVP. The application should nevertheless keep the data and service boundaries compatible with adding embeddings and semantic search later.
 
@@ -312,5 +313,5 @@ These may be added only after the core workflow is stable.
 - Preserve historical information rather than destructive overwrites.
 - Make all important state changes traceable.
 - Build the application incrementally and keep every step runnable.
-- Use PostgreSQL capabilities deliberately where they simplify future n8n/AI integration.
+- Use database capabilities deliberately where they simplify future n8n/AI integration.
 - Do not introduce an external dependency when a small local implementation is sufficient.

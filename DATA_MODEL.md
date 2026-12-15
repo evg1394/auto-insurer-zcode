@@ -2,17 +2,19 @@
 
 ## 1. Database principles
 
-The first implementation uses PostgreSQL with a normalized relational core and JSON/JSONB fields only where product-specific structure is not yet stable.
+The default database is SQLite (WAL) with a normalized relational core and JSON fields only where
+product-specific structure is not yet stable. PostgreSQL is supported optionally (native UUID, JSONB).
 
 Principles:
 
 - Every table has a stable primary key (`id`).
-- PostgreSQL `timestamptz` is preferred for timestamps.
+- Timezone-aware timestamps are preferred (PostgreSQL `timestamptz`; ISO-8601 text on SQLite).
 - Foreign keys are enabled and enforced.
 - Deletion should normally be soft or prevented when historical records depend on the entity.
 - Historical business data must remain understandable after client data changes.
-- Files are stored outside PostgreSQL; the database stores metadata and local paths.
-- PostgreSQL-specific features should be used deliberately, not for complexity's sake.
+- JSON columns are dialect-agnostic: `JSON` on SQLite, `JSONB` on PostgreSQL.
+- Files are stored outside the database; the database stores metadata and local paths.
+- Database-specific features should be used deliberately, not for complexity's sake.
 
 ## 2. Core tables
 

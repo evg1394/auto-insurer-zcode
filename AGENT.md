@@ -7,7 +7,7 @@
 
 ## Tech Stack
 
-- **Backend:** Python 3.14, FastAPI, PostgreSQL, SQLAlchemy 2 (ORM), Alembic, Jinja2, Pydantic 2.
+- **Backend:** Python 3.14, FastAPI, SQLite (WAL) / PostgreSQL опционально, SQLAlchemy 2 (ORM), Alembic, Jinja2, Pydantic 2.
 - **Frontend:** Vanilla JavaScript (ES6+, классические IIFE-скрипты без сборщика), семантический HTML5,
   CSS3 с переменными. React/Vue/Webpack/Vite не используются.
 - **Automation / Dev:** Windows Batch (`start-crm.cmd`) для запуска из исходников и Windows-установщик
@@ -36,7 +36,7 @@
   `--accent`. Новые элементы проверять в Standard, «Тихий люкс», «Обсидиан и шампань».
 - **Кэш статики:** у JS/CSS в шаблонах есть `?v=ГГГГММДД-N`. При изменении файла обязательно поднять версию
   во всех шаблонах и обновить тесты, которые её проверяют.
-- **Batch Scripts:** `start-crm.cmd` — `@echo off`, проверка PostgreSQL, проверка `.venv`, миграции,
+- **Batch Scripts:** `start-crm.cmd` — `@echo off`, проверка `.venv`, миграции,
   запуск через `.venv\Scripts\python.exe`, `pause` при ошибке. Активация venv не обязательна: скрипт
   вызывает интерпретатор напрямую. Новые `.cmd` — в том же стиле.
 

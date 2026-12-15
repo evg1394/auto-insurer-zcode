@@ -20,9 +20,11 @@ def test_launcher_starts_without_a_console_window():
     launcher = (PACKAGING / "launcher.py").read_text(encoding="utf-8")
     assert "CREATE_NO_WINDOW" in launcher
     assert "pythonw.exe" in launcher
-    assert "pg_ctl" in launcher and "alembic" in launcher
+    assert "sqlite" in launcher and "alembic" in launcher
+    assert "pg_ctl" not in launcher
     assert "data-dir.txt" in launcher
     assert "MessageBoxW" in launcher
     build = (PACKAGING / "build-portable.ps1").read_text(encoding="utf-8-sig")
-    assert "PostgreSQL" in build and "site-packages" in build
+    assert "PostgreSQL" not in build and "pgsql" not in build
+    assert "site-packages" in build
     assert "launcher.py" in build
