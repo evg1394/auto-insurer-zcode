@@ -33,6 +33,12 @@ def test_each_card_saves_to_its_own_provider():
     assert "save(item.provider," in script and "querySelector('.integration-card')" not in script
 
 
+def test_integration_widgets_are_two_columns_on_a_bounded_page():
+    css = (WEB / "static/app.css").read_text(encoding="utf-8")
+    assert ".integrations-page { max-width: 1180px; }" in css
+    assert ".integrations-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));" in css
+
+
 def test_keyless_providers_get_no_key_field():
     script = (WEB / "static/integrations.js").read_text(encoding="utf-8")
     assert "item.needs_secret === false" in script
