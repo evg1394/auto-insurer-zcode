@@ -13,6 +13,7 @@ STATUS_LABELS = {
     "issued": "Полис оформлен",
     "refused": "Отказ",
     "cancelled": "Отмена",
+    "won": "Выиграна",
 }
 ACTIVE_STATUSES = (
     "draft",
@@ -22,7 +23,7 @@ ACTIVE_STATUSES = (
     "underwriting",
     "awaiting_payment",
 )
-TERMINAL_STATUSES = {"issued", "refused", "cancelled"}
+TERMINAL_STATUSES = {"issued", "refused", "cancelled", "won"}
 
 # The order of the working board; refused/cancelled live in the archive.
 STATUS_ORDER = (
@@ -45,4 +46,5 @@ STATUS_TONES = {
     "issued": "mint",
     "refused": "burgundy",
     "cancelled": "burgundy",
+    "won": "mint",
 }

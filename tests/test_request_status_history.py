@@ -46,7 +46,7 @@ def test_unchanged_status_writes_nothing():
 
 
 def test_terminal_status_sets_closed_at_once_and_reopening_clears_it():
-    from datetime import UTC, datetime
+    from datetime import UTC
 
     request = _request("draft")
     change_request_status(FakeSession(), request, "issued", "policy")

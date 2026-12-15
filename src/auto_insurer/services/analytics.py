@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from ..models import InsuranceRequest, IssuedPolicy, RefusalReason
 
 ACTIVE_POLICY_STATUSES = ("issued", "active")
-TERMINAL_REQUEST_STATUSES = {"issued", "refused", "cancelled"}
+TERMINAL_REQUEST_STATUSES = {"issued", "refused", "cancelled", "won"}
 MONTH_NAMES = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]
 
 

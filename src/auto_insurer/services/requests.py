@@ -85,9 +85,9 @@ def validate_status_change(
             "Статус «Оформление» ставится после того, как предложение передано клиенту: "
             "отметьте передачу у предложения."
         )
-    if current == "issued" and new != "cancelled":
+    if current in ("issued", "won") and new != "cancelled":
         raise RequestStatusError(
-            "Оформленную заявку нельзя вернуть на другой этап; её можно только отменить."
+            "Закрытую заявку нельзя вернуть на другой этап; её можно только отменить."
         )
 
 
@@ -155,6 +155,7 @@ def _request_read(request: InsuranceRequest) -> InsuranceRequestRead:
         end_date=request.end_date,
         comment=request.comment,
         product_data_json=request.product_data_json,
+        deal_amount=getattr(request, "deal_amount", None),
         refusal_reason_id=request.refusal_reason_id,
         refusal_comment=request.refusal_comment,
         closed_at=request.closed_at,

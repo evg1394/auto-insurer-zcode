@@ -374,6 +374,7 @@ class InsuranceRequest(Base):
     parent_policy_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True), ForeignKey("issued_policies.id", ondelete="SET NULL")
     )
+    deal_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     start_date: Mapped[date | None] = mapped_column(Date)
     end_date: Mapped[date | None] = mapped_column(Date)

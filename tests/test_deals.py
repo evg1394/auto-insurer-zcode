@@ -41,3 +41,10 @@ def test_deal_insurance_type_classifies_products():
     assert _deal_insurance_type({"title": "Ипотека Сбербанк", "description": ""}) == "mortgage"
     assert _deal_insurance_type({"title": "ОСАГО Toyota", "description": ""}) == "osago"
     assert _deal_insurance_type({"title": "КАСКО", "description": ""}) == "kasko"
+
+
+def test_request_deal_amount_prefers_the_field_over_the_comment():
+    row = SimpleNamespace(deal_amount=Decimal("7302.09"), comment="Стоимость: 100")
+    assert deals.request_deal_amount(row) == Decimal("7302.09")
+    legacy = SimpleNamespace(comment="Стоимость: 5 000")
+    assert deals.request_deal_amount(legacy) == Decimal(5000)

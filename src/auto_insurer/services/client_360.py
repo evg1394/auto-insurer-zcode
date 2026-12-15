@@ -22,7 +22,7 @@ from .client_documents import list_client_documents
 from .client_notes import list_client_notes
 from .client_objects import list_client_objects
 from .clients import client_display_name, get_client
-from .deals import parse_deal_amount
+from .deals import request_deal_amount
 from .driver_licenses import list_driver_licenses
 from .message_templates import list_sent_messages
 from .request_statuses import STATUS_LABELS
@@ -373,11 +373,11 @@ def client_overview(
             "status": request.status,
             "date": request.start_date,
             "amount_text": (
-                money(amount) if (amount := parse_deal_amount(request.comment)) is not None else None
+                money(amount) if (amount := request_deal_amount(request)) is not None else None
             ),
         }
         for request in requests
-        if request.source == "other"
+        if request.source == "deal"
     ]
     tasks = list_tasks(session, client_id=client_id, statuses=["open", "in_progress"], limit=100)
     documents = list_client_documents(session, client_id)

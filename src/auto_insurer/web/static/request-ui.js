@@ -24,6 +24,7 @@
     issued: 'Полис оформлен',
     refused: 'Отказ',
     cancelled: 'Отмена',
+    won: 'Выиграна',
   };
   const purposeOptions = [
     ['personal', 'Личная'],

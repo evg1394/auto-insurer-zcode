@@ -61,7 +61,7 @@ def test_completing_an_annual_task_creates_one_follow_up_linked_to_the_same_requ
 
 def test_double_click_does_not_create_a_second_follow_up():
     session = FakeSession(_annual_task())
-    first = complete_task(session, "t1")[1]
+    complete_task(session, "t1")[1]
     done_again, follow_up_again, _, _ = complete_task(session, "t1")
     assert len(session.added) == 1
     assert follow_up_again is None

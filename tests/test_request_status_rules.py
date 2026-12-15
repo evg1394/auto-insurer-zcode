@@ -68,7 +68,7 @@ def test_quote_sent_requires_an_offer_handed_to_the_client():
 def test_status_labels_are_the_agent_stage_list():
     assert ALL == [
         "draft", "awaiting_documents", "calculating", "quote_sent", "underwriting",
-        "awaiting_payment", "issued", "refused", "cancelled",
+        "awaiting_payment", "issued", "refused", "cancelled", "won",
     ]
     assert STATUS_LABELS["awaiting_payment"] == "Оформление"
     assert STATUS_LABELS["issued"] == "Полис оформлен"

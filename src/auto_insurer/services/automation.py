@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 RENEWAL_LEAD_DAYS = 60
 RENEWAL_WINDOW_DAYS = 14
 REQUEST_TASK_TYPE = "request"
-TERMINAL_REQUEST_STATUSES = {"issued", "refused", "cancelled"}
+TERMINAL_REQUEST_STATUSES = {"issued", "refused", "cancelled", "won"}
 # One «next action» task per request, chosen by the stage. (title, days until due)
 REQUEST_STAGE_ACTIONS = {
     "draft": ("Собрать данные по заявке", 1),

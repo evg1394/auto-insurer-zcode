@@ -109,7 +109,7 @@ def test_every_active_stage_has_a_next_action():
         "draft", "awaiting_documents", "calculating", "quote_sent", "underwriting",
         "awaiting_payment",
     }
-    assert set(STATUS_LABELS) - {"issued", "refused", "cancelled"} == set(
+    assert set(STATUS_LABELS) - {"issued", "refused", "cancelled", "won"} == set(
         automation.REQUEST_STAGE_ACTIONS
     )
 

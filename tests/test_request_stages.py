@@ -17,7 +17,7 @@ OLD_CODES = ("awaiting_decision", "offer_sent", "data_collection", "issuance")
 def test_stage_list_matches_the_owner_vocabulary():
     assert list(STATUS_LABELS) == [
         "draft", "awaiting_documents", "calculating", "quote_sent", "underwriting",
-        "awaiting_payment", "issued", "refused", "cancelled",
+        "awaiting_payment", "issued", "refused", "cancelled", "won",
     ]
     assert STATUS_LABELS["draft"] == "Новая"
     assert STATUS_LABELS["awaiting_documents"] == "Документы"
@@ -28,8 +28,9 @@ def test_stage_list_matches_the_owner_vocabulary():
     assert STATUS_LABELS["issued"] == "Полис оформлен"
     assert STATUS_LABELS["refused"] == "Отказ"
     assert STATUS_LABELS["cancelled"] == "Отмена"
+    assert STATUS_LABELS["won"] == "Выиграна"
     assert ACTIVE_STATUSES == tuple(STATUS_LABELS)[:6]
-    assert TERMINAL_STATUSES == {"issued", "refused", "cancelled"}
+    assert TERMINAL_STATUSES == {"issued", "refused", "cancelled", "won"}
 
 
 def test_schema_accepts_new_stages_and_rejects_the_old_codes():
