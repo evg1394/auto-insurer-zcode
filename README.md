@@ -322,7 +322,7 @@ $env:PYTHONUTF8='1'
 foreach ($f in Get-ChildItem src\auto_insurer\web\static\*.js) { node --check $f.FullName }
 ```
 
-Сейчас проходят **864 теста**. Ruff и `node --check` чистые.
+Сейчас проходят **867 тестов**. Ruff и `node --check` чистые.
 
 Схема базы применяется автоматически при запуске (Alembic); вручную:
 

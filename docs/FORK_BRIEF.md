@@ -1,7 +1,7 @@
 # ТЗ для агента: работа в форке AutoInsurer CRM
 
-> **Историческая справка о форке.** Актуальные ветки, проверки и состояние — в `docs/FORK_NOTES.md`,
-> `docs/SESSION_START.md` и `docs/AGENT_HANDOFF.md`.
+> **Историческая справка о форке.** Актуальные ветки, проверки и состояние — в `docs/FORK_NOTES.md`
+> и `docs/SESSION_START.md`. С 0.2.0 проект работает только на SQLite (PostgreSQL удалён).
 
 Этот документ — задание для другого ИИ-агента (или разработчика). Прочитайте его целиком, затем
 `docs/AGENT_HANDOFF.md` (устройство проекта, бизнес-правила, команды) и `README.md`.
@@ -45,8 +45,8 @@
 
 - Окружение: Python 3.14 (на 3.13 тесты не соберутся), Node 22 для проверок JS. `pip install -e ".[dev]"`.
   Проверки: `python -m pytest -q`, `python -m ruff check .`, `node --check` для всех `*.js` в `src/.../static`,
-  `tests/js`, `extension`. PostgreSQL 16 для настоящих проверок: `alembic upgrade head`, затем заполнение
-  тестовыми данными через API.
+  `tests/js`, `extension`. Для настоящих проверок — временная SQLite-база: `alembic upgrade head`, затем
+  заполнение тестовыми данными через API.
 - Каждая задача: ветка → изменения → тесты → Ruff → PR → CI → слияние в `fork-main` → запись в
   `docs/DEVELOPMENT_LOG_*.md` → обновление `README.md` и `docs/WISHLIST.md`, если изменились возможности или
   ожидания.

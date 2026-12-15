@@ -51,3 +51,10 @@ cd D:\AutoInsurer\auto-insurer-zcode
 - страницы Wiki подготовлены в `docs/wiki`; GitHub создаёт wiki-репозиторий только после первой страницы
   через веб-интерфейс, затем их публикует `packaging/publish-wiki.ps1`.
 - размер portable-папки и установщика зависит от сборки.
+
+## Лицензии
+
+- `LICENSE` (MIT) и `THIRD-PARTY-LICENSES.txt` лежат в корне репозитория и копируются в portable-папку и
+  установщик.
+- Перед сборкой список сторонних компонент можно обновить командой:
+  `pip install pip-licenses` и `pip-licenses -i auto-insurer-crm --with-authors --with-urls`.

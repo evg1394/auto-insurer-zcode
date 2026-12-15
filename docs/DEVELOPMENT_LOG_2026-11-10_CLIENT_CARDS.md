@@ -1,5 +1,8 @@
 # Client cards view fix — 2026-11-10
 
+> **Историческая запись.** Описывает состояние на дату записи; с 0.2.0 проект работает только на SQLite
+> (PostgreSQL удалён), лицензия — MIT. Актуальное состояние — `README.md`, `docs/SESSION_START.md`.
+
 ## Audit baseline (stage 0)
 
 - Branch `crm-foundation` @ `c7ad5c6`: 182 tests passed, Ruff clean, all static JS passes `node --check`, `git diff --check` clean. Tests do not need PostgreSQL.

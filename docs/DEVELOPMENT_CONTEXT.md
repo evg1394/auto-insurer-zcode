@@ -2,7 +2,8 @@
 
 > **Исторический журнал.** Основная часть этого файла описывает ранний этап до перехода на веб-интерфейс
 > (PySide6, ветка `crm-foundation`, другой путь). Актуальное состояние — `README.md`, `docs/SESSION_START.md`,
-> `docs/FORK_NOTES.md`, `docs/AGENT_HANDOFF.md` и Wiki. Не использовать этот файл как инструкцию по запуску.
+> `docs/FORK_NOTES.md` и Wiki. С 0.2.0 проект работает только на SQLite (PostgreSQL удалён), лицензия — MIT.
+> Не использовать этот файл как инструкцию по запуску.
 
 > Living development journal for continuity between development sessions. Update this file after meaningful architectural decisions, completed milestones, important bugs/fixes, and before/after major refactors. Do **not** store passwords, tokens, `.env` contents, personal client data, or other secrets here.
 
