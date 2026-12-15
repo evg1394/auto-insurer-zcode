@@ -2,17 +2,17 @@
 
 ## 1. Database principles
 
-The default database is SQLite (WAL) with a normalized relational core and JSON fields only where
-product-specific structure is not yet stable. PostgreSQL is supported optionally (native UUID, JSONB).
+The database is SQLite (WAL) with a normalized relational core and JSON fields only where
+product-specific structure is not yet stable.
 
 Principles:
 
 - Every table has a stable primary key (`id`).
-- Timezone-aware timestamps are preferred (PostgreSQL `timestamptz`; ISO-8601 text on SQLite).
+- Timezone-aware timestamps are preferred (stored as ISO-8601 text on SQLite).
 - Foreign keys are enabled and enforced.
 - Deletion should normally be soft or prevented when historical records depend on the entity.
 - Historical business data must remain understandable after client data changes.
-- JSON columns are dialect-agnostic: `JSON` on SQLite, `JSONB` on PostgreSQL.
+- JSON columns are stored as text on SQLite.
 - Files are stored outside the database; the database stores metadata and local paths.
 - Database-specific features should be used deliberately, not for complexity's sake.
 
@@ -142,12 +142,12 @@ A reusable object/subject that may participate in insurance cases.
 - `id` — PK, UUID
 - `object_type` — vehicle/property/travel/other
 - `name`
-- `data_json` — JSONB
+- `data_json` — JSON
 - `created_at`
 - `updated_at`
 - `archived_at`
 
-The initial implementation uses JSONB for product-specific attributes. Stable fields can later be normalized.
+The initial implementation uses JSON for product-specific attributes. Stable fields can later be normalized.
 
 For OSAGO product data, the request stores at least:
 - driver admission: limited / unlimited;
@@ -179,7 +179,7 @@ Links clients to a request with one or more insurance-specific roles.
 - `request_id` — FK
 - `client_id` — FK
 - `role` — owner/policyholder/driver/insured/beneficiary/borrower/co_borrower/other
-- `role_data_json` — JSONB, optional role-specific information
+- `role_data_json` — JSON, optional role-specific information
 - `is_primary`
 - `created_at`
 - `ended_at`
@@ -201,7 +201,7 @@ Insurance companies and aggregators.
 - `name`
 - `website`
 - `enabled`
-- `settings_json` — JSONB
+- `settings_json` — JSON
 - `created_at`
 - `updated_at`
 
@@ -219,7 +219,7 @@ Every attempt to calculate through a provider.
 - `finished_at`
 - `error_code`
 - `error_message`
-- `raw_result_json` — JSONB
+- `raw_result_json` — JSON
 
 This preserves failed attempts instead of losing operational history.
 
@@ -235,7 +235,7 @@ Successful offers.
 - `premium` — numeric
 - `currency`
 - `valid_until`
-- `offer_data_json` — JSONB
+- `offer_data_json` — JSON
 - `created_at`
 
 A quote belongs to a successful calculation attempt.
@@ -274,7 +274,7 @@ Participants and roles frozen for the policy.
 - `policy_id` — FK
 - `client_id` — FK
 - `role`
-- `role_data_json` — JSONB
+- `role_data_json` — JSON
 - `is_primary`
 - `created_at`
 - `ended_at`
@@ -365,7 +365,7 @@ Customer communication history.
 - `external_id`
 - `message_text`
 - `created_at`
-- `metadata_json` — JSONB
+- `metadata_json` — JSON
 
 Large media files should be represented through `documents`, not embedded in communication rows.
 
@@ -379,7 +379,7 @@ Append-oriented event/audit log.
 - `entity_type`
 - `entity_id` — UUID
 - `event_type`
-- `data_json` — JSONB
+- `data_json` — JSON
 - `created_at`
 
 Examples:
@@ -459,27 +459,24 @@ Initial indexes should cover:
 - `communications` by client/request and creation date;
 - `events` by entity and creation date.
 
-## 16. PostgreSQL-specific opportunities
+## 16. Database-specific opportunities
 
-The initial schema should remain portable enough for normal relational work, while allowing PostgreSQL capabilities where they provide real value.
+The schema should remain portable enough for normal relational work.
 
 Candidates include:
 
-- `jsonb` for evolving product/provider payloads;
-- GIN indexes for selected JSONB search cases;
+- JSON columns for evolving product/provider payloads;
 - full-text search for notes/communications where useful;
-- `pgvector` later for embeddings and semantic search;
+- vector search later for embeddings and semantic search (not included now);
 - database transactions for multi-step CRM state changes;
-- PostgreSQL constraints and indexes for business invariants.
-
-`pgvector` is deliberately deferred from the MVP.
+- constraints and indexes for business invariants.
 
 ## 17. Deliberately deferred schema decisions
 
 The following are not frozen yet:
 
 - exact product-specific fields for OSAGO, KASKO, mortgage, travel, accident, property, and DMS;
-- dedicated vehicle table versus JSONB-backed vehicle data;
+- dedicated vehicle table versus JSON-backed vehicle data;
 - detailed identity-document history tables;
 - payment records;
 - insurer-specific API/browser session state;
@@ -515,11 +512,11 @@ The client vehicle API returns direct associations first and then vehicles inher
 
 ## 2.4 Current OSAGO request product data implementation
 
-The `requests` table now has a nullable `product_data_json` JSONB field for product-specific request parameters. For OSAGO, the current normalized payload stores driver admission mode (`limited` / `unlimited`), usage purpose, and usage period in months. Insurance territory is deliberately not entered manually and is expected to be determined by the insurer from the owner's address. These fields belong to the request because they may differ between insurance cases for the same client and vehicle.
+The `requests` table now has a nullable `product_data_json` JSON field for product-specific request parameters. For OSAGO, the current normalized payload stores driver admission mode (`limited` / `unlimited`), usage purpose, and usage period in months. Insurance territory is deliberately not entered manually and is expected to be determined by the insurer from the owner's address. These fields belong to the request because they may differ between insurance cases for the same client and vehicle.
 
 Driver-specific data remains on `request_participants.role_data_json`. For participants with role `driver`, the first OSAGO slice validates and stores driver's license series, number, and issue date. The data is therefore tied to the driver-in-this-request rather than becoming a permanent property of the client card.
 
-This JSONB boundary is intentionally provisional: fields that prove stable and broadly reused across calculations can later be promoted into dedicated columns or product-specific tables without changing the core request/participant/object relationships.
+This JSON boundary is intentionally provisional: fields that prove stable and broadly reused across calculations can later be promoted into dedicated columns or product-specific tables without changing the core request/participant/object relationships.
 
 `requests.product_data_json` and `request_participants.role_data_json` are the intended application-service inputs for future calculation attempts; insurer integrations should not read or write the database directly.
 

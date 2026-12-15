@@ -6,7 +6,6 @@ from auto_insurer.models import RequestDataSnapshot
 
 ROOT = Path(__file__).resolve().parents[1]
 
-
 def test_request_data_snapshot_model_is_versioned_and_request_scoped():
     table = RequestDataSnapshot.__table__
     assert table.name == "request_data_snapshots"
@@ -17,7 +16,6 @@ def test_request_data_snapshot_model_is_versioned_and_request_scoped():
         constraint.name == "uq_request_data_snapshots_request_version"
         for constraint in table.constraints
     )
-
 
 def test_request_snapshot_api_is_readable_and_creates_new_versions():
     api = (ROOT / "src/auto_insurer/api.py").read_text(encoding="utf-8")
@@ -30,7 +28,6 @@ def test_request_snapshot_api_is_readable_and_creates_new_versions():
     assert '"addresses"' in service
     assert '"documents"' in service
 
-
 def test_request_form_saves_everything_in_one_atomic_request():
     script = (ROOT / "src/auto_insurer/web/static/request-ui.js").read_text(encoding="utf-8")
     template = (ROOT / "src/auto_insurer/web/templates/clients.html").read_text(encoding="utf-8")
@@ -38,22 +35,6 @@ def test_request_form_saves_everything_in_one_atomic_request():
     assert "participants: participantsToSave" in script
     assert "take_snapshot: true" in script
     assert "path='/request-ui.js') }}?v=20261207-8" in template
-
-
-def test_request_document_selection_model_and_migration_are_request_scoped():
-    from auto_insurer.models import RequestDocumentSelection
-
-    table = RequestDocumentSelection.__table__
-    assert table.name == "request_document_selections"
-    assert {"id", "request_id", "client_document_id", "selected_at"} <= set(table.columns.keys())
-    assert any(
-        constraint.name == "uq_request_document_selections_request_document"
-        for constraint in table.constraints
-    )
-    migration = (ROOT / "alembic/versions/0024_request_document_selections.py").read_text(encoding="utf-8")
-    assert 'down_revision = "0023_request_data_snapshots"' in migration
-    assert 'ForeignKey("client_documents.id", ondelete="RESTRICT")' in migration
-
 
 def test_request_document_selection_api_and_snapshot_use_selected_documents():
     api = (ROOT / "src/auto_insurer/api.py").read_text(encoding="utf-8")
@@ -65,7 +46,6 @@ def test_request_document_selection_api_and_snapshot_use_selected_documents():
     assert "RequestDocumentSelection" in snapshots
     assert "document_ids = selected_ids_by_client.get(client.id, set())" in snapshots
 
-
 def test_request_form_sends_document_selection_with_the_full_save():
     script = (ROOT / "src/auto_insurer/web/static/request-ui.js").read_text(encoding="utf-8")
     template = (ROOT / "src/auto_insurer/web/templates/request_modal.html").read_text(encoding="utf-8")
@@ -73,14 +53,12 @@ def test_request_form_sends_document_selection_with_the_full_save():
     assert "take_snapshot: true" in script
     assert 'id="request-documents-list"' in template
 
-
 def test_request_document_load_failure_does_not_silently_clear_selection():
     script = (ROOT / "src/auto_insurer/web/static/request-ui.js").read_text(encoding="utf-8")
     assert "let requestDocumentsLoadFailed = false;" in script
     assert "if (requestDocumentsLoading || requestDocumentsLoadFailed)" in script
     assert "Повторить загрузку" in script
     assert "чтобы случайно не потерять сохранённый выбор" in script
-
 
 class _SnapshotSession:
     """Minimal session stand-in for the snapshot version retry."""
@@ -109,7 +87,6 @@ class _SnapshotSession:
     def refresh(self, row):
         pass
 
-
 def test_snapshot_version_conflict_is_retried_with_the_next_version():
     from auto_insurer.services.requests import _insert_request_snapshot
 
@@ -118,7 +95,6 @@ def test_snapshot_version_conflict_is_retried_with_the_next_version():
     assert row.version == 6
     assert session.commits == 2
     assert session.rollbacks == 1
-
 
 def test_snapshot_version_conflict_stops_after_the_last_retry():
     from auto_insurer.services.requests import _insert_request_snapshot

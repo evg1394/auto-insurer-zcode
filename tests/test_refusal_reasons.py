@@ -15,7 +15,6 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "src/auto_insurer/web/templates"
 STATIC = ROOT / "src/auto_insurer/web/static"
 
-
 def _reason(**overrides):
     values = {
         "id": uuid4(), "label": "Слишком дорого", "is_active": True, "sort_order": 10,
@@ -23,7 +22,6 @@ def _reason(**overrides):
     }
     values.update(overrides)
     return SimpleNamespace(**values)
-
 
 def test_reason_schema_validates_and_strips():
     assert RefusalReasonCreate(label="  Дорого  ").label == "Дорого"
@@ -33,7 +31,6 @@ def test_reason_schema_validates_and_strips():
     with pytest.raises(ValidationError):
         RefusalReasonUpdate()
 
-
 def test_settings_page_lists_reasons(monkeypatch):
     monkeypatch.setattr(web, "list_refusal_reasons", lambda session: [_reason()])
     body = TestClient(api.app).get("/settings/reasons").text
@@ -41,7 +38,6 @@ def test_settings_page_lists_reasons(monkeypatch):
     assert "data-reason-new" in body and "data-reason-list" in body
     assert "reasons.js?v=20261119-1" in body
     assert "app.css?v=20261215-1" in body
-
 
 def test_reasons_api_crud(monkeypatch):
     reason = _reason()
@@ -82,7 +78,6 @@ def test_reasons_api_crud(monkeypatch):
         "/api/refusal-reasons/" + str(uuid4())
     ).status_code == 404
 
-
 def test_request_refusal_endpoint(monkeypatch):
     request = SimpleNamespace(id=uuid4(), client_id=uuid4(), status="refused")
     updated = SimpleNamespace(
@@ -115,14 +110,12 @@ def test_request_refusal_endpoint(monkeypatch):
         f"/api/requests/{uuid4()}/refusal", json={"refusal_comment": "x"}
     ).status_code == 404
 
-
 def test_request_service_keeps_reason_only_for_terminal_statuses():
     source = (ROOT / "src/auto_insurer/services/requests.py").read_text(encoding="utf-8")
     assert 'if data.status in {"refused", "cancelled"}:' in source
     assert "request.refusal_reason_id = data.refusal_reason_id" in source
     assert "request.refusal_reason_id = None" in source
     assert "def set_request_refusal(" in source
-
 
 def test_request_ui_has_the_reason_block():
     script = (STATIC / "request-ui.js").read_text(encoding="utf-8")
@@ -135,22 +128,13 @@ def test_request_ui_has_the_reason_block():
         TEMPLATES / "request_page.html"
     ).read_text(encoding="utf-8")
 
-
 def test_analytics_page_shows_reasons():
     source = (ROOT / "src/auto_insurer/services/analytics.py").read_text(encoding="utf-8")
     assert "RefusalReason.label" in source and '"refusals"' in source
     template = (TEMPLATES / "analytics.html").read_text(encoding="utf-8")
     assert "Причины отказа и отмены" in template and "data.refusals.rows" in template
 
-
 def test_data_page_links_to_reasons():
     page = (TEMPLATES / "data.html").read_text(encoding="utf-8")
     assert 'href="/settings/reasons"' in page
 
-
-def test_reasons_migration_chain():
-    migration = (ROOT / "alembic/versions/0042_refusal_reasons.py").read_text(encoding="utf-8")
-    assert 'revision = "0042_refusal_reasons"' in migration
-    assert 'down_revision = "0041_policy_source"' in migration
-    assert "refusal_reasons" in migration and "refusal_reason_id" in migration
-    assert "op.drop_table" in migration

@@ -1,5 +1,5 @@
-﻿#define MyAppName "AutoInsurer CRM"
-#define MyAppVersion "0.1.9"
+#define MyAppName "AutoInsurer CRM"
+#define MyAppVersion "0.2.0"
 #define MyAppPublisher "AutoInsurer"
 #define MyAppPython "python\pythonw.exe"
 
@@ -27,6 +27,7 @@ UninstallDisplayIcon={app}\app.ico
 VersionInfoVersion={#MyAppVersion}.0
 SetupLogging=yes
 SetupIconFile=app.ico
+LicenseFile=..\LICENSE
 DisableWelcomePage=no
 
 [Languages]
@@ -37,7 +38,6 @@ Name: "desktopicon"; Description: "Создать ярлык на рабочем
 
 [Files]
 Source: "..\build\portable\AutoInsurer\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "THIRD_PARTY_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppPython}"; Parameters: """{app}\launcher.py"""; WorkingDir: "{app}"; IconFilename: "{app}\app.ico"

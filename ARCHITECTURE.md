@@ -27,7 +27,7 @@ The first product version should support:
 - tasks;
 - communication history;
 - change/history tracking;
-- local storage (SQLite WAL by default, PostgreSQL optional);
+- local storage (SQLite WAL);
 - a local HTTP API for n8n;
 - backup and restore.
 
@@ -151,7 +151,7 @@ Tasks are operational records, not the primary representation of insurance lifec
 
 A file associated with a client, request, insured object, policy, or another relevant entity.
 
-The database stores metadata and a local path/reference; binary files are not embedded in PostgreSQL unless there is a specific future reason to do so.
+The database stores metadata and a local path/reference; binary files are not embedded in the database unless there is a specific future reason to do so.
 
 ### Communication
 
@@ -219,18 +219,16 @@ When renewal requires a new insurance request, the renewal stores a reference to
 
 ## 8. Local storage
 
-The primary relational database is SQLite (WAL) by default, stored as a local file on the Windows PC.
-PostgreSQL remains supported through `AUTO_INSURER_DATABASE_URL`.
+The relational database is SQLite (WAL), stored as a local file on the Windows PC.
 
 No Docker and no cloud-hosted database are required.
 
-`launcher.py` links the chosen data folder, creates the local SQLite database in it and applies the schema
-(SQLite is created from the models; PostgreSQL uses the Alembic chain). The user chooses a data folder; the
-installer creates a junction `{app}\data` to it.
+`launcher.py` links the chosen data folder and applies the SQLite schema with Alembic. The user chooses a
+data folder; the installer creates a junction `{app}\data` to it.
 
 The application uses a dedicated local application-data directory containing at least:
 
-- database file (SQLite; or PostgreSQL connection configuration);
+- database file (SQLite);
 - documents/attachments;
 - backups;
 - application configuration;
@@ -269,9 +267,9 @@ appear.
 
 ## 11. AI and semantic search
 
-The schema stays portable: when PostgreSQL is configured, the future AI layer may use its vector capabilities through `pgvector`.
+The future AI layer may add vector search later; it is not part of the current build.
 
-`pgvector` is not required for the first CRM MVP. The application should nevertheless keep the data and service boundaries compatible with adding embeddings and semantic search later.
+Vector search is not required for the first CRM MVP. The application should nevertheless keep the data and service boundaries compatible with adding embeddings and semantic search later.
 
 Potential future uses include:
 
@@ -301,7 +299,7 @@ Do not initially implement:
 - automatic unattended insurance purchases;
 - complex analytics;
 - mobile application;
-- pgvector/RAG implementation.
+- semantic search/RAG implementation.
 
 These may be added only after the core workflow is stable.
 

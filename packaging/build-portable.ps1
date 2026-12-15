@@ -32,6 +32,8 @@ Copy-Item (Join-Path $Root "src\auto_insurer\*") $AppDir -Recurse -Force
 Copy-Item (Join-Path $Root "alembic") (Join-Path $OutputDir "alembic") -Recurse -Force
 Copy-Item (Join-Path $Root "alembic.ini") (Join-Path $OutputDir "alembic.ini") -Force
 Copy-Item (Join-Path $Root "models") (Join-Path $OutputDir "models") -Recurse -Force
+Copy-Item (Join-Path $Root "LICENSE") (Join-Path $OutputDir "LICENSE") -Force
+Copy-Item (Join-Path $Root "THIRD-PARTY-LICENSES.txt") (Join-Path $OutputDir "THIRD-PARTY-LICENSES.txt") -Force
 Get-ChildItem $AppDir -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
 Get-ChildItem (Join-Path $OutputDir "alembic") -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
 

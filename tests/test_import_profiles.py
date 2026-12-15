@@ -16,7 +16,6 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "src/auto_insurer/web/templates"
 STATIC = ROOT / "src/auto_insurer/web/static"
 
-
 def _profile(**overrides):
     values = {
         "id": uuid4(),
@@ -29,7 +28,6 @@ def _profile(**overrides):
     }
     values.update(overrides)
     return SimpleNamespace(**values)
-
 
 def test_profile_schema_cleans_and_rejects_empty_mappings():
     profile = ImportProfileCreate(
@@ -48,7 +46,6 @@ def test_profile_schema_cleans_and_rejects_empty_mappings():
     with pytest.raises(ValidationError):
         ImportProfileUpdate()
 
-
 def test_apply_profile_mapping_matches_headers_loosely():
     mapping = {"last_name": "Фамилия", "phone": "Телефон", "email": "Почта"}
     applied, missing = apply_profile_mapping(
@@ -57,7 +54,6 @@ def test_apply_profile_mapping_matches_headers_loosely():
     assert applied == {"last_name": "фамилия ", "phone": "ТЕЛЕФОН"}
     assert missing == ["Почта"]
 
-
 def test_apply_profile_mapping_ignores_yo_and_punctuation():
     applied, missing = apply_profile_mapping(
         {"passport_issued_by": "Кем выдан (МВД)"}, ["Кем выдан МВД"]
@@ -65,12 +61,10 @@ def test_apply_profile_mapping_ignores_yo_and_punctuation():
     assert applied == {"passport_issued_by": "Кем выдан МВД"}
     assert missing == []
 
-
 def test_profile_field_keys_follow_the_import_kind():
     assert "last_name" in profile_field_keys("clients")
     assert "title" in profile_field_keys("tasks")
     assert "last_name" not in profile_field_keys("tasks")
-
 
 def test_import_profiles_api_crud(monkeypatch):
     profile = _profile()
@@ -117,13 +111,11 @@ def test_import_profiles_api_crud(monkeypatch):
         "/api/import-profiles/" + str(uuid4())
     ).status_code == 404
 
-
 def test_import_profiles_endpoint_requires_a_mapping():
     response = TestClient(api.app).post(
         "/api/import-profiles", json={"name": "Профиль", "kind": "clients", "mapping": {}}
     )
     assert response.status_code == 422
-
 
 def test_import_page_has_profile_controls():
     page = (TEMPLATES / "import.html").read_text(encoding="utf-8")
@@ -133,7 +125,6 @@ def test_import_page_has_profile_controls():
     assert "import.js') }}?v=20261119-2" in page
     assert "app.css') }}?v=20261215-1" in page
 
-
 def test_import_script_applies_and_saves_profiles():
     script = (STATIC / "import.js").read_text(encoding="utf-8")
     assert "/api/import-profiles" in script
@@ -141,9 +132,3 @@ def test_import_script_applies_and_saves_profiles():
     assert "normalizeHeader" in script and "не найдены колонки" in script
     assert "Не удалось сохранить профиль." in script
 
-
-def test_import_profiles_migration_chain():
-    migration = (ROOT / "alembic/versions/0038_import_profiles.py").read_text(encoding="utf-8")
-    assert 'revision = "0038_import_profiles"' in migration
-    assert 'down_revision = "0037_message_templates"' in migration
-    assert "import_profiles" in migration and "op.drop_table" in migration

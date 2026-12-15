@@ -4,7 +4,6 @@ The pure shape tests run on fakes; the SQL filters (statuses, due dates) are pro
 PostgreSQL schema (skipped unless TEST_DATABASE_URL is set), never against the owner's data.
 """
 import json
-import os
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -13,7 +12,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from auto_insurer import api
@@ -62,25 +61,13 @@ def _fake_task(due_days_ago, *, task_type="renewal", status="open", policy_id=No
 
 
 @pytest.fixture()
-def database():
-    url = os.environ.get("TEST_DATABASE_URL")
-    if not url:
-        pytest.skip("TEST_DATABASE_URL is not set")
-    schema = f"check_{uuid4().hex[:8]}"
-    admin = create_engine(url)
-    with admin.connect() as connection:
-        connection.execute(text(f'CREATE SCHEMA "{schema}"'))
-        connection.commit()
-    engine = create_engine(f"{url}?options=-csearch_path%3D{schema}")
+def database(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'feeds.db'}")
     Base.metadata.create_all(engine)
     try:
         yield sessionmaker(bind=engine)
     finally:
         engine.dispose()
-        with admin.connect() as connection:
-            connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
-            connection.commit()
-        admin.dispose()
 
 
 def _db_task(factory, *, due_days_ago, status="open", task_type="renewal"):

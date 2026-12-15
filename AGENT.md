@@ -7,7 +7,7 @@
 
 ## Tech Stack
 
-- **Backend:** Python 3.14, FastAPI, SQLite (WAL) / PostgreSQL опционально, SQLAlchemy 2 (ORM), Alembic, Jinja2, Pydantic 2.
+- **Backend:** Python 3.14, FastAPI, SQLite (WAL), SQLAlchemy 2 (ORM), Alembic, Jinja2, Pydantic 2.
 - **Frontend:** Vanilla JavaScript (ES6+, классические IIFE-скрипты без сборщика), семантический HTML5,
   CSS3 с переменными. React/Vue/Webpack/Vite не используются.
 - **Automation / Dev:** Windows Batch (`start-crm.cmd`) для запуска из исходников и Windows-установщик

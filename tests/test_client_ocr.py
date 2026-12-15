@@ -1,11 +1,9 @@
 """Recognition inside the client card: the block, the script and the save scenario."""
-import os
 from pathlib import Path
-from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from auto_insurer import api
@@ -70,25 +68,13 @@ def test_documents_page_keeps_the_result_between_visits():
 
 
 @pytest.fixture()
-def database():
-    url = os.environ.get("TEST_DATABASE_URL")
-    if not url:
-        pytest.skip("TEST_DATABASE_URL is not set")
-    schema = f"check_{uuid4().hex[:8]}"
-    admin = create_engine(url)
-    with admin.connect() as connection:
-        connection.execute(text(f'CREATE SCHEMA "{schema}"'))
-        connection.commit()
-    engine = create_engine(f"{url}?options=-csearch_path%3D{schema}")
+def database(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'ocr.db'}")
     Base.metadata.create_all(engine)
     try:
         yield sessionmaker(bind=engine)
     finally:
         engine.dispose()
-        with admin.connect() as connection:
-            connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
-            connection.commit()
-        admin.dispose()
 
 
 def test_passport_save_keeps_contacts_and_comment(database):

@@ -18,7 +18,7 @@ cd D:\AutoInsurer\auto-insurer-zcode
 Скрипт:
 
 1. собирает portable-папку `build\portable\AutoInsurer` (Python + зависимости + OCR + `launcher.py`);
-2. компилирует `dist\AutoInsurer-0.1.9-Setup.exe`;
+2. компилирует `dist\AutoInsurer-0.2.0-Setup.exe`;
 3. пишет `dist\SHA256SUMS.txt`.
 
 Отдельно portable-папку можно собрать так:
@@ -33,6 +33,7 @@ cd D:\AutoInsurer\auto-insurer-zcode
 - выбор папки программы и **папки данных** (по умолчанию `%LOCALAPPDATA%\AutoInsurer\data`);
 - проверка свободного места (не меньше 2 ГБ);
 - копирует Python, OCR-модели и приложение;
+- кладёт рядом `LICENSE` и `THIRD-PARTY-LICENSES.txt` (список сторонних компонент и их лицензий);
 - создаёт ярлык на рабочем столе и в меню «Пуск»;
 - при первом запуске `launcher.py` создаёт локальную базу SQLite (WAL) в папке данных и применяет схему;
 - ярлык запускает `pythonw.exe launcher.py` — **без окна консоли**;

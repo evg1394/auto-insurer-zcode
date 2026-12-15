@@ -14,8 +14,10 @@ class _FakeSession:
 
     def scalar(self, statement):
         sql = str(statement)
-        if "pg_database_size" in sql:
-            return 5_000_000
+        if "page_count" in sql:
+            return 1000
+        if "page_size" in sql:
+            return 5000
         if "archived_at" in sql:
             return 1
         if "deleted_items" in sql:

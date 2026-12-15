@@ -4,8 +4,7 @@ setlocal
 cd /d "%~dp0"
 
 rem --- Auto Insurer CRM ---
-rem By default the CRM uses a local SQLite database (data/auto_insurer.db);
-rem set AUTO_INSURER_DATABASE_URL in .env to keep using PostgreSQL.
+rem The CRM uses a local SQLite database (data/auto_insurer.db).
 
 if not exist ".venv\Scripts\python.exe" (
   echo.

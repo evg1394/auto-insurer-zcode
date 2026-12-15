@@ -21,21 +21,19 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
 
 
 def _guid():
-    """UUID column: native UUID on PostgreSQL, CHAR-backed Uuid on SQLite."""
-    return PGUUID(as_uuid=True).with_variant(Uuid(as_uuid=True), "sqlite")
+    """Portable UUID column."""
+    return Uuid(as_uuid=True)
 
 
 def _json():
-    """JSON column: JSONB on PostgreSQL, JSON on SQLite."""
-    return JSONB().with_variant(JSON(), "sqlite")
+    """Portable JSON column stored as text on SQLite."""
+    return JSON()
 
 
 class Client(Base):
@@ -122,13 +120,11 @@ class ClientDocument(Base):
         Index(
             "uq_client_documents_current_personal", "client_id", "document_type",
             unique=True,
-            postgresql_where=text("is_current = true AND vehicle_id IS NULL"),
             sqlite_where=text("is_current = true AND vehicle_id IS NULL"),
         ),
         Index(
             "uq_client_documents_current_vehicle", "client_id", "vehicle_id", "document_type",
             unique=True,
-            postgresql_where=text("is_current = true AND vehicle_id IS NOT NULL"),
             sqlite_where=text("is_current = true AND vehicle_id IS NOT NULL"),
         ),
         Index("ix_client_documents_client_id", "client_id"),
@@ -192,7 +188,6 @@ class ClientAddress(Base):
             "uq_client_addresses_current_client",
             "client_id",
             unique=True,
-            postgresql_where=text("is_current = true"),
             sqlite_where=text("is_current = true"),
         ),
     )
@@ -232,7 +227,6 @@ class DriverLicense(Base):
             "uq_driver_licenses_current_client",
             "client_id",
             unique=True,
-            postgresql_where=text("is_current = true"),
             sqlite_where=text("is_current = true"),
         ),
     )
@@ -811,10 +805,10 @@ class ImportProfile(Base):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     kind: Mapped[str] = mapped_column(String(20), nullable=False, default="clients")
     mapping: Mapped[dict] = mapped_column(
-        JSONB, nullable=False, default=dict, server_default=text("'{}'")
+        _json(), nullable=False, default=dict, server_default=text("'{}'")
     )
     options: Mapped[dict] = mapped_column(
-        JSONB, nullable=False, default=dict, server_default=text("'{}'")
+        _json(), nullable=False, default=dict, server_default=text("'{}'")
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

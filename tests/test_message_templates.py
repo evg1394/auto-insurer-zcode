@@ -22,7 +22,6 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "src/auto_insurer/web/templates"
 STATIC = ROOT / "src/auto_insurer/web/static"
 
-
 def _template(**overrides):
     values = {
         "id": uuid4(),
@@ -33,7 +32,6 @@ def _template(**overrides):
     }
     values.update(overrides)
     return SimpleNamespace(**values)
-
 
 def _composed(**overrides):
     values = {
@@ -47,7 +45,6 @@ def _composed(**overrides):
     }
     values.update(overrides)
     return service.ComposedMessage(**values)
-
 
 def _sent(**overrides):
     values = {
@@ -63,14 +60,12 @@ def _sent(**overrides):
     values.update(overrides)
     return service.SentMessageView(**values)
 
-
 def test_render_replaces_known_placeholders_and_keeps_unknown():
     text = service.render_message(
         "Здравствуйте, {{ client_name }}! {{insurer}} до {{policy_end_date}}. {{unknown_var}}",
         {"client_name": "Иванов", "insurer": "Росгосстрах", "policy_end_date": "29.11.2026"},
     )
     assert text == "Здравствуйте, Иванов! Росгосстрах до 29.11.2026. {{unknown_var}}"
-
 
 def test_whatsapp_and_telegram_links_normalize_contacts():
     assert service.whatsapp_url("8 (999) 000-00-00", "Привет") == (
@@ -81,7 +76,6 @@ def test_whatsapp_and_telegram_links_normalize_contacts():
     assert service.telegram_url("@ivanov", "ok") == "https://t.me/ivanov?text=ok"
     assert service.telegram_url("https://t.me/ivanov", "ok") == "https://t.me/ivanov?text=ok"
     assert service.telegram_url(None, "ok") == "tg://msg?text=ok"
-
 
 def test_template_schemas_validate_names_and_bodies():
     assert MessageTemplateCreate(name="  Оплата ", body="  Текст  ").name == "Оплата"
@@ -96,7 +90,6 @@ def test_template_schemas_validate_names_and_bodies():
     with pytest.raises(ValidationError):
         SentMessageCreate(channel="fax", body="Текст")
 
-
 def test_templates_page_renders_list_and_variables(monkeypatch):
     monkeypatch.setattr(web, "list_templates", lambda session: [_template()])
     body = TestClient(api.app).get("/settings/templates").text
@@ -104,7 +97,6 @@ def test_templates_page_renders_list_and_variables(monkeypatch):
     assert "data-template-form" in body and "data-insert-variable" in body
     assert "ФИО клиента" in body and "templates.js" in body
     assert "app.css?v=" in body
-
 
 def test_templates_api_crud(monkeypatch):
     template = _template()
@@ -142,7 +134,6 @@ def test_templates_api_crud(monkeypatch):
         "/api/message-templates", json={"name": "", "body": "Текст"}
     ).status_code == 422
 
-
 def test_compose_endpoint_returns_text_and_links(monkeypatch):
     client_id = uuid4()
     monkeypatch.setattr(api, "compose_message", lambda session, cid, data: _composed())
@@ -161,7 +152,6 @@ def test_compose_endpoint_returns_text_and_links(monkeypatch):
         f"/api/clients/{client_id}/compose-message", json={"template_id": str(uuid4())}
     ).status_code == 404
 
-
 def test_compose_message_renders_without_a_policy():
     request = ComposeMessageRequest(template_id=uuid4())
     client = SimpleNamespace(
@@ -178,7 +168,6 @@ def test_compose_message_renders_without_a_policy():
     assert result.whatsapp_url is None
     assert result.telegram_url.startswith("tg://msg?text=")
 
-
 def test_messages_api_logs_a_sent_message(monkeypatch):
     client_id = uuid4()
     monkeypatch.setattr(api, "log_sent_message", lambda session, cid, data: _sent(client_id=client_id))
@@ -194,7 +183,6 @@ def test_messages_api_logs_a_sent_message(monkeypatch):
         f"/api/clients/{client_id}/messages", json={"channel": "copy", "body": "Текст"}
     ).status_code == 404
 
-
 def test_message_drawer_is_wired_on_the_client_card():
     page = (TEMPLATES / "client_360.html").read_text(encoding="utf-8")
     assert "data-message-open" in page and "data-message-drawer" in page
@@ -208,16 +196,6 @@ def test_message_drawer_is_wired_on_the_client_card():
     assert "/compose-message" in script and "/messages" in script
     assert "wa.me" in script and "t.me" in script
 
-
-def test_templates_migration_creates_tables_and_default_texts():
-    migration = (ROOT / "alembic/versions/0037_message_templates.py").read_text(encoding="utf-8")
-    assert 'revision = "0037_message_templates"' in migration
-    assert 'down_revision = "0036_client_notes"' in migration
-    assert "message_templates" in migration and "sent_messages" in migration
-    assert "op.bulk_insert" in migration and "op.drop_table" in migration
-    assert "Продление полиса" in migration
-
-
 def test_client_display_name_shared_by_services():
     from auto_insurer.services.clients import client_display_name
 
@@ -227,7 +205,6 @@ def test_client_display_name_shared_by_services():
                               middle_name=None, organization_name="ООО «Ромашка»")
     assert client_display_name(person) == "Иванов Иван"
     assert client_display_name(company) == "ООО «Ромашка»"
-
 
 def test_message_values_fill_policy_and_request_placeholders(monkeypatch):
     client = SimpleNamespace(

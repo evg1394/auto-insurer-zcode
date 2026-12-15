@@ -3,13 +3,12 @@
 The DB-level tests run against a disposable PostgreSQL schema and are skipped unless
 TEST_DATABASE_URL is set, like the other PostgreSQL tests in this repository.
 """
-import os
 from datetime import date
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import create_engine, func, select, text
+from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import sessionmaker
 
 from auto_insurer.db import Base
@@ -48,25 +47,13 @@ def test_full_save_service_commits_only_once():
 
 
 @pytest.fixture()
-def database():
-    url = os.environ.get("TEST_DATABASE_URL")
-    if not url:
-        pytest.skip("TEST_DATABASE_URL is not set")
-    schema = f"check_{uuid4().hex[:8]}"
-    admin = create_engine(url)
-    with admin.connect() as connection:
-        connection.execute(text(f'CREATE SCHEMA "{schema}"'))
-        connection.commit()
-    engine = create_engine(f"{url}?options=-csearch_path%3D{schema}")
+def database(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'full.db'}")
     Base.metadata.create_all(engine)
     try:
         yield sessionmaker(bind=engine)
     finally:
         engine.dispose()
-        with admin.connect() as connection:
-            connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
-            connection.commit()
-        admin.dispose()
 
 
 def _client(session):

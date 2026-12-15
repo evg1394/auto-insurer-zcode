@@ -23,7 +23,7 @@ Table `integration_settings` (one row per provider):
 |---|---|
 | `provider` (PK) | `dadata`, later `osago_xxx`, `llm`… |
 | `enabled` | bool, default true |
-| `config` | JSONB, non-secret options |
+| `config` | JSON, non-secret options |
 | `secret_encrypted` | text, Fernet token (nullable) |
 | `updated_at` | timestamp |
 | `last_check_at`, `last_check_ok`, `last_check_message` | result of the latest diagnostic |

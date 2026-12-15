@@ -39,16 +39,16 @@ scope (`gh auth refresh -s workflow`); ordinary code pushes do not.
 
 ## Running it for a look
 
-`start-crm.cmd` in this folder: starts PostgreSQL if needed, applies migrations, opens the CRM on port 8898 and
-the browser. The manual command is the same app without the migration step:
+`start-crm.cmd` in this folder applies migrations and opens the CRM on port 8898 and the browser.
+The manual command is the same app without the migration step:
 
 ```powershell
 cd D:\AutoInsurer\fork-auto-insurer
 .\.venv\Scripts\python -m uvicorn auto_insurer.api:app --port 8898
 ```
 
-Then open http://127.0.0.1:8898. It uses the same local PostgreSQL as the main copy (same `.env`), so data is
-shared, but the second instance does not disturb the first one on port 8765.
+Then open http://127.0.0.1:8898. It uses the same local SQLite database as the main copy (same `.env`), so data
+is shared, but the second instance does not disturb the first one on port 8765.
 
 ## Current state — 2026-12-09
 
@@ -78,8 +78,8 @@ shared, but the second instance does not disturb the first one on port 8765.
   test that had turned CI red on 2026-11-30.
   Step 76 replaced the JSON-only backup with a ZIP archive that includes every document scan; a
   scan-less archive is an explicit choice (a warning, a «noscans» file name suffix and a manifest flag),
-  and restore handles both. The backup round trip is covered by tests against a disposable PostgreSQL
-  schema (`tests/test_backup_archive.py`, skipped when `TEST_DATABASE_URL` is not set).
+  and restore handles both. The backup round trip is covered by tests against a disposable SQLite
+  database (`tests/test_backup_archive.py`).
   Step 77 fixed the light task-row hover in Gloss. Step 78 added two read-only n8n feeds —
   `GET /api/automation/renewals` and `GET /api/automation/tasks/overdue` — with importable workflows.
   Step 79 delivered offline OCR (stage 5): RapidOCR + ONNX Runtime with a Cyrillic PP-OCRv5 model in
@@ -156,15 +156,15 @@ shared, but the second instance does not disturb the first one on port 8765.
   theme button. Step 144 forces the program-folder page on upgrades. Step 145 stops the CRM shortly after
   the last tab closes, without browser confirmation dialogs.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: with `PYTHONUTF8=1` 876 tests pass and 9 skip locally without a database; CI starts `postgres:17`
-  and runs all **885** (0 skipped). Ruff and `node --check` clean, GitHub Actions green. E2E
+- Checks: **864 tests pass**, Ruff and `node --check` clean, GitHub Actions green. E2E
   (Playwright/Chromium) is not in CI yet — a separate infrastructure task.
 
 Known limitations / debt:
 
-- SQLite (the default database) creates its schema from the models; future schema changes for an existing
-  SQLite file need an extra mechanism (portable migrations or an automatic column-adder). Moving existing
-  PostgreSQL data to SQLite is done through the JSON backup: export from PG, restore into a fresh SQLite.
+- SQLite is the only database. Alembic starts from `0001_initial` and creates the schema from the models;
+  future schema changes for an existing SQLite file need SQLite-compatible migrations (`render_as_batch`
+  is enabled). Data from old PostgreSQL versions can be moved through the JSON backup: export, then
+  restore into a fresh SQLite file.
 - The funnel cards and request form still duplicate some status/insurance-type labels in JavaScript
   (`pipeline.js`, `request-ui.js`, `client-workspace.js`) instead of taking them from the API.
 - `api.py` and `request-ui.js` are still large monoliths; the form now saves through one `/full` endpoint,
