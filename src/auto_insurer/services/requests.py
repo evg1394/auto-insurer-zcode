@@ -272,6 +272,7 @@ def create_request(
         client_id=client_id,
         insurance_type=data.insurance_type,
         source=data.source,
+        parent_policy_id=data.parent_policy_id,
         title=title,
         start_date=data.start_date,
         end_date=data.end_date,

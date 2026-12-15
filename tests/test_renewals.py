@@ -1,4 +1,7 @@
 """Policy drawer and the 60/30/14 renewal page."""
+import os
+import subprocess
+import sys
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -8,6 +11,7 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 
 from auto_insurer import api, web
+from auto_insurer.schemas import InsuranceRequestCreate
 from auto_insurer.services import renewals
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -120,3 +124,32 @@ def test_policy_drawer_is_wired_on_policies_renewals_and_the_client_card():
 def test_renewals_link_is_in_the_navigation():
     for name in ("index.html", "clients.html", "policies.html", "tasks.html", "client_360.html"):
         assert 'href="/renewals"' in (TEMPLATES / name).read_text(encoding="utf-8"), name
+
+
+def test_renewal_request_links_the_parent_policy():
+    policy_id = uuid4()
+    data = InsuranceRequestCreate(
+        insurance_type="osago", source="renewal", parent_policy_id=policy_id,
+    )
+    assert data.parent_policy_id == policy_id
+
+
+def test_renewal_dedup_is_by_parent_policy_not_title():
+    service = (ROOT / "src/auto_insurer/services/renewals.py").read_text(encoding="utf-8")
+    assert "InsuranceRequest.parent_policy_id == policy.id" in service
+    assert "parent_policy_id=policy.id" in service
+
+
+def test_parent_policy_migration_is_chained_and_renders_sql():
+    migration = (ROOT / "alembic/versions/0048_renewal_parent_policy.py").read_text(encoding="utf-8")
+    assert 'revision = "0048_renewal_parent_policy"' in migration
+    assert 'down_revision = "0047_client_objects"' in migration
+    result = subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "0047_client_objects:head", "--sql"],
+        capture_output=True, text=True, timeout=120, check=False,
+        encoding="utf-8", errors="replace",
+        env={"DATABASE_URL": "postgresql+psycopg://u:p@localhost/db", "PATH": os.environ.get("PATH", ""),
+             "SYSTEMROOT": os.environ.get("SYSTEMROOT", ""), "PYTHONIOENCODING": "utf-8"},
+    )
+    assert result.returncode == 0, result.stderr[-800:]
+    assert "parent_policy_id" in result.stdout

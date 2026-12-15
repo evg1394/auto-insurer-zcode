@@ -246,8 +246,7 @@ def renew_policy(session: Session, policy_id: UUID, *, today: date | None = None
     title = f"Продление: {policy.insurer_name} — {_client_name(client)}"[:255]
     existing = session.scalar(
         select(InsuranceRequest).where(
-            InsuranceRequest.client_id == policy.client_id,
-            InsuranceRequest.title == title,
+            InsuranceRequest.parent_policy_id == policy.id,
             InsuranceRequest.status.not_in(TERMINAL_STATUSES),
         ).limit(1)
     )
@@ -266,6 +265,7 @@ def renew_policy(session: Session, policy_id: UUID, *, today: date | None = None
                 start_date=start,
                 end_date=end,
                 product_data_json=product_data,
+                parent_policy_id=policy.id,
             ),
         )
     except ValueError:

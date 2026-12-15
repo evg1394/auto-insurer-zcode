@@ -909,6 +909,7 @@ class OsagoProductData(BaseModel):
 class InsuranceRequestCreate(BaseModel):
     insurance_type: str = Field(pattern=INSURANCE_TYPES_PATTERN)
     source: str = Field(default="manual", pattern=REQUEST_SOURCE_PATTERN)
+    parent_policy_id: UUID | None = None
     title: str | None = Field(default=None, max_length=255)
     start_date: date | None = None
     end_date: date | None = None
