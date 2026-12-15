@@ -1,5 +1,8 @@
 # Development Log — 2026-10-05 — Vehicle foundation
 
+> **Историческая запись.** Описывает состояние на дату записи; с 0.2.0 проект работает только на SQLite
+> (PostgreSQL удалён), лицензия — MIT. Актуальное состояние — `README.md`, `docs/SESSION_START.md`.
+
 > **Исторический документ.** Оставлен для истории; актуальные инструкции — README, Wiki, docs/SESSION_START.md.
 
 ## Goal
