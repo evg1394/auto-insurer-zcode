@@ -18,7 +18,7 @@ cd D:\AutoInsurer\auto-insurer-zcode
 Скрипт:
 
 1. собирает portable-папку `build\portable\AutoInsurer` (Python + зависимости + OCR + `launcher.py`);
-2. компилирует `dist\AutoInsurer-0.2.0-Setup.exe`;
+2. компилирует `dist\AutoInsurer-0.2.1-Setup.exe`;
 3. пишет `dist\SHA256SUMS.txt`.
 
 Отдельно portable-папку можно собрать так:
@@ -36,6 +36,8 @@ cd D:\AutoInsurer\auto-insurer-zcode
 - кладёт рядом `LICENSE` и `THIRD-PARTY-LICENSES.txt` (список сторонних компонент и их лицензий);
 - создаёт ярлык на рабочем столе и в меню «Пуск»;
 - при первом запуске `launcher.py` создаёт локальную базу SQLite (WAL) в папке данных и применяет схему;
+- папка данных передаётся приложению через `AUTO_INSURER_DATA_DIR`; импорт, сканы, резервные копии и кэш
+  обновлений пишутся туда напрямую, без junction в папке программы;
 - ярлык запускает `pythonw.exe launcher.py` — **без окна консоли**;
 - при выходе приложение корректно останавливается;
 - при удалении программы папка данных **не удаляется**.

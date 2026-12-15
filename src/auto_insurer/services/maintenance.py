@@ -29,14 +29,15 @@ from ..models import (
     RequestParticipant,
     Task,
 )
+from ..paths import data_path
 from .backup import DEFAULT_SAFETY_DIR, build_backup
 
 logger = logging.getLogger(__name__)
 
 CONFIRM_PHRASE = "УДАЛИТЬ"
 PRESERVED_ON_RESET = ("integration_settings", "message_templates", "import_profiles")
-DOCUMENT_FILES_DIR = Path("data/documents")
-IMPORT_TEMP_DIR = Path("data/imports")
+DOCUMENT_FILES_DIR = data_path("documents")
+IMPORT_TEMP_DIR = data_path("imports")
 
 
 class MaintenanceError(ValueError):

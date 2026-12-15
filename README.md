@@ -11,9 +11,9 @@
 
 ## Быстрый старт (Windows)
 
-Скачать установщик: **[AutoInsurer-0.2.0-Setup.exe](https://github.com/evg1394/auto-insurer-zcode/releases/tag/v0.2.0)**.
+Скачать установщик: **[AutoInsurer-0.2.1-Setup.exe](https://github.com/evg1394/auto-insurer-zcode/releases/tag/v0.2.1)**.
 
-Для обычного ПК с Windows 10/11 x64 — **установщик** `AutoInsurer-0.2.0-Setup.exe`:
+Для обычного ПК с Windows 10/11 x64 — **установщик** `AutoInsurer-0.2.1-Setup.exe`:
 
 - русский мастер, установка для текущего пользователя без администратора;
 - выбор папки программы и папки данных (по умолчанию `%LOCALAPPDATA%\AutoInsurer\data`);
@@ -322,7 +322,7 @@ $env:PYTHONUTF8='1'
 foreach ($f in Get-ChildItem src\auto_insurer\web\static\*.js) { node --check $f.FullName }
 ```
 
-Сейчас проходят **869 тестов**. Ruff и `node --check` чистые.
+Сейчас проходят **872 теста**. Ruff и `node --check` чистые.
 
 Схема базы применяется автоматически при запуске (Alembic); вручную:
 

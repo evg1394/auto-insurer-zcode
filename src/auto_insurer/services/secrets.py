@@ -9,6 +9,7 @@ from pathlib import Path
 from cryptography.fernet import Fernet, InvalidToken
 
 from ..config import get_settings
+from ..paths import data_dir
 
 
 class SecretError(RuntimeError):
@@ -19,7 +20,9 @@ def _load_key() -> bytes:
     settings = get_settings()
     if settings.secret_key:
         return settings.secret_key.encode("ascii")
-    path = Path(settings.secret_key_file)
+    path = Path(settings.secret_key_file).expanduser()
+    if not path.is_absolute():
+        path = data_dir() / path
     if path.exists():
         return path.read_bytes().strip()
     path.parent.mkdir(parents=True, exist_ok=True)

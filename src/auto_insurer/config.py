@@ -7,13 +7,14 @@ class Settings(BaseSettings):
     """Runtime configuration loaded from environment or .env."""
 
     app_name: str = "Auto Insurer CRM"
+    data_dir: str = "data"
     database_url: str = "sqlite:///data/auto_insurer.db"
     api_host: str = "127.0.0.1"
     api_port: int = 8765
     dadata_api_key: str | None = None
     dadata_enabled: bool = True
     secret_key: str | None = None
-    secret_key_file: str = "data/secret.key"
+    secret_key_file: str = "secret.key"
     ocr_enabled: bool = True
     ocr_model_dir: str = "models/ocr"
 

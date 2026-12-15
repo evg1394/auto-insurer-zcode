@@ -9,7 +9,6 @@ import zipfile
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
-from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 from xml.etree import ElementTree
@@ -18,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from ..models import Client, ClientContact, InsuranceRequest, Task
+from ..paths import data_path
 from ..schemas import (
     ClientAddressCreate,
     ClientContactCreate,
@@ -29,7 +29,7 @@ from .client_addresses import create_client_address, list_client_addresses
 from .clients import create_client, get_client, update_client
 from .tasks import create_task
 
-IMPORT_DIR = Path("data/imports")
+IMPORT_DIR = data_path("imports")
 MAX_BYTES = 10 * 1024 * 1024
 MAX_ROWS = 5000
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}

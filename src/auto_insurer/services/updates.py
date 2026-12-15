@@ -10,14 +10,14 @@ import re
 import threading
 import urllib.request
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
+from ..paths import data_path
 from ..version import __version__
 
 CHECK_INTERVAL = timedelta(days=14)
 RETRY_INTERVAL = timedelta(days=1)
 RELEASES_API = "https://api.github.com/repos/evg1394/auto-insurer-zcode/releases/latest"
-CACHE_FILE = Path("data/update-check.json")
+CACHE_FILE = data_path("update-check.json")
 logger = logging.getLogger(__name__)
 _lock = threading.Lock()
 
