@@ -226,7 +226,7 @@ def update_task(session: Session, task_id: UUID, data: TaskUpdate) -> dict | Non
     task.recurrence = data.recurrence
     task.recurrence_years = data.recurrence_years
     task.status = data.status
-    task.schedule_manually_edited = data.schedule_manually_edited or schedule_changed or task.schedule_manually_edited
+    task.schedule_manually_edited = data.schedule_manually_edited or schedule_changed
     if task.status == "completed" and task.completed_at is None:
         task.completed_at = datetime.now(UTC)
     elif task.status != "completed":
@@ -245,9 +245,11 @@ def reschedule_task(session: Session, task_id: UUID, start_date: date, due_date:
         return None
     if due_date < start_date:
         raise ValueError("Срок окончания задачи не может быть раньше начала.")
+    changed = start_date != task.start_date or due_date != task.due_date
     task.start_date = start_date
     task.due_date = due_date
-    task.schedule_manually_edited = True
+    if changed:
+        task.schedule_manually_edited = True
     shift_successors(session, task_id)
     session.commit()
     session.refresh(task)

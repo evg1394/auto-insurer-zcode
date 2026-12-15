@@ -103,6 +103,43 @@ def test_update_task_keeps_policy_link_when_not_sent():
     assert updated["policy_id"] == policy_id
 
 
+def _schedule_task(flag, start, due):
+    return SimpleNamespace(
+        id=uuid4(), client_id=None, request_id=None, policy_id=None, client=None, request=None,
+        title="Задача", description=None, task_type="general", start_date=start, due_date=due,
+        recurrence="none", recurrence_years=1, schedule_manually_edited=flag, status="open",
+        completed_at=None, created_at=None, updated_at=None,
+    )
+
+
+def test_update_task_can_return_to_auto_schedule(monkeypatch):
+    from auto_insurer.services import tasks as tasks_service
+
+    monkeypatch.setattr(tasks_service, "shift_successors", lambda *a, **k: None)
+    task = _schedule_task(True, date(2026, 11, 19), date(2026, 11, 20))
+    session = FakeSession(task)
+    data = TaskUpdate(
+        title="Задача", start_date=date(2026, 11, 19), due_date=date(2026, 11, 20),
+        status="open", schedule_manually_edited=False,
+    )
+    tasks_service.update_task(session, task.id, data)
+    assert task.schedule_manually_edited is False
+
+
+def test_update_task_with_new_dates_marks_the_schedule_manual(monkeypatch):
+    from auto_insurer.services import tasks as tasks_service
+
+    monkeypatch.setattr(tasks_service, "shift_successors", lambda *a, **k: None)
+    task = _schedule_task(False, date(2026, 11, 19), date(2026, 11, 20))
+    session = FakeSession(task)
+    data = TaskUpdate(
+        title="Задача", start_date=date(2026, 11, 21), due_date=date(2026, 11, 22),
+        status="open", schedule_manually_edited=False,
+    )
+    tasks_service.update_task(session, task.id, data)
+    assert task.schedule_manually_edited is True
+
+
 def test_policy_drawer_task_links_the_policy():
     script = (STATIC / "policy-drawer.js").read_text(encoding="utf-8")
     assert "policy_id: policy.id" in script
