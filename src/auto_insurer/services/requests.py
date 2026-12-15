@@ -467,15 +467,28 @@ def add_request_participant(
             RequestParticipant.ended_at.is_(None),
         ).update({RequestParticipant.is_primary: False}, synchronize_session=False)
 
-    participant = RequestParticipant(
-        id=uuid4(),
-        request_id=request_id,
-        client_id=data.client_id,
-        role=data.role,
-        role_data_json=_prepare_driver_role_data(data, client),
-        is_primary=data.is_primary,
+    role_data = _prepare_driver_role_data(data, client)
+    participant = session.scalar(
+        select(RequestParticipant).where(
+            RequestParticipant.request_id == request_id,
+            RequestParticipant.client_id == data.client_id,
+            RequestParticipant.role == data.role,
+            RequestParticipant.ended_at.is_(None),
+        )
     )
-    session.add(participant)
+    if participant is None:
+        participant = RequestParticipant(
+            id=uuid4(),
+            request_id=request_id,
+            client_id=data.client_id,
+            role=data.role,
+            role_data_json=role_data,
+            is_primary=data.is_primary,
+        )
+        session.add(participant)
+    else:
+        participant.role_data_json = role_data
+        participant.is_primary = data.is_primary
     session.flush()
     _sync_driver_application_experience(session, request_id)
     session.commit()

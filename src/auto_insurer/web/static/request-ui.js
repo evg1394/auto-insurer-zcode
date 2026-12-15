@@ -1344,10 +1344,6 @@
       const requestId = result.id;
 
       if (currentRequest) {
-        for (const participant of currentRequest.participants) {
-          const removeResponse = await fetch('/api/requests/' + requestId + '/participants/' + participant.id, {method:'DELETE'});
-          if (!removeResponse.ok) throw new Error(apiErrorMessage(await removeResponse.json().catch(() => null), 'Не удалось обновить водителей заявки.'));
-        }
         for (const object of currentRequest.objects) {
           if (!vehicleTypes) continue;
           const removeResponse = await fetch('/api/requests/' + requestId + '/objects/' + object.insured_object_id, {method:'DELETE'});
@@ -1376,6 +1372,15 @@
         });
         const detail = await participantResponse.json().catch(() => null);
         if (!participantResponse.ok) throw new Error(apiErrorMessage(detail, 'Не удалось сохранить участника заявки.'));
+      }
+
+      if (currentRequest) {
+        const desiredKeys = new Set(participantsToSave.map(item => item.client_id + ':' + item.role));
+        for (const participant of currentRequest.participants) {
+          if (desiredKeys.has(participant.client_id + ':' + participant.role)) continue;
+          const removeResponse = await fetch('/api/requests/' + requestId + '/participants/' + participant.id, {method:'DELETE'});
+          if (!removeResponse.ok) throw new Error(apiErrorMessage(await removeResponse.json().catch(() => null), 'Не удалось обновить водителей заявки.'));
+        }
       }
 
       if (vehicleTypes) {
