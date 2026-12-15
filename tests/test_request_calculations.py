@@ -96,8 +96,8 @@ def test_client_request_list_shows_calculation_and_quote_summary():
 
 def test_calculation_service_has_monotonic_request_status_transitions():
     service = (ROOT / "src/auto_insurer/services/calculations.py").read_text(encoding="utf-8")
-    assert 'REQUEST_CALCULATION_START_STATUSES = {"draft", "awaiting_documents", "underwriting"}' in service
-    assert 'REQUEST_OFFER_READY_STATUSES = {"draft", "awaiting_documents", "underwriting", "calculating"}' in service
+    assert 'REQUEST_CALCULATION_START_STATUSES = {"draft", "awaiting_documents"}' in service
+    assert 'REQUEST_OFFER_READY_STATUSES = {"draft", "awaiting_documents", "calculating"}' in service
     assert '_advance_request_status(session, request, REQUEST_CALCULATION_START_STATUSES, "calculating")' in service
     assert '_advance_request_status(session, request, REQUEST_OFFER_READY_STATUSES, "calculating")' in service
 

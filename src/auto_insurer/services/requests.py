@@ -39,7 +39,7 @@ from ..schemas import (
 from .activity import record_event
 from .automation import safe_ensure_request_task
 from .driver_licenses import save_current_driver_license_from_request
-from .request_statuses import ACTIVE_STATUSES, TERMINAL_STATUSES
+from .request_statuses import ACTIVE_STATUSES
 from .status_history import change_request_status
 
 INSURANCE_TYPE_LABELS = {
@@ -73,7 +73,7 @@ def validate_status_change(
         return
     if new == "issued" and not has_issued_policy:
         raise RequestStatusError(
-            "Статус «Полис выпущен» ставится только после записи оформленного полиса по заявке."
+            "Статус «Полис оформлен» ставится только после записи оформленного полиса по заявке."
         )
     if new == "quote_sent" and not has_sent_quote:
         raise RequestStatusError(
@@ -82,7 +82,7 @@ def validate_status_change(
         )
     if new == "awaiting_payment" and not has_sent_quote:
         raise RequestStatusError(
-            "Статус «Ожидает оплаты» ставится после того, как предложение передано клиенту: "
+            "Статус «Оформление» ставится после того, как предложение передано клиенту: "
             "отметьте передачу у предложения."
         )
     if current == "issued" and new != "cancelled":
@@ -348,7 +348,6 @@ def update_request(
             request.status, data.status, has_issued_policy=has_policy, has_sent_quote=has_sent_quote
         )
     change_request_status(session, request, data.status, "manual")
-    request.closed_at = datetime.now(UTC) if data.status in TERMINAL_STATUSES else None
     session.commit()
     return get_request(session, request_id)
 

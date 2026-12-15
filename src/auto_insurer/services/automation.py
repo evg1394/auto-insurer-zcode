@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from ..models import InsuranceRequest, IssuedPolicy, Task
 from .integrations import resolve_credentials
+from .request_statuses import STATUS_LABELS
 
 logger = logging.getLogger(__name__)
 # The renewal tracker starts at 60 days, so the automatic task should too.
@@ -158,7 +159,10 @@ def sync_request_task(
             Task.status.in_(("open", "in_progress")),
         )
     )
-    description = f"Следующее действие по заявке на этапе «{request.status}». Создано автоматически."
+    description = (
+        f"Следующее действие по заявке на этапе «{STATUS_LABELS.get(request.status, request.status)}»."
+        " Создано автоматически."
+    )
     if existing is not None:
         existing.title = title
         existing.description = description

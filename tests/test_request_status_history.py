@@ -18,6 +18,9 @@ class FakeSession:
     def scalar(self, statement):
         return None
 
+    def execute(self, statement):
+        return SimpleNamespace(rowcount=0)
+
 
 def _request(status="draft"):
     return SimpleNamespace(
@@ -40,6 +43,21 @@ def test_unchanged_status_writes_nothing():
     session, request = FakeSession(), _request("calculating")
     assert change_request_status(session, request, "calculating", "manual") is False
     assert session.added == [] and request.status == "calculating"
+
+
+def test_terminal_status_sets_closed_at_once_and_reopening_clears_it():
+    from datetime import UTC, datetime
+
+    request = _request("draft")
+    change_request_status(FakeSession(), request, "issued", "policy")
+    first = request.closed_at
+    assert first is not None and first.tzinfo == UTC
+    # Editing an already-closed request must not shift the close date.
+    change_request_status(FakeSession(), request, "cancelled", "manual")
+    assert request.closed_at == first
+    # Reopening a terminal request clears the close date.
+    change_request_status(FakeSession(), request, "awaiting_documents", "manual")
+    assert request.closed_at is None
 
 
 def test_history_route_and_model_are_registered():

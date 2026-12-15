@@ -70,7 +70,7 @@ def test_sending_records_time_and_moves_request_to_quote_sent():
 
 
 def test_sending_never_regresses_a_later_stage():
-    for later in ("quote_sent", "awaiting_payment", "issued", "refused", "cancelled"):
+    for later in ("quote_sent", "underwriting", "awaiting_payment", "issued", "refused", "cancelled"):
         request = _request(later)
         mark_quote_sent(FakeSession(_quote(), request), "r1", "q1", True)
         assert request.status == later

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -7,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..models import InsuranceRequest, RequestStatusHistory
 from .activity import record_event
+from .request_statuses import TERMINAL_STATUSES
 
 
 def change_request_status(
@@ -32,6 +34,12 @@ def change_request_status(
         payload={"from": previous_status, "to": new_status, "source": source},
     )
     request.status = new_status
+    closed_at = getattr(request, "closed_at", None)
+    if new_status in TERMINAL_STATUSES:
+        if closed_at is None:
+            request.closed_at = datetime.now(UTC)
+    else:
+        request.closed_at = None
     from .automation import sync_request_task
 
     sync_request_task(session, request)
