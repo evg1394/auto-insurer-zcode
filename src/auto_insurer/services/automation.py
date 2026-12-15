@@ -57,7 +57,7 @@ def ensure_renewal_task(
         select(Task.id).where(
             Task.request_id == request.id,
             Task.task_type == "renewal",
-            Task.status == "open",
+            Task.status.in_(("open", "in_progress")),
             or_(Task.policy_id == policy.id, and_(Task.policy_id.is_(None), Task.title == title)),
         )
     )
@@ -102,7 +102,7 @@ def ensure_client_renewal_task(
         select(Task.id).where(
             Task.policy_id == policy.id,
             Task.task_type == "renewal",
-            Task.status == "open",
+            Task.status.in_(("open", "in_progress")),
         )
     )
     if existing is not None:

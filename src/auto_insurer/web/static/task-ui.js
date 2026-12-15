@@ -83,6 +83,7 @@ async function loadTaskClients(selectedId) {
     form.dataset.requestId=task.request_id||'';
     editModal.dataset.taskId=task.id;
     editModal.dataset.taskStatus=task.status||'open';
+    editModal.dataset.policyId=task.policy_id||'';
     editModal.dataset.recurrenceYears=String(task.recurrence_years||1);
     editModal.hidden=false;
     loadTaskClients(task.client_id).then(()=>form.elements.title.focus());
@@ -95,7 +96,7 @@ async function loadTaskClients(selectedId) {
     const error=document.getElementById('task-edit-error');
     error.hidden=true;
     if(form.elements.due_date.value < form.elements.start_date.value){error.textContent='Срок окончания задачи не может быть раньше начала.';error.hidden=false;return;}
-    const payload={client_id:form.elements.client_id.value||null,request_id:form.elements.request_id.value||null,title:form.elements.title.value.trim(),description:form.elements.description.value.trim()||null,task_type:form.elements.task_type.value,start_date:form.elements.start_date.value,due_date:form.elements.due_date.value,recurrence:form.elements.recurrence.value,recurrence_years:Number(editModal.dataset.recurrenceYears||1),status:editModal.dataset.taskStatus||'open',schedule_manually_edited:false};
+    const payload={client_id:form.elements.client_id.value||null,request_id:form.elements.request_id.value||null,policy_id:editModal.dataset.policyId||null,title:form.elements.title.value.trim(),description:form.elements.description.value.trim()||null,task_type:form.elements.task_type.value,start_date:form.elements.start_date.value,due_date:form.elements.due_date.value,recurrence:form.elements.recurrence.value,recurrence_years:Number(editModal.dataset.recurrenceYears||1),status:editModal.dataset.taskStatus||'open',schedule_manually_edited:false};
     try{
       const r=await fetch('/api/tasks/'+editModal.dataset.taskId,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const result=await r.json().catch(()=>({}));

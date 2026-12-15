@@ -84,6 +84,25 @@ def test_update_task_can_set_and_clear_the_policy_link():
     assert task.policy_id is None
 
 
+def test_update_task_keeps_policy_link_when_not_sent():
+    policy_id = uuid4()
+    task = SimpleNamespace(
+        id=uuid4(), client_id=None, request_id=None, policy_id=policy_id, client=None, request=None,
+        title="Задача", description=None, task_type="general", start_date=date(2026, 11, 19),
+        due_date=date(2026, 11, 20), recurrence="none", recurrence_years=1,
+        schedule_manually_edited=False, status="open", completed_at=None,
+        created_at=None, updated_at=None,
+    )
+    session = FakeSession(task)
+    # policy_id is simply absent from the payload (e.g. an n8n call that edits only the title).
+    data = TaskUpdate(
+        title="Задача", start_date=date(2026, 11, 19), due_date=date(2026, 11, 20), status="open",
+    )
+    updated = update_task(session, task.id, data)
+    assert task.policy_id == policy_id
+    assert updated["policy_id"] == policy_id
+
+
 def test_policy_drawer_task_links_the_policy():
     script = (STATIC / "policy-drawer.js").read_text(encoding="utf-8")
     assert "policy_id: policy.id" in script

@@ -62,9 +62,10 @@ def test_completing_an_annual_task_creates_one_follow_up_linked_to_the_same_requ
 def test_double_click_does_not_create_a_second_follow_up():
     session = FakeSession(_annual_task())
     first = complete_task(session, "t1")[1]
-    second = complete_task(session, "t1")[1]
+    done_again, follow_up_again, _, _ = complete_task(session, "t1")
     assert len(session.added) == 1
-    assert second["start_date"] == first["start_date"]
+    assert follow_up_again is None
+    assert done_again["status"] == "completed"
 
 
 def test_manually_edited_task_asks_for_confirmation_then_creates_exactly_one_follow_up():
@@ -87,4 +88,4 @@ def test_non_recurring_task_creates_no_follow_up():
 def test_duplicate_guard_is_part_of_the_service():
     import inspect
 
-    assert "Task.status == \"open\"" in inspect.getsource(tasks.create_next_task_from_current)
+    assert "Task.status.in_((\"open\", \"in_progress\"))" in inspect.getsource(tasks.create_next_task_from_current)

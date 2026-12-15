@@ -168,7 +168,7 @@ def _sync_renewal_task(session: Session, policy: IssuedPolicy) -> None:
         select(Task).where(
             Task.policy_id == policy.id,
             Task.task_type == "renewal",
-            Task.status == "open",
+            Task.status.in_(("open", "in_progress")),
         )
     )
     if policy.status not in {"issued", "active"}:
