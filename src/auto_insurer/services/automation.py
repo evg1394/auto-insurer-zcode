@@ -44,6 +44,13 @@ def _renewal_title(policy: IssuedPolicy) -> str:
     return f"Продление полиса {policy.insurer_name} до {policy.end_date.strftime('%d.%m.%Y')}"
 
 
+def _client_renewal_description(policy: IssuedPolicy) -> str:
+    lead = f"Полис действует до {policy.end_date.strftime('%d.%m.%Y')}. "
+    if getattr(policy, "source", "crm") == "external":
+        return lead + "Оформлен не у нас: предложить продление заранее."
+    return lead + "Продлить полис клиента."
+
+
 def ensure_renewal_task(
     session: Session, request: InsuranceRequest, policy: IssuedPolicy, today: date | None = None
 ) -> Task | None:
@@ -112,8 +119,7 @@ def ensure_client_renewal_task(
     task = Task(
         id=uuid4(), client_id=policy.client_id, request_id=None, policy_id=policy.id,
         title=_renewal_title(policy),
-        description=f"Полис действует до {policy.end_date.strftime('%d.%m.%Y')}. "
-        "Оформлен не у нас: предложить продление заранее.",
+        description=_client_renewal_description(policy),
         task_type="renewal", start_date=start, due_date=due, base_start_date=start,
         base_due_date=due, recurrence="none", recurrence_years=1,
     )

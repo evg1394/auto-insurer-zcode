@@ -1532,7 +1532,11 @@ def request_next_task(
 def delete_request_endpoint(
     request_id: UUID, session: Session = Depends(get_session)
 ) -> None:
-    if not delete_request(session, request_id):
+    try:
+        deleted = delete_request(session, request_id)
+    except (ValueError, MaintenanceError) as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    if not deleted:
         raise HTTPException(status_code=404, detail="Request not found")
 
 

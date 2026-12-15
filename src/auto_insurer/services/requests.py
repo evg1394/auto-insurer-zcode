@@ -23,6 +23,7 @@ from ..models import (
     RequestDocumentSelection,
     RequestObject,
     RequestParticipant,
+    Task,
     Vehicle,
 )
 from ..schemas import (
@@ -350,6 +351,10 @@ def update_request(
             request.status, data.status, has_issued_policy=has_policy, has_sent_quote=has_sent_quote
         )
     change_request_status(session, request, data.status, "manual")
+    if data.status == "cancelled":
+        from .issued_policies import cancel_request_policies
+
+        cancel_request_policies(session, request_id)
     session.commit()
     return get_request(session, request_id)
 
@@ -376,6 +381,25 @@ def delete_request(session: Session, request_id: UUID) -> bool:
     request = session.get(InsuranceRequest, request_id)
     if request is None:
         return False
+    if session.scalar(
+        select(IssuedPolicy.id).where(IssuedPolicy.request_id == request_id).limit(1)
+    ) is not None:
+        raise ValueError(
+            "Нельзя удалить заявку: по ней есть оформленный полис. "
+            "Сначала удалите полис или отмените заявку."
+        )
+    from .maintenance import write_safety_copy
+
+    write_safety_copy(session)
+    tasks = session.scalars(
+        select(Task).where(
+            Task.request_id == request_id,
+            Task.status.in_(("open", "in_progress")),
+        )
+    ).all()
+    for task in tasks:
+        task.status = "cancelled"
+        task.completed_at = datetime.now(UTC)
     session.delete(request)
     session.commit()
     return True

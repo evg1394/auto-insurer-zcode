@@ -255,6 +255,16 @@ def delete_policy(session: Session, policy_id: UUID) -> dict[str, object] | None
     for task in tasks:
         task.status = "cancelled"
         task.completed_at = datetime.now(UTC)
+    request = session.get(InsuranceRequest, policy.request_id) if policy.request_id else None
+    other_active = None
+    if request is not None:
+        other_active = session.scalar(
+            select(IssuedPolicy.id).where(
+                IssuedPolicy.request_id == request.id,
+                IssuedPolicy.id != policy.id,
+                IssuedPolicy.status.in_(("issued", "active")),
+            ).limit(1)
+        )
     record_event(
         session, "policy.deleted",
         entity_type="policy", entity_id=policy.id,
@@ -263,6 +273,8 @@ def delete_policy(session: Session, policy_id: UUID) -> dict[str, object] | None
     )
     store_deleted(session, "policy", policy.id, title, policy_payload(policy))
     session.delete(policy)
+    if request is not None and request.status == "issued" and other_active is None:
+        change_request_status(session, request, "awaiting_payment", "policy_deleted")
     session.commit()
     return {
         "deleted": True,
@@ -295,9 +307,28 @@ def update_issued_policy(
         session.rollback()
         raise ValueError("Укажите номер полиса: без номера можно сохранить только неоплаченный полис.")
     request = session.get(InsuranceRequest, request_id)
-    if request is not None and policy.status in {"issued", "active"}:
+    if (
+        request is not None
+        and policy.status in {"issued", "active"}
+        and request.status not in ("refused", "cancelled")
+    ):
         change_request_status(session, request, "issued", "policy")
         request.needs_fresh_calculation = False
+    _sync_renewal_task(session, policy)
     _commit_policy(session)
     session.refresh(policy)
     return IssuedPolicyRead.model_validate(policy)
+
+
+def cancel_request_policies(session: Session, request_id: UUID) -> int:
+    """Cancel the active policies of a cancelled request and stop their renewal reminders."""
+    policies = session.scalars(
+        select(IssuedPolicy).where(
+            IssuedPolicy.request_id == request_id,
+            IssuedPolicy.status.in_(("issued", "active")),
+        )
+    ).all()
+    for policy in policies:
+        policy.status = "cancelled"
+        _sync_renewal_task(session, policy)
+    return len(policies)

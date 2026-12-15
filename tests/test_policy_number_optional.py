@@ -90,6 +90,7 @@ class FakeSession:
 def _plain_read(monkeypatch):
     monkeypatch.setattr(service.IssuedPolicyRead, "model_validate", staticmethod(lambda p: p))
     monkeypatch.setattr(service, "change_request_status", lambda *a, **k: True)
+    monkeypatch.setattr(service, "_sync_renewal_task", lambda *a, **k: None)
 
 
 def _policy(**extra):
