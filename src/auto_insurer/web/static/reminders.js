@@ -5,16 +5,30 @@
   const POLL_MS = 5 * 60 * 1000;
 
   if (!('Notification' in window)) return;
-  const footer = document.querySelector('.sidebar-footer');
-  if (!footer) return;
+  const subtitle = document.querySelector('.brand-subtitle');
+  if (!subtitle) return;
 
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'theme-open reminders-open';
-  button.textContent = '🔔 Напоминания';
-  const themeButton = footer.querySelector('[data-theme-open]');
-  if (themeButton && themeButton.parentNode === footer) footer.insertBefore(button, themeButton);
-  else footer.prepend(button);
+  button.className = 'reminder-bell';
+  button.setAttribute('aria-label', 'Включить напоминания в браузере');
+
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const bell = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  bell.setAttribute('d', 'M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6v-5a7 7 0 0 0-5.5-6.84V3a1.5 1.5 0 0 0-3 0v1.16A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z');
+  bell.setAttribute('fill', 'currentColor');
+  svg.appendChild(bell);
+  button.appendChild(svg);
+
+  const badge = document.createElement('span');
+  badge.className = 'reminder-count is-empty';
+  button.appendChild(badge);
+
+  const versionLink = subtitle.querySelector('[data-check-update]');
+  if (versionLink && versionLink.parentNode === subtitle) subtitle.insertBefore(button, versionLink.nextSibling);
+  else subtitle.appendChild(button);
 
   let counts = { overdue: 0, renewals: 0 };
 
@@ -40,11 +54,13 @@
 
   function updateButton() {
     const total = counts.overdue + counts.renewals;
-    button.textContent = '🔔 Напоминания' + (total ? ' (' + total + ')' : '');
+    badge.textContent = total ? String(total) : '';
+    badge.classList.toggle('is-empty', total === 0);
     button.classList.toggle('is-active', enabled());
     button.title = enabled()
       ? 'Напоминания включены — нажмите, чтобы выключить'
       : 'Включить напоминания в браузере';
+    button.setAttribute('aria-label', total ? button.title + ' (' + total + ')' : button.title);
   }
 
   function shownKeys() {

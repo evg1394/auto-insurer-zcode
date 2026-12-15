@@ -718,7 +718,9 @@ textarea { resize: vertical; }
 .task-request-link:hover, .task-request-link:focus-visible { text-decoration-color: currentColor; outline: none; }
 
 /* Integrations centre */
-.integrations-list { display: grid; gap: 16px; max-width: 760px; margin-top: 18px; }
+.integrations-page { max-width: 1180px; }
+.integrations-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px; align-items: start; }
+@media (max-width: 900px) { .integrations-list { grid-template-columns: minmax(0, 1fr); } }
 .integration-card { border: 1px solid rgba(120,140,180,0.32); border-radius: 14px; padding: 18px 20px; display: grid; gap: 10px; background: var(--surface); }
 .integration-card h2 { margin: 0; font-size: 18px; }
 .integration-code { display: grid; gap: 8px; }
@@ -862,6 +864,12 @@ textarea { resize: vertical; }
 .exit-button:disabled { opacity: .5; cursor: default; }
 .version-link { border: 0; background: none; padding: 0; color: inherit; font: inherit; font-size: 11px; text-decoration: underline; cursor: pointer; opacity: .9; }
 .version-link:hover { opacity: 1; color: var(--sidebar-text); }
+.brand-subtitle .reminder-bell { display: inline-flex; align-items: center; gap: 2px; margin-left: 5px; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: 1; cursor: pointer; vertical-align: middle; opacity: .9; }
+.brand-subtitle .reminder-bell svg { width: 12px; height: 12px; display: block; }
+.brand-subtitle .reminder-bell:hover { opacity: 1; color: var(--sidebar-text); }
+.brand-subtitle .reminder-bell.is-active { opacity: 1; color: var(--accent); }
+.brand-subtitle .reminder-count { font-size: 10px; font-weight: 700; line-height: 1; }
+.brand-subtitle .reminder-count.is-empty { display: none; }
 .farewell-page { display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 24px; background: var(--bg); color: var(--text); text-align: center; }
 .farewell { display: grid; gap: 8px; }
 .farewell h1 { margin: 0; }

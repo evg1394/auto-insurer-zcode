@@ -1,4 +1,4 @@
-"""Browser reminders: the JSON feed, the page script and the sidebar button."""
+"""Browser reminders: the JSON feed, the page script and the bell next to the version."""
 from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
@@ -56,14 +56,22 @@ def test_every_page_loads_the_reminders_script():
     ]
     assert len(pages) >= 17
     for page in pages:
-        assert "reminders.js') }}?v=20261202-1" in page.read_text(encoding="utf-8"), page.name
+        assert "reminders.js') }}?v=20261215-2" in page.read_text(encoding="utf-8"), page.name
 
 
 def test_reminders_script_is_safe_and_polls_the_feed():
     script = (WEB / "static" / "reminders.js").read_text(encoding="utf-8")
     for needle in (
         "Notification", "requestPermission", "/api/reminders", "localStorage",
-        "setInterval", ".sidebar-footer", "notifyNew", "task:", "policy:",
+        "setInterval", ".brand-subtitle", "reminder-bell", "notifyNew", "task:", "policy:",
     ):
         assert needle in script
+    assert "sidebar-footer" not in script
     assert "innerHTML" not in script and "console." not in script
+
+
+def test_sidebar_has_no_local_label_and_no_reminders_button():
+    for page in (WEB / "templates").glob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        assert "<span>Локальная CRM</span>" not in text, page.name
+        assert "reminders-open" not in text, page.name
