@@ -5,6 +5,7 @@ from decimal import Decimal
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
     Date,
@@ -16,20 +17,29 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    Uuid,
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
 
 
+def _guid():
+    """Portable UUID column."""
+    return Uuid(as_uuid=True)
+
+
+def _json():
+    """Portable JSON column stored as text on SQLite."""
+    return JSON()
+
+
 class Client(Base):
     __tablename__ = "clients"
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     client_type: Mapped[str] = mapped_column(String(20), nullable=False, default="person")
     last_name: Mapped[str | None] = mapped_column(String(100))
     first_name: Mapped[str | None] = mapped_column(String(100))
@@ -86,9 +96,9 @@ class ClientObject(Base):
     __tablename__ = "client_objects"
     __table_args__ = (Index("ix_client_objects_client_id", "client_id"),)
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     client_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
     )
     object_type: Mapped[str] = mapped_column(String(30), nullable=False, default="other")
     title: Mapped[str | None] = mapped_column(String(255))
@@ -110,22 +120,22 @@ class ClientDocument(Base):
         Index(
             "uq_client_documents_current_personal", "client_id", "document_type",
             unique=True,
-            postgresql_where=text("is_current = true AND vehicle_id IS NULL"),
+            sqlite_where=text("is_current = true AND vehicle_id IS NULL"),
         ),
         Index(
             "uq_client_documents_current_vehicle", "client_id", "vehicle_id", "document_type",
             unique=True,
-            postgresql_where=text("is_current = true AND vehicle_id IS NOT NULL"),
+            sqlite_where=text("is_current = true AND vehicle_id IS NOT NULL"),
         ),
         Index("ix_client_documents_client_id", "client_id"),
     )
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     client_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
     )
     vehicle_id: Mapped[UUID | None] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("vehicles.id", ondelete="CASCADE")
+        _guid(), ForeignKey("vehicles.id", ondelete="CASCADE")
     )
     document_type: Mapped[str] = mapped_column(String(40), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -154,9 +164,9 @@ class ClientDocumentFile(Base):
 
     __tablename__ = "client_document_files"
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     document_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True),
+        _guid(),
         ForeignKey("client_documents.id", ondelete="CASCADE"),
         nullable=False,
         unique=True,
@@ -178,13 +188,13 @@ class ClientAddress(Base):
             "uq_client_addresses_current_client",
             "client_id",
             unique=True,
-            postgresql_where=text("is_current = true"),
+            sqlite_where=text("is_current = true"),
         ),
     )
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     client_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
     )
     full_address: Mapped[str] = mapped_column(String(500), nullable=False)
     fias_id: Mapped[str | None] = mapped_column(String(100))
@@ -217,13 +227,13 @@ class DriverLicense(Base):
             "uq_driver_licenses_current_client",
             "client_id",
             unique=True,
-            postgresql_where=text("is_current = true"),
+            sqlite_where=text("is_current = true"),
         ),
     )
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     client_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
     )
     is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     is_foreign: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -254,9 +264,9 @@ class DriverLicenseCategory(Base):
         UniqueConstraint("driver_license_id", "category", name="uq_driver_license_category"),
     )
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     driver_license_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("driver_licenses.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("driver_licenses.id", ondelete="CASCADE"), nullable=False
     )
     category: Mapped[str] = mapped_column(String(1), nullable=False)
     experience_start_date: Mapped[date] = mapped_column(Date, nullable=False)
@@ -269,9 +279,9 @@ class DriverLicenseCategory(Base):
 class ClientContact(Base):
     __tablename__ = "client_contacts"
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     client_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="RESTRICT"), nullable=False
+        _guid(), ForeignKey("clients.id", ondelete="RESTRICT"), nullable=False
     )
     contact_type: Mapped[str] = mapped_column(String(20), nullable=False)
     value: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -295,12 +305,12 @@ class ClientRelationship(Base):
         ),
     )
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     client_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
     )
     related_client_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
     )
     relationship_type: Mapped[str] = mapped_column(String(20), nullable=False, default="family")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -309,7 +319,7 @@ class ClientRelationship(Base):
 class Vehicle(Base):
     __tablename__ = "vehicles"
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     make: Mapped[str | None] = mapped_column(String(100))
     model: Mapped[str | None] = mapped_column(String(100))
     year: Mapped[int | None] = mapped_column(Integer)
@@ -346,12 +356,12 @@ class ClientVehicleLink(Base):
         UniqueConstraint("client_id", "vehicle_id", name="uq_client_vehicle_links_pair"),
     )
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     client_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
     )
     vehicle_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("vehicles.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("vehicles.id", ondelete="CASCADE"), nullable=False
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -364,20 +374,24 @@ class ClientVehicleLink(Base):
 class InsuranceRequest(Base):
     __tablename__ = "requests"
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     client_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="RESTRICT"), nullable=False
+        _guid(), ForeignKey("clients.id", ondelete="RESTRICT"), nullable=False
     )
     insurance_type: Mapped[str] = mapped_column(String(30), nullable=False)
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="draft")
     source: Mapped[str] = mapped_column(String(30), nullable=False, default="manual")
+    parent_policy_id: Mapped[UUID | None] = mapped_column(
+        _guid(), ForeignKey("issued_policies.id", ondelete="SET NULL")
+    )
+    deal_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     start_date: Mapped[date | None] = mapped_column(Date)
     end_date: Mapped[date | None] = mapped_column(Date)
     comment: Mapped[str | None] = mapped_column(Text)
-    product_data_json: Mapped[dict | None] = mapped_column(JSONB)
+    product_data_json: Mapped[dict | None] = mapped_column(_json())
     refusal_reason_id: Mapped[UUID | None] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("refusal_reasons.id", ondelete="SET NULL")
+        _guid(), ForeignKey("refusal_reasons.id", ondelete="SET NULL")
     )
     refusal_comment: Mapped[str | None] = mapped_column(Text)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -417,7 +431,7 @@ class RefusalReason(Base):
     __tablename__ = "refusal_reasons"
     __table_args__ = (UniqueConstraint("label", name="uq_refusal_reasons_label"),)
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     label: Mapped[str] = mapped_column(String(120), nullable=False)
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")
@@ -434,9 +448,9 @@ class RequestStatusHistory(Base):
 
     __tablename__ = "request_status_history"
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     request_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False, index=True
+        _guid(), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False, index=True
     )
     from_status: Mapped[str | None] = mapped_column(String(30))
     to_status: Mapped[str] = mapped_column(String(30), nullable=False)
@@ -447,15 +461,15 @@ class RequestStatusHistory(Base):
 class RequestParticipant(Base):
     __tablename__ = "request_participants"
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     request_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False
     )
     client_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="RESTRICT"), nullable=False
+        _guid(), ForeignKey("clients.id", ondelete="RESTRICT"), nullable=False
     )
     role: Mapped[str] = mapped_column(String(30), nullable=False)
-    role_data_json: Mapped[dict | None] = mapped_column(JSONB)
+    role_data_json: Mapped[dict | None] = mapped_column(_json())
     is_primary: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -468,13 +482,13 @@ class InsuredObject(Base):
     __tablename__ = "insured_objects"
     __table_args__ = (UniqueConstraint("vehicle_id", name="uq_insured_objects_vehicle_id"),)
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     object_type: Mapped[str] = mapped_column(String(30), nullable=False)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     vehicle_id: Mapped[UUID | None] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("vehicles.id", ondelete="RESTRICT")
+        _guid(), ForeignKey("vehicles.id", ondelete="RESTRICT")
     )
-    data_json: Mapped[dict | None] = mapped_column(JSONB)
+    data_json: Mapped[dict | None] = mapped_column(_json())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -491,10 +505,10 @@ class RequestObject(Base):
     __tablename__ = "request_objects"
 
     request_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="CASCADE"), primary_key=True
+        _guid(), ForeignKey("requests.id", ondelete="CASCADE"), primary_key=True
     )
     insured_object_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("insured_objects.id", ondelete="RESTRICT"), primary_key=True
+        _guid(), ForeignKey("insured_objects.id", ondelete="RESTRICT"), primary_key=True
     )
     role: Mapped[str | None] = mapped_column(String(30))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -506,9 +520,9 @@ class RequestObject(Base):
 class Task(Base):
     __tablename__ = "tasks"
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     client_id: Mapped[UUID | None] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="SET NULL")
+        _guid(), ForeignKey("clients.id", ondelete="SET NULL")
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
@@ -529,11 +543,11 @@ class Task(Base):
 
     client: Mapped[Client | None] = relationship()
     request_id: Mapped[UUID | None] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="SET NULL")
+        _guid(), ForeignKey("requests.id", ondelete="SET NULL")
     )
     request: Mapped[InsuranceRequest | None] = relationship(back_populates="tasks")
     policy_id: Mapped[UUID | None] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("issued_policies.id", ondelete="SET NULL"), index=True
+        _guid(), ForeignKey("issued_policies.id", ondelete="SET NULL"), index=True
     )
 
 
@@ -548,12 +562,12 @@ class TaskDependency(Base):
         Index("ix_task_dependencies_depends_on_id", "depends_on_id"),
     )
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     task_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False
     )
     depends_on_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -565,13 +579,13 @@ class RequestDataSnapshot(Base):
     __tablename__ = "request_data_snapshots"
     __table_args__ = (UniqueConstraint("request_id", "version", name="uq_request_data_snapshots_request_version"),)
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     request_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False
     )
     version: Mapped[int] = mapped_column(Integer, nullable=False)
     snapshot_type: Mapped[str] = mapped_column(String(40), nullable=False, default="application")
-    data_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    data_json: Mapped[dict] = mapped_column(_json(), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -583,19 +597,19 @@ class CalculationAttempt(Base):
         Index("ix_calculation_attempts_request_id", "request_id"),
     )
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     request_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False
     )
     snapshot_id: Mapped[UUID | None] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("request_data_snapshots.id", ondelete="SET NULL")
+        _guid(), ForeignKey("request_data_snapshots.id", ondelete="SET NULL")
     )
     sequence: Mapped[int] = mapped_column(Integer, nullable=False)
     provider_code: Mapped[str] = mapped_column(String(100), nullable=False, default="manual")
     provider_type: Mapped[str] = mapped_column(String(30), nullable=False, default="manual")
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending")
-    request_snapshot_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
-    result_metadata_json: Mapped[dict | None] = mapped_column(JSONB)
+    request_snapshot_json: Mapped[dict] = mapped_column(_json(), nullable=False)
+    result_metadata_json: Mapped[dict | None] = mapped_column(_json())
     error_code: Mapped[str | None] = mapped_column(String(100))
     error_message: Mapped[str | None] = mapped_column(Text)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -614,12 +628,12 @@ class InsuranceQuote(Base):
         Index("ix_insurance_quotes_request_id", "request_id"),
     )
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     request_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False
     )
     calculation_attempt_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("calculation_attempts.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("calculation_attempts.id", ondelete="CASCADE"), nullable=False
     )
     insurer_code: Mapped[str | None] = mapped_column(String(100))
     insurer_name: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -629,7 +643,7 @@ class InsuranceQuote(Base):
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="RUB")
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="offered")
     valid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    details_json: Mapped[dict | None] = mapped_column(JSONB)
+    details_json: Mapped[dict | None] = mapped_column(_json())
     refusal_reason: Mapped[str | None] = mapped_column(Text)
     # Fact that the agent actually handed this offer to the client (not merely selected it).
     sent_to_client_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -651,12 +665,12 @@ class RequestDocumentSelection(Base):
         Index("ix_request_document_selections_request_id", "request_id"),
     )
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     request_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("requests.id", ondelete="CASCADE"), nullable=False
     )
     client_document_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("client_documents.id", ondelete="RESTRICT"), nullable=False
+        _guid(), ForeignKey("client_documents.id", ondelete="RESTRICT"), nullable=False
     )
     selected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -672,18 +686,18 @@ class IssuedPolicy(Base):
         Index("ix_issued_policies_effective_dates", "start_date", "end_date"),
     )
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     request_id: Mapped[UUID | None] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="SET NULL")
+        _guid(), ForeignKey("requests.id", ondelete="SET NULL")
     )
     client_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="RESTRICT"), nullable=False
+        _guid(), ForeignKey("clients.id", ondelete="RESTRICT"), nullable=False
     )
     vehicle_id: Mapped[UUID | None] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("vehicles.id", ondelete="SET NULL")
+        _guid(), ForeignKey("vehicles.id", ondelete="SET NULL")
     )
     quote_id: Mapped[UUID | None] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("insurance_quotes.id", ondelete="SET NULL")
+        _guid(), ForeignKey("insurance_quotes.id", ondelete="SET NULL")
     )
     insurer_name: Mapped[str] = mapped_column(String(255), nullable=False)
     product_name: Mapped[str | None] = mapped_column(String(255))
@@ -713,11 +727,11 @@ class DeletedItem(Base):
     __tablename__ = "deleted_items"
     __table_args__ = (Index("ix_deleted_items_deleted_at", "deleted_at"),)
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     entity_type: Mapped[str] = mapped_column(String(20), nullable=False)
-    entity_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), nullable=False)
+    entity_id: Mapped[UUID] = mapped_column(_guid(), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
-    payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    payload: Mapped[dict] = mapped_column(_json(), nullable=False)
     deleted_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -728,9 +742,9 @@ class ClientNote(Base):
     __tablename__ = "client_notes"
     __table_args__ = (Index("ix_client_notes_client_id", "client_id"),)
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     client_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
     )
     body: Mapped[str] = mapped_column(Text, nullable=False)
     pinned: Mapped[bool] = mapped_column(
@@ -749,7 +763,7 @@ class MessageTemplate(Base):
 
     __tablename__ = "message_templates"
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -767,12 +781,12 @@ class SentMessage(Base):
         Index("ix_sent_messages_template_id", "template_id"),
     )
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     client_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
+        _guid(), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False
     )
     template_id: Mapped[UUID | None] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("message_templates.id", ondelete="SET NULL")
+        _guid(), ForeignKey("message_templates.id", ondelete="SET NULL")
     )
     channel: Mapped[str] = mapped_column(String(20), nullable=False, default="copy")
     body: Mapped[str] = mapped_column(Text, nullable=False)
@@ -787,14 +801,14 @@ class ImportProfile(Base):
     __tablename__ = "import_profiles"
     __table_args__ = (UniqueConstraint("name", name="uq_import_profiles_name"),)
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     kind: Mapped[str] = mapped_column(String(20), nullable=False, default="clients")
     mapping: Mapped[dict] = mapped_column(
-        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+        _json(), nullable=False, default=dict, server_default=text("'{}'")
     )
     options: Mapped[dict] = mapped_column(
-        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+        _json(), nullable=False, default=dict, server_default=text("'{}'")
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
@@ -812,20 +826,20 @@ class ActivityEvent(Base):
         Index("ix_activity_events_client_id", "client_id", "created_at"),
     )
 
-    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(_guid(), primary_key=True, default=uuid4)
     kind: Mapped[str] = mapped_column(String(60), nullable=False)
     entity_type: Mapped[str | None] = mapped_column(String(30))
-    entity_id: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True))
+    entity_id: Mapped[UUID | None] = mapped_column(_guid())
     client_id: Mapped[UUID | None] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("clients.id", ondelete="SET NULL")
+        _guid(), ForeignKey("clients.id", ondelete="SET NULL")
     )
     request_id: Mapped[UUID | None] = mapped_column(
-        PGUUID(as_uuid=True), ForeignKey("requests.id", ondelete="SET NULL")
+        _guid(), ForeignKey("requests.id", ondelete="SET NULL")
     )
     title: Mapped[str] = mapped_column(
         String(255), nullable=False, default="", server_default=text("''")
     )
-    payload: Mapped[dict | None] = mapped_column(JSONB)
+    payload: Mapped[dict | None] = mapped_column(_json())
     source: Mapped[str] = mapped_column(
         String(20), nullable=False, default="crm", server_default=text("'crm'")
     )
@@ -839,7 +853,7 @@ class IntegrationSetting(Base):
 
     provider: Mapped[str] = mapped_column(String(50), primary_key=True)
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
-    config: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    config: Mapped[dict] = mapped_column(_json(), nullable=False, default=dict, server_default=text("'{}'"))
     secret_encrypted: Mapped[str | None] = mapped_column(Text)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     last_check_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

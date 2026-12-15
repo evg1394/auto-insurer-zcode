@@ -215,6 +215,15 @@ def help_page(request: Request):
     )
 
 
+@router.get("/about", name="web_about")
+def about_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="about.html",
+        context={"shutdown_token": shutdown_token(request)},
+    )
+
+
 @router.get("/analytics", name="web_analytics")
 def analytics_page(request: Request, start: str | None = None, end: str | None = None):
     try:

@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Полис — {{ policy.insurer_name }}{% if policy.policy_number %} № {{ policy.policy_number }}{% endif %}</title>
 <link rel="stylesheet" href="{{ url_for('static', path='/print.css') }}?v=20261202-1">
+<link rel="icon" type="image/x-icon" href="{{ url_for('static', path='/favicon.ico') }}">
 </head>
 <body>
 <div class="print-toolbar">

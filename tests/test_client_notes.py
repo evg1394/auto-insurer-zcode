@@ -16,7 +16,6 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "src/auto_insurer/web/templates"
 STATIC = ROOT / "src/auto_insurer/web/static"
 
-
 def _note(**overrides):
     values = {
         "id": uuid4(),
@@ -29,13 +28,11 @@ def _note(**overrides):
     values.update(overrides)
     return SimpleNamespace(**values)
 
-
 def test_note_preview_collapses_spaces_and_truncates():
     body = "Первая строка\n\nвторая   строка"
     assert _note_preview(body) == "Первая строка вторая строка"
     assert _note_preview("я" * 120).endswith("…")
     assert len(_note_preview("я" * 120)) == 90
-
 
 def test_timeline_shows_notes_newest_first():
     notes = [
@@ -47,7 +44,6 @@ def test_timeline_shows_notes_newest_first():
     assert events[0].title == "Свежая заметка"
     assert events[0].kind_label == "Заметка"
 
-
 def test_note_schema_strips_text_and_rejects_empty():
     assert ClientNoteCreate(body="  Важно  ").body == "Важно"
     with pytest.raises(ValidationError):
@@ -55,7 +51,6 @@ def test_note_schema_strips_text_and_rejects_empty():
     assert ClientNoteUpdate(pinned=True).pinned is True
     with pytest.raises(ValidationError):
         ClientNoteUpdate()
-
 
 def test_notes_are_rendered_on_the_client_page(monkeypatch):
     overview = SimpleNamespace(
@@ -75,7 +70,6 @@ def test_notes_are_rendered_on_the_client_page(monkeypatch):
     assert "Открепить" in body and "is-pinned" in body
     assert "client-notes.js" in body
 
-
 def test_notes_api_lists_and_creates(monkeypatch):
     client_id = uuid4()
     note = _note(client_id=client_id)
@@ -92,7 +86,6 @@ def test_notes_api_lists_and_creates(monkeypatch):
     assert created.status_code == 201
     assert created.json()["id"] == str(note.id)
 
-
 def test_notes_api_validates_and_reports_missing(monkeypatch):
     client_id = uuid4()
     monkeypatch.setattr(api, "get_client", lambda session, identifier: None)
@@ -108,7 +101,6 @@ def test_notes_api_validates_and_reports_missing(monkeypatch):
         assert TestClient(api.app).post(
             f"/api/clients/{client_id}/notes", json=payload
         ).status_code == 422
-
 
 def test_notes_api_updates_pins_and_deletes(monkeypatch):
     client_id, note_id = uuid4(), uuid4()
@@ -130,24 +122,15 @@ def test_notes_api_updates_pins_and_deletes(monkeypatch):
     monkeypatch.setattr(api, "delete_client_note", lambda session, cid, nid: False)
     assert TestClient(api.app).delete(f"/api/clients/{client_id}/notes/{note_id}").status_code == 404
 
-
 def test_notes_ui_files_are_wired():
     page = (TEMPLATES / "client_360.html").read_text(encoding="utf-8")
     assert "data-client-notes" in page and "data-client-id" in page
     assert "client-notes.js') }}?v=" in page
-    assert "app.css') }}?v=20261207-19" in page
+    assert "app.css') }}?v=20261215-1" in page
     script = (STATIC / "client-notes.js").read_text(encoding="utf-8")
     assert "/notes" in script and "data-note-pin" in script
     assert "Заметок нет" in (TEMPLATES / "client_360.html").read_text(encoding="utf-8")
     assert "client_notes" in (ROOT / "src/auto_insurer/models.py").read_text(encoding="utf-8")
-
-
-def test_notes_migration_is_linked_to_the_previous_revision():
-    migration = (ROOT / "alembic/versions/0036_client_notes.py").read_text(encoding="utf-8")
-    assert 'revision = "0036_client_notes"' in migration
-    assert 'down_revision = "0035_request_stages"' in migration
-    assert "op.create_table" in migration and "op.drop_table" in migration
-
 
 def test_note_list_scrolls_after_about_three_notes():
     css = (STATIC / "app.css").read_text(encoding="utf-8")

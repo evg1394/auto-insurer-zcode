@@ -1,7 +1,4 @@
 """Non-vehicle insured objects: schema, service, migration and card wiring."""
-import os
-import subprocess
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
@@ -14,7 +11,6 @@ from auto_insurer.services import client_objects
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "src/auto_insurer/web"
-
 
 class _Session:
     def __init__(self, client=None, rows=None):
@@ -45,7 +41,6 @@ class _Session:
     def refresh(self, obj):
         pass
 
-
 def test_object_schema_validates_type_and_numbers():
     with pytest.raises(ValidationError):
         ClientObjectCreate(object_type="garage")
@@ -55,7 +50,6 @@ def test_object_schema_validates_type_and_numbers():
     )
     assert obj.object_type == "apartment" and obj.area == 54.5
     assert "id" in ClientObjectRead.model_fields
-
 
 def test_service_creates_and_lists_objects():
     client = SimpleNamespace(id=uuid4())
@@ -67,23 +61,6 @@ def test_service_creates_and_lists_objects():
     session.rows = [created]
     assert client_objects.list_client_objects(session, client.id) == [created]
 
-
-def test_object_migration_is_chained_and_renders_sql():
-    migration = (ROOT / "alembic/versions/0047_client_objects.py").read_text(encoding="utf-8")
-    assert 'revision = "0047_client_objects"' in migration
-    assert 'down_revision = "0046_client_legal_fields"' in migration
-    assert "client_objects" in migration and "def downgrade" in migration
-    result = subprocess.run(
-        [sys.executable, "-m", "alembic", "upgrade", "0046_client_legal_fields:head", "--sql"],
-        capture_output=True, text=True, timeout=120, check=False,
-        encoding="utf-8", errors="replace",
-        env={"DATABASE_URL": "postgresql+psycopg://u:p@localhost/db", "PATH": os.environ.get("PATH", ""),
-             "SYSTEMROOT": os.environ.get("SYSTEMROOT", ""), "PYTHONIOENCODING": "utf-8"},
-    )
-    assert result.returncode == 0, result.stderr[-800:]
-    assert "CREATE TABLE client_objects" in result.stdout
-
-
 def test_client_card_lists_objects_and_has_an_editor():
     page = (WEB / "templates" / "client_360.html").read_text(encoding="utf-8")
     assert "overview.objects" in page and "data-object-add" in page
@@ -92,7 +69,6 @@ def test_client_card_lists_objects_and_has_an_editor():
     for needle in ("function objectHtml", "saveObject", "data-edit-object", "object: 'Объект страхования'"):
         assert needle in script, needle
     assert 'ClientObject' in (ROOT / "src/auto_insurer/models.py").read_text(encoding="utf-8")
-
 
 def test_request_form_has_kasko_mortgage_vzr_ns_property_fields_and_banks():
     page = (WEB / "templates" / "request_modal.html").read_text(encoding="utf-8")

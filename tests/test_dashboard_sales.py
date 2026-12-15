@@ -163,6 +163,18 @@ def test_renewed_policy_is_recognised_conservatively():
     assert is_renewed(no_car, [_p("b", date(2027, 12, 1), product="ОСАГО")]) is False
 
 
+def test_same_car_different_product_does_not_hide_a_renewal():
+    from datetime import date
+
+    from auto_insurer.services.dashboard import is_renewed
+
+    osago = _p("a", date(2026, 12, 1), vehicle="v1", product="ОСАГО")
+    # КАСКО on the same car is a different product and must not hide the ОСАГО renewal.
+    assert is_renewed(osago, [_p("b", date(2027, 12, 1), vehicle="v1", product="КАСКО")]) is False
+    # The same product on the same car hides the expiring policy.
+    assert is_renewed(osago, [_p("b", date(2027, 12, 1), vehicle="v1", product="ОСАГО")]) is True
+
+
 def test_renewed_policy_leaves_the_expiring_list():
     from datetime import date
 

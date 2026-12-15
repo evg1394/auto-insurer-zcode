@@ -693,8 +693,8 @@ class VehicleSearchResult(BaseModel):
 
 
 INSURANCE_TYPES_PATTERN = r"^(osago|kasko|mortgage|accident|travel|property|dms|ifl|vzr|other)$"
-REQUEST_STATUS_PATTERN = r"^(draft|awaiting_documents|calculating|quote_sent|underwriting|awaiting_payment|issued|refused|cancelled)$"
-REQUEST_SOURCE_PATTERN = r"^(telegram|max|whatsapp|phone|email|manual|renewal|other)$"
+REQUEST_STATUS_PATTERN = r"^(draft|awaiting_documents|calculating|quote_sent|underwriting|awaiting_payment|issued|refused|cancelled|won)$"
+REQUEST_SOURCE_PATTERN = r"^(telegram|max|whatsapp|phone|email|manual|renewal|other|deal)$"
 PARTICIPANT_ROLE_PATTERN = r"^(owner|policyholder|driver|insured|beneficiary|borrower|co_borrower|other)$"
 
 
@@ -909,6 +909,7 @@ class OsagoProductData(BaseModel):
 class InsuranceRequestCreate(BaseModel):
     insurance_type: str = Field(pattern=INSURANCE_TYPES_PATTERN)
     source: str = Field(default="manual", pattern=REQUEST_SOURCE_PATTERN)
+    parent_policy_id: UUID | None = None
     title: str | None = Field(default=None, max_length=255)
     start_date: date | None = None
     end_date: date | None = None
@@ -929,6 +930,27 @@ class InsuranceRequestUpdate(InsuranceRequestCreate):
     status: str = Field(default="draft", pattern=REQUEST_STATUS_PATTERN)
     refusal_reason_id: UUID | None = None
     refusal_comment: str | None = Field(default=None, max_length=1000)
+
+
+class RequestFullParticipant(BaseModel):
+    client_id: UUID
+    role: str = Field(min_length=1, max_length=30)
+    role_data_json: dict[str, object] | None = None
+    is_primary: bool = False
+
+
+class RequestFullObject(BaseModel):
+    vehicle_id: UUID
+    role: str | None = Field(default=None, max_length=30)
+
+
+class RequestFullSave(InsuranceRequestUpdate):
+    """Everything the request form edits, saved in a single transaction."""
+
+    participants: list[RequestFullParticipant] = Field(default_factory=list)
+    objects: list[RequestFullObject] = Field(default_factory=list)
+    selected_document_ids: list[UUID] = Field(default_factory=list)
+    take_snapshot: bool = True
 
 
 class RefusalReasonCreate(BaseModel):
@@ -996,6 +1018,7 @@ class InsuranceRequestRead(BaseModel):
     end_date: date | None
     comment: str | None
     product_data_json: dict[str, object] | None
+    deal_amount: Decimal | None = None
     refusal_reason_id: UUID | None = None
     refusal_comment: str | None = None
     closed_at: datetime | None
@@ -1034,7 +1057,7 @@ class TaskCreate(BaseModel):
 
 
 class TaskUpdate(TaskCreate):
-    status: str = Field(default="open", pattern=r"^(open|completed|cancelled)$")
+    status: str = Field(default="open", pattern=r"^(open|in_progress|completed|cancelled)$")
     schedule_manually_edited: bool = False
 
 

@@ -73,7 +73,7 @@ def _convert_value(column: Any, value: Any) -> Any:
     if value is None or value == "":
         return None
     column_type = column.type
-    if isinstance(column_type, types.UUID):
+    if isinstance(column_type, (types.UUID, types.Uuid)):
         return UUID(str(value))
     if isinstance(column_type, types.DateTime):
         return datetime.fromisoformat(str(value))

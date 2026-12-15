@@ -49,7 +49,8 @@ def _session(scalars=None, results=None):
         results=results or [
             [(Decimal(25500), 3)],
             [(Decimal(5100), Decimal(25500))],
-            [(date(2026, 10, 1), 2, Decimal(17000)), (date(2026, 11, 1), 1, Decimal(8500))],
+            [(date(2026, 10, 5), Decimal(8500)), (date(2026, 10, 20), Decimal(8500)),
+             (date(2026, 11, 3), Decimal(8500))],
             [],
             [("Росгосстрах", 2, Decimal(17000), Decimal(3400)),
              ("Согласие", 1, Decimal(8500), Decimal(1700))],

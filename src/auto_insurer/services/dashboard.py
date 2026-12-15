@@ -22,11 +22,16 @@ EXPIRING_WITHIN_DAYS = 30
 LIST_LIMIT = 5
 
 
-def is_renewed(policy: dict[str, Any], others: list[dict[str, Any]]) -> bool:
-    """True when the same client already has a later policy for the same car (or product).
+def _product_key(value: str | None) -> str:
+    return (value or "").strip().lower()
 
-    Matching is deliberately conservative: a different car never hides an expiring policy, and a
-    policy without a car is only matched by an identical product name.
+
+def is_renewed(policy: dict[str, Any], others: list[dict[str, Any]]) -> bool:
+    """True when the same client already has a later policy for the same car and product.
+
+    Matching is deliberately conservative: a different car never hides an expiring policy, a
+    different product on the same car never hides it either (ОСАГО and КАСКО renew independently),
+    and a policy without a car is only matched by an identical product name.
     """
     for other in others:
         if other["id"] == policy["id"] or other["client_id"] != policy["client_id"]:
@@ -34,13 +39,18 @@ def is_renewed(policy: dict[str, Any], others: list[dict[str, Any]]) -> bool:
         if other["end_date"] <= policy["end_date"]:
             continue
         if policy.get("vehicle_id") and other.get("vehicle_id"):
-            if policy["vehicle_id"] == other["vehicle_id"]:
-                return True
+            if policy["vehicle_id"] != other["vehicle_id"]:
+                continue
+            policy_product = _product_key(policy.get("product_name"))
+            other_product = _product_key(other.get("product_name"))
+            if policy_product and other_product and policy_product != other_product:
+                continue
+            return True
         elif (
             not policy.get("vehicle_id")
             and not other.get("vehicle_id")
             and policy.get("product_name")
-            and policy.get("product_name") == other.get("product_name")
+            and _product_key(policy.get("product_name")) == _product_key(other.get("product_name"))
         ):
             return True
     return False

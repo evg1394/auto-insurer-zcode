@@ -5,7 +5,6 @@ unless TEST_DATABASE_URL is set, and then use a disposable schema (check_<n>), n
 """
 import io
 import json
-import os
 import shutil
 import zipfile
 from datetime import date
@@ -14,7 +13,7 @@ from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from auto_insurer.db import Base
@@ -133,25 +132,13 @@ def test_plain_json_backup_has_no_scans_flag():
 
 @pytest.fixture()
 def database(tmp_path):
-    """A disposable PostgreSQL schema with the real tables: (session factory, documents dir, safety dir)."""
-    url = os.environ.get("TEST_DATABASE_URL")
-    if not url:
-        pytest.skip("TEST_DATABASE_URL is not set")
-    schema = f"check_{uuid4().hex[:8]}"
-    admin = create_engine(url)
-    with admin.connect() as connection:
-        connection.execute(text(f'CREATE SCHEMA "{schema}"'))
-        connection.commit()
-    engine = create_engine(f"{url}?options=-csearch_path%3D{schema}")
+    """A disposable SQLite database with the real tables: (session factory, documents dir, safety dir)."""
+    engine = create_engine(f"sqlite:///{tmp_path / 'archive.db'}")
     Base.metadata.create_all(engine)
     try:
         yield sessionmaker(bind=engine), tmp_path / "documents", tmp_path / "safety"
     finally:
         engine.dispose()
-        with admin.connect() as connection:
-            connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
-            connection.commit()
-        admin.dispose()
 
 
 def _create_client_with_scan(session, documents):

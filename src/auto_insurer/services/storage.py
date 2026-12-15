@@ -51,6 +51,12 @@ def _orphaned_documents(session: Session, directory: Path) -> dict[str, int]:
     return {"files": files, "bytes": total}
 
 
+def _database_bytes(session: Session) -> int:
+    page_count = session.scalar(text("PRAGMA page_count")) or 0
+    page_size = session.scalar(text("PRAGMA page_size")) or 0
+    return int(page_count) * int(page_size)
+
+
 def storage_overview(
     session: Session,
     *,
@@ -58,9 +64,7 @@ def storage_overview(
     backups_dir: Path = DEFAULT_SAFETY_DIR,
     imports_dir: Path = IMPORT_DIR,
 ) -> dict[str, object]:
-    database_bytes = int(
-        session.scalar(text("SELECT pg_database_size(current_database())")) or 0
-    )
+    database_bytes = _database_bytes(session)
     return {
         "database_bytes": database_bytes,
         "documents": _dir_stats(documents_dir),

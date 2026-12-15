@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from ..models import InsuranceRequest, IssuedPolicy, RefusalReason
 
 ACTIVE_POLICY_STATUSES = ("issued", "active")
-TERMINAL_REQUEST_STATUSES = {"issued", "refused", "cancelled"}
+TERMINAL_REQUEST_STATUSES = {"issued", "refused", "cancelled", "won"}
 MONTH_NAMES = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]
 
 
@@ -99,24 +99,20 @@ def analytics_overview(
     ) or 0
     conversion = round(requests_issued * 100 / requests_total) if requests_total else 0
 
-    monthly_rows = session.execute(
-        select(
-            func.date_trunc("month", IssuedPolicy.issued_at).label("month"),
-            func.count(),
-            func.coalesce(func.sum(IssuedPolicy.premium_amount), 0),
-        )
+    policy_rows = session.execute(
+        select(IssuedPolicy.issued_at, IssuedPolicy.premium_amount)
         .where(
             IssuedPolicy.issued_at >= period_start,
             IssuedPolicy.issued_at <= reference,
             IssuedPolicy.source == "crm",
         )
-        .group_by("month")
-        .order_by("month")
     ).all()
-    by_month = {
-        (row[0].date() if hasattr(row[0], "date") else row[0]): (row[1], Decimal(row[2] or 0))
-        for row in monthly_rows
-    }
+    by_month: dict[date, tuple[int, Decimal]] = {}
+    for issued_at, premium in policy_rows:
+        day = issued_at.date() if hasattr(issued_at, "date") else issued_at
+        month_start = day.replace(day=1)
+        policies, total = by_month.get(month_start, (0, Decimal(0)))
+        by_month[month_start] = (policies + 1, total + (premium or Decimal(0)))
     monthly = []
     for index in range(span):
         month_start = _shift_months(period_start, index)

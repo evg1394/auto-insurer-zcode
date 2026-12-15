@@ -40,8 +40,8 @@ def test_stale_cleanup_deletes_only_calculation_attempts():
 def test_request_save_is_blocked_while_documents_are_loading_or_failed_to_load():
     script = (SRC / "web/static/request-ui.js").read_text(encoding="utf-8")
     guard = script.index("if (requestDocumentsLoading || requestDocumentsLoadFailed)")
-    selection_put = script.index("'/documents', {\n        method: 'PUT'")
-    assert guard < selection_put
+    full_save = script.index("/requests/full")
+    assert guard < full_save
     assert "Выбор документов не изменён" in script
 
 

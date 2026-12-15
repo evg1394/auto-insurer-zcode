@@ -14,7 +14,7 @@ def test_universal_stage_order_and_archive():
         "draft", "awaiting_documents", "calculating", "quote_sent", "underwriting",
         "awaiting_payment", "issued",
     ]
-    assert TERMINAL_STATUSES == {"issued", "refused", "cancelled"}
+    assert TERMINAL_STATUSES == {"issued", "refused", "cancelled", "won"}
     assert set(ACTIVE_STATUSES) == set(STATUS_LABELS) - TERMINAL_STATUSES
 
 

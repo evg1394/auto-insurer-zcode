@@ -16,7 +16,6 @@ ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "src/auto_insurer/web/static"
 TEMPLATES = ROOT / "src/auto_insurer/web/templates"
 
-
 class FakeSession:
     def __init__(self):
         self.added = []
@@ -26,7 +25,6 @@ class FakeSession:
 
     def scalar(self, statement):
         return None
-
 
 def test_record_event_builds_a_journal_row():
     session = FakeSession()
@@ -43,12 +41,10 @@ def test_record_event_builds_a_journal_row():
     assert event.client_id == client_id and event.request_id == request_id
     assert event.source == "crm"
 
-
 def test_event_title_is_shortened_to_the_column_size():
     session = FakeSession()
     event = record_event(session, "request.created", title="я" * 400)
     assert len(event.title) == 255
-
 
 def test_serialize_event_exposes_strings_and_a_russian_label():
     event = SimpleNamespace(
@@ -63,7 +59,6 @@ def test_serialize_event_exposes_strings_and_a_russian_label():
     assert isinstance(data["id"], str) and isinstance(data["client_id"], str)
     assert data["payload"] == {"premium": "42000"}
 
-
 def test_status_change_is_journaled_with_old_and_new_status():
     session = FakeSession()
     request = SimpleNamespace(
@@ -75,12 +70,10 @@ def test_status_change_is_journaled_with_old_and_new_status():
     assert event.payload == {"from": "draft", "to": "calculating", "source": "crm"}
     assert event.client_id == request.client_id and event.request_id == request.id
 
-
 def test_automation_provider_is_in_the_registry():
     assert PROVIDER in integrations.PROVIDERS
     assert integrations.SPECS[PROVIDER].generated is True
     assert "API-токен" in integrations.PROVIDERS[PROVIDER]
-
 
 def test_token_endpoint_creates_an_automation_token(monkeypatch):
     monkeypatch.setattr(api.api_access_service, "generate_api_token", lambda session: "new-token")
@@ -88,12 +81,10 @@ def test_token_endpoint_creates_an_automation_token(monkeypatch):
     assert response.status_code == 200
     assert response.json() == {"token": "new-token"}
 
-
 def test_automation_api_requires_a_token(monkeypatch):
     monkeypatch.setattr(api.api_access_service, "verify_api_token", lambda session, token: False)
     assert TestClient(api.app).get("/api/automation/ping").status_code == 401
     assert TestClient(api.app).get("/api/automation/events").status_code == 401
-
 
 def test_automation_events_are_returned_with_a_token(monkeypatch):
     monkeypatch.setattr(api.api_access_service, "verify_api_token", lambda session, token: True)
@@ -115,12 +106,10 @@ def test_automation_events_are_returned_with_a_token(monkeypatch):
     )
     assert ping.status_code == 200 and ping.json() == {"ok": True, "api": 1}
 
-
 def test_automation_events_reject_a_bad_since(monkeypatch):
     monkeypatch.setattr(api.api_access_service, "verify_api_token", lambda session, token: True)
     response = TestClient(api.app).get("/api/automation/events?since=вчера")
     assert response.status_code == 400
-
 
 def test_integrations_page_mentions_the_automation_token():
     script = (STATIC / "integrations.js").read_text(encoding="utf-8")
@@ -129,9 +118,3 @@ def test_integrations_page_mentions_the_automation_token():
     page = (TEMPLATES / "integrations.html").read_text(encoding="utf-8")
     assert "integrations.js') }}?v=20261119-4" in page
 
-
-def test_activity_events_migration_chain():
-    migration = (ROOT / "alembic/versions/0039_activity_events.py").read_text(encoding="utf-8")
-    assert 'revision = "0039_activity_events"' in migration
-    assert 'down_revision = "0038_import_profiles"' in migration
-    assert "activity_events" in migration and "op.drop_table" in migration

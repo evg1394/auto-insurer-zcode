@@ -192,6 +192,12 @@ def test_reschedule_task_changes_only_the_dates_and_marks_manual():
     assert session.committed == 1
 
 
+def test_reschedule_task_with_unchanged_dates_keeps_auto_scheduling():
+    task = _model_task(status="open", start_date=date(2026, 12, 1), due_date=date(2026, 12, 10))
+    reschedule_task(_ScheduleSession(task), task.id, date(2026, 12, 1), date(2026, 12, 10))
+    assert task.schedule_manually_edited is False
+
+
 def test_reschedule_task_rejects_a_reversed_window():
     task = _model_task(status="open")
     with pytest.raises(ValueError):
@@ -521,7 +527,7 @@ def test_gantt_header_dates_have_a_left_border_and_left_alignment():
 def test_tasks_page_has_no_external_scripts_and_current_assets():
     page = (TEMPLATES / "tasks.html").read_text(encoding="utf-8")
     assert "http://" not in page and "https://" not in page
-    assert "app.css') }}?v=20261207-19" in page
+    assert "app.css') }}?v=20261215-1" in page
     assert "/theme.js" in page and "/shutdown.js" in page
     assert "tasks-board.js" in page
     assert "tasks-gantt.js') }}?v=20261202-16" in page
@@ -533,6 +539,12 @@ def test_task_dialog_subtitle_matches_the_current_status():
     assert "Задача в работе" in script
     assert "Открытая задача" in script
     assert "Задача выполнена" in script and "Задача снята" in script
+
+
+def test_task_edit_form_exposes_the_manual_schedule_flag():
+    script = (WEB / "static" / "task-ui.js").read_text(encoding="utf-8")
+    assert 'name="schedule_manually_edited"' in script
+    assert "schedule_manually_edited:Boolean(form.elements.schedule_manually_edited.checked)" in script
 
 
 def test_task_ui_asset_is_versioned_everywhere():

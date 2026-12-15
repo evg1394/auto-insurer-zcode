@@ -6,7 +6,6 @@
 
 - Windows 10/11 x64;
 - Python 3.14 (тот же, что у проекта) — `%LOCALAPPDATA%\Programs\Python\Python314`;
-- PostgreSQL 18 — `C:\Program Files\PostgreSQL\18`;
 - Inno Setup 6 — `%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe`.
 
 ## Сборка
@@ -18,8 +17,8 @@ cd D:\AutoInsurer\auto-insurer-zcode
 
 Скрипт:
 
-1. собирает portable-папку `build\portable\AutoInsurer` (Python + зависимости + PostgreSQL + OCR + `launcher.py`);
-2. компилирует `dist\AutoInsurer-0.1.9-Setup.exe`;
+1. собирает portable-папку `build\portable\AutoInsurer` (Python + зависимости + OCR + `launcher.py`);
+2. компилирует `dist\AutoInsurer-0.2.0-Setup.exe`;
 3. пишет `dist\SHA256SUMS.txt`.
 
 Отдельно portable-папку можно собрать так:
@@ -33,11 +32,12 @@ cd D:\AutoInsurer\auto-insurer-zcode
 - русский мастер, установка для текущего пользователя **без администратора**;
 - выбор папки программы и **папки данных** (по умолчанию `%LOCALAPPDATA%\AutoInsurer\data`);
 - проверка свободного места (не меньше 2 ГБ);
-- копирует Python, PostgreSQL, OCR-модели и приложение;
+- копирует Python, OCR-модели и приложение;
+- кладёт рядом `LICENSE` и `THIRD-PARTY-LICENSES.txt` (список сторонних компонент и их лицензий);
 - создаёт ярлык на рабочем столе и в меню «Пуск»;
-- при первом запуске `launcher.py` инициализирует PostgreSQL на порту **5433**, создаёт базу, применяет миграции;
+- при первом запуске `launcher.py` создаёт локальную базу SQLite (WAL) в папке данных и применяет схему;
 - ярлык запускает `pythonw.exe launcher.py` — **без окна консоли**;
-- при выходе приложение и PostgreSQL корректно останавливаются;
+- при выходе приложение корректно останавливается;
 - при удалении программы папка данных **не удаляется**.
 
 Служебные параметры установщика: `/DIR=...` — папка программы, `/DATA=...` — папка данных
@@ -50,4 +50,4 @@ cd D:\AutoInsurer\auto-insurer-zcode
 - проверка обновлений встроена: раз в 14 дней CRM смотрит GitHub Releases;
 - страницы Wiki подготовлены в `docs/wiki`; GitHub создаёт wiki-репозиторий только после первой страницы
   через веб-интерфейс, затем их публикует `packaging/publish-wiki.ps1`.
-- полный размер portable-папки ~774 МБ, установщик ~203 МБ (LZMA).
+- размер portable-папки и установщика зависит от сборки.

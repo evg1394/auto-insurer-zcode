@@ -13,10 +13,9 @@
 
 ## Состояние на 2026-12-09
 
-- Ревизия БД: **0047_client_objects** (`start-crm.cmd` применяет миграции сам).
-- Полный прогон без базы: **840 тестов проходят**, 7 пропускаются (тесты PostgreSQL — нужен
-  `TEST_DATABASE_URL`). **В CI поднят PostgreSQL**, там проходят все **847** (0 пропусков).
-  Ruff и `node --check` чистые, CI зелёный. Тест миграций больше не падает на Windows (исправлен в `c20577e`).
+- База — локальный **SQLite (WAL)** (`data/auto_insurer.db`), ревизия Alembic: **0001_initial**.
+  `start-crm.cmd` применяет схему сам.
+- Полный прогон: **864 теста проходят**, пропусков нет. Ruff и `node --check` чистые, CI зелёный.
   E2E (Playwright/Chromium) в CI пока нет — это отдельная инфраструктура, отложено.
 - Готово (основное):
   - клиенты, карточка 360° (`/clients/<id>`), документы, ВУ, автомобили, связи;
@@ -75,8 +74,8 @@
     просроченных задачах и продлениях до 14 дней (опрос раз в 5 минут, пока вкладка открыта);
   - **печать КП и полиса (шаг 109):** отдельные A4-страницы `/print/requests/{id}` и `/print/policies/{id}`
     с кнопкой «Печать / Сохранить в PDF» — PDF через диалог печати браузера, без новых зависимостей;
-  - **CI с PostgreSQL (шаг 110):** GitHub Actions поднимает `postgres:17`, тесты БД больше не пропускаются —
-    в CI проходят все тесты (сейчас 783);
+  - **CI с PostgreSQL (шаг 110):** GitHub Actions поднимал `postgres:17` для тестов БД; позже PostgreSQL
+    убран, все тесты идут на SQLite;
   - **сортировка «Воронки» (шаг 111):** в каждой колонке сверху карточка с ближайшей датой начала, а не
     самая новая по времени создания;
   - **поиск клиентов в «Опасной зоне» (шаг 112):** компактный прокручиваемый список с поиском по имени,
@@ -125,7 +124,7 @@
   - **завершённые не копятся (шаг 134):** в «Полисе оформлен» — 10 последних, в архиве — 12 последних,
     счётчики по всей базе; данные доски отдаёт `/api/requests/board`;
   - **установщик Windows (шаг 135):** `AutoInsurer-0.1.9-Setup.exe` — per-user, выбор папок, Python/
-    PostgreSQL/OCR внутри, ярлык запускает без консоли; сборка в `packaging/`; релиз `v0.1.2` опубликован,
+    OCR внутри, ярлык запускает без консоли; сборка в `packaging/`; релиз `v0.1.2` опубликован,
     репозиторий публичный;
   - **обновления и справка (шаг 137):** проверка GitHub Releases раз в 14 дней с плашкой, страница `/help`
     и ссылка на Wiki/`docs/wiki`;
@@ -199,9 +198,6 @@ cd D:\AutoInsurer\auto-insurer-zcode
 $env:PYTHONUTF8='1'
 # обычный прогон (без тестов БД):
 .\.venv\Scripts\python -m pytest -q
-# тесты бэкапа на одноразовой схеме check_<n>:
-$env:TEST_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/auto_insurer'
-.\.venv\Scripts\python -m pytest tests/test_backup_archive.py -q
 # OCR: нужны .[ocr] и веса в models/ocr
 .\.venv\Scripts\python -m pytest tests/test_ocr_engine.py tests/test_ocr_documents.py tests/test_ocr_api.py -q
 .\.venv\Scripts\python -m ruff check .
@@ -210,16 +206,6 @@ git diff --check
 ```
 
 Запуск CRM: `.\start-crm.cmd`, адрес **http://127.0.0.1:8898**.
-
-Временная схема для UI-проверки:
-
-```powershell
-# psql: create schema check_N;
-$env:AUTO_INSURER_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/auto_insurer?options=-csearch_path%%3Dcheck_N'
-.\.venv\Scripts\python -m alembic upgrade head
-$env:AUTO_INSURER_DATABASE_URL='postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/auto_insurer?options=-csearch_path%3Dcheck_N'
-.\.venv\Scripts\python -m uvicorn auto_insurer.api:app --port 8899
-```
 
 ## Что нужно от владельца (открытые вопросы)
 

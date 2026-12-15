@@ -15,6 +15,7 @@
     draft: 'Новая', awaiting_documents: 'Документы', calculating: 'Расчёт',
     quote_sent: 'КП отправлено', underwriting: 'Андеррайтинг', awaiting_payment: 'Оформление',
     issued: 'Полис оформлен', refused: 'Отказ', cancelled: 'Отмена',
+    won: 'Выиграна',
   };
   const SOURCE = {
     manual: 'вручную', automation: 'автоматически', connector: 'расчёт', import: 'импорт',

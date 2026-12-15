@@ -1,7 +1,7 @@
 # Auto Insurer CRM — Technical Stack
 
-> **Актуально на 2026-12-09.** Python 3.14, FastAPI, SQLAlchemy 2, PostgreSQL 18 (portable, порт 5433 в
-> установщике), Jinja2 + vanilla JS. Приложение и зависимости входят в установщик; n8n отдельно и в поставку
+> **Актуально на 2026-12-09.** Python 3.14, FastAPI, SQLAlchemy 2, SQLite (WAL), Jinja2 + vanilla JS.
+> Приложение и зависимости входят в установщик; n8n отдельно и в поставку
 > не входит. Подробности — `README.md`, `packaging/README.md`, Wiki.
 
 ## 1. Target platform
@@ -10,9 +10,9 @@
 - Single local user.
 - No Docker.
 - No cloud-hosted CRM server.
-- PostgreSQL runs locally as a Windows service.
+- SQLite (WAL) is the local database file.
 
-The application should feel like a normal Windows program. The user should not need to operate PostgreSQL, Python, or a web server manually.
+The application should feel like a normal Windows program. The user should not need to operate a database server, Python, or a web server manually.
 
 ## 2. Application language
 
@@ -20,7 +20,7 @@ Python 3.x.
 
 Reasons:
 
-- strong ecosystem for PostgreSQL;
+- simple file-based storage;
 - mature automation/browser tooling;
 - straightforward n8n/local HTTP integration;
 - suitable libraries for document handling and future AI integrations;
@@ -44,19 +44,16 @@ Initial UI priorities:
 
 ## 4. Database
 
-PostgreSQL, running locally.
+SQLite (WAL) file.
 
-The application connects through a local PostgreSQL connection. The installer/setup process is responsible for ensuring that the required PostgreSQL instance/database exists.
+The application uses a local SQLite file created on first start.
 
-Potential PostgreSQL features:
+Database notes:
 
-- JSONB for evolving product/provider data;
+- JSON columns for evolving product/provider data;
 - transactions;
-- robust concurrent access;
 - full-text search where useful;
-- pgvector later for semantic search/RAG.
-
-`pgvector` is not an MVP dependency.
+- semantic search/RAG is a possible future extension (not included now).
 
 ## 5. ORM and migrations
 
@@ -66,7 +63,7 @@ Alembic for schema migrations.
 
 The application must not scatter raw SQL throughout UI code. Database operations belong in repositories/services/domain layers.
 
-Raw SQL remains allowed for performance-critical or PostgreSQL-specific queries where it is clearer than ORM code.
+Raw SQL remains allowed for performance-critical or database-specific queries where it is clearer than ORM code.
 
 ## 6. Application architecture
 
@@ -81,7 +78,7 @@ Domain model
         │
 Repositories / data access
         │
-PostgreSQL
+SQLite (WAL)
 ```
 
 Integrations sit beside the application layer:
@@ -120,7 +117,7 @@ The exact REST contract will be defined separately after the first domain servic
 
 n8n remains a separate local process and uses the CRM's HTTP API for core business operations.
 
-Direct PostgreSQL access from n8n is permitted only for carefully controlled reporting/integration workflows where appropriate. Core business logic must not be duplicated in arbitrary n8n SQL nodes.
+Direct database access from n8n is permitted only for carefully controlled reporting/integration workflows where appropriate. Core business logic must not be duplicated in arbitrary n8n SQL nodes.
 
 ## 9. Browser automation
 
@@ -139,13 +136,13 @@ The application defines a provider abstraction so the CRM can later support:
 
 AI interacts with CRM data through application tools/services, not unrestricted SQL.
 
-Future semantic search may use PostgreSQL + pgvector.
+Future semantic search may use a vector index (not included now).
 
 ## 11. Document storage
 
-Binary documents are stored on the local filesystem, not in PostgreSQL by default.
+Binary documents are stored on the local filesystem, not in the database by default.
 
-PostgreSQL stores:
+The database stores:
 
 - metadata;
 - associations;
@@ -189,7 +186,7 @@ The final installer should eventually be able to install/configure:
 - CRM executable;
 - required Python runtime components bundled with the executable;
 - application directories;
-- PostgreSQL dependency/database setup;
+- application data directory with the local SQLite database;
 - optional local services/components.
 
 The exact installer technology is deferred until the application has a working MVP.
@@ -199,7 +196,7 @@ The exact installer technology is deferred until the application has a working M
 Initial testing layers:
 
 - unit tests for domain/application services;
-- repository/database integration tests against PostgreSQL;
+- repository/database integration tests against SQLite;
 - API tests;
 - selected UI smoke tests;
 - provider integration tests where practical.
@@ -213,7 +210,7 @@ Development should remain simple:
 ```text
 Git
 Python
-PostgreSQL
+SQLite (WAL)
 IDE/editor
 n8n (when integration work is needed)
 ```
@@ -226,7 +223,7 @@ The application must eventually provide a simple user-facing backup/restore mech
 
 Backups should cover:
 
-- PostgreSQL database;
+- database file (SQLite);
 - document files;
 - application configuration needed to restore the installation.
 
@@ -235,7 +232,7 @@ A database backup without the associated document directory is not considered a 
 ## 18. Implementation order
 
 1. Project skeleton and development tooling.
-2. PostgreSQL connection and Alembic migrations.
+2. Database schema and Alembic migrations.
 3. Core domain tables.
 4. Client CRUD.
 5. Request/participant/object workflow.
@@ -245,7 +242,7 @@ A database backup without the associated document directory is not considered a 
 9. n8n integration.
 10. Browser/provider integrations.
 11. AI assistant.
-12. pgvector/RAG.
+12. Semantic search/RAG.
 13. Packaging and installer hardening.
 
 Each stage must remain runnable before the next one begins.

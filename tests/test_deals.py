@@ -32,3 +32,19 @@ def test_deals_summary_counts_and_sums_the_period():
     assert summary == {
         "count": 2, "ever_count": 2, "priced": 2, "premium": "12 302,09", "average": "6 151,04",
     }
+
+
+def test_deal_insurance_type_classifies_products():
+    from auto_insurer.services.imports import _deal_insurance_type
+
+    assert _deal_insurance_type({"title": "ИФЛ квартира", "description": ""}) == "property"
+    assert _deal_insurance_type({"title": "Ипотека Сбербанк", "description": ""}) == "mortgage"
+    assert _deal_insurance_type({"title": "ОСАГО Toyota", "description": ""}) == "osago"
+    assert _deal_insurance_type({"title": "КАСКО", "description": ""}) == "kasko"
+
+
+def test_request_deal_amount_prefers_the_field_over_the_comment():
+    row = SimpleNamespace(deal_amount=Decimal("7302.09"), comment="Стоимость: 100")
+    assert deals.request_deal_amount(row) == Decimal("7302.09")
+    legacy = SimpleNamespace(comment="Стоимость: 5 000")
+    assert deals.request_deal_amount(legacy) == Decimal(5000)

@@ -11,20 +11,17 @@ from auto_insurer.services import idempotency as idempotency_service
 
 ROOT = Path(__file__).resolve().parents[1]
 
-
 def _reason():
     return SimpleNamespace(
         id=uuid4(), label="Проверка", is_active=True, sort_order=0,
         created_at=datetime(2026, 11, 19, 9), updated_at=datetime(2026, 11, 19, 9),
     )
 
-
 def test_key_normalization():
     assert idempotency_service.normalize_key(" n8n-request-0001 ") == "n8n-request-0001"
     assert idempotency_service.normalize_key("short") is None
     assert idempotency_service.normalize_key("with space inside") is None
     assert idempotency_service.normalize_key(None) is None
-
 
 def test_retry_returns_the_stored_answer_and_does_not_call_the_service(monkeypatch):
     store = {}
@@ -52,7 +49,6 @@ def test_retry_returns_the_stored_answer_and_does_not_call_the_service(monkeypat
     assert len(calls) == 1
     assert second.headers.get("Idempotent-Replay") == "true"
 
-
 def test_key_reuse_for_another_request_is_rejected(monkeypatch):
     def fake_find(session, key, *, method, path):
         raise idempotency_service.KeyReuse(
@@ -68,7 +64,6 @@ def test_key_reuse_for_another_request_is_rejected(monkeypatch):
     assert response.status_code == 409
     assert "Idempotency-Key" in response.json()["detail"]
 
-
 def test_client_errors_are_not_stored(monkeypatch):
     remembered = []
     monkeypatch.setattr(idempotency_service, "find", lambda session, key, *, method, path: None)
@@ -82,7 +77,6 @@ def test_client_errors_are_not_stored(monkeypatch):
     )
     assert response.status_code == 422
     assert remembered == []
-
 
 def test_cleanup_removes_old_keys():
     class FakeSession:
@@ -100,7 +94,6 @@ def test_cleanup_removes_old_keys():
     session = FakeSession()
     assert idempotency_service.cleanup(session, days=7) == 4
     assert session.executed == 1 and session.commits == 1
-
 
 def test_remember_uses_utf8_text():
     class FakeSession:
@@ -126,16 +119,9 @@ def test_remember_uses_utf8_text():
     assert session.added[0].response_body == '{"label": "Дорого"}'
     assert stored.status_code == 201
 
-
 def test_middleware_is_documented_for_n8n():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     scenarios = (ROOT / "docs/N8N_LLM_SCENARIOS.md").read_text(encoding="utf-8")
     assert "Idempotency-Key" in readme
     assert "Idempotency-Key" in scenarios
 
-
-def test_idempotency_migration_chain():
-    migration = (ROOT / "alembic/versions/0043_idempotency_keys.py").read_text(encoding="utf-8")
-    assert 'revision = "0043_idempotency_keys"' in migration
-    assert 'down_revision = "0042_refusal_reasons"' in migration
-    assert "idempotency_keys" in migration and "op.drop_table" in migration

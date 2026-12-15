@@ -1,5 +1,6 @@
 """Import tasks by contact surname and deals as linked requests."""
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
 
@@ -34,7 +35,7 @@ def test_task_contact_surname_and_datetime_are_parsed(monkeypatch):
     assert imports._task_client(values, lookups) == client_id
 
 
-def test_deals_import_creates_issued_requests_linked_by_surname(monkeypatch):
+def test_deals_import_creates_won_requests_linked_by_surname(monkeypatch):
     table = imports.parse_csv(
         '"Название","Контакт","Этап","Стоимость","Дата закрытия","Описание","Причина провала"\n'
         '"Чубинов ОСАГО","Чубинов","Успешно закрыто","7302.09","08.06.2025","МАКС через Инссмарт",""\n'.encode()
@@ -61,9 +62,11 @@ def test_deals_import_creates_issued_requests_linked_by_surname(monkeypatch):
     assert result == {"total": 1, "created": 1, "updated": 0, "skipped": 0, "errors": []}
     request = added[0]
     assert request.client_id == client_id
-    assert request.status == "issued"
+    assert request.status == "won"
+    assert request.source == "deal"
     assert request.insurance_type == "osago"
-    assert "Стоимость: 7302.09" in request.comment
+    assert request.deal_amount == Decimal("7302.09")
+    assert "Стоимость:" not in request.comment
     assert "Этап: Успешно закрыто" in request.comment
 
 

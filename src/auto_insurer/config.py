@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     """Runtime configuration loaded from environment or .env."""
 
     app_name: str = "Auto Insurer CRM"
-    database_url: str = "postgresql+psycopg://auto_insurer:change-me@127.0.0.1:5432/auto_insurer"
+    database_url: str = "sqlite:///data/auto_insurer.db"
     api_host: str = "127.0.0.1"
     api_port: int = 8765
     dadata_api_key: str | None = None

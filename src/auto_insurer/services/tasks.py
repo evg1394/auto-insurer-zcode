@@ -207,11 +207,17 @@ def update_task(session: Session, task_id: UUID, data: TaskUpdate) -> dict | Non
     task = session.get(Task, task_id)
     if task is None:
         return None
+    fields = data.model_fields_set
     schedule_changed = task.start_date != data.start_date or task.due_date != data.due_date
-    client_id, request = _resolve_request(session, data.client_id, data.request_id)
+    client_id, request = _resolve_request(
+        session,
+        data.client_id if "client_id" in fields else task.client_id,
+        data.request_id if "request_id" in fields else task.request_id,
+    )
     task.client_id = client_id
     task.request_id = request.id if request else None
-    task.policy_id = data.policy_id
+    if "policy_id" in fields:
+        task.policy_id = data.policy_id
     task.title = data.title.strip()
     task.description = data.description
     task.task_type = data.task_type
@@ -220,7 +226,7 @@ def update_task(session: Session, task_id: UUID, data: TaskUpdate) -> dict | Non
     task.recurrence = data.recurrence
     task.recurrence_years = data.recurrence_years
     task.status = data.status
-    task.schedule_manually_edited = data.schedule_manually_edited or schedule_changed or task.schedule_manually_edited
+    task.schedule_manually_edited = data.schedule_manually_edited or schedule_changed
     if task.status == "completed" and task.completed_at is None:
         task.completed_at = datetime.now(UTC)
     elif task.status != "completed":
@@ -239,9 +245,11 @@ def reschedule_task(session: Session, task_id: UUID, start_date: date, due_date:
         return None
     if due_date < start_date:
         raise ValueError("Срок окончания задачи не может быть раньше начала.")
+    changed = start_date != task.start_date or due_date != task.due_date
     task.start_date = start_date
     task.due_date = due_date
-    task.schedule_manually_edited = True
+    if changed:
+        task.schedule_manually_edited = True
     shift_successors(session, task_id)
     session.commit()
     session.refresh(task)
@@ -269,7 +277,7 @@ def create_next_task_from_current(session: Session, task: Task, mode: str) -> di
             Task.title == task.title,
             Task.start_date == start_date,
             Task.due_date == due_date,
-            Task.status == "open",
+            Task.status.in_(("open", "in_progress")),
         )
         .limit(1)
     )
@@ -301,14 +309,18 @@ def complete_task(session: Session, task_id: UUID, *, create_next: bool = False,
     task = session.get(Task, task_id)
     if task is None:
         return None, None, False, None
-    task.status = "completed"
-    task.completed_at = datetime.now(UTC)
-    record_event(
-        session, "task.completed",
-        entity_type="task", entity_id=task.id,
-        client_id=task.client_id, request_id=task.request_id,
-        title=task.title,
-    )
+    already_finished = task.status in ("completed", "cancelled")
+    if already_finished and not create_next:
+        return _task_read(task), None, False, None
+    if not already_finished:
+        task.status = "completed"
+        task.completed_at = datetime.now(UTC)
+        record_event(
+            session, "task.completed",
+            entity_type="task", entity_id=task.id,
+            client_id=task.client_id, request_id=task.request_id,
+            title=task.title,
+        )
     if task.recurrence != "annually":
         session.commit()
         session.refresh(task)

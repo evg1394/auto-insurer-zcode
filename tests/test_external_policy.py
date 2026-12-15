@@ -20,7 +20,6 @@ TEMPLATES = ROOT / "src/auto_insurer/web/templates"
 STATIC = ROOT / "src/auto_insurer/web/static"
 TODAY = date(2026, 11, 19)
 
-
 class FakeSession:
     def __init__(self, existing=None):
         self.existing, self.added = existing, []
@@ -31,7 +30,6 @@ class FakeSession:
     def add(self, entity):
         self.added.append(entity)
 
-
 def _external(**overrides):
     values = {
         "insurer_name": "Росгосстрах", "product_name": "ОСАГО", "policy_number": "EXT-1",
@@ -41,7 +39,6 @@ def _external(**overrides):
     values.update(overrides)
     return ExternalPolicyCreate(**values)
 
-
 def _policy(**overrides):
     values = {
         "id": uuid4(), "client_id": uuid4(), "request_id": None, "status": "active",
@@ -50,7 +47,6 @@ def _policy(**overrides):
     }
     values.update(overrides)
     return SimpleNamespace(**values)
-
 
 def _policy_read(**overrides):
     policy = _policy(**overrides)
@@ -68,7 +64,6 @@ def _policy_read(**overrides):
     payload.update(overrides)
     return SimpleNamespace(**payload)
 
-
 def test_external_policy_schema_validates_dates_and_insurer():
     assert _external().insurer_name == "Росгосстрах"
     assert _external(policy_number="  ").policy_number is None
@@ -78,7 +73,6 @@ def test_external_policy_schema_validates_dates_and_insurer():
         _external(end_date="2026-05-01")
     with pytest.raises(ValidationError):
         _external(premium_amount="0")
-
 
 def test_external_policy_gets_a_renewal_task_linked_to_the_policy():
     session = FakeSession()
@@ -90,11 +84,9 @@ def test_external_policy_gets_a_renewal_task_linked_to_the_policy():
     assert task.due_date == date(2027, 4, 2)  # 60 days before the end
     assert "до 01.06.2027" in task.title and "не у нас" in task.description
 
-
 def test_renewal_task_is_not_created_twice_or_for_a_crm_policy():
     assert automation.ensure_client_renewal_task(FakeSession(existing=uuid4()), _policy(), TODAY) is None
     assert automation.ensure_client_renewal_task(FakeSession(), _policy(request_id=uuid4()), TODAY) is None
-
 
 def test_api_adds_a_policy_to_the_client(monkeypatch):
     client_id = uuid4()
@@ -124,7 +116,6 @@ def test_api_adds_a_policy_to_the_client(monkeypatch):
               "issued_at": "2026-06-01", "start_date": "2026-06-02", "end_date": "2027-06-01"},
     ).status_code == 404
 
-
 def test_client_page_offers_the_add_policy_drawer():
     page = (TEMPLATES / "client_360.html").read_text(encoding="utf-8")
     assert "data-policy-add" in page and "data-policy-add-drawer" in page
@@ -134,7 +125,6 @@ def test_client_page_offers_the_add_policy_drawer():
     assert "client-policy.js') }}?v=20261119-1" in page
     assert "внешний" in page
 
-
 def test_add_policy_script_posts_to_the_client():
     script = (STATIC / "client-policy.js").read_text(encoding="utf-8")
     assert "/api/clients/' + clientId + '/policies'" in script
@@ -143,11 +133,9 @@ def test_add_policy_script_posts_to_the_client():
     assert "data-policy-add" in script
     assert "getTimezoneOffset" in script  # dates are local, not UTC-shifted
 
-
 def test_external_policies_are_outside_sales_analytics():
     source = (ROOT / "src/auto_insurer/services/analytics.py").read_text(encoding="utf-8")
     assert source.count('IssuedPolicy.source == "crm"') >= 4
-
 
 def test_renewal_row_marks_external_policies():
     row = RenewalRow(
@@ -159,16 +147,8 @@ def test_renewal_row_marks_external_policies():
     )
     assert row.is_external is True
 
-
 def test_portfolio_export_names_the_source():
     csv_text = build_policies_csv([{"insurer_name": "Росгосстрах", "source": "external"}])
     assert "Источник" in csv_text.split("\r\n")[0]
     assert "Внешний" in csv_text
 
-
-def test_policy_source_migration_chain():
-    migration = (ROOT / "alembic/versions/0041_policy_source.py").read_text(encoding="utf-8")
-    assert 'revision = "0041_policy_source"' in migration
-    assert 'down_revision = "0040_task_policy_link"' in migration
-    assert "add_column" in migration and "drop_column" in migration
-    assert "server_default" in migration

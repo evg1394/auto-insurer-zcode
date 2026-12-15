@@ -1,4 +1,4 @@
-"""Imported deals (requests with source «other») for analytics and client cards."""
+"""Imported deals (requests with source «deal») for analytics and client cards."""
 from __future__ import annotations
 
 import re
@@ -25,6 +25,14 @@ def parse_deal_amount(comment: str | None) -> Decimal | None:
         return None
 
 
+def request_deal_amount(request) -> Decimal | None:
+    """The amount of an imported deal: the dedicated field, falling back to the legacy comment."""
+    amount = getattr(request, "deal_amount", None)
+    if amount is not None:
+        return amount
+    return parse_deal_amount(getattr(request, "comment", None))
+
+
 def list_deals(
     session: Session,
     *,
@@ -32,7 +40,7 @@ def list_deals(
     start: date | None = None,
     end: date | None = None,
 ) -> list[InsuranceRequest]:
-    statement = select(InsuranceRequest).where(InsuranceRequest.source == "other")
+    statement = select(InsuranceRequest).where(InsuranceRequest.source == "deal")
     if client_id is not None:
         statement = statement.where(InsuranceRequest.client_id == client_id)
     if start is not None:
@@ -50,10 +58,10 @@ def deals_summary(
     session: Session, *, start: date | None = None, end: date | None = None
 ) -> dict[str, object]:
     rows = list_deals(session, start=start, end=end)
-    amounts = [amount for row in rows if (amount := parse_deal_amount(row.comment)) is not None]
+    amounts = [amount for row in rows if (amount := request_deal_amount(row)) is not None]
     total = sum(amounts, Decimal(0))
     ever_count = session.scalar(
-        select(func.count()).select_from(InsuranceRequest).where(InsuranceRequest.source == "other")
+        select(func.count()).select_from(InsuranceRequest).where(InsuranceRequest.source == "deal")
     ) or 0
     return {
         "count": len(rows),

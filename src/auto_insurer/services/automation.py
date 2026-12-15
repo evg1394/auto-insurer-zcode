@@ -11,13 +11,14 @@ from sqlalchemy.orm import Session
 
 from ..models import InsuranceRequest, IssuedPolicy, Task
 from .integrations import resolve_credentials
+from .request_statuses import STATUS_LABELS
 
 logger = logging.getLogger(__name__)
 # The renewal tracker starts at 60 days, so the automatic task should too.
 RENEWAL_LEAD_DAYS = 60
 RENEWAL_WINDOW_DAYS = 14
 REQUEST_TASK_TYPE = "request"
-TERMINAL_REQUEST_STATUSES = {"issued", "refused", "cancelled"}
+TERMINAL_REQUEST_STATUSES = {"issued", "refused", "cancelled", "won"}
 # One «next action» task per request, chosen by the stage. (title, days until due)
 REQUEST_STAGE_ACTIONS = {
     "draft": ("Собрать данные по заявке", 1),
@@ -43,6 +44,13 @@ def _renewal_title(policy: IssuedPolicy) -> str:
     return f"Продление полиса {policy.insurer_name} до {policy.end_date.strftime('%d.%m.%Y')}"
 
 
+def _client_renewal_description(policy: IssuedPolicy) -> str:
+    lead = f"Полис действует до {policy.end_date.strftime('%d.%m.%Y')}. "
+    if getattr(policy, "source", "crm") == "external":
+        return lead + "Оформлен не у нас: предложить продление заранее."
+    return lead + "Продлить полис клиента."
+
+
 def ensure_renewal_task(
     session: Session, request: InsuranceRequest, policy: IssuedPolicy, today: date | None = None
 ) -> Task | None:
@@ -57,7 +65,7 @@ def ensure_renewal_task(
         select(Task.id).where(
             Task.request_id == request.id,
             Task.task_type == "renewal",
-            Task.status == "open",
+            Task.status.in_(("open", "in_progress")),
             or_(Task.policy_id == policy.id, and_(Task.policy_id.is_(None), Task.title == title)),
         )
     )
@@ -102,7 +110,7 @@ def ensure_client_renewal_task(
         select(Task.id).where(
             Task.policy_id == policy.id,
             Task.task_type == "renewal",
-            Task.status == "open",
+            Task.status.in_(("open", "in_progress")),
         )
     )
     if existing is not None:
@@ -111,8 +119,7 @@ def ensure_client_renewal_task(
     task = Task(
         id=uuid4(), client_id=policy.client_id, request_id=None, policy_id=policy.id,
         title=_renewal_title(policy),
-        description=f"Полис действует до {policy.end_date.strftime('%d.%m.%Y')}. "
-        "Оформлен не у нас: предложить продление заранее.",
+        description=_client_renewal_description(policy),
         task_type="renewal", start_date=start, due_date=due, base_start_date=start,
         base_due_date=due, recurrence="none", recurrence_years=1,
     )
@@ -158,7 +165,10 @@ def sync_request_task(
             Task.status.in_(("open", "in_progress")),
         )
     )
-    description = f"Следующее действие по заявке на этапе «{request.status}». Создано автоматически."
+    description = (
+        f"Следующее действие по заявке на этапе «{STATUS_LABELS.get(request.status, request.status)}»."
+        " Создано автоматически."
+    )
     if existing is not None:
         existing.title = title
         existing.description = description

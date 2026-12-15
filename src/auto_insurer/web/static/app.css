@@ -1828,3 +1828,7 @@ input.is-readonly { opacity: .75; cursor: default; }
 :is(:root[data-theme="deep-emerald"], :root[data-theme="carbon-blue"]) .pipeline-card {
   border-left: 2px solid rgba(var(--accent-rgb), .35);
 }
+
+/* The app icon carries its own rounded-square shape: keep the brand slot clean in every theme. */
+.brand-mark { background: transparent !important; box-shadow: none !important; padding: 0; overflow: hidden; }
+.brand-mark img { width: 100%; height: 100%; object-fit: contain; display: block; }

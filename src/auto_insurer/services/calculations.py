@@ -16,8 +16,8 @@ from ..schemas import (
 )
 from .status_history import change_request_status
 
-REQUEST_CALCULATION_START_STATUSES = {"draft", "awaiting_documents", "underwriting"}
-REQUEST_OFFER_READY_STATUSES = {"draft", "awaiting_documents", "underwriting", "calculating"}
+REQUEST_CALCULATION_START_STATUSES = {"draft", "awaiting_documents"}
+REQUEST_OFFER_READY_STATUSES = {"draft", "awaiting_documents", "calculating"}
 
 
 def _advance_request_status(
@@ -191,7 +191,7 @@ def update_quote_status(
     return InsuranceQuoteRead.model_validate(quote)
 
 REQUEST_QUOTE_SENT_FROM = {
-    "draft", "awaiting_documents", "calculating", "underwriting",
+    "draft", "awaiting_documents", "calculating",
 }
 
 

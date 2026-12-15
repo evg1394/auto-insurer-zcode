@@ -8,6 +8,7 @@ import re
 import zipfile
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
@@ -307,6 +308,16 @@ def normalize_phone(value: Any) -> str | None:
     return None
 
 
+def _parse_money(value: Any) -> Decimal | None:
+    text = (str(value or "") or "").replace(" ", "").replace("\u00a0", "").replace(",", ".")
+    if not text:
+        return None
+    try:
+        return Decimal(text)
+    except InvalidOperation:
+        return None
+
+
 def _email_ok(value: str) -> bool:
     return bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value))
 
@@ -512,16 +523,16 @@ def _deal_insurance_type(values: dict[str, Any]) -> str:
         return "osago"
     if "каско" in text:
         return "kasko"
-    if "ипотек" in text or "ифл" in text:
+    if "ипотек" in text:
         return "mortgage"
+    if "ифл" in text or "имуществ" in text or "квартир" in text:
+        return "property"
     if "дмс" in text:
         return "dms"
     if "несчаст" in text or re.search(r"(^|\s)нс(\s|$)", text):
         return "accident"
     if "путешеств" in text or "взр" in text:
         return "travel"
-    if "имуществ" in text or "квартир" in text:
-        return "property"
     return "other"
 
 
@@ -532,7 +543,7 @@ def _deal_status(stage: str | None) -> str:
     if "отмен" in value:
         return "cancelled"
     if "успешн" in value or "закрыт" in value or "выигран" in value:
-        return "issued"
+        return "won"
     if "оплат" in value:
         return "awaiting_payment"
     if "документ" in value:
@@ -550,8 +561,6 @@ def _deal_comment(values: dict[str, Any]) -> str | None:
         parts.append("ID сделки: " + values["deal_id"])
     if values.get("stage"):
         parts.append("Этап: " + values["stage"])
-    if values.get("amount"):
-        parts.append("Стоимость: " + values["amount"])
     if values.get("description"):
         parts.append(values["description"])
     if values.get("failure_reason"):
@@ -571,11 +580,12 @@ def _create_deal_request(session: Session, client_id: UUID, values: dict[str, An
             client_id=client_id,
             insurance_type=_deal_insurance_type(values),
             status=_deal_status(values.get("stage")),
-            source="other",
+            source="deal",
             title=values["title"],
             start_date=values.get("close_date"),
             end_date=None,
             comment=_deal_comment(values),
+            deal_amount=_parse_money(values.get("amount")),
             closed_at=closed_at,
         )
     )

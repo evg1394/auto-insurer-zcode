@@ -98,6 +98,15 @@ def delete_all_tasks(session: Session) -> dict[str, object]:
 
 def delete_all_requests(session: Session) -> dict[str, object]:
     safety = write_safety_copy(session)
+    open_tasks = session.scalars(
+        select(Task).where(
+            Task.request_id.is_not(None),
+            Task.status.in_(("open", "in_progress")),
+        )
+    ).all()
+    for task in open_tasks:
+        task.status = "cancelled"
+        task.completed_at = datetime.now(UTC)
     deleted = _count(session, InsuranceRequest)
     session.execute(delete(InsuranceRequest))
     session.commit()

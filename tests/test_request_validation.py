@@ -166,7 +166,7 @@ def test_request_rejects_unknown_insurance_type():
         InsuranceRequestCreate(insurance_type="life")
 
 
-@pytest.mark.parametrize("source", ["telegram", "max", "whatsapp", "phone", "email", "manual", "renewal", "other"])
+@pytest.mark.parametrize("source", ["telegram", "max", "whatsapp", "phone", "email", "manual", "renewal", "other", "deal"])
 def test_request_accepts_supported_sources(source):
     request = InsuranceRequestCreate(insurance_type="osago", source=source)
     assert request.source == source
@@ -424,5 +424,4 @@ def test_driver_previous_license_does_not_require_date_or_experience():
     previous = participant.role_data_json["previous_license"]
     assert "issue_date" not in previous
     assert "category_experience_start_dates" not in previous
-
 
