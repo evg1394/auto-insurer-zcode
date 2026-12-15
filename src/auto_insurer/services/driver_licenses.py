@@ -69,7 +69,7 @@ def _apply_license_data(
 
 
 def create_driver_license(
-    session: Session, client_id: UUID, data: DriverLicenseCreate
+    session: Session, client_id: UUID, data: DriverLicenseCreate, *, commit: bool = True
 ) -> DriverLicense | None:
     client = session.scalar(select(Client).where(Client.id == client_id, Client.archived_at.is_(None)))
     if client is None:
@@ -85,7 +85,10 @@ def create_driver_license(
     license_record = DriverLicense(client_id=client_id, is_current=data.is_current)
     _apply_license_data(license_record, data)
     session.add(license_record)
-    session.commit()
+    if commit:
+        session.commit()
+    else:
+        session.flush()
     return get_driver_license(session, license_record.id)
 
 
@@ -167,7 +170,7 @@ def _same_current_license(current: DriverLicense, payload: DriverLicenseCreate) 
 
 
 def save_current_driver_license_from_request(
-    session: Session, client_id: UUID, role_data: dict | None
+    session: Session, client_id: UUID, role_data: dict | None, *, commit: bool = True
 ) -> DriverLicense | None:
     """Keep the client card's current licence in sync with what the agent entered in a request.
 
@@ -196,4 +199,4 @@ def save_current_driver_license_from_request(
     payload.holder_last_name = client.last_name
     payload.holder_first_name = client.first_name
     payload.holder_middle_name = client.middle_name
-    return create_driver_license(session, client_id, payload)
+    return create_driver_license(session, client_id, payload, commit=commit)

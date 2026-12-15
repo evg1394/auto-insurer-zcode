@@ -31,13 +31,12 @@ def test_request_snapshot_api_is_readable_and_creates_new_versions():
     assert '"documents"' in service
 
 
-def test_request_form_creates_snapshot_after_saving_participants_and_vehicle():
+def test_request_form_saves_everything_in_one_atomic_request():
     script = (ROOT / "src/auto_insurer/web/static/request-ui.js").read_text(encoding="utf-8")
     template = (ROOT / "src/auto_insurer/web/templates/clients.html").read_text(encoding="utf-8")
-    vehicle_save = script.index("Не удалось привязать транспорт к заявке.")
-    snapshot_save = script.index("/api/requests/' + requestId + '/snapshots")
-    modal_close = script.index("modal.hidden = true;", snapshot_save)
-    assert vehicle_save < snapshot_save < modal_close
+    assert "'/api/requests/' + currentRequest.id + '/full'" in script
+    assert "participants: participantsToSave" in script
+    assert "take_snapshot: true" in script
     assert "path='/request-ui.js') }}?v=20261207-8" in template
 
 
@@ -67,12 +66,11 @@ def test_request_document_selection_api_and_snapshot_use_selected_documents():
     assert "document_ids = selected_ids_by_client.get(client.id, set())" in snapshots
 
 
-def test_request_form_saves_document_selection_before_creating_snapshot():
+def test_request_form_sends_document_selection_with_the_full_save():
     script = (ROOT / "src/auto_insurer/web/static/request-ui.js").read_text(encoding="utf-8")
     template = (ROOT / "src/auto_insurer/web/templates/request_modal.html").read_text(encoding="utf-8")
-    selection_save = script.index("selected_document_ids: selectedDocumentIds")
-    snapshot_save = script.index("/api/requests/' + requestId + '/snapshots")
-    assert selection_save < snapshot_save
+    assert "selected_document_ids: [...selectedDocumentIdsFromUi()]" in script
+    assert "take_snapshot: true" in script
     assert 'id="request-documents-list"' in template
 
 

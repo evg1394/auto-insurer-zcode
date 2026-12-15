@@ -1332,25 +1332,6 @@
     };
 
     try {
-      const url = currentRequest ? '/api/requests/' + currentRequest.id : '/api/clients/' + requestClientId + '/requests';
-      const method = currentRequest ? 'PUT' : 'POST';
-      const response = await fetch(url, {
-        method,
-        headers: {'Content-Type':'application/json'},
-        body: JSON.stringify(payload),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok || !result) throw new Error(apiErrorMessage(result, 'Не удалось сохранить заявку.'));
-      const requestId = result.id;
-
-      if (currentRequest) {
-        for (const object of currentRequest.objects) {
-          if (!vehicleTypes) continue;
-          const removeResponse = await fetch('/api/requests/' + requestId + '/objects/' + object.insured_object_id, {method:'DELETE'});
-          if (!removeResponse.ok) throw new Error(apiErrorMessage(await removeResponse.json().catch(() => null), 'Не удалось обновить транспорт заявки.'));
-        }
-      }
-
       const participantsToSave = vehicleTypes
         ? [
             {client_id: policyholderId, role: 'policyholder', role_data_json: null, is_primary: true},
@@ -1363,52 +1344,24 @@
             })),
           ]
         : [{client_id: policyholderId, role: 'policyholder', role_data_json: null, is_primary: true}];
-
-      for (const participant of participantsToSave) {
-        const participantResponse = await fetch('/api/requests/' + requestId + '/participants', {
-          method: 'POST',
-          headers: {'Content-Type':'application/json'},
-          body: JSON.stringify(participant),
-        });
-        const detail = await participantResponse.json().catch(() => null);
-        if (!participantResponse.ok) throw new Error(apiErrorMessage(detail, 'Не удалось сохранить участника заявки.'));
-      }
-
-      if (currentRequest) {
-        const desiredKeys = new Set(participantsToSave.map(item => item.client_id + ':' + item.role));
-        for (const participant of currentRequest.participants) {
-          if (desiredKeys.has(participant.client_id + ':' + participant.role)) continue;
-          const removeResponse = await fetch('/api/requests/' + requestId + '/participants/' + participant.id, {method:'DELETE'});
-          if (!removeResponse.ok) throw new Error(apiErrorMessage(await removeResponse.json().catch(() => null), 'Не удалось обновить водителей заявки.'));
-        }
-      }
-
-      if (vehicleTypes) {
-        const objectResponse = await fetch('/api/requests/' + requestId + '/objects', {
-          method:'POST',
-          headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({vehicle_id:vehicle.id, role:'main'}),
-        });
-        const objectResult = await objectResponse.json().catch(() => null);
-        if (!objectResponse.ok) throw new Error(apiErrorMessage(objectResult, 'Не удалось привязать транспорт к заявке.'));
-      }
-
-      const selectedDocumentIds = [...selectedDocumentIdsFromUi()];
-      const documentSelectionResponse = await fetch('/api/requests/' + requestId + '/documents', {
-        method: 'PUT',
+      const fullPayload = {
+        ...payload,
+        participants: participantsToSave,
+        objects: vehicleTypes && vehicle ? [{vehicle_id: vehicle.id, role: 'main'}] : [],
+        selected_document_ids: [...selectedDocumentIdsFromUi()],
+        take_snapshot: true,
+      };
+      const url = currentRequest
+        ? '/api/requests/' + currentRequest.id + '/full'
+        : '/api/clients/' + requestClientId + '/requests/full';
+      const method = currentRequest ? 'PUT' : 'POST';
+      const response = await fetch(url, {
+        method,
         headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({selected_document_ids: selectedDocumentIds}),
+        body: JSON.stringify(fullPayload),
       });
-      const documentSelectionResult = await documentSelectionResponse.json().catch(() => null);
-      if (!documentSelectionResponse.ok) {
-        throw new Error(apiErrorMessage(documentSelectionResult, 'Не удалось сохранить выбор документов заявки.'));
-      }
-
-      const snapshotResponse = await fetch('/api/requests/' + requestId + '/snapshots', {method:'POST'});
-      const snapshotResult = await snapshotResponse.json().catch(() => null);
-      if (!snapshotResponse.ok) {
-        throw new Error(apiErrorMessage(snapshotResult, 'Не удалось зафиксировать снимок данных заявки.'));
-      }
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result) throw new Error(apiErrorMessage(result, 'Не удалось сохранить заявку.'));
 
       modal.hidden = true;
       if (typeof window.openClient === 'function') {

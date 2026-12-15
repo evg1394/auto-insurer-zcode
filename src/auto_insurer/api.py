@@ -72,6 +72,7 @@ from .schemas import (
     RequestDataSnapshotRead,
     RequestDocumentOptionRead,
     RequestDocumentSelectionUpdate,
+    RequestFullSave,
     RequestObjectCreate,
     RequestObjectRead,
     RequestParticipantCreate,
@@ -250,6 +251,7 @@ from .services.requests import (
     list_requests,
     remove_request_object,
     remove_request_participant,
+    save_request_full,
     set_request_refusal,
     update_request,
 )
@@ -1550,6 +1552,44 @@ def update_request_endpoint(
         result = update_request(session, request_id, data)
     except RequestStatusError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+    return result
+
+
+@app.post(
+    "/api/clients/{client_id}/requests/full",
+    response_model=InsuranceRequestRead,
+    status_code=201,
+)
+def create_request_full_endpoint(
+    client_id: UUID,
+    data: RequestFullSave,
+    session: Session = Depends(get_session),
+) -> InsuranceRequestRead:
+    try:
+        result = save_request_full(session, client_id=client_id, data=data)
+    except RequestStatusError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return result
+
+
+@app.put("/api/requests/{request_id}/full", response_model=InsuranceRequestRead)
+def update_request_full_endpoint(
+    request_id: UUID,
+    data: RequestFullSave,
+    session: Session = Depends(get_session),
+) -> InsuranceRequestRead:
+    try:
+        result = save_request_full(session, request_id=request_id, data=data)
+    except RequestStatusError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     if result is None:
         raise HTTPException(status_code=404, detail="Request not found")
     return result

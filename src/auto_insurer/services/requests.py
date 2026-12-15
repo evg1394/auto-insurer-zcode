@@ -31,6 +31,7 @@ from ..schemas import (
     InsuranceRequestRead,
     InsuranceRequestUpdate,
     RequestDataSnapshotRead,
+    RequestFullSave,
     RequestObjectCreate,
     RequestObjectRead,
     RequestParticipantCreate,
@@ -297,15 +298,10 @@ def create_request(
     return get_request(session, request.id)
 
 
-def update_request(
-    session: Session,
-    request_id: UUID,
-    data: InsuranceRequestUpdate,
-) -> InsuranceRequestRead | None:
-    request = session.get(InsuranceRequest, request_id)
-    if request is None:
-        return None
-
+def _apply_request_update(
+    session: Session, request: InsuranceRequest, data: InsuranceRequestUpdate
+) -> None:
+    """Apply request fields and status rules without committing (single and full saves)."""
     title = data.title.strip() if data.title else ""
     if not title:
         title = f"{INSURANCE_TYPE_LABELS[data.insurance_type]} — {_request_title_client_name(request.client)}"
@@ -328,7 +324,7 @@ def update_request(
             session.scalar(
                 select(IssuedPolicy.id)
                 .where(
-                    IssuedPolicy.request_id == request_id,
+                    IssuedPolicy.request_id == request.id,
                     IssuedPolicy.status.in_(("issued", "active")),
                 )
                 .limit(1)
@@ -339,7 +335,7 @@ def update_request(
             session.scalar(
                 select(InsuranceQuote.id)
                 .where(
-                    InsuranceQuote.request_id == request_id,
+                    InsuranceQuote.request_id == request.id,
                     InsuranceQuote.sent_to_client_at.is_not(None),
                     InsuranceQuote.status.in_(("offered", "selected")),
                 )
@@ -354,9 +350,174 @@ def update_request(
     if data.status == "cancelled":
         from .issued_policies import cancel_request_policies
 
-        cancel_request_policies(session, request_id)
+        cancel_request_policies(session, request.id)
+
+
+def update_request(
+    session: Session,
+    request_id: UUID,
+    data: InsuranceRequestUpdate,
+) -> InsuranceRequestRead | None:
+    request = session.get(InsuranceRequest, request_id)
+    if request is None:
+        return None
+    _apply_request_update(session, request, data)
     session.commit()
     return get_request(session, request_id)
+
+
+def _sync_participants_full(
+    session: Session, request: InsuranceRequest, participants: list
+) -> None:
+    """Upsert the desired active participants and end the ones no longer listed."""
+    desired: dict[tuple[UUID, str], object] = {}
+    for item in participants:
+        desired[(item.client_id, item.role)] = item
+    for (client_id, role), item in desired.items():
+        client = session.scalar(
+            select(Client).where(Client.id == client_id, Client.archived_at.is_(None))
+        )
+        if client is None:
+            continue
+        data = RequestParticipantCreate(
+            client_id=client_id, role=role, role_data_json=item.role_data_json,
+            is_primary=item.is_primary,
+        )
+        role_data = _prepare_driver_role_data(data, client)
+        if item.is_primary:
+            session.query(RequestParticipant).filter(
+                RequestParticipant.request_id == request.id,
+                RequestParticipant.role == role,
+                RequestParticipant.ended_at.is_(None),
+            ).update({RequestParticipant.is_primary: False}, synchronize_session=False)
+        participant = session.scalar(
+            select(RequestParticipant).where(
+                RequestParticipant.request_id == request.id,
+                RequestParticipant.client_id == client_id,
+                RequestParticipant.role == role,
+                RequestParticipant.ended_at.is_(None),
+            )
+        )
+        if participant is None:
+            participant = RequestParticipant(
+                id=uuid4(), request_id=request.id, client_id=client_id, role=role,
+                role_data_json=role_data, is_primary=item.is_primary,
+            )
+            session.add(participant)
+        else:
+            participant.role_data_json = role_data
+            participant.is_primary = item.is_primary
+        session.flush()
+        if role == "driver":
+            save_current_driver_license_from_request(session, client_id, role_data, commit=False)
+    active = session.scalars(
+        select(RequestParticipant).where(
+            RequestParticipant.request_id == request.id,
+            RequestParticipant.ended_at.is_(None),
+        )
+    ).all()
+    for participant in active:
+        if (participant.client_id, participant.role) not in desired:
+            participant.ended_at = datetime.now(UTC)
+            participant.is_primary = False
+
+
+def _sync_objects_full(session: Session, request: InsuranceRequest, objects: list) -> None:
+    """Replace the request's vehicle links with the desired set, without internal commits."""
+    desired = {item.vehicle_id for item in objects}
+    links = session.scalars(
+        select(RequestObject).where(RequestObject.request_id == request.id)
+    ).all()
+    for link in links:
+        insured = session.get(InsuredObject, link.insured_object_id)
+        if insured is not None and insured.vehicle_id is not None and insured.vehicle_id not in desired:
+            session.delete(link)
+    session.flush()
+    for item in objects:
+        vehicle = session.scalar(
+            select(Vehicle).where(Vehicle.id == item.vehicle_id, Vehicle.archived_at.is_(None))
+        )
+        if vehicle is None:
+            continue
+        if (request.product_data_json or {}).get("trailer") and vehicle.vehicle_category != "C":
+            raise ValueError("Прицеп можно указать только для транспортного средства категории C.")
+        insured = _get_or_create_vehicle_object(session, item.vehicle_id)
+        if insured is None:
+            continue
+        link = session.scalar(
+            select(RequestObject).where(
+                RequestObject.request_id == request.id,
+                RequestObject.insured_object_id == insured.id,
+            )
+        )
+        if link is None:
+            link = RequestObject(
+                request_id=request.id, insured_object_id=insured.id, role=item.role
+            )
+            session.add(link)
+        else:
+            link.role = item.role
+    session.flush()
+
+
+def save_request_full(
+    session: Session,
+    *,
+    client_id: UUID | None = None,
+    request_id: UUID | None = None,
+    data: RequestFullSave,
+) -> InsuranceRequestRead | None:
+    """Save a request together with participants, objects and documents in one transaction."""
+    if request_id is not None:
+        request = session.get(InsuranceRequest, request_id)
+        if request is None:
+            return None
+        _apply_request_update(session, request, data)
+    else:
+        if client_id is None:
+            raise ValueError("Не указан клиент заявки.")
+        client = session.scalar(
+            select(Client).where(Client.id == client_id, Client.archived_at.is_(None))
+        )
+        if client is None:
+            return None
+        title = data.title.strip() if data.title else ""
+        if not title:
+            title = f"{INSURANCE_TYPE_LABELS[data.insurance_type]} — {_request_title_client_name(client)}"
+        request = InsuranceRequest(
+            id=uuid4(),
+            client_id=client_id,
+            insurance_type=data.insurance_type,
+            source=data.source,
+            title=title,
+            start_date=data.start_date,
+            end_date=data.end_date,
+            comment=data.comment,
+            product_data_json=data.product_data_json,
+        )
+        session.add(request)
+        session.flush()
+        record_event(
+            session, "request.created",
+            entity_type="request", entity_id=request.id,
+            client_id=client_id, request_id=request.id,
+            title=title,
+            payload={"insurance_type": data.insurance_type, "status": "draft"},
+        )
+    _sync_participants_full(session, request, data.participants)
+    _sync_objects_full(session, request, data.objects)
+    if data.selected_document_ids:
+        from .request_documents import replace_request_document_selections
+
+        replace_request_document_selections(
+            session, request.id, data.selected_document_ids, commit=False
+        )
+    _sync_driver_application_experience(session, request.id)
+    safe_ensure_request_task(session, request)
+    if data.take_snapshot:
+        create_request_snapshot(session, request.id, commit=False)
+    session.commit()
+    return get_request(session, request.id)
 
 
 def set_request_refusal(
@@ -645,7 +806,7 @@ def _next_snapshot_version(session: Session, request_id: UUID) -> int:
 
 
 def _insert_request_snapshot(
-    session: Session, request_id: UUID, payload: dict
+    session: Session, request_id: UUID, payload: dict, *, commit: bool = True
 ) -> RequestDataSnapshot:
     """Append a snapshot; a concurrent insert retries with the next free version."""
     version = _next_snapshot_version(session, request_id)
@@ -653,21 +814,24 @@ def _insert_request_snapshot(
         row = RequestDataSnapshot(request_id=request_id, version=version,
                                   snapshot_type="application", data_json=payload)
         session.add(row)
-        try:
-            session.commit()
-        except IntegrityError:
-            session.rollback()
-            if attempt == SNAPSHOT_VERSION_RETRIES - 1:
-                raise
-            version = _next_snapshot_version(session, request_id)
-            continue
+        if commit:
+            try:
+                session.commit()
+            except IntegrityError:
+                session.rollback()
+                if attempt == SNAPSHOT_VERSION_RETRIES - 1:
+                    raise
+                version = _next_snapshot_version(session, request_id)
+                continue
+        else:
+            session.flush()
         session.refresh(row)
         return row
     raise AssertionError("snapshot insert must return or raise")
 
 
 def create_request_snapshot(
-    session: Session, request_id: UUID
+    session: Session, request_id: UUID, *, commit: bool = True
 ) -> RequestDataSnapshotRead | None:
     request = session.scalar(
         _request_query().where(InsuranceRequest.id == request_id)
@@ -805,5 +969,5 @@ def create_request_snapshot(
             for document in selected_documents
         ],
     }
-    row = _insert_request_snapshot(session, request_id, payload)
+    row = _insert_request_snapshot(session, request_id, payload, commit=commit)
     return RequestDataSnapshotRead.model_validate(row, from_attributes=True)

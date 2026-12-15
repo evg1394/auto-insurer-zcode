@@ -109,7 +109,7 @@ def list_request_document_options(session: Session, request_id: UUID) -> list[di
 
 
 def replace_request_document_selections(
-    session: Session, request_id: UUID, selected_document_ids: list[UUID]
+    session: Session, request_id: UUID, selected_document_ids: list[UUID], *, commit: bool = True
 ) -> list[dict] | None:
     if session.get(InsuranceRequest, request_id) is None:
         return None
@@ -134,5 +134,8 @@ def replace_request_document_selections(
         RequestDocumentSelection(request_id=request_id, client_document_id=document_id)
         for document_id in sorted(unique_ids, key=str)
     )
-    session.commit()
+    if commit:
+        session.commit()
+    else:
+        session.flush()
     return list_request_document_options(session, request_id)

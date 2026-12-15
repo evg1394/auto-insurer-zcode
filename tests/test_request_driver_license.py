@@ -108,7 +108,7 @@ def test_unchanged_request_licence_does_not_create_a_new_record(monkeypatch):
 def test_changed_request_licence_becomes_the_new_current_one(monkeypatch):
     captured = {}
 
-    def fake_create(session, client_id, payload):
+    def fake_create(session, client_id, payload, **kwargs):
         captured["client_id"] = client_id
         captured["payload"] = payload
         return "created"

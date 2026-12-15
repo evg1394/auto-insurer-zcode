@@ -132,7 +132,7 @@ def test_crm_policy_renewal_task_does_not_claim_it_was_issued_elsewhere():
 
 def test_deletion_helpers_are_wired():
     request_source = (ROOT / "src/auto_insurer/services/requests.py").read_text(encoding="utf-8")
-    assert "cancel_request_policies(session, request_id)" in request_source
+    assert "cancel_request_policies(session, request.id)" in request_source
     api_source = (ROOT / "src/auto_insurer/api.py").read_text(encoding="utf-8")
     start = api_source.index("def delete_request_endpoint(")
     body = api_source[start:api_source.index('@app.put("/api/requests/{request_id}"', start)]

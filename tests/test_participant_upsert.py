@@ -88,4 +88,5 @@ def test_new_participant_is_created_when_absent(monkeypatch):
 
 def test_request_save_keeps_existing_participants_instead_of_wiping_them():
     script = (STATIC / "request-ui.js").read_text(encoding="utf-8")
-    assert "const desiredKeys = new Set(participantsToSave" in script
+    assert "participants: participantsToSave" in script
+    assert "/requests/full" in script

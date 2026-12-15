@@ -932,6 +932,27 @@ class InsuranceRequestUpdate(InsuranceRequestCreate):
     refusal_comment: str | None = Field(default=None, max_length=1000)
 
 
+class RequestFullParticipant(BaseModel):
+    client_id: UUID
+    role: str = Field(min_length=1, max_length=30)
+    role_data_json: dict[str, object] | None = None
+    is_primary: bool = False
+
+
+class RequestFullObject(BaseModel):
+    vehicle_id: UUID
+    role: str | None = Field(default=None, max_length=30)
+
+
+class RequestFullSave(InsuranceRequestUpdate):
+    """Everything the request form edits, saved in a single transaction."""
+
+    participants: list[RequestFullParticipant] = Field(default_factory=list)
+    objects: list[RequestFullObject] = Field(default_factory=list)
+    selected_document_ids: list[UUID] = Field(default_factory=list)
+    take_snapshot: bool = True
+
+
 class RefusalReasonCreate(BaseModel):
     label: str = Field(min_length=1, max_length=120)
     is_active: bool = True
