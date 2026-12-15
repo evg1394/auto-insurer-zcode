@@ -52,6 +52,14 @@ def test_task_schema_carries_the_policy_link():
     ).policy_id == policy_id
 
 
+def test_task_update_accepts_in_progress_status():
+    data = TaskUpdate(
+        title="Задача", start_date=date(2026, 11, 19), due_date=date(2026, 11, 20),
+        status="in_progress",
+    )
+    assert data.status == "in_progress"
+
+
 def test_create_task_stores_the_policy_link():
     session = FakeSession()
     policy_id = uuid4()

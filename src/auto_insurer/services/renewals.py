@@ -25,7 +25,6 @@ from .client_card import _vehicle_name
 from .dashboard import is_renewed
 from .request_statuses import TERMINAL_STATUSES
 from .requests import add_request_object, add_request_participant, create_request
-from .tasks import add_years
 
 POLICY_STATUS_LABELS = {
     "issued": "Выдан",
@@ -227,8 +226,10 @@ def get_policy_detail(session: Session, policy_id: UUID, *, today: date | None =
 
 
 def _renewal_dates(policy: IssuedPolicy) -> tuple[date, date]:
+    """Renewal covers the same length as the original policy, starting the day after it ends."""
     start = policy.end_date + timedelta(days=1)
-    end = add_years(start, 1) - timedelta(days=1)
+    duration_days = (policy.end_date - policy.start_date).days + 1
+    end = start + timedelta(days=duration_days - 1)
     return start, end
 
 

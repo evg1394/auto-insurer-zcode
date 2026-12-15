@@ -1034,7 +1034,7 @@ class TaskCreate(BaseModel):
 
 
 class TaskUpdate(TaskCreate):
-    status: str = Field(default="open", pattern=r"^(open|completed|cancelled)$")
+    status: str = Field(default="open", pattern=r"^(open|in_progress|completed|cancelled)$")
     schedule_manually_edited: bool = False
 
 

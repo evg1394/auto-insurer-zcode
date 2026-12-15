@@ -36,10 +36,18 @@ def _row(days_left, bucket, premium="42000.00"):
 
 
 def test_renewal_dates_start_the_day_after_the_policy_ends():
-    policy = SimpleNamespace(end_date=date(2026, 11, 29))
+    policy = SimpleNamespace(start_date=date(2025, 11, 30), end_date=date(2026, 11, 29))
     start, end = renewals._renewal_dates(policy)
     assert start == date(2026, 11, 30)
     assert end == date(2027, 11, 29)
+
+
+def test_renewal_keeps_the_original_policy_length():
+    # A three-month seasonal policy renews for three months, not a full year.
+    policy = SimpleNamespace(start_date=date(2026, 1, 10), end_date=date(2026, 4, 9))
+    start, end = renewals._renewal_dates(policy)
+    assert start == date(2026, 4, 10)
+    assert end == date(2026, 7, 8)
 
 
 def test_overview_groups_policies_into_14_30_60_and_sums_premium(monkeypatch):

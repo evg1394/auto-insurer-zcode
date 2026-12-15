@@ -512,16 +512,16 @@ def _deal_insurance_type(values: dict[str, Any]) -> str:
         return "osago"
     if "каско" in text:
         return "kasko"
-    if "ипотек" in text or "ифл" in text:
+    if "ипотек" in text:
         return "mortgage"
+    if "ифл" in text or "имуществ" in text or "квартир" in text:
+        return "property"
     if "дмс" in text:
         return "dms"
     if "несчаст" in text or re.search(r"(^|\s)нс(\s|$)", text):
         return "accident"
     if "путешеств" in text or "взр" in text:
         return "travel"
-    if "имуществ" in text or "квартир" in text:
-        return "property"
     return "other"
 
 
