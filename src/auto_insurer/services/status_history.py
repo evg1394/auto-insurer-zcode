@@ -40,9 +40,6 @@ def change_request_status(
             request.closed_at = datetime.now(UTC)
     else:
         request.closed_at = None
-    from .automation import sync_request_task
-
-    sync_request_task(session, request)
     return True
 
 

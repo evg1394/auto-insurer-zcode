@@ -5,10 +5,6 @@
   const message = document.getElementById('pipeline-message');
   const archive = document.getElementById('pipeline-archive');
   const archiveList = document.getElementById('pipeline-archive-list');
-  const taskModal = document.getElementById('pipeline-task-modal');
-  const taskForm = document.getElementById('pipeline-task-form');
-  const taskTitle = document.getElementById('pipeline-task-title');
-  const taskDue = document.getElementById('pipeline-task-due');
   const stages = [
     {id:'draft',label:'Новая',tone:'blue'},
     {id:'awaiting_documents',label:'Документы',tone:'gold'},
@@ -24,7 +20,6 @@
   ];
   const allStages = [...stages, ...archiveStages];
   const archiveStatuses = new Set(archiveStages.map(stage => stage.id));
-  const finalStatuses = new Set(['issued', ...archiveStages.map(stage => stage.id)]);
   const ISSUED_PREVIEW = 10;
   const ARCHIVE_PREVIEW = 12;
   let requests = [];
@@ -91,21 +86,6 @@
     const type = r.insurance_type==='osago'?'ОСАГО':r.insurance_type==='kasko'?'КАСКО':r.insurance_type==='other'?'Другое':r.insurance_type;
     return `<article class="pipeline-card tone-${stage.tone}" ${archived?'':'draggable="true"'} data-request-id="${escape(r.id)}" aria-label="${escape(r.title)}"><div class="pipeline-card-top"><span class="pipeline-product">${escape(type)}</span>${archived?'':'<span class="pipeline-grip" aria-hidden="true">⠿</span>'}</div><h3>${escape(r.title||'Заявка')}</h3><p class="pipeline-client">${escape(r.client_name||'Клиент не указан')}</p><div class="pipeline-dates"><span>${date(r.start_date)}</span><span aria-hidden="true">→</span><span>${date(r.end_date)}</span></div><div class="pipeline-card-footer"><button class="pipeline-open" type="button" data-pipeline-open="${escape(r.id)}">Открыть заявку</button><label class="pipeline-move-label"><span class="sr-only">Переместить заявку на этап</span><select data-pipeline-move data-request-id="${escape(r.id)}" aria-label="Переместить ${escape(r.title)} на этап">${allStages.map(s=>`<option value="${s.id}" ${s.id===r.status?'selected':''}>${s.label}</option>`).join('')}</select></label></div></article>`;
   }
-  function closeTaskModal() { if (taskModal) taskModal.hidden = true; }
-  async function openNextTask(id) {
-    if (!taskModal) return;
-    try {
-      const response = await fetch('/api/requests/' + id + '/next-task');
-      if (!response.ok) return;
-      const task = await response.json().catch(() => null);
-      if (!task) return;
-      taskModal.dataset.taskId = task.id;
-      taskModal.dataset.startDate = task.start_date || '';
-      taskTitle.textContent = task.title;
-      taskDue.value = task.due_date || '';
-      taskModal.hidden = false;
-    } catch (_) { /* the stage change is already saved */ }
-  }
   async function moveRequest(id,nextStatus) {
     const item=requests.find(r=>r.id===id); if(!item||item.status===nextStatus){render();return;}
     if(nextStatus==='issued'&&!window.confirm('Перевести заявку в статус «Полис оформлен»? Полис должен быть уже записан.')){render();return;}
@@ -119,23 +99,8 @@
       if (boardCounts[previous] !== undefined) boardCounts[previous] = Math.max(0, boardCounts[previous] - 1);
       boardCounts[nextStatus] = (boardCounts[nextStatus] || 0) + 1;
       render(); announce(`Заявка перемещена: ${stageLabel(previous)} → ${stageLabel(nextStatus)}.`);
-      if (!finalStatuses.has(nextStatus)) await openNextTask(id);
     } catch(error) { render(); announce(error.message||'Ошибка сохранения этапа.',true); }
   }
   async function load() { board.innerHTML='<div class="pipeline-loading">Загружаю заявки…</div>'; try { const response=await fetch('/api/requests/board'); const data=await response.json().catch(()=>null); if(!response.ok||!data)throw new Error('Не удалось загрузить заявки.'); requests=[...(data.active||[]),...(data.issued||[]),...(data.archive||[])]; boardCounts=data.counts||{}; boardTotal=data.total||requests.length; render(); announce(requests.length?'':'Пока нет заявок. Создайте первую из раздела клиентов.'); } catch(error) { board.innerHTML=`<div class="pipeline-error">${escape(error.message||'Не удалось загрузить заявки.')}</div>`; } }
-  if (taskForm) {
-    taskForm.addEventListener('submit', async event => {
-      event.preventDefault();
-      const id = taskModal.dataset.taskId;
-      const start = taskModal.dataset.startDate || taskDue.value;
-      try {
-        const response = await fetch('/api/tasks/' + id + '/schedule', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({start_date:start, due_date:taskDue.value})});
-        if (!response.ok) throw new Error('Не удалось сохранить срок задачи.');
-        closeTaskModal();
-        announce('Срок следующей задачи сохранён.');
-      } catch (error) { announce(error.message, true); }
-    });
-  }
-  document.querySelectorAll('[data-pipeline-task-close]').forEach(button => button.addEventListener('click', closeTaskModal));
   search.addEventListener('input',render); document.getElementById('pipeline-refresh').addEventListener('click',load); load();
 })();

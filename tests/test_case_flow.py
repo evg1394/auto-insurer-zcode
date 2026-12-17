@@ -1,8 +1,7 @@
-"""The simplified case flow: universal stages, one next-action task, archive and startup hint."""
+"""The simplified case flow: universal stages, archive and startup hint."""
 from pathlib import Path
 
 from auto_insurer import api
-from auto_insurer.services import automation
 from auto_insurer.services.request_statuses import ACTIVE_STATUSES, STATUS_LABELS, TERMINAL_STATUSES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,15 +24,12 @@ def test_pipeline_has_seven_working_columns_and_an_archive():
     assert "pipeline-archive" in script and "archiveStages" in script
     page = (WEB / "templates" / "pipeline.html").read_text(encoding="utf-8")
     assert 'id="pipeline-archive"' in page
-    assert 'id="pipeline-task-modal"' in page
 
 
-def test_next_request_task_endpoint_is_registered():
+def test_next_request_task_endpoint_is_removed():
     paths = api.app.openapi()["paths"]
-    assert "/api/requests/{request_id}/next-task" in paths
+    assert "/api/requests/{request_id}/next-task" not in paths
     assert "/api/requests/board" in paths
-    task = automation.next_request_task
-    assert callable(task)
 
 
 def test_summary_shows_a_startup_banner():
@@ -41,6 +37,11 @@ def test_summary_shows_a_startup_banner():
     assert "startup-banner" in page
     assert "Что сделать сейчас" in page
     assert "просрочено" in page and "продления" in page
+
+
+def test_pages_restored_from_bfcache_are_reloaded():
+    script = (WEB / "static" / "theme.js").read_text(encoding="utf-8")
+    assert "pageshow" in script and "event.persisted" in script and "location.reload" in script
 
 
 def test_quick_paste_and_file_drop_are_wired():
@@ -51,16 +52,8 @@ def test_quick_paste_and_file_drop_are_wired():
     assert "is-drop-target" in ocr and "dataTransfer" in ocr
 
 
-def test_pipeline_task_modal_saves_the_date():
-    script = (WEB / "static" / "pipeline.js").read_text(encoding="utf-8")
-    assert "/next-task" in script
-    assert "/schedule" in script
-    assert "pipeline-task-due" in script
-
-
 def test_pipeline_counts_issued_as_closed_and_columns_scroll():
     script = (WEB / "static" / "pipeline.js").read_text(encoding="utf-8")
-    assert "finalStatuses = new Set(['issued'" in script
     assert "archiveStatuses" in script
     assert "ISSUED_PREVIEW = 10" in script and "ARCHIVE_PREVIEW = 12" in script
     assert "Все оформленные" in script and "/policies" in script

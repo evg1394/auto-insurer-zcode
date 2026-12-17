@@ -50,13 +50,16 @@ cd D:\AutoInsurer\fork-auto-insurer
 Then open http://127.0.0.1:8898. It uses the same local SQLite database as the main copy (same `.env`), so data
 is shared, but the second instance does not disturb the first one on port 8765.
 
-## Current state — 2026-12-15 (version 0.2.1)
+## Current state — 2026-12-17 (version 0.2.2)
 
-- Branch `fork-main`, database revision `0001_initial` (SQLite only; PostgreSQL removed in 0.2.0). `start-crm.cmd` runs
+- Branch `fork-main`, database revision `0002_remove_request_stage_tasks` (SQLite only; PostgreSQL removed in 0.2.0).
+  `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
-- 0.2.1: **872 tests** pass; private data writes on Windows (imports, scans, backups, update cache) no
-  longer go through the program-folder junction (`AUTO_INSURER_DATA_DIR` is passed by the launcher),
-  license MIT (`LICENSE`), third-party licenses in `THIRD-PARTY-LICENSES.txt`,
+- 0.2.2: **867 tests** pass; request stages no longer create tasks (old automatic stage tasks are deleted by
+  the migration); a driver can be added manually and is saved as a client; the licence issue date is optional;
+  pages restored from the back/forward cache reload and API answers are `no-store`.
+  0.2.1 fixed private data writes on Windows through `AUTO_INSURER_DATA_DIR`; license MIT (`LICENSE`),
+  third-party licenses in `THIRD-PARTY-LICENSES.txt`,
   the About page (`/about`) with license and donation info (`FUNDING.md`, QR code).
 - Done since the fork became independent (steps 32–65 in `docs/DEVELOPMENT_LOG_2026-11-10_CLIENT_CARDS.md`):
   full-data backup and restore («Данные»), «Выход» with a graceful shutdown, the client card's policies and
@@ -160,7 +163,7 @@ is shared, but the second instance does not disturb the first one on port 8765.
   theme button. Step 144 forces the program-folder page on upgrades. Step 145 stops the CRM shortly after
   the last tab closes, without browser confirmation dialogs.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: **872 tests pass**, Ruff and `node --check` clean, GitHub Actions green. E2E
+- Checks: **867 tests pass**, Ruff and `node --check` clean, GitHub Actions green. E2E
   (Playwright/Chromium) is not in CI yet — a separate infrastructure task.
 
 Known limitations / debt:

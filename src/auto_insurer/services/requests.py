@@ -39,7 +39,6 @@ from ..schemas import (
     RequestRefusalUpdate,
 )
 from .activity import record_event
-from .automation import safe_ensure_request_task
 from .driver_licenses import save_current_driver_license_from_request
 from .request_statuses import ACTIVE_STATUSES
 from .status_history import change_request_status
@@ -292,9 +291,6 @@ def create_request(
         payload={"insurance_type": data.insurance_type, "status": "draft"},
     )
     session.commit()
-    # Every new request gets one «next action» task, chosen by its initial stage.
-    safe_ensure_request_task(session, request)
-    session.commit()
     return get_request(session, request.id)
 
 
@@ -513,7 +509,6 @@ def save_request_full(
             session, request.id, data.selected_document_ids, commit=False
         )
     _sync_driver_application_experience(session, request.id)
-    safe_ensure_request_task(session, request)
     if data.take_snapshot:
         create_request_snapshot(session, request.id, commit=False)
     session.commit()

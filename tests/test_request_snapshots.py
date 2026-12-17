@@ -34,7 +34,7 @@ def test_request_form_saves_everything_in_one_atomic_request():
     assert "'/api/requests/' + currentRequest.id + '/full'" in script
     assert "participants: participantsToSave" in script
     assert "take_snapshot: true" in script
-    assert "path='/request-ui.js') }}?v=20261207-8" in template
+    assert "path='/request-ui.js') }}?v=20261217-1" in template
 
 def test_request_document_selection_api_and_snapshot_use_selected_documents():
     api = (ROOT / "src/auto_insurer/api.py").read_text(encoding="utf-8")

@@ -15,4 +15,8 @@
     applyClientView(savedView);
     clientViewButtons.forEach(button => button.addEventListener('click', () => applyClientView(button.dataset.clientView)));
   }
-  const statusObserver=new MutationObserver(records=>records.forEach(record=>{record.addedNodes.forEach(node=>{if(node.nodeType===1){if(node.matches?.('.request-status')){const tone=statusTones.get(node.textContent.trim());if(tone)node.dataset.statusTone=tone;}decorateStatuses(node);}})})); statusObserver.observe(document.body,{childList:true,subtree:true}); })();
+  const statusObserver=new MutationObserver(records=>records.forEach(record=>{record.addedNodes.forEach(node=>{if(node.nodeType===1){if(node.matches?.('.request-status')){const tone=statusTones.get(node.textContent.trim());if(tone)node.dataset.statusTone=tone;}decorateStatuses(node);}})})); statusObserver.observe(document.body,{childList:true,subtree:true});
+  // The browser may restore a page from the back/forward cache: a list of requests, tasks or the
+  // archive must show what was saved on the previous page, not the old snapshot.
+  if (window.addEventListener) window.addEventListener('pageshow', event => { if (event.persisted) window.location.reload(); });
+})();

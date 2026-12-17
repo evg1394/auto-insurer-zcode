@@ -124,7 +124,7 @@ def test_request_ui_has_the_reason_block():
     assert "data-refusal-reason" in script and "data-refusal-comment" in script
     assert "Причина отказа/отмены" in script
     assert "request-refusal-section" in script
-    assert "request-ui.js') }}?v=20261207-8" in (
+    assert "request-ui.js') }}?v=20261217-1" in (
         TEMPLATES / "request_page.html"
     ).read_text(encoding="utf-8")
 

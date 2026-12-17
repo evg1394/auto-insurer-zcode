@@ -23,7 +23,6 @@ STATUS_LABELS = {
     "cancelled": "Отменена",
 }
 TYPE_LABELS = {
-    "request": "По заявке",
     "general": "Обычная",
     "renewal": "Пролонгация",
     "follow_up": "Связаться с клиентом",
@@ -42,7 +41,6 @@ PERIOD_OPTIONS = (
     ("week", "Следующие 7 дней"),
 )
 TYPE_OPTIONS = (
-    ("request", "По заявке"),
     ("general", "Обычная"),
     ("renewal", "Пролонгация"),
     ("follow_up", "Связаться с клиентом"),
