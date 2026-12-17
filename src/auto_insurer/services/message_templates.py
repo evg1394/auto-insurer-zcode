@@ -41,7 +41,7 @@ VARIABLES = (
     ("premium", "Премия по полису"),
     ("policy_end_date", "Полис действует до"),
     ("vehicle", "Автомобиль"),
-    ("request_title", "Название заявки"),
+    ("request_title", "Название задачи"),
 )
 CHANNEL_LABELS = {
     "whatsapp": "WhatsApp",

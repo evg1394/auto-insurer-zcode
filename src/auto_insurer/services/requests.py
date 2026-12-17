@@ -74,7 +74,7 @@ def validate_status_change(
         return
     if new == "issued" and not has_issued_policy:
         raise RequestStatusError(
-            "Статус «Полис оформлен» ставится только после записи оформленного полиса по заявке."
+            "Статус «Полис оформлен» ставится только после записи оформленного полиса по задаче."
         )
     if new == "quote_sent" and not has_sent_quote:
         raise RequestStatusError(
@@ -88,7 +88,7 @@ def validate_status_change(
         )
     if current in ("issued", "won") and new != "cancelled":
         raise RequestStatusError(
-            "Закрытую заявку нельзя вернуть на другой этап; её можно только отменить."
+            "Закрытую задачу нельзя вернуть на другой этап; её можно только отменить."
         )
 
 
@@ -471,7 +471,7 @@ def save_request_full(
         _apply_request_update(session, request, data)
     else:
         if client_id is None:
-            raise ValueError("Не указан клиент заявки.")
+            raise ValueError("Не указан клиент задачи.")
         client = session.scalar(
             select(Client).where(Client.id == client_id, Client.archived_at.is_(None))
         )
@@ -523,7 +523,7 @@ def set_request_refusal(
         return None
     if request.status not in {"refused", "cancelled"}:
         raise ValueError(
-            "Причину можно указать только для отклонённой или отменённой заявки."
+            "Причину можно указать только для отклонённой или отменённой задачи."
         )
     if data.refusal_reason_id is not None and session.get(RefusalReason, data.refusal_reason_id) is None:
         raise ValueError("Причина не найдена.")
@@ -541,8 +541,8 @@ def delete_request(session: Session, request_id: UUID) -> bool:
         select(IssuedPolicy.id).where(IssuedPolicy.request_id == request_id).limit(1)
     ) is not None:
         raise ValueError(
-            "Нельзя удалить заявку: по ней есть оформленный полис. "
-            "Сначала удалите полис или отмените заявку."
+            "Нельзя удалить задачу: по ней есть оформленный полис. "
+            "Сначала удалите полис или отмените задачу."
         )
     from .maintenance import write_safety_copy
 

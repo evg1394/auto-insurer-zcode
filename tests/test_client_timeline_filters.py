@@ -31,7 +31,7 @@ def _overview():
             TimelineEvent(date(2026, 11, 19), "note", "Заметка", "Перезвонить"),
             TimelineEvent(date(2026, 11, 18), "policy", "Полис", "Согласие · КАСКО"),
             TimelineEvent(date(2026, 11, 17), "message", "Сообщение", "WhatsApp: текст"),
-            TimelineEvent(date(2026, 11, 16), "task", "Задача", "Заявка: КАСКО"),
+            TimelineEvent(date(2026, 11, 16), "task", "Задача", "Задача: КАСКО"),
         ],
     )
 
@@ -48,7 +48,7 @@ def test_page_renders_filters_and_grouped_events(monkeypatch):
     overview = _overview()
     monkeypatch.setattr(web, "client_overview", lambda session, client_id: overview)
     body = TestClient(api.app).get(f"/clients/{overview.client.id}").text
-    for label in ("Все", "Заявки", "Полисы", "Задачи", "Документы", "Заметки", "Сообщения"):
+    for label in ("Все", "Задачи", "Полисы", "Задачи", "Документы", "Заметки", "Сообщения"):
         assert f">{label}</button>" in body, label
     assert 'data-timeline-filter="all"' in body
     assert 'data-timeline-filter="note"' in body

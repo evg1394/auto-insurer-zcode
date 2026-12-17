@@ -50,14 +50,16 @@ cd D:\AutoInsurer\fork-auto-insurer
 Then open http://127.0.0.1:8898. It uses the same local SQLite database as the main copy (same `.env`), so data
 is shared, but the second instance does not disturb the first one on port 8765.
 
-## Current state — 2026-12-17 (version 0.2.2)
+## Current state — 2026-12-17 (version 0.3.0)
 
 - Branch `fork-main`, database revision `0002_remove_request_stage_tasks` (SQLite only; PostgreSQL removed in 0.2.0).
   `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
-- 0.2.2: **867 tests** pass; request stages no longer create tasks (old automatic stage tasks are deleted by
-  the migration); a driver can be added manually and is saved as a client; the licence issue date is optional;
-  pages restored from the back/forward cache reload and API answers are `no-store`.
+- 0.3.0: **869 tests** pass; the interface now has one **Tasks** section: policy-issue tasks (the former
+  requests) are shown together with simple tasks (types: policy issue, renewal, call, greeting, other);
+  the stage board is a view inside Tasks; the old Requests/Funnel labels are gone. Storage keeps the existing
+  `requests` and `tasks` tables, so no data is lost. 0.2.2 stopped request stages from creating tasks, made
+  the licence issue date optional and let a driver be added as a new client.
   0.2.1 fixed private data writes on Windows through `AUTO_INSURER_DATA_DIR`; license MIT (`LICENSE`),
   third-party licenses in `THIRD-PARTY-LICENSES.txt`,
   the About page (`/about`) with license and donation info (`FUNDING.md`, QR code).
@@ -122,7 +124,7 @@ is shared, but the second instance does not disturb the first one on port 8765.
   successors forward. Step 105 added a client trash: «Удалить карточку» only hides a client, and now the
   «Данные» page has a «Корзина» card that brings it back. Step 106 extended it to tasks and policies
   (migration `0045_deleted_items`): deletion keeps a JSON payload, restore recreates the row, and «Удалить
-  навсегда» purges the trash record. Step 107 added a «Создать заявку» action on the client 360 card: the
+  навсегда» purges the trash record. Step 107 added a «Создать задачу» action on the client 360 card: the
   request modal opens with the client, contacts, driver licence and vehicle; a single vehicle is preselected.
   Step 108 added browser reminders: a sidebar button enables notifications for overdue tasks and 14-day
   renewals; the page polls `/api/reminders` every five minutes while the tab is open. Step 109 added A4 print
@@ -150,7 +152,7 @@ is shared, but the second instance does not disturb the first one on port 8765.
   Step 125 fixed conditional block visibility (global `[hidden]`), merged duplicate types and hid the owner
   for non-vehicle products. Step 126 reworked the case flow: one universal funnel, an archive for refusals,
   one next-action task per request, a startup hint and quick clipboard/file input. Step 127 made the pipeline
-  columns scroll and added vehicle search/create directly in the request window. Step 128 added «Быстрая заявка»
+  columns scroll and added vehicle search/create directly in the request window. Step 128 added «Быстрая задача»
   that needs only the client and the insurance type. Step 129 made calendar task links open the exact task card.
   Step 130 removed the extra page scrollbar in the funnel. Step 131 made the seven columns fit wide screens and
   removed the leftover page scroll. Step 132 found and removed the board's own vertical scroll area. Step 134
@@ -163,7 +165,7 @@ is shared, but the second instance does not disturb the first one on port 8765.
   theme button. Step 144 forces the program-folder page on upgrades. Step 145 stops the CRM shortly after
   the last tab closes, without browser confirmation dialogs.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: **867 tests pass**, Ruff and `node --check` clean, GitHub Actions green. E2E
+- Checks: **869 tests pass**, Ruff and `node --check` clean, GitHub Actions green. E2E
   (Playwright/Chromium) is not in CI yet — a separate infrastructure task.
 
 Known limitations / debt:

@@ -80,7 +80,7 @@ def test_request_form_can_find_or_create_a_vehicle():
 
 def test_quick_request_needs_only_a_client_and_a_type():
     page = (WEB / "templates" / "request_modal.html").read_text(encoding="utf-8")
-    assert 'id="request-quick-save"' in page and "Быстрая заявка" in page
+    assert 'id="request-quick-save"' in page and "Быстрая задача" in page
     script = (WEB / "static" / "request-ui.js").read_text(encoding="utf-8")
     start = script.index("async function quickSaveRequest")
     end = script.index("quickSaveButton?.addEventListener", start)

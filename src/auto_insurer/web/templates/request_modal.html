@@ -1,23 +1,23 @@
 <div id="request-modal" class="modal-backdrop" hidden>
 <div class="modal request-modal" role="dialog" aria-modal="true" aria-labelledby="request-modal-title">
 <div class="modal-header">
-<div><h2 id="request-modal-title">Новая заявка</h2><p id="request-modal-subtitle">ОСАГО — страховой кейс клиента</p></div>
+<div><h2 id="request-modal-title">Новая задача</h2><p id="request-modal-subtitle">ОСАГО — страховой кейс клиента</p></div>
 <button class="icon-button" type="button" data-close-request aria-label="Закрыть">×</button>
 </div>
 <form id="request-form" class="client-form">
 <section class="form-section" id="request-client-picker" hidden>
 <div class="section-title">Клиент</div>
-<div class="section-hint">Выберите клиента, для которого создаётся заявка.</div>
+<div class="section-hint">Выберите клиента, для которого создаётся задача.</div>
 <label>Страхователь<select id="request-client-select" name="request_client_id"><option value="">Выберите клиента</option></select></label>
 </section>
 
 <section class="form-section">
-<div class="section-title">Параметры заявки</div>
+<div class="section-title">Параметры задачи</div>
 <div class="form-grid two-columns">
 <label>Вид страхования<select name="insurance_type"><option value="osago">ОСАГО</option><option value="kasko">КАСКО</option><option value="mortgage">Ипотечное страхование</option><option value="accident">Несчастный случай</option><option value="travel">ВЗР (путешествия)</option><option value="property">Имущество</option><option value="dms">ДМС</option><option value="other">Другое</option></select></label>
 <label>Канал обращения<select name="source"><option value="manual">Вручную</option><option value="telegram">Telegram</option><option value="max">MAX</option><option value="whatsapp">WhatsApp</option><option value="phone">Телефон</option><option value="email">Email</option><option value="renewal">Пролонгация</option><option value="other">Другое</option></select></label>
 </div>
-<label style="margin-top:14px">Название заявки<input name="title" maxlength="255" placeholder="ОСАГО — Фамилия Имя"></label>
+<label style="margin-top:14px">Название задачи<input name="title" maxlength="255" placeholder="ОСАГО — Фамилия Имя"></label>
 </section>
 
 <section class="form-section">
@@ -28,7 +28,7 @@
 </div>
 <div class="request-subsection" id="request-vehicle-block">
 <div class="section-title">Транспортное средство</div>
-<div class="section-hint">Показываются только ТС, напрямую привязанные к выбранному собственнику. Связи через семью/других клиентов в заявку не попадают. Страна регистрации относится к транспортному средству.</div>
+<div class="section-hint">Показываются только ТС, напрямую привязанные к выбранному собственнику. Связи через семью/других клиентов в задачу не попадают. Страна регистрации относится к транспортному средству.</div>
 <div id="request-vehicle-list" class="request-vehicle-list"><div class="muted">Загрузка автомобилей…</div></div>
 <div class="request-vehicle-actions"><button class="button button-secondary" type="button" id="request-add-vehicle">Добавить автомобиль</button></div>
 </div>
@@ -56,7 +56,7 @@
 <label>Телефон<input id="request-insurance-phone" name="insurance_phone" type="tel"></label>
 <label>Email<input id="request-insurance-email" name="insurance_email" type="email"></label>
 </div>
-<div class="section-hint" style="margin-top:8px">Телефон и email по умолчанию берутся из страховых контактов страхователя. В этой заявке их можно изменить, не меняя карточку клиента.</div>
+<div class="section-hint" style="margin-top:8px">Телефон и email по умолчанию берутся из страховых контактов страхователя. В этой задаче их можно изменить, не меняя карточку клиента.</div>
 </section>
 
 <section class="form-section" id="request-kasko-fields" hidden>
@@ -116,9 +116,9 @@
 </section>
 
 <section class="form-section" id="request-documents-section">
-<div class="section-title">Документы для этой заявки</div>
-<div class="section-hint">Выберите подходящие документы страхователя, собственника и водителей, а также документы выбранного ТС. Выбор сохраняется отдельно для каждой заявки; можно продолжить работу без документов.</div>
-<div id="request-documents-list" class="request-document-list"><div class="request-empty">Выберите участников заявки.</div></div>
+<div class="section-title">Документы для этой задачи</div>
+<div class="section-hint">Выберите подходящие документы страхователя, собственника и водителей, а также документы выбранного ТС. Выбор сохраняется отдельно для каждой задачи; можно продолжить работу без документов.</div>
+<div id="request-documents-list" class="request-document-list"><div class="request-empty">Выберите участников задачи.</div></div>
 </section>
 
 <section class="form-section" id="request-calculations-section" hidden>
@@ -139,10 +139,10 @@
 
 <section class="form-section">
 <div class="section-title">Комментарий</div>
-<textarea name="comment" rows="3" placeholder="Что важно учесть по заявке..."></textarea>
+<textarea name="comment" rows="3" placeholder="Что важно учесть по задаче..."></textarea>
 </section>
 <div id="request-form-error" class="form-error" hidden></div>
-<div class="modal-actions"><button class="button button-secondary" type="button" data-close-request>Отмена</button><button class="button button-secondary" type="button" id="delete-request-button" hidden>Удалить заявку</button><button class="button button-secondary" type="button" id="request-quick-save" title="Сохранить только клиента и вид страхования — данные добавите позже">Быстрая заявка</button><button class="button button-primary" type="submit">Создать заявку</button></div>
+<div class="modal-actions"><button class="button button-secondary" type="button" data-close-request>Отмена</button><button class="button button-secondary" type="button" id="delete-request-button" hidden>Удалить задачу</button><button class="button button-secondary" type="button" id="request-quick-save" title="Сохранить только клиента и вид страхования — данные добавите позже">Быстрая задача</button><button class="button button-primary" type="submit">Создать задачу</button></div>
 </form>
 </div></div>
 

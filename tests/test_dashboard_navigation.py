@@ -68,7 +68,7 @@ def _task(**overrides):
 def test_dashboard_task_links_to_its_request():
     html = _render_dashboard([_task(request_id="r9", request_title="ОСАГО Toyota")])
     assert 'href="/requests/r9"' in html
-    assert "Заявка: ОСАГО Toyota" in html
+    assert "Задача: ОСАГО Toyota" in html
 
 
 def test_dashboard_task_without_request_has_no_request_link():

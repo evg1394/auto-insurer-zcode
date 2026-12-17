@@ -917,7 +917,7 @@ class InsuranceRequestCreate(BaseModel):
     @model_validator(mode="after")
     def validate_dates_and_product_data(self) -> InsuranceRequestCreate:
         if self.start_date is not None and self.end_date is not None and self.end_date < self.start_date:
-            raise ValueError("Дата окончания заявки не может быть раньше даты начала.")
+            raise ValueError("Дата окончания задачи не может быть раньше даты начала.")
         if self.insurance_type == "osago":
             data = OsagoProductData.model_validate(self.product_data_json or {})
             self.product_data_json = data.model_dump(mode="json")

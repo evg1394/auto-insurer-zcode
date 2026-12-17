@@ -54,7 +54,7 @@ def test_counts_and_plain_text():
     assert "Сводка на 19.11.2026" in text
     assert "Просрочено задач: 1" in text and "Задач на сегодня: 1" in text
     assert "до 14 дней — 1" in text and "до 60 — 1" in text
-    assert "Заявок без движения больше 3 дней: 1" in text
+    assert "Задач без движения больше 3 дней: 1" in text
     assert "— Просроченная (до 17.11.2026)" in text
     assert "— Согласие: Иванов, до 29.11.2026 (10 дн.)" in text
 
@@ -95,7 +95,7 @@ def test_summary_page_renders(monkeypatch):
     monkeypatch.setattr(web, "build_daily_summary", lambda session: _summary())
     body = TestClient(api.app).get("/summary").text
     assert "Сводка дня" in body and "Просрочено (1)" in body and "На сегодня (1)" in body
-    assert "Продления 60/30/14 (2)" in body and "Заявки без движения (1)" in body
+    assert "Продления 60/30/14 (2)" in body and "Задачи без движения (1)" in body
     assert "Просроченная" in body and "Сегодняшняя" in body
     assert "Согласие" in body and "На расчёте" in body
     assert 'class="nav-item active" href="/summary"' in body

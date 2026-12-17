@@ -67,7 +67,7 @@
       '<div class="policy-actions">' +
         '<button class="button button-primary" type="button" data-drawer-renew>Продлить в 1 клик</button>' +
         '<a class="button button-secondary" href="/print/policies/' + policy.id + '" target="_blank" rel="noopener">Печать полиса</a>' +
-        (policy.request_url ? '<a class="button button-secondary" href="' + policy.request_url + '">Открыть заявку</a>' : '') +
+        (policy.request_url ? '<a class="button button-secondary" href="' + policy.request_url + '">Открыть задачу</a>' : '') +
         '<a class="button button-secondary" href="' + policy.client_url + '">Клиент</a>' +
         '<button class="button button-secondary" type="button" data-drawer-task>Задача по полису</button>' +
         '<button class="button button-secondary" type="button" data-drawer-edit>Изменить</button>' +
@@ -78,7 +78,7 @@
         '<div><dt>Выдан</dt><dd>' + formatDate(policy.issued_at) + '</dd></div>' +
         '<div><dt>Оплата</dt><dd>' + escapeHtml(policy.payment_label) + '</dd></div>' +
         '<div><dt>Автомобиль</dt><dd>' + escapeHtml(policy.vehicle_name || 'Не указан') + '</dd></div>' +
-        '<div><dt>Заявка</dt><dd>' + escapeHtml(policy.request_title || 'Не указана') + '</dd></div>' +
+        '<div><dt>Задача</dt><dd>' + escapeHtml(policy.request_title || 'Не указана') + '</dd></div>' +
         '<div><dt>Клиент</dt><dd>' + escapeHtml(policy.client_name) + '</dd></div>' +
       '</dl>' +
       (policy.notes ? '<div class="policy-notes"><h4>Заметки</h4><p>' + escapeHtml(policy.notes) + '</p></div>' : '') +
@@ -228,7 +228,7 @@
   }
 
   async function renew(policy, button) {
-    if (!window.confirm('Создать заявку на продление полиса ' + (policy.policy_number || '') + '?')) return;
+    if (!window.confirm('Создать задачу на продление полиса ' + (policy.policy_number || '') + '?')) return;
     button.disabled = true;
     try {
       const response = await fetch('/api/policies/' + policy.id + '/renew', { method: 'POST' });

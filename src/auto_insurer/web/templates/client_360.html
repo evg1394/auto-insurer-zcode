@@ -8,7 +8,7 @@
 </head>
 <body>
 <div class="app-shell">
-<aside class="sidebar"><div class="brand"><div class="brand-mark"><img src="{{ url_for('static', path='/logo.png') }}?v=20261215-2" alt="Auto Insurer" width="36" height="36"></div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM · <button class="version-link" type="button" data-check-update title="Проверить обновления">v{{ app_version }}</button></div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/summary">Сводка дня</a><a class="nav-item active" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item" href="/calendar">Календарь</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item" href="/renewals">Продления</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a><a class="nav-item" href="/help">Справка</a><a class="nav-item" href="/about">О программе</a></nav><div class="sidebar-footer theme-entry"><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Тема</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
+<aside class="sidebar"><div class="brand"><div class="brand-mark"><img src="{{ url_for('static', path='/logo.png') }}?v=20261215-2" alt="Auto Insurer" width="36" height="36"></div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM · <button class="version-link" type="button" data-check-update title="Проверить обновления">v{{ app_version }}</button></div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/summary">Сводка дня</a><a class="nav-item active" href="/clients">Клиенты</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item" href="/calendar">Календарь</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item" href="/renewals">Продления</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a><a class="nav-item" href="/help">Справка</a><a class="nav-item" href="/about">О программе</a></nav><div class="sidebar-footer theme-entry"><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Тема</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
 <main class="main-content client360-page">
 <header class="client360-header">
 <div class="client360-identity">
@@ -113,8 +113,8 @@
 </section>
 
 <section class="client360-card">
-<h2>Заявки</h2>
-{% if overview.requests %}<div class="client360-rows">{% for request in overview.requests[:6] %}<div class="client360-row"><span><a class="client360-link" href="/requests/{{ request.id }}">{{ request.title }}</a></span><b><span class="status-pill" data-tone="{{ request_tones.get(request.status, 'neutral') }}">{{ request_labels.get(request.status, request.status) }}</span></b></div>{% endfor %}</div>{% else %}<p class="client360-empty">Заявок ещё нет.</p>{% endif %}
+<h2>Задачи</h2>
+{% if overview.requests %}<div class="client360-rows">{% for request in overview.requests[:6] %}<div class="client360-row"><span><a class="client360-link" href="/requests/{{ request.id }}">{{ request.title }}</a></span><b><span class="status-pill" data-tone="{{ request_tones.get(request.status, 'neutral') }}">{{ request_labels.get(request.status, request.status) }}</span></b></div>{% endfor %}</div>{% else %}<p class="client360-empty">Задач ещё нет.</p>{% endif %}
 </section>
 
 <section class="client360-card">
@@ -162,7 +162,7 @@
 <section class="client360-card">
 <h2>Быстрые действия</h2>
 <div class="client360-quick">
-<a class="button button-primary" href="/clients?newRequest=1&clientId={{ overview.client.id }}">Создать заявку</a>
+<a class="button button-primary" href="/clients?newRequest=1&clientId={{ overview.client.id }}">Создать задачу</a>
 <a class="button button-secondary" href="{{ overview.edit_url }}">Изменить данные</a>
 <a class="button button-secondary" href="/tasks">Задачи</a>
 <a class="button button-secondary" href="/policies?q={{ overview.name }}">Полисы</a>
@@ -176,7 +176,7 @@
 <div class="policy-drawer-backdrop" data-policy-drawer hidden><aside class="policy-drawer" role="dialog" aria-modal="true" aria-labelledby="policy-drawer-title"><div class="policy-drawer-head"><div><p class="pipeline-eyebrow">ПОЛИС</p><h2 id="policy-drawer-title">Карточка полиса</h2></div><button class="icon-button" type="button" data-policy-close aria-label="Закрыть">×</button></div><div class="policy-drawer-body" data-policy-body><p class="muted">Загружаю…</p></div></aside></div>
 <div class="message-drawer-backdrop" data-message-drawer data-client-id="{{ overview.client.id }}" hidden><aside class="message-drawer" role="dialog" aria-modal="true" aria-labelledby="message-drawer-title"><div class="message-drawer-head"><div><p class="pipeline-eyebrow">СООБЩЕНИЕ КЛИЕНТУ</p><h2 id="message-drawer-title">Написать клиенту</h2></div><button class="icon-button" type="button" data-message-close aria-label="Закрыть">×</button></div>
 <label class="message-field">Шаблон<select data-message-template></select></label>
-<label class="message-field">С чем связано<select data-message-context><option value="">Просто клиент</option>{% for policy in overview.policies_active %}<option value="policy:{{ policy.id }}">{{ policy.insurer_name }}{% if policy.product_name %} · {{ policy.product_name }}{% endif %}{% if policy.policy_number %} · {{ policy.policy_number }}{% endif %}</option>{% endfor %}{% for request in overview.requests %}<option value="request:{{ request.id }}">Заявка: {{ request.title }}</option>{% endfor %}</select></label>
+<label class="message-field">С чем связано<select data-message-context><option value="">Просто клиент</option>{% for policy in overview.policies_active %}<option value="policy:{{ policy.id }}">{{ policy.insurer_name }}{% if policy.product_name %} · {{ policy.product_name }}{% endif %}{% if policy.policy_number %} · {{ policy.policy_number }}{% endif %}</option>{% endfor %}{% for request in overview.requests %}<option value="request:{{ request.id }}">Задача: {{ request.title }}</option>{% endfor %}</select></label>
 <label class="message-field">Текст<textarea data-message-text rows="10" maxlength="4000"></textarea></label>
 <p class="message-hint">CRM откроет WhatsApp или Telegram с готовым текстом — отправить нужно вам. Факт отправки сохранится в ленте клиента.</p>
 <div class="message-actions"><button class="button button-primary" type="button" data-message-whatsapp>WhatsApp</button><button class="button button-secondary" type="button" data-message-telegram>Telegram</button><button class="button button-secondary" type="button" data-message-copy>Скопировать текст</button><a class="button button-secondary" href="/settings/templates" target="_blank" rel="noopener">Шаблоны</a></div>

@@ -101,7 +101,7 @@
       const link = document.createElement('a');
       link.className = 'button button-secondary';
       link.href = `/requests/${policy.request_id}`;
-      link.textContent = 'Открыть заявку';
+      link.textContent = 'Открыть задачу';
       row.append(link);
     }
     return row;
@@ -117,7 +117,7 @@
     what.className = 'client-history-what';
     const link = document.createElement('a');
     link.href = `/requests/${entry.request_id}`;
-    link.textContent = entry.request_title || 'Заявка';
+    link.textContent = entry.request_title || 'Задача';
     const move = document.createElement('span');
     const from = entry.from_status ? (STATUS[entry.from_status] || entry.from_status) : 'начало';
     const to = STATUS[entry.to_status] || entry.to_status;
@@ -141,7 +141,7 @@
     if (!response.ok) throw new Error();
     const policies = await response.json();
     if (!policies.length) {
-      showEmpty(policiesList, 'Полисов пока нет. Он появится, когда вы запишете полис по заявке.');
+      showEmpty(policiesList, 'Полисов пока нет. Он появится, когда вы запишете полис по задаче.');
       return;
     }
     policiesList.replaceChildren(...policies.map(policyRow));
@@ -152,7 +152,7 @@
     if (!response.ok) throw new Error();
     const entries = await response.json();
     if (!entries.length) {
-      showEmpty(historyList, 'История появится, когда заявки клиента начнут менять статус.');
+      showEmpty(historyList, 'История появится, когда задачи клиента начнут менять статус.');
       return;
     }
     historyList.replaceChildren(...entries.map(historyRow));

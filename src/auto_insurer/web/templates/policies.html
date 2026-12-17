@@ -8,9 +8,9 @@
 </head>
 <body>
 <div class="app-shell">
-<aside class="sidebar"><div class="brand"><div class="brand-mark"><img src="{{ url_for('static', path='/logo.png') }}?v=20261215-2" alt="Auto Insurer" width="36" height="36"></div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM · <button class="version-link" type="button" data-check-update title="Проверить обновления">v{{ app_version }}</button></div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/summary">Сводка дня</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item" href="/calendar">Календарь</a><a class="nav-item active" href="/policies">Полисы</a><a class="nav-item" href="/renewals">Продления</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a><a class="nav-item" href="/help">Справка</a><a class="nav-item" href="/about">О программе</a></nav><div class="sidebar-footer theme-entry"><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Тема</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
+<aside class="sidebar"><div class="brand"><div class="brand-mark"><img src="{{ url_for('static', path='/logo.png') }}?v=20261215-2" alt="Auto Insurer" width="36" height="36"></div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM · <button class="version-link" type="button" data-check-update title="Проверить обновления">v{{ app_version }}</button></div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/summary">Сводка дня</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item" href="/calendar">Календарь</a><a class="nav-item active" href="/policies">Полисы</a><a class="nav-item" href="/renewals">Продления</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a><a class="nav-item" href="/help">Справка</a><a class="nav-item" href="/about">О программе</a></nav><div class="sidebar-footer theme-entry"><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Тема</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
 <main class="main-content directory-page">
-<header class="topbar"><div><p class="pipeline-eyebrow">ПОРТФЕЛЬ</p><h1>Полисы</h1><p>Все выданные полисы в одном списке. Отфильтруйте по страховой, статусу и сроку, откройте клиента или заявку.</p></div></header>
+<header class="topbar"><div><p class="pipeline-eyebrow">ПОРТФЕЛЬ</p><h1>Полисы</h1><p>Все выданные полисы в одном списке. Отфильтруйте по страховой, статусу и сроку, откройте клиента или задачу.</p></div></header>
 
 <section class="analytics-metrics">
 <div class="metric"><div class="metric-label">Полисов в списке</div><div class="metric-value">{{ directory.total }}</div></div>
@@ -34,13 +34,13 @@
 {% if directory.rows %}
 <div class="table-wrap directory-table-wrap">
 <table class="directory-table">
-<thead><tr><th>Полис</th><th>Страховая и продукт</th><th>Клиент, авто и заявка</th><th>Срок</th><th>Премия · КВ, ₽</th><th>Оплата</th></tr></thead>
+<thead><tr><th>Полис</th><th>Страховая и продукт</th><th>Клиент, авто и задача</th><th>Срок</th><th>Премия · КВ, ₽</th><th>Оплата</th></tr></thead>
 <tbody>
 {% for row in directory.rows %}
 <tr class="directory-row">
 <td><div class="directory-main"><button class="policy-link-button" type="button" data-policy-open="{{ row.id }}">{% if row.policy_number %}{{ row.policy_number }}{% else %}Без номера{% endif %}</button></div><span class="status-pill" data-tone="{% if row.status in ('issued', 'active') %}mint{% elif row.status == 'expired' %}gold{% else %}burgundy{% endif %}">{{ row.status_label }}</span>{% if row.is_external %} <span class="tag">внешний</span>{% endif %}</td>
 <td><div class="directory-main">{{ row.insurer_name }}</div><div class="directory-meta">{{ row.product_name or 'Продукт не указан' }}</div></td>
-<td><div><a class="directory-link" href="{{ row.client_url }}">{{ row.client_name }}</a></div>{% if row.vehicle_name %}<div class="directory-meta">Авто: {{ row.vehicle_name }}</div>{% endif %}<div class="directory-meta">{% if row.request_url %}<a href="{{ row.request_url }}">Заявка {{ row.request_title or '' }}</a>{% elif row.is_external %}Полис оформлен не у нас{% else %}Заявка не указана{% endif %}</div></td>
+<td><div><a class="directory-link" href="{{ row.client_url }}">{{ row.client_name }}</a></div>{% if row.vehicle_name %}<div class="directory-meta">Авто: {{ row.vehicle_name }}</div>{% endif %}<div class="directory-meta">{% if row.request_url %}<a href="{{ row.request_url }}">Задача {{ row.request_title or '' }}</a>{% elif row.is_external %}Полис оформлен не у нас{% else %}Задача не указана{% endif %}</div></td>
 <td class="directory-nowrap"><div>{{ row.start_date.strftime('%d.%m.%Y') }} — {{ row.end_date.strftime('%d.%m.%Y') }}</div><div class="directory-meta{% if row.status in ('issued', 'active') and row.days_left <= 30 %} is-urgent{% endif %}">{{ row.days_text }}</div></td>
 <td class="directory-number">{{ row.premium_text }}<div class="directory-meta">{% if row.commission_amount is not none %}КВ {{ row.commission_text }}{% else %}КВ не указан{% endif %}</div></td>
 <td><span class="status-pill" data-tone="{% if row.payment_status == 'paid' %}mint{% elif row.payment_status == 'refunded' %}burgundy{% else %}gold{% endif %}">{{ row.payment_label }}</span></td>
@@ -51,7 +51,7 @@
 </div>
 {% if directory.limited %}<p class="directory-note">Показаны первые {{ directory.total }} полисов. Уточните фильтры, чтобы сузить список.</p>{% endif %}
 {% else %}
-<div class="directory-empty"><strong>Полисов не найдено.</strong><p>Измените фильтры или запишите полис в заявке — он появится здесь автоматически.</p><a class="button button-secondary" href="/policies">Сбросить фильтры</a></div>
+<div class="directory-empty"><strong>Полисов не найдено.</strong><p>Измените фильтры или запишите полис в задаче — он появится здесь автоматически.</p><a class="button button-secondary" href="/policies">Сбросить фильтры</a></div>
 {% endif %}
 </section>
 </main></div>

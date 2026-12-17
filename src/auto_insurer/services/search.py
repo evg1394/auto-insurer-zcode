@@ -39,10 +39,10 @@ def request_results(session: Session, text: str, limit: int) -> list[SearchResul
             SearchResultRead(
                 kind="request",
                 id=request_id,
-                title=title or "Заявка",
+                title=title or "Задача",
                 subtitle=client_name,
                 url=f"/requests/{request_id}",
-                match_type="Заявка",
+                match_type="Задача",
                 match_value=title or "",
             )
         )

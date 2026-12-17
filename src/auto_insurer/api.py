@@ -2190,7 +2190,7 @@ def maintenance_delete_requests(
 ) -> dict[str, object]:
     """Delete every request, after an automatic safety copy. Policies and tasks are kept."""
     if not payload.confirm:
-        raise HTTPException(status_code=400, detail="Удаление заявок не подтверждено.")
+        raise HTTPException(status_code=400, detail="Удаление задач не подтверждено.")
     try:
         return delete_all_requests(session)
     except MaintenanceError as error:

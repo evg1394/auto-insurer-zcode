@@ -122,7 +122,7 @@ def replace_request_document_selections(
     applicable_ids = {document.id for document in applicable}
     if not unique_ids.issubset(applicable_ids):
         raise ValueError(
-            "Можно выбрать только документы участников заявки и документы выбранного транспортного средства."
+            "Можно выбрать только документы участников задачи и документы выбранного транспортного средства."
         )
 
     session.execute(

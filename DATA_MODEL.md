@@ -1,5 +1,16 @@
 # Auto Insurer CRM — Data Model
 
+## 0. User-facing terminology (0.3.0)
+
+The interface uses one entity — **Task**:
+
+- a policy-issue task (`requests` table, with its participants, objects, snapshots, calculations, quotes and
+  policies) has the seven insurance stages;
+- a simple task (`tasks` table) has the stages Новая / В работе / Выполнена / Отменена and the types
+  renewal, call, greeting, other.
+
+Both kinds are shown in one list on the «Задачи» page; the stage board is a view inside that section.
+
 ## 1. Database principles
 
 The database is SQLite (WAL) with a normalized relational core and JSON fields only where

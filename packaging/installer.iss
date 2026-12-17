@@ -1,5 +1,5 @@
 #define MyAppName "AutoInsurer CRM"
-#define MyAppVersion "0.2.2"
+#define MyAppVersion "0.3.0"
 #define MyAppPublisher "AutoInsurer"
 #define MyAppPython "python\pythonw.exe"
 

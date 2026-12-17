@@ -11,8 +11,11 @@ from datetime import date, timedelta
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..models import Client, InsuranceRequest
+from .request_statuses import STATUS_LABELS as REQUEST_STATUS_LABELS
 from .task_dependencies import dependency_links
 from .tasks import list_tasks, task_counts
 
@@ -23,9 +26,11 @@ STATUS_LABELS = {
     "cancelled": "Отменена",
 }
 TYPE_LABELS = {
-    "general": "Обычная",
-    "renewal": "Пролонгация",
-    "follow_up": "Связаться с клиентом",
+    "policy": "Оформление полиса",
+    "renewal": "Продление",
+    "follow_up": "Звонок",
+    "greeting": "Поздравление",
+    "general": "Другое",
 }
 STATUS_OPTIONS = (
     ("active", "Активные"),
@@ -41,11 +46,39 @@ PERIOD_OPTIONS = (
     ("week", "Следующие 7 дней"),
 )
 TYPE_OPTIONS = (
-    ("general", "Обычная"),
-    ("renewal", "Пролонгация"),
-    ("follow_up", "Связаться с клиентом"),
+    ("policy", "Оформление полиса"),
+    ("renewal", "Продление"),
+    ("follow_up", "Звонок"),
+    ("greeting", "Поздравление"),
+    ("general", "Другое"),
 )
 DEFAULT_LIMIT = 500
+
+POLICY_STATUS = {
+    "draft": "open",
+    "awaiting_documents": "in_progress",
+    "calculating": "in_progress",
+    "quote_sent": "in_progress",
+    "underwriting": "in_progress",
+    "awaiting_payment": "in_progress",
+    "issued": "completed",
+    "won": "completed",
+    "refused": "cancelled",
+    "cancelled": "cancelled",
+}
+
+INSURANCE_TYPE_LABELS = {
+    "osago": "ОСАГО",
+    "kasko": "КАСКО",
+    "mortgage": "Ипотечное страхование",
+    "accident": "НС",
+    "travel": "Путешествия",
+    "property": "ИФЛ",
+    "dms": "ДМС",
+    "ifl": "ИФЛ",
+    "vzr": "ВЗР",
+    "other": "Страхование",
+}
 
 
 @dataclass(frozen=True)
@@ -85,18 +118,24 @@ class TaskRow:
     request_title: str | None
     description: str | None
     days_left: int
+    is_policy: bool = False
+    status_label_override: str | None = None
+    policy_insurance_label: str | None = None
 
     @property
     def status_label(self) -> str:
-        return STATUS_LABELS.get(self.status, self.status)
+        return self.status_label_override or STATUS_LABELS.get(self.status, self.status)
 
     @property
     def type_label(self) -> str:
-        return TYPE_LABELS.get(self.task_type, self.task_type or "Обычная")
+        if self.is_policy:
+            base = TYPE_LABELS["policy"]
+            return f"{base} · {self.policy_insurance_label}" if self.policy_insurance_label else base
+        return TYPE_LABELS.get(self.task_type, self.task_type or "Другое")
 
     @property
     def is_new(self) -> bool:
-        return self.status == "open"
+        return not self.is_policy and self.status == "open"
 
     @property
     def is_in_progress(self) -> bool:
@@ -108,11 +147,11 @@ class TaskRow:
 
     @property
     def is_overdue(self) -> bool:
-        return self.is_active and self.days_left < 0
+        return not self.is_policy and self.is_active and self.days_left < 0
 
     @property
     def is_today(self) -> bool:
-        return self.is_active and self.days_left == 0
+        return not self.is_policy and self.is_active and self.days_left == 0
 
     @property
     def recurrence_label(self) -> str:
@@ -120,6 +159,12 @@ class TaskRow:
 
     @property
     def days_text(self) -> str:
+        if self.is_policy:
+            if self.days_left < 0:
+                return f"срок истёк {abs(self.days_left)} дн. назад"
+            if self.days_left == 0:
+                return "заканчивается сегодня"
+            return f"до окончания {self.days_left} дн."
         if self.days_left < 0:
             return f"просрочено на {abs(self.days_left)} дн."
         if self.days_left == 0:
@@ -135,6 +180,10 @@ class TaskRow:
         if self.request_id is None or self.client_id is None:
             return None
         return f"/requests/{self.request_id}"
+
+    @property
+    def policy_url(self) -> str | None:
+        return f"/requests/{self.id}" if self.is_policy else None
 
 
 @dataclass
@@ -242,6 +291,99 @@ def _period_window(filters: TaskFilter, reference: date) -> tuple[date | None, d
     return None, None
 
 
+def _client_name(client: Client | None) -> str | None:
+    if client is None:
+        return None
+    if getattr(client, "client_type", "person") == "organization":
+        return client.organization_name or "Без имени"
+    name = " ".join(
+        part for part in (client.last_name, client.first_name, client.middle_name) if part
+    ).strip()
+    return name or "Без имени"
+
+
+def _policy_rows(session: Session, filters: TaskFilter, reference: date) -> list[TaskRow]:
+    if filters.task_type not in ("", "policy"):
+        return []
+    due_from, due_to = _period_window(filters, reference)
+    rows: list[TaskRow] = []
+    query = select(InsuranceRequest, Client).join(Client, InsuranceRequest.client_id == Client.id)
+    for request, client in session.execute(query).all():
+        category = POLICY_STATUS.get(request.status, "open")
+        if filters.status == "active":
+            if category not in ("open", "in_progress"):
+                continue
+        elif filters.status != "all" and category != filters.status:
+            continue
+        insurance = INSURANCE_TYPE_LABELS.get(request.insurance_type, request.insurance_type)
+        name = _client_name(client)
+        title = request.title or f"{insurance} — {name or 'Без имени'}"
+        if filters.q:
+            haystack = " ".join((title, name or "", insurance)).casefold()
+            if filters.q.casefold() not in haystack:
+                continue
+        created = request.created_at.date() if request.created_at else reference
+        start = request.start_date or created
+        due = request.end_date or request.start_date or created
+        if due_from and due < due_from:
+            continue
+        if due_to and due > due_to:
+            continue
+        rows.append(
+            TaskRow(
+                id=request.id,
+                title=title,
+                status=category,
+                task_type="policy",
+                start_date=start,
+                due_date=due,
+                recurrence="none",
+                client_id=request.client_id,
+                client_name=name,
+                request_id=None,
+                request_title=None,
+                description=request.comment,
+                days_left=(due - reference).days,
+                is_policy=True,
+                status_label_override=REQUEST_STATUS_LABELS.get(request.status, request.status),
+                policy_insurance_label=insurance,
+            )
+        )
+    return rows
+
+
+def _policy_counts(session: Session, reference: date) -> dict[str, int]:
+    counts = {
+        "total": 0, "active": 0, "new": 0, "in_progress": 0, "completed": 0,
+        "overdue": 0, "today": 0, "week": 0,
+    }
+    week_end = reference + timedelta(days=7)
+    for request in session.scalars(select(InsuranceRequest)).all():
+        category = POLICY_STATUS.get(request.status, "open")
+        counts["total"] += 1
+        if category in ("open", "in_progress"):
+            counts["active"] += 1
+        if category in counts:
+            counts[category] += 1
+        if category in ("open", "in_progress"):
+            created = request.created_at.date() if request.created_at else reference
+            due = request.end_date or request.start_date or created
+            if due < reference:
+                counts["overdue"] += 1
+            elif due == reference:
+                counts["today"] += 1
+            elif due <= week_end:
+                counts["week"] += 1
+    return counts
+
+
+def _combined_counts(session: Session, reference: date) -> dict[str, int]:
+    counts = task_counts(session, today=reference)
+    for key, value in _policy_counts(session, reference).items():
+        counts[key] = counts.get(key, 0) + value
+    return counts
+
+
 def task_directory(
     session: Session,
     filters: TaskFilter | None = None,
@@ -257,7 +399,7 @@ def task_directory(
         statuses = ["open", "in_progress"]
     elif filters.status != "all":
         statuses = [filters.status]
-    tasks = list_tasks(
+    tasks = [] if filters.task_type == "policy" else list_tasks(
         session,
         statuses=statuses,
         task_type=filters.task_type or None,
@@ -266,12 +408,16 @@ def task_directory(
         query=filters.q,
         limit=limit,
     )
+    rows = _to_rows(tasks, reference) + _policy_rows(session, filters, reference)
+    rows.sort(key=lambda row: (row.due_date, row.start_date, row.title))
+    limited = len(rows) >= limit
+    rows = rows[:limit]
     return TaskDirectory(
-        rows=_to_rows(tasks, reference),
+        rows=rows,
         filter=filters,
-        counts=task_counts(session, today=reference),
-        shown=len(tasks),
-        limited=len(tasks) >= limit,
+        counts=_combined_counts(session, reference),
+        shown=len(rows),
+        limited=limited,
         today=reference,
     )
 

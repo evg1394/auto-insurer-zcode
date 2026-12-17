@@ -98,25 +98,25 @@
         if (!ids.length) return say('Отметьте хотя бы одного клиента.', true);
         if (!window.confirm('Удалить выбранных клиентов: ' + ids.length + '? Это действие нельзя отменить.')) return;
         const result = await post('/api/maintenance/clients/delete', { confirm: true, client_ids: ids });
-        say('Удалено клиентов: ' + result.clients + ', заявок: ' + result.requests +
+        say('Удалено клиентов: ' + result.clients + ', задач: ' + result.requests +
           ', полисов: ' + result.policies + ', документов: ' + result.documents + '.' + safetyLine(result));
         selected.clear();
         await loadClients(search.value.trim());
         return;
       }
       if (action === 'clients-all') {
-        if (!window.confirm('Удалить ВСЕХ клиентов вместе с заявками, полисами и документами? Это действие нельзя отменить.')) return;
+        if (!window.confirm('Удалить ВСЕХ клиентов вместе с задачами, полисами и документами? Это действие нельзя отменить.')) return;
         const result = await post('/api/maintenance/clients/delete', { confirm: true, client_ids: null });
-        say('Удалено клиентов: ' + result.clients + ', заявок: ' + result.requests +
+        say('Удалено клиентов: ' + result.clients + ', задач: ' + result.requests +
           ', полисов: ' + result.policies + '.' + safetyLine(result));
         selected.clear();
         await loadClients(search.value.trim());
         return;
       }
       if (action === 'requests') {
-        if (!window.confirm('Удалить все заявки? История статусов и расчёты удалятся тоже.')) return;
+        if (!window.confirm('Удалить все задачи? История статусов и расчёты удалятся тоже.')) return;
         const result = await post('/api/maintenance/requests/delete', { confirm: true });
-        say('Удалено заявок: ' + result.deleted + '.' + safetyLine(result));
+        say('Удалено задач: ' + result.deleted + '.' + safetyLine(result));
         return;
       }
       if (action === 'tasks') {
@@ -133,7 +133,7 @@
       }
       if (action === 'reset') {
         const phrase = window.prompt(
-          'Полный сброс удалит всех клиентов, заявки, полисы, задачи и документы.\n' +
+          'Полный сброс удалит всех клиентов, задачи, полисы, задачи и документы.\n' +
           'Настройки и шаблоны останутся.\n\nВведите слово УДАЛИТЬ, чтобы продолжить:'
         );
         if (phrase === null) return;

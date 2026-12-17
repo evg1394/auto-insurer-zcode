@@ -152,9 +152,9 @@ def _resolve_request(session: Session, client_id: UUID | None, request_id: UUID 
         return client_id, None
     request = session.get(InsuranceRequest, request_id)
     if request is None:
-        raise ValueError("Заявка не найдена.")
+        raise ValueError("Задача не найдена.")
     if client_id is not None and client_id != request.client_id:
-        raise ValueError("Заявка не относится к выбранному клиенту.")
+        raise ValueError("Задача не относится к выбранному клиенту.")
     return request.client_id, request
 
 

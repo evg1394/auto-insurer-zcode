@@ -24,14 +24,14 @@
 </header>
 
 <section class="print-block">
-<h2>Параметры заявки</h2>
+<h2>Параметры задачи</h2>
 <dl class="print-grid">
 <div><dt>Страхователь</dt><dd>{{ card.client_name }}</dd></div>
 <div><dt>Вид страхования</dt><dd>{{ insurance_type_label }}</dd></div>
 <div><dt>Начало действия</dt><dd>{% if card.start_date %}{{ card.start_date.strftime('%d.%m.%Y') }}{% else %}—{% endif %}</dd></div>
 <div><dt>Окончание действия</dt><dd>{% if card.end_date %}{{ card.end_date.strftime('%d.%m.%Y') }}{% else %}—{% endif %}</dd></div>
-<div><dt>Статус заявки</dt><dd>{{ status_label }}</dd></div>
-<div><dt>Номер заявки</dt><dd>{{ card.id }}</dd></div>
+<div><dt>Статус задачи</dt><dd>{{ status_label }}</dd></div>
+<div><dt>Номер задачи</dt><dd>{{ card.id }}</dd></div>
 </dl>
 </section>
 

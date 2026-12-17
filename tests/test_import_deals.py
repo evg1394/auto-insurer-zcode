@@ -86,4 +86,4 @@ def test_import_page_offers_deals_and_describes_them():
     assert 'id="import-to-deals"' in page
     script = (STATIC / "import.js").read_text(encoding="utf-8")
     assert "state.kind !== 'deals'" in script
-    assert "Сделки импортируются как заявки" in script
+    assert "Сделки импортируются как задачи" in script

@@ -51,9 +51,13 @@ class FakeSession:
 
     def scalars(self, statement):
         self._compile(statement)
-        if "task_dependencies" in str(statement):
+        if "task_dependencies" in str(statement) or "FROM requests" in str(statement):
             return _Result([])
         return _Result(self._tasks)
+
+    def execute(self, statement):
+        self._compile(statement)
+        return _Result([])
 
     def scalar(self, statement):
         self._compile(statement)
@@ -98,7 +102,7 @@ def test_task_filter_defaults_and_rejects_unknown_values():
 def test_task_row_labels_days_and_links():
     row = TaskRow(**_task_dict(status="open", due_date=date(2026, 11, 16)), days_left=-2)
     assert row.status_label == "Новая"
-    assert row.type_label == "Пролонгация"
+    assert row.type_label == "Продление"
     assert row.is_overdue and not row.is_today
     assert row.days_text == "просрочено на 2 дн."
     assert row.recurrence_label == " · ежегодно"
@@ -293,7 +297,6 @@ def test_tasks_page_renders_rows_filters_metrics_and_actions(monkeypatch):
     assert response.status_code == 200
     body = response.text
     assert "Продлить ОСАГО" in body and "Иванов Иван" in body
-    assert "Заявка: ОСАГО Toyota" in body
     assert 'class="button button-primary task-start"' in body
     assert 'class="button button-secondary task-cancel"' in body
     assert 'class="nav-item active" href="/tasks"' in body
@@ -334,6 +337,50 @@ def test_task_board_groups_rows_by_status(monkeypatch):
     assert [len(column.rows) for column in board.columns] == [2, 1, 1]
     # the status filter is replaced by the columns themselves
     assert captured["statuses"] == ["open", "in_progress", "completed"]
+
+
+def test_task_list_includes_policy_issues_as_tasks(tmp_path):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from auto_insurer.db import Base
+    from auto_insurer.models import Client, InsuranceRequest
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'tasks.db'}")
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        client = Client(client_type="person", last_name="Иванов", first_name="Иван")
+        session.add(client)
+        session.flush()
+        request = InsuranceRequest(
+            client_id=client.id, insurance_type="osago", status="calculating",
+            title="ОСАГО — Иванов Иван", start_date=date(2026, 11, 1), end_date=date(2027, 10, 31),
+        )
+        session.add(request)
+        session.commit()
+        directory = task_directory(session, TaskFilter(status="all"), today=date(2026, 11, 18))
+        policy_rows = [row for row in directory.rows if row.is_policy]
+        assert len(policy_rows) == 1
+        row = policy_rows[0]
+        assert row.title == "ОСАГО — Иванов Иван"
+        assert row.type_label == "Оформление полиса · ОСАГО"
+        assert row.status_label == "Расчёт"
+        assert row.policy_url == f"/requests/{request.id}"
+
+        only_policy = task_directory(
+            session, TaskFilter(status="all", task_type="policy"), today=date(2026, 11, 18)
+        )
+        assert only_policy.rows and all(item.is_policy for item in only_policy.rows)
+        assert only_policy.counts["active"] == 1
+
+
+def test_tasks_page_links_the_stage_board_and_creates_policy_tasks():
+    page = (TEMPLATES / "tasks.html").read_text(encoding="utf-8")
+    assert 'href="/pipeline"' in page and "Доска по этапам" in page
+    assert "new-policy-task-button" in page and "request_modal.html" in page
+    assert "request-ui.js" in page
+    for path in TEMPLATES.glob("*.html"):
+        assert "Воронка" not in path.read_text(encoding="utf-8"), path.name
 
 
 def test_tasks_page_renders_the_kanban_board(monkeypatch):
@@ -550,6 +597,6 @@ def test_task_edit_form_exposes_the_manual_schedule_flag():
 def test_task_ui_asset_is_versioned_everywhere():
     for name in ("clients.html", "request_page.html", "index.html", "pipeline.html", "tasks.html"):
         page = (TEMPLATES / name).read_text(encoding="utf-8")
-        assert "task-ui.js') }}?v=20261202-9" in page, name
+        assert "task-ui.js') }}?v=20261217-2" in page, name
     api = (ROOT / "src/auto_insurer/web.py").read_text(encoding="utf-8")
     assert "task-ui.js" not in api  # render_page no longer injects it
