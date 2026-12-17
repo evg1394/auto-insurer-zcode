@@ -133,7 +133,7 @@ def _request_license_payload(role_data: dict | None) -> DriverLicenseCreate | No
         return None
     number = (role_data.get("license_number") or "").strip()
     issue_date = role_data.get("license_issue_date")
-    if not number or not issue_date:
+    if not number:
         return None
     dates = role_data.get("category_experience_start_dates") or {}
     categories = [

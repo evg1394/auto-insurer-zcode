@@ -79,11 +79,11 @@ def test_request_licence_payload_maps_current_fields_and_categories():
     ]
 
 
-def test_request_licence_payload_is_skipped_without_number_or_date():
+def test_request_licence_payload_is_skipped_without_number():
     assert driver_licenses._request_license_payload({}) is None
     assert driver_licenses._request_license_payload(_role_data(license_number="")) is None
-    assert driver_licenses._request_license_payload(_role_data(license_issue_date="")) is None
     assert driver_licenses._request_license_payload(None) is None
+    assert driver_licenses._request_license_payload(_role_data(license_issue_date=None)) is not None
 
 
 def test_same_current_licence_is_compared_by_number_date_and_categories():
@@ -158,3 +158,26 @@ def test_only_the_first_driver_is_marked_primary_when_saving():
     assert "renderDriverData(row, {})" in script  # changing the driver clears the old client's licence
     assert "licenseAutoFilled" in script  # unchecking «Указать предыдущее ВУ» must stick
     assert "delete row.dataset.licenseAutoFilled" in script
+
+
+def test_issue_date_is_optional_for_a_driver_licence():
+    from auto_insurer.schemas import DriverLicenseCreate, DriverLicenseData
+
+    data = DriverLicenseCreate(series="9909", number="123456")
+    assert data.issue_date is None
+    request_data = DriverLicenseData(
+        license_series="9909", license_number="123456",
+        category_experience_start_dates={"B": "2012-03-04"},
+    )
+    assert "license_issue_date" not in request_data.model_dump(mode="json", exclude_none=True)
+
+
+def test_request_ui_can_add_a_new_driver_as_a_client():
+    script = (STATIC / "request-ui.js").read_text(encoding="utf-8")
+    for needle in (
+        "__new__", "data-create-driver-client", "Создать водителя", "/api/clients",
+        "driverClientOptions", "Новый водитель",
+    ):
+        assert needle in script, needle
+    assert "!data?.license_issue_date" not in script
+    assert "if (!data?.license_number)" in script

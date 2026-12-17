@@ -16,7 +16,7 @@
 
   function escapeHtml(value) { return String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;'); }
   function formatDate(value) { return value ? new Date(`${value}T00:00:00`).toLocaleDateString('ru-RU') : '—'; }
-  function formatTaskType(value) { return ({request:'По заявке',general:'Обычная',renewal:'Пролонгация',follow_up:'Связаться с клиентом'})[value] || value || '—'; }
+function formatTaskType(value) { return ({general:'Обычная',renewal:'Пролонгация',follow_up:'Связаться с клиентом'})[value] || value || '—'; }
   function showToast(message) { document.querySelector('.task-toast')?.remove(); const toast=document.createElement('div'); toast.className='task-toast'; toast.textContent=message; document.body.appendChild(toast); setTimeout(()=>toast.remove(),2200); }
 
   let taskEditReturnModal = null;

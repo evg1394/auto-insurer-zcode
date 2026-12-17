@@ -510,7 +510,7 @@ class DriverLicenseCreate(BaseModel):
     license_country: str | None = Field(default=None, max_length=100)
     series: str | None = Field(default=None, max_length=20)
     number: str = Field(min_length=1, max_length=20)
-    issue_date: date
+    issue_date: date | None = None
     expiry_date: date | None = None
     issued_by: str | None = Field(default=None, max_length=255)
     holder_last_name: str | None = Field(default=None, max_length=100)
@@ -553,7 +553,7 @@ class DriverLicenseRead(BaseModel):
     license_country: str | None
     series: str | None
     number: str
-    issue_date: date
+    issue_date: date | None
     expiry_date: date | None
     issued_by: str | None
     holder_last_name: str | None
@@ -815,8 +815,6 @@ class DriverLicenseData(BaseModel):
                     raise ValueError("Серия ВУ должна содержать 4 цифры.")
                 if not self.license_number or not fullmatch(DRIVER_LICENSE_NUMBER_PATTERN, self.license_number):
                     raise ValueError("Номер ВУ должен содержать 6 цифр.")
-            if self.license_issue_date is None:
-                raise ValueError("Для ВУ укажите дату выдачи.")
             if self.category_experience_start_dates:
                 invalid_categories = set(self.category_experience_start_dates) - set(DRIVER_LICENSE_CATEGORIES)
                 if invalid_categories:

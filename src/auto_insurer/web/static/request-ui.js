@@ -231,6 +231,9 @@
       '.request-participant-row{display:grid;grid-template-columns:minmax(0,1fr) 190px 34px;gap:8px;align-items:start}' +
       '.request-participant-row .remove-request-participant{font-size:20px}' +
       '.request-participant-data{grid-column:1 / -1;padding:10px 12px;border:1px solid #e5eaf0;border-radius:8px;background:#f8fafc}' +
+      '.driver-new-client{margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed #d5dee9}' +
+      '.driver-new-client-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}' +
+      '.driver-new-actions{margin-top:8px}' +
       '.driver-license-grid{display:grid;grid-template-columns:minmax(140px,.8fr) minmax(160px,.9fr) minmax(160px,.9fr) minmax(170px,.8fr);gap:8px;align-items:end}' +
       '.driver-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end;margin-top:8px}' +
       '.driver-foreign-field{grid-column:1 / -1}' +
@@ -243,7 +246,7 @@
       '.request-product-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}' +
       '.request-client-select,.request-role-select,.request-select{width:100%;padding:10px 11px;border:1px solid #e3e8ef;border-radius:8px;background:#fff;color:#1d2733;outline:none}' +
       '.request-derived{background:#eef3f7!important;color:#4b5b69}' +
-      '@media(max-width:760px){.driver-license-grid,.driver-previous-grid,.driver-previous-name-grid,.request-product-grid{grid-template-columns:1fr}.driver-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
+      '@media(max-width:760px){.driver-license-grid,.driver-previous-grid,.driver-previous-name-grid,.driver-new-client-grid,.request-product-grid{grid-template-columns:1fr}.driver-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
       '@media(max-width:650px){.request-participant-row{grid-template-columns:1fr}.request-participant-row .remove-request-participant{justify-self:end}}';
     document.head.appendChild(style);
   }
@@ -263,6 +266,16 @@
       escapeHtml(clientName(client)) + '</option>'
     );
     return '<option value="">Выберите клиента</option>' + options.join('');
+  }
+
+  function driverClientOptions(selectedId = '') {
+    const options = (allClients || []).map(client =>
+      '<option value="' + client.id + '" ' + (client.id === selectedId ? 'selected' : '') + '>' +
+      escapeHtml(clientName(client)) + '</option>'
+    );
+    return '<option value="">Выберите клиента</option>' + options.join('') +
+      '<option value="__new__"' + (selectedId === '__new__' ? ' selected' : '') +
+      '>➕ Новый водитель (вручную)</option>';
   }
 
   function insuranceContactsForClient(clientId) {
@@ -472,7 +485,7 @@
       ...[...participants.querySelectorAll('.request-participant-row')]
         .map(row => row.querySelector('.request-client-select')?.value),
     ].filter(Boolean);
-    const uniqueClientIds = [...new Set(clientIds)];
+    const uniqueClientIds = [...new Set(clientIds)].filter(id => id && id !== '__new__');
     const vehicle = getSelectedVehicle();
     if (!uniqueClientIds.length) {
       selectedRequestDocumentIds = new Set();
@@ -629,7 +642,7 @@
   }
 
   async function loadDriverLicenses(clientId) {
-    if (!clientId) return [];
+    if (!clientId || clientId === '__new__') return [];
     if (!driverLicenseCache.has(clientId)) {
       try {
         const response = await fetch('/api/clients/' + clientId + '/driver-licenses');
@@ -683,7 +696,7 @@
 
   async function hydrateDriverLicenses(row, data = {}) {
     const clientId = row.querySelector('.request-client-select')?.value;
-    if (!clientId) return;
+    if (!clientId || clientId === '__new__') return;
     const licenses = await loadDriverLicenses(clientId);
     if (!row.isConnected) return;
     const currentSelect = row.querySelector('.driver-saved-license');
@@ -806,13 +819,29 @@
     );
   }
 
+  function newDriverClientHtml() {
+    return (
+      '<div class="driver-new-client">' +
+      '<div class="field-hint">Новый водитель будет сразу добавлен в базу клиентов.</div>' +
+      '<div class="driver-new-client-grid">' +
+      '<label>Фамилия<input class="driver-new-last" maxlength="100" autocomplete="off"></label>' +
+      '<label>Имя<input class="driver-new-first" maxlength="100" autocomplete="off"></label>' +
+      '<label>Отчество<input class="driver-new-middle" maxlength="100" autocomplete="off"></label>' +
+      '<label>Телефон<input class="driver-new-phone" maxlength="18" placeholder="+7..." autocomplete="off"></label>' +
+      '</div>' +
+      '<div class="driver-new-actions"><button class="button button-secondary" type="button" data-create-driver-client>Создать водителя</button></div>' +
+      '<div class="form-error" data-new-driver-error hidden></div>' +
+      '</div>'
+    );
+  }
+
   function renderDriverData(row, data = {}) {
     const host = row.querySelector('.request-participant-data');
     if (!host) return;
     const clientId = row.querySelector('.request-client-select')?.value;
     const client = (allClients || []).find(item => item.id === clientId) || {};
     host.hidden = false;
-    host.innerHTML = currentLicenseHtml(data, client);
+    host.innerHTML = (clientId === '__new__' ? newDriverClientHtml() : '') + currentLicenseHtml(data, client);
     syncDriverFields(row);
     hydrateDriverLicenses(row, data);
   }
@@ -850,9 +879,12 @@
   }
 
   function validateParticipantData(item, vehicle) {
+    if (!item.clientId || item.clientId === '__new__') {
+      return 'Выберите водителя из списка или создайте нового.';
+    }
     const data = item.roleData;
-    if (!data?.license_number || !data?.license_issue_date) {
-      return 'У водителя ' + clientName(item.client) + ' заполните номер ВУ и дату выдачи.';
+    if (!data?.license_number) {
+      return 'У водителя ' + clientName(item.client) + ' заполните номер ВУ.';
     }
     if (!data.category_experience_start_dates || !Object.keys(data.category_experience_start_dates).length) {
       return 'Для водителя ' + clientName(item.client) + ' укажите стаж хотя бы по одной категории.';
@@ -924,12 +956,70 @@
     const row = document.createElement('div');
     row.className = 'request-participant-row driver-row';
     row.innerHTML =
-      '<select class="request-client-select" aria-label="Водитель">' + clientOptions(data.client_id || currentClientId || '') + '</select>' +
+      '<select class="request-client-select" aria-label="Водитель">' + driverClientOptions(data.client_id || currentClientId || '') + '</select>' +
       '<select class="request-role-select" aria-label="Роль"><option value="driver" selected>Водитель</option></select>' +
       '<button class="icon-button remove-request-participant" type="button" title="Удалить водителя">×</button>' +
       '<div class="request-participant-data"></div>';
     participants.appendChild(row);
     renderDriverData(row, data.role_data_json || data);
+  }
+
+  async function createDriverClient(row) {
+    const host = row.querySelector('.request-participant-data');
+    if (!host) return;
+    const errorBox = host.querySelector('[data-new-driver-error]');
+    const last = host.querySelector('.driver-new-last')?.value.trim() || '';
+    const first = host.querySelector('.driver-new-first')?.value.trim() || '';
+    const middle = host.querySelector('.driver-new-middle')?.value.trim() || '';
+    const phone = host.querySelector('.driver-new-phone')?.value.trim() || '';
+    const button = host.querySelector('[data-create-driver-client]');
+    const fail = message => {
+      if (errorBox) { errorBox.textContent = message; errorBox.hidden = false; }
+    };
+    if (!last || !first) return fail('Укажите фамилию и имя водителя.');
+    const contacts = phone
+      ? [{contact_type: 'phone', value: phone, purpose: 'insurance', is_primary: true}]
+      : [];
+    if (button) button.disabled = true;
+    try {
+      const response = await fetch('/api/clients', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          client_type: 'person', last_name: last, first_name: first,
+          middle_name: middle || null, contacts,
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message = Array.isArray(result.detail)
+          ? result.detail.map(item => item.msg).join('; ')
+          : (result.detail || 'Не удалось создать водителя.');
+        return fail(message);
+      }
+      allClients = allClients || [];
+      allClients.push(result);
+      const data = collectParticipantData(row) || {};
+      const select = row.querySelector('.request-client-select');
+      select.innerHTML = driverClientOptions(result.id);
+      const policyholder = policyholderSelect.value;
+      const owner = ownerSelect.value;
+      fillClientSelectors(policyholder, owner);
+      participants.querySelectorAll('.request-participant-row').forEach(other => {
+        if (other === row) return;
+        const otherSelect = other.querySelector('.request-client-select');
+        if (!otherSelect) return;
+        const selected = otherSelect.value;
+        otherSelect.innerHTML = driverClientOptions(selected);
+      });
+      delete row.dataset.licenseAutoFilled;
+      renderDriverData(row, data);
+      renderRequestDocuments();
+    } catch (_) {
+      fail('Нет связи с локальным сервером CRM.');
+    } finally {
+      if (button) button.disabled = false;
+    }
   }
 
   function syncParticipantsVisibility() {
@@ -1922,52 +2012,21 @@
       const result=await response.json().catch(()=>[]);
       if(!response.ok)throw new Error(apiErrorMessage(result,'Не удалось загрузить задачи заявки.'));
       const active=result.filter(task=>['open','in_progress'].includes(task.status));
-      const auto=active.find(task=>task.task_type==='request');
-      const others=active.filter(task=>task.task_type!=='request');
       let html='';
-      if(auto){
-        html+='<div class="request-next-step" data-task-id="'+auto.id+'">'+
-          '<div class="request-next-main">'+
-            '<div class="request-next-label">'+(auto.status==='in_progress'?'Задача в работе':'Следующее действие')+'</div>'+
-            '<div class="request-next-title">'+escapeHtml(auto.title)+'</div>'+
-            '<div class="request-next-meta">'+(auto.status==='in_progress'?'взята в работу':'новая задача')+' · срок '+formatDate(auto.due_date)+'</div>'+
-          '</div>'+
-          '<div class="request-next-actions">'+
-            '<button class="button button-primary" type="button" data-complete-request-task="'+auto.id+'">Выполнить</button>'+
-            '<button class="button button-secondary" type="button" data-cancel-request-task="'+auto.id+'">Снять</button>'+
-          '</div>'+
-        '</div>';
-      } else {
-        html+='<div class="request-next-empty">Активной задачи по заявке нет: она появится при переходе на следующий этап.</div>';
-      }
-      if(others.length){
-        html+='<div class="request-next-other">Другие задачи по заявке</div>';
-        html+=others.map(task =>
+      if(active.length){
+        html+='<div class="request-next-other">Задачи по заявке</div>';
+        html+=active.map(task =>
           '<div class="request-task-item" data-task-id="'+task.id+'">' +
           '<div><div class="request-task-title">'+escapeHtml(task.title)+'</div><div class="request-task-meta">'+formatDate(task.start_date)+' → '+formatDate(task.due_date)+'</div></div>' +
           '<button class="button button-secondary" type="button" data-open-linked-task="'+task.id+'">Открыть</button>' +
           '</div>'
         ).join('');
+      } else {
+        html+='<div class="request-next-empty">Активных задач по заявке нет.</div>';
       }
       list.innerHTML=html;
       list.querySelectorAll('[data-open-linked-task]').forEach(button => {
         button.addEventListener('click', () => { if(typeof window.openTaskDetails === 'function') window.openTaskDetails(button.dataset.openLinkedTask); });
-      });
-      list.querySelectorAll('[data-complete-request-task]').forEach(button => {
-        button.addEventListener('click', async () => {
-          button.disabled=true;
-          const done=await fetch('/api/tasks/'+button.dataset.completeRequestTask+'/complete',{method:'POST'});
-          if(!done.ok){button.disabled=false;list.innerHTML='<div class="form-error">Не удалось завершить задачу.</div>';return;}
-          await loadRequestTasks(requestId);
-        });
-      });
-      list.querySelectorAll('[data-cancel-request-task]').forEach(button => {
-        button.addEventListener('click', async () => {
-          button.disabled=true;
-          const done=await fetch('/api/tasks/'+button.dataset.cancelRequestTask+'/dismiss',{method:'POST'});
-          if(!done.ok){button.disabled=false;list.innerHTML='<div class="form-error">Не удалось отменить задачу.</div>';return;}
-          await loadRequestTasks(requestId);
-        });
       });
     }catch(err){
       list.innerHTML='<div class="form-error">'+escapeHtml(err.message||'Не удалось загрузить задачи заявки.')+'</div>';
@@ -2044,7 +2103,7 @@
     const section=document.createElement('section');
     section.id='request-tasks-section';
     section.className='form-section request-tasks-section';
-    section.innerHTML='<div class="section-title">Задача по заявке</div><div class="section-hint">Автоматическая задача подсказывает следующее действие и меняется вместе с этапом. «Выполнить» — дело сделано, «Снять» — больше не напоминать.</div><div class="request-task-list request-list"><div class="request-empty">Загружаю задачи…</div></div>';
+    section.innerHTML='<div class="section-title">Задачи по заявке</div><div class="section-hint">Звонки, продления и другие напоминания по этой заявке.</div><div class="request-task-list request-list"><div class="request-empty">Загружаю задачи…</div></div>';
     host.insertAdjacentElement('afterbegin', section);
   }
 
@@ -2222,6 +2281,11 @@
     if (remove) {
       remove.closest('.request-participant-row')?.remove();
       return;
+    }
+    const create = event.target.closest('[data-create-driver-client]');
+    if (create) {
+      const row = create.closest('.request-participant-row');
+      if (row) createDriverClient(row);
     }
   });
 

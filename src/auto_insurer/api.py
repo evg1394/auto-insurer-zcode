@@ -102,7 +102,6 @@ from .services import idempotency as idempotency_service
 from .services import imports as import_service
 from .services import integrations as integrations_service
 from .services.activity import list_events, serialize_event
-from .services.automation import next_request_task
 from .services.backup import (
     DEFAULT_SAFETY_DIR,
     BackupError,
@@ -364,6 +363,15 @@ async def idempotency_middleware(request: Request, call_next):
             headers=headers,
             media_type=content_type,
         )
+    return response
+
+
+@app.middleware("http")
+async def no_store_api(request: Request, call_next):
+    """API answers are live data: never let the browser reuse them without asking the local server."""
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 
@@ -1520,14 +1528,6 @@ def request_detail(
     if result is None:
         raise HTTPException(status_code=404, detail="Request not found")
     return result
-
-
-@app.get("/api/requests/{request_id}/next-task", response_model=TaskRead | None)
-def request_next_task(
-    request_id: UUID, session: Session = Depends(get_session)
-) -> TaskRead | None:
-    task = next_request_task(session, request_id)
-    return TaskRead.model_validate(task) if task is not None else None
 
 
 @app.delete("/api/requests/{request_id}", status_code=204)

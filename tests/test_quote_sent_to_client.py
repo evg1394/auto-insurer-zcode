@@ -32,13 +32,6 @@ FOLLOW_UPS = []
 
 
 @pytest.fixture(autouse=True)
-def _follow_up_recorder(monkeypatch):
-    monkeypatch.setattr(
-        "auto_insurer.services.automation.sync_request_task", lambda session, request: None
-    )
-
-
-@pytest.fixture(autouse=True)
 def _plain_read(monkeypatch):
     # The real read schema needs every column; only the fields under test matter here.
     monkeypatch.setattr(

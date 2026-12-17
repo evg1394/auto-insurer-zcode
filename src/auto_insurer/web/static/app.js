@@ -504,10 +504,6 @@ function validateDriverLicenseForm() {
     markDriverLicenseFieldError('driver-license-number');
     errors.push('Укажите номер ВУ.');
   }
-  if (!driverLicenseField('driver-license-issue-date').value) {
-    markDriverLicenseFieldError('driver-license-issue-date');
-    errors.push('Укажите дату выдачи ВУ.');
-  }
   if (!validateDriverLicenseDateField('driver-license-issue-date')) {
     markDriverLicenseFieldError('driver-license-issue-date');
     errors.push('Укажите корректную дату выдачи ВУ.');
@@ -558,7 +554,7 @@ async function saveDriverLicense() {
     license_country: (driverLicenseForeign.checked ? driverLicenseField('driver-license-country').value.trim() : 'Россия') || null,
     series: driverLicenseField('driver-license-series').value.trim() || null,
     number: driverLicenseField('driver-license-number').value.trim(),
-    issue_date: normalizeDriverLicenseDate(driverLicenseField('driver-license-issue-date').value),
+    issue_date: normalizeDriverLicenseDate(driverLicenseField('driver-license-issue-date').value) || null,
     expiry_date: normalizeDriverLicenseDate(driverLicenseField('driver-license-expiry-date').value) || null,
     holder_last_name: driverLicenseField('driver-license-last-name').value.trim() || null,
     holder_first_name: driverLicenseField('driver-license-first-name').value.trim() || null,
@@ -578,7 +574,7 @@ async function saveDriverLicense() {
         if (Array.isArray(result.detail)) {
           const messages = result.detail.map(item => {
             const location = item.loc || [];
-            if (location.includes('issue_date')) { markDriverLicenseFieldError('driver-license-issue-date'); return 'Укажите дату выдачи ВУ.'; }
+            if (location.includes('issue_date')) { markDriverLicenseFieldError('driver-license-issue-date'); return 'Укажите корректную дату выдачи ВУ.'; }
             if (location.includes('expiry_date')) { markDriverLicenseFieldError('driver-license-expiry-date'); return 'Укажите корректную дату окончания ВУ.'; }
             if (location.includes('number')) { markDriverLicenseFieldError('driver-license-number'); return 'Укажите корректный номер ВУ.'; }
             if (location.includes('series')) { markDriverLicenseFieldError('driver-license-series'); return 'Укажите корректную серию ВУ.'; }

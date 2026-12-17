@@ -75,3 +75,9 @@ def test_sidebar_has_no_local_label_and_no_reminders_button():
         text = page.read_text(encoding="utf-8")
         assert "<span>Локальная CRM</span>" not in text, page.name
         assert "reminders-open" not in text, page.name
+
+
+def test_api_answers_are_not_cached(monkeypatch):
+    monkeypatch.setattr(api, "build_daily_summary", lambda session: _summary())
+    response = TestClient(api.app).get("/api/reminders")
+    assert response.headers.get("cache-control") == "no-store"

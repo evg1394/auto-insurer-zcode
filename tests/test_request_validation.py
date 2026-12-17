@@ -246,17 +246,18 @@ def test_driver_license_requires_at_least_one_category_experience_date():
         )
 
 
-def test_driver_license_requires_issue_date_when_data_is_entered():
-    with pytest.raises(ValidationError):
-        RequestParticipantCreate(
-            client_id=uuid4(),
-            role="driver",
-            role_data_json={
-                "license_series": "7700",
-                "license_number": "123456",
-                "category_experience_start_dates": {"B": "2012-04-01"},
-            },
-        )
+def test_driver_license_does_not_require_issue_date():
+    data = RequestParticipantCreate(
+        client_id=uuid4(),
+        role="driver",
+        role_data_json={
+            "license_series": "7700",
+            "license_number": "123456",
+            "category_experience_start_dates": {"B": "2012-04-01"},
+        },
+    )
+    assert data.role_data_json["license_number"] == "123456"
+    assert "license_issue_date" not in data.role_data_json
 
 
 def test_driver_license_rejects_unknown_experience_category():
@@ -424,4 +425,3 @@ def test_driver_previous_license_does_not_require_date_or_experience():
     previous = participant.role_data_json["previous_license"]
     assert "issue_date" not in previous
     assert "category_experience_start_dates" not in previous
-
