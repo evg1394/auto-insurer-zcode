@@ -10,7 +10,7 @@ TODAY = date(2026, 11, 11)
 TEMPLATES = Path(__file__).resolve().parents[1] / "src/auto_insurer/web/templates"
 
 
-def _request(identifier, status, title="Заявка"):
+def _request(identifier, status, title="Задача"):
     return {"id": identifier, "client_id": "c-" + identifier, "status": status, "title": title}
 
 
@@ -80,7 +80,7 @@ def _render(sales):
 def test_dashboard_renders_sales_with_links_and_empty_states():
     empty = _render(build_sales_overview([], {}, [], TODAY))
     assert "Продажи в работе: 0" in empty
-    assert "Нет заявок, ожидающих оплаты." in empty
+    assert "Нет задач, ожидающих оплаты." in empty
     assert "полисы не заканчиваются" in empty
 
     sales = build_sales_overview(

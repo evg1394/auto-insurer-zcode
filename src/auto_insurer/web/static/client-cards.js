@@ -52,7 +52,7 @@
     }
     if (data && data.open_requests > 0) {
       box.append(chip(
-        `${data.open_requests} ${plural(data.open_requests, 'заявка', 'заявки', 'заявок')} в работе`,
+        `${data.open_requests} ${plural(data.open_requests, 'задача', 'задачи', 'задач')} в работе`,
       ));
     }
     return box;

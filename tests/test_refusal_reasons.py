@@ -98,7 +98,7 @@ def test_request_refusal_endpoint(monkeypatch):
     assert response.json()["refusal_comment"] == "нет денег"
 
     def wrong_status(session, rid, data):
-        raise ValueError("Причину можно указать только для отклонённой или отменённой заявки.")
+        raise ValueError("Причину можно указать только для отклонённой или отменённой задачи.")
 
     monkeypatch.setattr(api, "set_request_refusal", wrong_status)
     assert TestClient(api.app).post(
@@ -124,7 +124,7 @@ def test_request_ui_has_the_reason_block():
     assert "data-refusal-reason" in script and "data-refusal-comment" in script
     assert "Причина отказа/отмены" in script
     assert "request-refusal-section" in script
-    assert "request-ui.js') }}?v=20261217-1" in (
+    assert "request-ui.js') }}?v=20261217-3" in (
         TEMPLATES / "request_page.html"
     ).read_text(encoding="utf-8")
 

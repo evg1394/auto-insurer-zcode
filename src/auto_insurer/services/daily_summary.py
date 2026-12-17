@@ -60,7 +60,7 @@ class DailySummary:
                 f"до 30 — {counts['renewals_30']}, "
                 f"до 60 — {counts['renewals_60']}"
             ),
-            f"Заявок без движения больше {STALLED_DAYS} дней: {counts['stalled']}",
+            f"Задач без движения больше {STALLED_DAYS} дней: {counts['stalled']}",
         ]
         if self.overdue:
             lines.append("")

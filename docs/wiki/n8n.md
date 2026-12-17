@@ -4,7 +4,7 @@ n8n — отдельный продукт для автоматизации. CRM
 
 - утреннюю сводку в Telegram или на почту;
 - контроль продлений и создание задач;
-- уведомления о новых заявках и смене этапов;
+- уведомления о новых задачах и смене этапов;
 - отчёты в Google Sheets;
 - автоматическую отправку сообщений (с согласия клиента).
 
@@ -81,11 +81,11 @@ node --version
 | Просрочки | `GET /api/automation/tasks/overdue?days=2` |
 | События | `GET /api/automation/events?since=<ISO>` |
 | Клиенты | `GET /api/clients` |
-| Заявки | `GET /api/requests` |
+| Задачи | `GET /api/requests` |
 | Задачи | `GET /api/tasks` |
 | Создать задачу | `POST /api/tasks` |
 | Создать клиента | `POST /api/clients` |
-| Создать заявку | `POST /api/clients/{id}/requests` |
+| Создать задачу | `POST /api/clients/{id}/requests` |
 
 Для повторных POST/PUT/PATCH/DELETE передавайте `Idempotency-Key` — повтор не создаст дубль.
 

@@ -67,7 +67,7 @@ TIMELINE_GROUPS = {
 }
 TIMELINE_FILTERS = (
     ("all", "Все"),
-    ("request", "Заявки"),
+    ("request", "Задачи"),
     ("policy", "Полисы"),
     ("task", "Задачи"),
     ("document", "Документы"),
@@ -247,7 +247,7 @@ def _timeline(
         events.append(
             TimelineEvent(
                 when=request.created_at.date() if request.created_at else None,
-                kind="request", kind_label="Заявка", title=request.title,
+                kind="request", kind_label="Задача", title=request.title,
                 url=request_url(request.id),
             )
         )

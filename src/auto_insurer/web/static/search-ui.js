@@ -3,7 +3,7 @@
   const results = document.getElementById('global-client-search-results');
   if (!input || !results) return;
 
-  const KIND_TITLES = { client: 'Клиенты', request: 'Заявки', policy: 'Полисы' };
+  const KIND_TITLES = { client: 'Клиенты', request: 'Задачи', policy: 'Полисы' };
   const KIND_ORDER = ['client', 'request', 'policy'];
   let timer = null;
   let requestId = 0;

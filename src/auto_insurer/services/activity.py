@@ -16,8 +16,8 @@ from ..models import ActivityEvent
 
 EVENT_LABELS = {
     "client.created": "Клиент создан",
-    "request.created": "Заявка создана",
-    "request.status_changed": "Статус заявки изменён",
+    "request.created": "Задача создана",
+    "request.status_changed": "Статус задачи изменён",
     "policy.issued": "Полис выпущен",
     "policy.added": "Добавлен внешний полис",
     "policy.updated": "Полис изменён",

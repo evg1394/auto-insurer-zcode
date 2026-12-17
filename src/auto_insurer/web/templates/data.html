@@ -8,7 +8,7 @@
 </head>
 <body>
 <div class="app-shell">
-<aside class="sidebar"><div class="brand"><div class="brand-mark"><img src="{{ url_for('static', path='/logo.png') }}?v=20261215-2" alt="Auto Insurer" width="36" height="36"></div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM · <button class="version-link" type="button" data-check-update title="Проверить обновления">v{{ app_version }}</button></div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/summary">Сводка дня</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item" href="/calendar">Календарь</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item" href="/renewals">Продления</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item active" href="/settings/data">Данные</a><a class="nav-item" href="/help">Справка</a><a class="nav-item" href="/about">О программе</a></nav><div class="sidebar-footer theme-entry"><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Тема</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
+<aside class="sidebar"><div class="brand"><div class="brand-mark"><img src="{{ url_for('static', path='/logo.png') }}?v=20261215-2" alt="Auto Insurer" width="36" height="36"></div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM · <button class="version-link" type="button" data-check-update title="Проверить обновления">v{{ app_version }}</button></div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/summary">Сводка дня</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item" href="/calendar">Календарь</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item" href="/renewals">Продления</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item active" href="/settings/data">Данные</a><a class="nav-item" href="/help">Справка</a><a class="nav-item" href="/about">О программе</a></nav><div class="sidebar-footer theme-entry"><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Тема</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
 <main class="main-content data-page">
 <header class="topbar"><div><p class="pipeline-eyebrow">НАСТРОЙКИ</p><h1>Данные</h1><p>Всё хранится на этом компьютере. Резервная копия — один файл, который можно положить на флешку или в облако.</p></div></header>
 
@@ -16,7 +16,7 @@
 
 <section class="dashboard-card">
 <h2>Скачать резервную копию</h2>
-<p class="section-hint">Один архив со всеми данными: клиенты, заявки, полисы, задачи, история и сканы документов. Даты и суммы внутри читаются без программы.</p>
+<p class="section-hint">Один архив со всеми данными: клиенты, задачи, полисы, задачи, история и сканы документов. Даты и суммы внутри читаются без программы.</p>
 <div class="backup-actions">
 <a class="button button-primary" id="download-backup" href="/api/backup.zip" download>Скачать резервную копию</a>
 <label class="backup-file"><input id="backup-scans" type="checkbox" checked> Включить сканы документов</label>
@@ -49,7 +49,7 @@
 
 <section class="dashboard-card">
 <h2>Причины отказа</h2>
-<p class="section-hint">Настраиваемый список причин для статусов «Отказ» и «Отмена». Выбирается в карточке заявки, учитывается в аналитике.</p>
+<p class="section-hint">Настраиваемый список причин для статусов «Отказ» и «Отмена». Выбирается в карточке задачи, учитывается в аналитике.</p>
 <div class="backup-actions"><a class="button button-secondary" href="/settings/reasons">Настроить причины</a></div>
 </section>
 
@@ -68,7 +68,7 @@
 
 <section class="dashboard-card" id="trash-section">
 <h2>Корзина</h2>
-<p class="section-hint">Скрытые карточки клиентов. Данные, заявки, полисы и сканы сохранены — восстановление просто возвращает клиента в рабочий список.</p>
+<p class="section-hint">Скрытые карточки клиентов. Данные, задачи, полисы и сканы сохранены — восстановление просто возвращает клиента в рабочий список.</p>
 <div id="trash-clients"><p class="muted">Загружаю…</p></div>
 </section>
 
@@ -85,7 +85,7 @@
 
 <div class="danger-block">
 <h3>Клиенты</h3>
-<p class="section-hint">Удаляются вместе с заявками, полисами, задачами, документами и сканами. Автомобили без других клиентов тоже удаляются.</p>
+<p class="section-hint">Удаляются вместе с задачами, полисами, задачами, документами и сканами. Автомобили без других клиентов тоже удаляются.</p>
 <div class="danger-clients-tools">
 <input class="danger-search" id="danger-client-search" type="search" maxlength="100" placeholder="Найти клиента: имя, организация или телефон" aria-label="Найти клиента">
 <button class="button button-secondary" type="button" id="danger-select-visible" disabled>Выбрать всех найденных</button>
@@ -99,12 +99,12 @@
 </div>
 
 <div class="danger-block">
-<h3>Заявки и задачи</h3>
+<h3>Задачи и задачи</h3>
 <div class="danger-actions">
-<button class="button button-danger" type="button" data-danger="requests">Удалить все заявки</button>
+<button class="button button-danger" type="button" data-danger="requests">Удалить все задачи</button>
 <button class="button button-danger" type="button" data-danger="tasks">Удалить все задачи</button>
 </div>
-<p class="section-hint">Заявки удаляются вместе с историей статусов, расчётами и предложениями; выданные полисы остаются у клиентов.</p>
+<p class="section-hint">Задачи удаляются вместе с историей статусов, расчётами и предложениями; выданные полисы остаются у клиентов.</p>
 </div>
 
 <div class="danger-block">
@@ -115,7 +115,7 @@
 
 <div class="danger-block danger-total">
 <h3>Полный сброс</h3>
-<p class="section-hint">Удалить всё: клиентов, заявки, полисы, задачи, документы, заметки, сообщения, журнал событий. CRM станет чистой, настройки и шаблоны останутся.</p>
+<p class="section-hint">Удалить всё: клиентов, задачи, полисы, задачи, документы, заметки, сообщения, журнал событий. CRM станет чистой, настройки и шаблоны останутся.</p>
 <div class="danger-actions"><button class="button button-danger" type="button" data-danger="reset">Удалить всё</button></div>
 </div>
 </section>

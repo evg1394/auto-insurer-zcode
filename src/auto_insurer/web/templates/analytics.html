@@ -8,7 +8,7 @@
 </head>
 <body>
 <div class="app-shell">
-<aside class="sidebar"><div class="brand"><div class="brand-mark"><img src="{{ url_for('static', path='/logo.png') }}?v=20261215-2" alt="Auto Insurer" width="36" height="36"></div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM · <button class="version-link" type="button" data-check-update title="Проверить обновления">v{{ app_version }}</button></div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/summary">Сводка дня</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item" href="/pipeline">Воронка</a><a class="nav-item active" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item" href="/calendar">Календарь</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item" href="/renewals">Продления</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a><a class="nav-item" href="/help">Справка</a><a class="nav-item" href="/about">О программе</a></nav><div class="sidebar-footer theme-entry"><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Тема</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
+<aside class="sidebar"><div class="brand"><div class="brand-mark"><img src="{{ url_for('static', path='/logo.png') }}?v=20261215-2" alt="Auto Insurer" width="36" height="36"></div><div><div class="brand-title">Auto Insurer</div><div class="brand-subtitle">CRM · <button class="version-link" type="button" data-check-update title="Проверить обновления">v{{ app_version }}</button></div></div></div><nav class="nav"><a class="nav-item" href="/">Главная</a><a class="nav-item" href="/summary">Сводка дня</a><a class="nav-item" href="/clients">Клиенты</a><a class="nav-item active" href="/analytics">Аналитика</a><a class="nav-item" href="/tasks">Задачи</a><a class="nav-item" href="/calendar">Календарь</a><a class="nav-item" href="/policies">Полисы</a><a class="nav-item" href="/renewals">Продления</a><a class="nav-item" href="/documents">Документы</a><a class="nav-item" href="/settings/integrations">Интеграции</a><a class="nav-item" href="/settings/data">Данные</a><a class="nav-item" href="/help">Справка</a><a class="nav-item" href="/about">О программе</a></nav><div class="sidebar-footer theme-entry"><button class="theme-open" type="button" data-theme-open><span aria-hidden="true">&#9881;</span> Тема</button><button class="theme-open exit-button" type="button" data-exit><span aria-hidden="true">&#9211;</span> Выход</button></div></aside>
 <main class="main-content analytics-page">
 <header class="topbar"><div><p class="pipeline-eyebrow">ПОРТФЕЛЬ</p><h1>Аналитика</h1><p>Что происходит с портфелем: премии, страховые, продукты и продления. Период: {{ data.period }}.</p></div></header>
 
@@ -26,7 +26,7 @@
 <div class="metric"><div class="metric-label">Премия за период</div><div class="metric-value">{{ data.totals.premium_12m }} ₽</div></div>
 <div class="metric"><div class="metric-label">Средняя премия</div><div class="metric-value">{{ data.totals.average_premium }} ₽</div></div><div class="metric"><div class="metric-label">КВ за период</div><div class="metric-value">{{ data.totals.commission_12m }} ₽</div></div>
 <div class="metric"><div class="metric-label">Средний % КВ</div><div class="metric-value">{{ data.totals.commission_rate }}%</div></div>
-<div class="metric"><div class="metric-label">Заявок в работе · конверсия</div><div class="metric-value">{{ data.totals.open_requests }} · {{ data.totals.conversion }}%</div></div>
+<div class="metric"><div class="metric-label">Задач в работе · конверсия</div><div class="metric-value">{{ data.totals.open_requests }} · {{ data.totals.conversion }}%</div></div>
 </section>
 
 <section class="dashboard-card analytics-card">
@@ -62,7 +62,7 @@
 
 {% if data.deals.ever_count %}<section class="dashboard-card analytics-card">
 <h2>Сделки из импорта</h2>
-<p class="section-hint">Успешные сделки, импортированные как заявки, за выбранный период.</p>
+<p class="section-hint">Успешные сделки, импортированные как задачи, за выбранный период.</p>
 <div class="analytics-metrics">
 <div class="metric"><div class="metric-label">Сделок</div><div class="metric-value">{{ data.deals.count }}</div></div>
 <div class="metric"><div class="metric-label">Стоимость</div><div class="metric-value">{{ data.deals.premium }} ₽</div></div>
@@ -82,13 +82,13 @@
 
 <section class="dashboard-card analytics-card">
 <h2>Причины отказа и отмены</h2>
-<p class="section-hint">Заявки, завершённые за период · <a href="/settings/reasons">настроить причины</a>.</p>
+<p class="section-hint">Задачи, завершённые за период · <a href="/settings/reasons">настроить причины</a>.</p>
 {% if data.refusals.total %}
-<div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Причина</th><th>Заявок</th><th>Доля</th></tr></thead><tbody>
+<div class="analytics-table-wrap"><table class="analytics-table"><thead><tr><th>Причина</th><th>Задач</th><th>Доля</th></tr></thead><tbody>
 {% for row in data.refusals.rows %}<tr><td>{{ row.label }}</td><td>{{ row.count }}</td><td><span class="share-bar"><span style="width: {{ row.share }}%"></span></span>{{ row.share }}%</td></tr>{% endfor %}
 {% if data.refusals.without_reason %}<tr><td>Не указана</td><td>{{ data.refusals.without_reason }}</td><td>—</td></tr>{% endif %}
 </tbody></table></div>
-{% else %}<p class="empty-small">За период нет отклонённых или отменённых заявок.</p>{% endif %}
+{% else %}<p class="empty-small">За период нет отклонённых или отменённых задач.</p>{% endif %}
 </section>
 </main></div>
 

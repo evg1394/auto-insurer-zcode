@@ -34,7 +34,7 @@ def build_client_message(
     """offers: dicts with insurer_name, product_name, premium_amount, valid_until (cheapest first)."""
     name = " ".join(part for part in (first_name, middle_name) if part)
     lines = [f"Здравствуйте, {name}!" if name else "Здравствуйте!", ""]
-    lines.append(f"По вашей заявке «{request_title}» подготовил варианты:")
+    lines.append(f"По вашей задаче «{request_title}» подготовил варианты:")
     for number, offer in enumerate(offers, start=1):
         line = f"{number}. {offer['insurer_name']} — {_money(offer['premium_amount'])}"
         if offer.get("product_name"):

@@ -22,7 +22,7 @@ def test_request_page_renders_only_the_request(monkeypatch):
     response = TestClient(api.app).get(f"/requests/{request_id}")
     assert response.status_code == 200
     body = response.text
-    assert "Карточка заявки" in body and "ОСАГО — Иванов" in body
+    assert "Карточка задачи" in body and "ОСАГО — Иванов" in body
     assert 'id="request-modal"' in body
     assert 'data-request-page="1"' in body
     assert f"openRequestEditor('{request_id}')" in body

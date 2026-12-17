@@ -16,11 +16,11 @@ MONTH_NAMES = (
 )
 WEEKDAYS = ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
 TASK_TYPE_LABELS = {
-    "general": "Обычная",
+    "general": "Другое",
     "renewal": "Продление",
-    "request": "Заявка",
-    "follow_up": "Связаться",
-    "policy": "Полис",
+    "follow_up": "Звонок",
+    "greeting": "Поздравление",
+    "policy": "Оформление полиса",
 }
 
 

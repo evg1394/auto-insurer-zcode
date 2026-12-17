@@ -510,7 +510,7 @@
       const applicableIds = new Set(applicable.map(item => item.id));
       selectedRequestDocumentIds = new Set([...priorSelected].filter(id => applicableIds.has(id)));
       if (!applicable.length) {
-        list.innerHTML = '<div class="request-empty">У выбранных участников и транспортного средства пока нет документов. Заявку можно сохранить без документов.</div>';
+        list.innerHTML = '<div class="request-empty">У выбранных участников и транспортного средства пока нет документов. Задачу можно сохранить без документов.</div>';
         requestDocumentsLoading = false;
         return;
       }
@@ -533,7 +533,7 @@
       requestDocumentsLoading = false;
       requestDocumentsLoadFailed = true;
       list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || 'Не удалось загрузить документы.') +
-        ' Выбор документов не изменён. Повторите загрузку перед сохранением заявки. ' +
+        ' Выбор документов не изменён. Повторите загрузку перед сохранением задачи. ' +
         '<button type="button" class="button button-secondary" id="request-documents-retry">Повторить загрузку</button></div>';
     }
   }
@@ -801,12 +801,12 @@
       '<label>Серия ВУ<input class="driver-license-series" maxlength="4" value="' + escapeHtml(data.license_series || '') + '" placeholder="' + (foreign ? 'до 4 символов' : '0000') + '"></label>' +
       '<label>Номер ВУ<input class="driver-license-number" maxlength="10" value="' + escapeHtml(data.license_number || '') + '" placeholder="' + (foreign ? 'до 10 символов' : '000000') + '"></label>' +
       '<label>Дата выдачи ВУ<input class="driver-license-date" type="date" value="' + escapeHtml(data.license_issue_date || '') + '"></label>' +
-      '<label>Стаж для заявки<input class="driver-application-experience request-derived" type="date" value="' +
+      '<label>Стаж для задачи<input class="driver-application-experience request-derived" type="date" value="' +
       escapeHtml(applicationExperience) + '" readonly></label>' +
       '</div>' +
       '<span class="field-hint" style="display:block;margin-top:7px">' +
       (category
-        ? 'Дата стажа для заявки подставляется автоматически из стажа по категории ' + category + '.'
+        ? 'Дата стажа для задачи подставляется автоматически из стажа по категории ' + category + '.'
         : 'Сначала выберите автомобиль с категорией A, B, C или D.') +
       '</span>' +
       '<div class="driver-category-grid">' +
@@ -1089,7 +1089,7 @@
     requestContextClientId = null;
     currentVehicles = [];
     selectedRequestDocumentIds = new Set();
-    document.getElementById('request-documents-list').innerHTML = '<div class="request-empty">Выберите участников заявки.</div>';
+    document.getElementById('request-documents-list').innerHTML = '<div class="request-empty">Выберите участников задачи.</div>';
     form.elements.insurance_type.value = 'osago';
     form.elements.source.value = 'manual';
     form.elements.start_date.value = todayIso();
@@ -1133,8 +1133,8 @@
       await prepareNewRequestForClient(clientId);
       await renderRequestDocuments([]);
     }
-    document.getElementById('request-modal-title').textContent = 'Новая заявка';
-    submitButton.textContent = 'Создать заявку';
+    document.getElementById('request-modal-title').textContent = 'Новая задача на оформление';
+    submitButton.textContent = 'Создать задачу';
     quickSaveButton.hidden = false;
     syncInsuranceType();    modal.hidden = false;
   }
@@ -1144,7 +1144,7 @@
       error.hidden = true;
       const response = await fetch('/api/requests/' + requestId);
       const request = await response.json().catch(() => null);
-      if (!response.ok || !request) throw new Error(apiErrorMessage(request, 'Не удалось загрузить заявку.'));
+      if (!response.ok || !request) throw new Error(apiErrorMessage(request, 'Не удалось загрузить задачу.'));
       currentRequest = request;
       currentClientId = request.client_id;
       await loadClients();
@@ -1217,7 +1217,7 @@
       syncParticipantsVisibility();
       syncVehicleDependentFields();
       await renderRequestDocuments(selectedDocumentIds);
-      document.getElementById('request-modal-title').textContent = 'Заявка на страхование';
+      document.getElementById('request-modal-title').textContent = 'Задача на оформление';
       document.getElementById('request-modal-subtitle').textContent =
         (request.insurance_type === 'osago' ? 'ОСАГО' : request.insurance_type) +
         ' · ' + (statusLabels[request.status] || request.status);
@@ -1234,7 +1234,7 @@
       deleteRequestButton.hidden = false;
       modal.hidden = false;
     } catch (err) {
-      window.alert(err.message || 'Не удалось открыть заявку.');
+      window.alert(err.message || 'Не удалось открыть задачу.');
     }
   }
 
@@ -1259,17 +1259,17 @@
   }
 
   async function deleteRequest(requestId = currentRequest?.id) {
-    if (!requestId || !window.confirm('Удалить заявку? Участники и привязки заявки будут удалены.')) return;
+    if (!requestId || !window.confirm('Удалить задачу? Участники и привязки задачи будут удалены.')) return;
     try {
       const response = await fetch('/api/requests/' + requestId, {method:'DELETE'});
       const payload = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(apiErrorMessage(payload, 'Не удалось удалить заявку.'));
+      if (!response.ok) throw new Error(apiErrorMessage(payload, 'Не удалось удалить задачу.'));
       const clientId = requestContextClientId || currentRequest?.client_id || currentClientId;
       closeRequest();
       if (clientId) await loadRequests(clientId);
       else window.location.reload();
     } catch (err) {
-      error.textContent = err.message || 'Не удалось удалить заявку.';
+      error.textContent = err.message || 'Не удалось удалить задачу.';
       error.hidden = false;
     }
   }
@@ -1294,10 +1294,10 @@
         }),
       });
       const result = await response.json().catch(() => null);
-      if (!response.ok || !result) throw new Error(apiErrorMessage(result, 'Не удалось создать быструю заявку.'));
+      if (!response.ok || !result) throw new Error(apiErrorMessage(result, 'Не удалось создать быструю задачу.'));
       window.location.href = '/requests/' + result.id;
     } catch (err) {
-      showRequestError(err.message || 'Не удалось создать быструю заявку.');
+      showRequestError(err.message || 'Не удалось создать быструю задачу.');
       quickSaveButton.disabled = false;
     }
   }
@@ -1308,7 +1308,7 @@
     event.preventDefault();
     error.hidden = true;
     if (requestDocumentsLoading || requestDocumentsLoadFailed) {
-      return showRequestError('Дождитесь успешной загрузки документов или повторите загрузку перед сохранением заявки, чтобы случайно не потерять сохранённый выбор.');
+      return showRequestError('Дождитесь успешной загрузки документов или повторите загрузку перед сохранением задачи, чтобы случайно не потерять сохранённый выбор.');
     }
 
     const insuranceType = insuranceTypeSelect.value;
@@ -1355,7 +1355,7 @@
     const requestClientId = currentRequest
       ? currentRequest.client_id
       : (requestContextClientId || policyholderId);
-    if (!requestClientId) return showRequestError('Не удалось определить клиента заявки.');
+    if (!requestClientId) return showRequestError('Не удалось определить клиента задачи.');
 
     const osagoData = {
       driver_admission: driverAdmission.value,
@@ -1451,7 +1451,7 @@
         body: JSON.stringify(fullPayload),
       });
       const result = await response.json().catch(() => null);
-      if (!response.ok || !result) throw new Error(apiErrorMessage(result, 'Не удалось сохранить заявку.'));
+      if (!response.ok || !result) throw new Error(apiErrorMessage(result, 'Не удалось сохранить задачу.'));
 
       modal.hidden = true;
       if (typeof window.openClient === 'function') {
@@ -1460,7 +1460,7 @@
         window.location.reload();
       }
     } catch (err) {
-      showRequestError(err.message || 'Не удалось сохранить заявку.');
+      showRequestError(err.message || 'Не удалось сохранить задачу.');
     }
   }
 
@@ -1724,13 +1724,13 @@
     ensureRequestSection();
     const list = document.getElementById('request-list');
     if (!list) return;
-    list.innerHTML = '<div class="request-empty">\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u044e \u0437\u0430\u044f\u0432\u043a\u0438\u2026</div>';
+    list.innerHTML = '<div class="request-empty">\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u044e \u0437\u0430\u0434\u0430\u0447\u0438\u2026</div>';
     try {
       const response = await fetch('/api/clients/' + clientId + '/requests');
       const result = await response.json().catch(() => []);
-      if (!response.ok) throw new Error(apiErrorMessage(result, '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u0437\u0430\u044f\u0432\u043a\u0438.'));
+      if (!response.ok) throw new Error(apiErrorMessage(result, '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u0437\u0430\u0434\u0430\u0447\u0438.'));
       if (!result.length) {
-        list.innerHTML = '<div class="request-empty">\u0417\u0430\u044f\u0432\u043e\u043a \u043f\u043e\u043a\u0430 \u043d\u0435\u0442.</div>';
+        list.innerHTML = '<div class="request-empty">\u0417\u0430\u0434\u0430\u0447 \u043f\u043e\u043a\u0430 \u043d\u0435\u0442.</div>';
         return;
       }
       const summaries = await Promise.all(result.map(async request => {
@@ -1763,7 +1763,7 @@
       list.innerHTML = summaries.map(({request, summary}) =>
         '<div class="request-item">' +
         '<div class="request-main">' +
-        '<div class="request-title">' + escapeHtml(request.title || '\u0417\u0430\u044f\u0432\u043a\u0430') +
+        '<div class="request-title">' + escapeHtml(request.title || '\u0417\u0430\u0434\u0430\u0447\u0430') +
         '<span class="request-status">' + escapeHtml(statusLabels[request.status] || request.status) + '</span></div>' +
         '<div class="request-meta">' + escapeHtml(request.insurance_type === 'osago' ? '\u041e\u0421\u0410\u0413\u041e' : request.insurance_type) +
         ' \u00b7 ' + formatDate(request.start_date) + ' \u2013 ' + formatDate(request.end_date) + '</div>' +
@@ -1777,7 +1777,7 @@
         '</div>'
       ).join('');
     } catch (err) {
-      list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u0437\u0430\u044f\u0432\u043a\u0438.') + '</div>';
+      list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u0437\u0430\u0434\u0430\u0447\u0438.') + '</div>';
     }
   }
 
@@ -2010,11 +2010,11 @@
     try{
       const response=await fetch('/api/tasks?request_id='+requestId+'&limit=100');
       const result=await response.json().catch(()=>[]);
-      if(!response.ok)throw new Error(apiErrorMessage(result,'Не удалось загрузить задачи заявки.'));
+      if(!response.ok)throw new Error(apiErrorMessage(result,'Не удалось загрузить задачи задачи.'));
       const active=result.filter(task=>['open','in_progress'].includes(task.status));
       let html='';
       if(active.length){
-        html+='<div class="request-next-other">Задачи по заявке</div>';
+        html+='<div class="request-next-other">Дополнительные задачи</div>';
         html+=active.map(task =>
           '<div class="request-task-item" data-task-id="'+task.id+'">' +
           '<div><div class="request-task-title">'+escapeHtml(task.title)+'</div><div class="request-task-meta">'+formatDate(task.start_date)+' → '+formatDate(task.due_date)+'</div></div>' +
@@ -2022,14 +2022,14 @@
           '</div>'
         ).join('');
       } else {
-        html+='<div class="request-next-empty">Активных задач по заявке нет.</div>';
+        html+='<div class="request-next-empty">Дополнительных задач нет.</div>';
       }
       list.innerHTML=html;
       list.querySelectorAll('[data-open-linked-task]').forEach(button => {
         button.addEventListener('click', () => { if(typeof window.openTaskDetails === 'function') window.openTaskDetails(button.dataset.openLinkedTask); });
       });
     }catch(err){
-      list.innerHTML='<div class="form-error">'+escapeHtml(err.message||'Не удалось загрузить задачи заявки.')+'</div>';
+      list.innerHTML='<div class="form-error">'+escapeHtml(err.message||'Не удалось загрузить задачи задачи.')+'</div>';
     }
   }
 
@@ -2103,7 +2103,7 @@
     const section=document.createElement('section');
     section.id='request-tasks-section';
     section.className='form-section request-tasks-section';
-    section.innerHTML='<div class="section-title">Задачи по заявке</div><div class="section-hint">Звонки, продления и другие напоминания по этой заявке.</div><div class="request-task-list request-list"><div class="request-empty">Загружаю задачи…</div></div>';
+    section.innerHTML='<div class="section-title">Дополнительные задачи</div><div class="section-hint">Звонки, продления и другие напоминания по этому оформлению.</div><div class="request-task-list request-list"><div class="request-empty">Загружаю задачи…</div></div>';
     host.insertAdjacentElement('afterbegin', section);
   }
 
@@ -2116,8 +2116,8 @@
     section.className = 'form-section request-section';
     section.innerHTML =
       '<div class="section-title-row">' +
-      '<div><div class="section-title">Заявки на страхование</div><div class="section-hint">Страховой кейс хранит параметры конкретного оформления отдельно от клиента и транспорта.</div></div>' +
-      '<button class="button button-secondary" type="button" data-new-request>+ Заявка</button>' +
+      '<div><div class="section-title">Задачи на оформление</div><div class="section-hint">Каждая задача хранит параметры конкретного оформления отдельно от клиента и транспорта.</div></div>' +
+      '<button class="button button-secondary" type="button" data-new-request>+ Задача на оформление</button>' +
       '</div>' +
       '<div id="request-list" class="request-list"><div class="request-empty">Загрузите карточку клиента.</div></div>';
     host.insertAdjacentElement('beforebegin', section);
@@ -2141,7 +2141,7 @@
       try {
         await openNewRequest(button.dataset.clientId);
       } catch (err) {
-        window.alert(err.message || 'Не удалось открыть создание заявки.');
+        window.alert(err.message || 'Не удалось открыть создание задачи.');
       }
     });
   });
@@ -2168,7 +2168,7 @@
       syncInsuranceContactsFromPolicyholder(true);
       await renderRequestDocuments([]);
     } catch (err) {
-      showRequestError(err.message || 'Не удалось подготовить заявку.');
+      showRequestError(err.message || 'Не удалось подготовить задачу.');
     }
   });
 
@@ -2340,7 +2340,7 @@
         try {
           await openRequestEditor(requestToOpen);
         } catch (err) {
-          showRequestError(err.message || '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u0437\u0430\u044f\u0432\u043a\u0443.');
+          showRequestError(err.message || '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u0437\u0430\u0434\u0430\u0447\u0443.');
         }
       })();
     }

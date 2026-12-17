@@ -159,7 +159,7 @@
       return;
     }
     if (event.target.closest('[data-reason-delete]')) {
-      if (!window.confirm('Удалить причину «' + reason.label + '»? В старых заявках она станет «Не указана».')) return;
+      if (!window.confirm('Удалить причину «' + reason.label + '»? В старых задачах она станет «Не указана».')) return;
       const button = event.target.closest('[data-reason-delete]');
       button.disabled = true;
       try {

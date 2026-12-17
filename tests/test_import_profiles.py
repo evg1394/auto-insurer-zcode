@@ -122,7 +122,7 @@ def test_import_page_has_profile_controls():
     assert "import-profile-select" in page and "import-profile-apply" in page
     assert "import-profile-save" in page and "import-profile-delete" in page
     assert "import-profile-name" in page and "import-profile-hint" in page
-    assert "import.js') }}?v=20261119-2" in page
+    assert "import.js') }}?v=20261217-2" in page
     assert "app.css') }}?v=20261215-2" in page
 
 def test_import_script_applies_and_saves_profiles():

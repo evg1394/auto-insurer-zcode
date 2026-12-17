@@ -6,7 +6,11 @@ Auto Insurer CRM is a local, single-user Windows application for an insurance ag
 
 Primary workflow:
 
-Client → Request → Calculation attempts / Quotes → Client decision → Policy → Renewal
+Client → Task «policy issue» → Calculation attempts / Quotes → Client decision → Policy → Renewal
+
+Since 0.3.0 the interface exposes one «Task» concept: policy-issue tasks (the former requests) and simple
+tasks (renewal, call, greeting, other). Policy-issue tasks are still stored in the `requests` tables and
+simple tasks in `tasks`; the stage board is a view inside the Tasks section.
 
 The application is local-first. Client and insurance data must remain on the local PC unless the user explicitly connects an external service. n8n is an integration and automation layer, not the primary data store.
 
