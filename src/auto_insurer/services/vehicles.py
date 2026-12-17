@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from ..models import Client, ClientRelationship, ClientVehicleLink, Vehicle
@@ -232,37 +232,31 @@ def search_vehicles(
         return []
 
     normalized = raw_query.upper()
-    plate_query = normalized.translate(
-        str.maketrans("ABEKMHOPCTYX", "АВЕКМНОРСТУХ")
-    )
-    plate_expr = func.translate(
-        func.upper(func.regexp_replace(Vehicle.registration_number, "\\s+", "", "g")),
-        "ABEKMHOPCTYX",
-        "АВЕКМНОРСТУХ",
-    )
+    plate_query = normalized.translate(str.maketrans("ABEKMHOPCTYX", "АВЕКМНОРСТУХ"))
+    folded = raw_query.casefold()
     statement = (
         select(Vehicle)
-        .where(
-            Vehicle.archived_at.is_(None),
-            or_(
-                Vehicle.make.ilike(f"%{raw_query}%"),
-                Vehicle.model.ilike(f"%{raw_query}%"),
-                Vehicle.registration_number.ilike(f"%{normalized}%"),
-                plate_expr.like(f"%{plate_query}%"),
-                Vehicle.vin.ilike(f"%{normalized}%"),
-                Vehicle.body_number.ilike(f"%{normalized}%"),
-                Vehicle.chassis_number.ilike(f"%{normalized}%"),
-            ),
-        )
-        .options(
-            selectinload(Vehicle.client_links).selectinload(ClientVehicleLink.client)
-        )
+        .where(Vehicle.archived_at.is_(None))
+        .options(selectinload(Vehicle.client_links).selectinload(ClientVehicleLink.client))
         .order_by(Vehicle.make, Vehicle.model, Vehicle.year.desc().nullslast())
-        .limit(limit)
     )
 
     results = []
     for vehicle in session.scalars(statement).unique().all():
+        stored_plate = "".join((vehicle.registration_number or "").upper().split()).translate(
+            str.maketrans("ABEKMHOPCTYX", "АВЕКМНОРСТУХ")
+        )
+        matched = (
+            folded in (vehicle.make or "").casefold()
+            or folded in (vehicle.model or "").casefold()
+            or (vehicle.registration_number and normalized in vehicle.registration_number.upper())
+            or (stored_plate and plate_query in stored_plate)
+            or (vehicle.vin and normalized in vehicle.vin.upper())
+            or (vehicle.body_number and normalized in vehicle.body_number.upper())
+            or (vehicle.chassis_number and normalized in vehicle.chassis_number.upper())
+        )
+        if not matched:
+            continue
         names = [
             name
             for name in (_client_name(link.client) for link in vehicle.client_links)
@@ -286,6 +280,8 @@ def search_vehicles(
                 associated_client_names=list(dict.fromkeys(names)),
             )
         )
+        if len(results) >= limit:
+            break
     return results
 
 

@@ -1,7 +1,8 @@
+import sqlite3
 from collections.abc import Generator
 from pathlib import Path
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import get_settings
@@ -9,6 +10,22 @@ from .config import get_settings
 
 class Base(DeclarativeBase):
     pass
+
+
+def _unicode_lower(value):
+    return value.lower() if isinstance(value, str) else value
+
+
+def _unicode_upper(value):
+    return value.upper() if isinstance(value, str) else value
+
+
+@event.listens_for(Engine, "connect")
+def _sqlite_unicode_functions(dbapi_connection, connection_record):
+    """SQLite's built-in lower()/upper() only fold ASCII; search needs Cyrillic case-insensitivity."""
+    if isinstance(dbapi_connection, sqlite3.Connection):
+        dbapi_connection.create_function("lower", 1, _unicode_lower)
+        dbapi_connection.create_function("upper", 1, _unicode_upper)
 
 
 def _make_engine(url: str):

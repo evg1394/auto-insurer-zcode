@@ -12,7 +12,9 @@ from ..models import (
     ClientVehicleLink,
     InsuranceQuote,
     InsuranceRequest,
+    InsuredObject,
     IssuedPolicy,
+    RequestObject,
     Task,
 )
 from ..schemas import (
@@ -47,6 +49,16 @@ def list_request_policies(session: Session, request_id: UUID) -> list[IssuedPoli
     return [IssuedPolicyRead.model_validate(policy) for policy in policies]
 
 
+def _request_vehicle_id(session: Session, request_id: UUID) -> UUID | None:
+    return session.scalar(
+        select(InsuredObject.vehicle_id)
+        .join(RequestObject, RequestObject.insured_object_id == InsuredObject.id)
+        .where(RequestObject.request_id == request_id, InsuredObject.vehicle_id.is_not(None))
+        .order_by(RequestObject.created_at)
+        .limit(1)
+    )
+
+
 def create_issued_policy(
     session: Session, request_id: UUID, data: IssuedPolicyCreate
 ) -> IssuedPolicyRead | None:
@@ -56,6 +68,9 @@ def create_issued_policy(
     client_id = data.client_id or request.client_id
     if client_id != request.client_id:
         raise ValueError("Клиент полиса должен совпадать с клиентом задачи.")
+    vehicle_id = data.vehicle_id
+    if vehicle_id is None:
+        vehicle_id = _request_vehicle_id(session, request_id)
     if data.vehicle_id is not None and session.scalar(
         select(ClientVehicleLink.id).where(
             ClientVehicleLink.client_id == client_id,
@@ -72,7 +87,7 @@ def create_issued_policy(
         if quote is None:
             raise ValueError("Выбранное предложение не относится к этой задаче.")
     policy = IssuedPolicy(
-        id=uuid4(), request_id=request_id, client_id=client_id, vehicle_id=data.vehicle_id,
+        id=uuid4(), request_id=request_id, client_id=client_id, vehicle_id=vehicle_id,
         quote_id=data.quote_id, insurer_name=data.insurer_name, product_name=data.product_name,
         policy_number=data.policy_number, status=data.status, payment_status=data.payment_status,
         premium_amount=data.premium_amount, commission_amount=data.commission_amount,
@@ -204,10 +219,13 @@ def update_policy(session: Session, policy_id: UUID, data: PolicyEdit) -> Issued
     policy = session.get(IssuedPolicy, policy_id)
     if policy is None:
         return None
-    if data.vehicle_id is not None and session.scalar(
+    vehicle_id = data.vehicle_id
+    if vehicle_id is None and policy.request_id is not None:
+        vehicle_id = policy.vehicle_id or _request_vehicle_id(session, policy.request_id)
+    if vehicle_id is not None and session.scalar(
         select(ClientVehicleLink.id).where(
             ClientVehicleLink.client_id == policy.client_id,
-            ClientVehicleLink.vehicle_id == data.vehicle_id,
+            ClientVehicleLink.vehicle_id == vehicle_id,
         )
     ) is None:
         raise ValueError("Выбранный автомобиль не связан с клиентом.")
@@ -221,7 +239,7 @@ def update_policy(session: Session, policy_id: UUID, data: PolicyEdit) -> Issued
     policy.issued_at = data.issued_at
     policy.start_date = data.start_date
     policy.end_date = data.end_date
-    policy.vehicle_id = data.vehicle_id
+    policy.vehicle_id = vehicle_id
     policy.notes = data.notes
     try:
         session.flush()

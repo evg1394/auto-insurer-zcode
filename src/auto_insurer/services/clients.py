@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import case, or_, select
 from sqlalchemy.orm import Session, aliased, selectinload
 
 from ..models import (
@@ -76,44 +76,14 @@ def search_clients(
     normalized_query = "".join(raw_query.upper().split())
     compact_query = "".join(raw_query.split())
     plate_query = normalized_query.translate(str.maketrans("ABEKMHOPCTYX", "АВЕКМНОРСТУХ"))
+    folded_query = raw_query.casefold()
 
-    name_expr = func.concat_ws(" ", Client.last_name, Client.first_name, Client.middle_name)
-    phone_expr = func.regexp_replace(ClientContact.value, "[^0-9]", "", "g")
-    plate_expr = func.translate(
-        func.upper(func.regexp_replace(Vehicle.registration_number, "\\s+", "", "g")),
-        "ABEKMHOPCTYX",
-        "АВЕКМНОРСТУХ",
-    )
-    vin_expr = func.upper(Vehicle.vin)
     email_contact = aliased(ClientContact)
-    passport_expr = func.replace(
-        func.concat_ws(" ", Client.passport_series, Client.passport_number), " ", ""
-    )
-
-    conditions = [name_expr.ilike(f"%{raw_query}%")]
-    if len(digits_query) >= 4:
-        conditions.append(
-            or_(
-                phone_expr.like(f"%{digits_query}%"),
-                phone_expr.like(f"%7{digits_query}%"),
-                phone_expr.like(f"%8{digits_query}%"),
-            )
-        )
-    if len(normalized_query) >= 3:
-        conditions.extend(
-            [
-                vin_expr.like(f"%{normalized_query}%"),
-                plate_expr.like(f"%{plate_query}%"),
-            ]
-        )
-    if "@" in raw_query or len(raw_query) >= 5:
-        conditions.append(email_contact.value.ilike(f"%{raw_query}%"))
-    if len(compact_query) >= 6:
-        conditions.append(passport_expr.like(f"%{compact_query}%"))
-
     statement = (
         select(
             Client.id,
+            Client.client_type,
+            Client.organization_name,
             Client.last_name,
             Client.first_name,
             Client.middle_name,
@@ -121,7 +91,8 @@ def search_clients(
             Vehicle.vin,
             Vehicle.registration_number,
             email_contact.value,
-            func.concat_ws(" ", Client.passport_series, Client.passport_number),
+            Client.passport_series,
+            Client.passport_number,
         )
         .select_from(Client)
         .outerjoin(
@@ -130,10 +101,7 @@ def search_clients(
             & ClientContact.archived_at.is_(None)
             & (ClientContact.contact_type == "phone"),
         )
-        .outerjoin(
-            ClientVehicleLink,
-            ClientVehicleLink.client_id == Client.id,
-        )
+        .outerjoin(ClientVehicleLink, ClientVehicleLink.client_id == Client.id)
         .outerjoin(
             Vehicle,
             (Vehicle.id == ClientVehicleLink.vehicle_id) & Vehicle.archived_at.is_(None),
@@ -144,13 +112,15 @@ def search_clients(
             & email_contact.archived_at.is_(None)
             & (email_contact.contact_type == "email"),
         )
-        .where(Client.archived_at.is_(None), or_(*conditions))
-        .limit(limit * 10)
+        .where(Client.archived_at.is_(None))
+        .order_by(Client.last_name, Client.first_name, Client.middle_name)
     )
 
     grouped: dict[UUID, ClientSearchResult] = {}
     for (
         client_id,
+        client_type,
+        organization_name,
         last_name,
         first_name,
         middle_name,
@@ -158,16 +128,21 @@ def search_clients(
         vin,
         registration_number,
         email,
-        passport,
+        passport_series,
+        passport_number,
     ) in session.execute(statement):
-        name = " ".join(
-            part for part in (last_name, first_name, middle_name) if part
-        ).strip() or "Без имени"
+        if client_type == "organization" and organization_name:
+            name = organization_name
+        else:
+            name = " ".join(
+                part for part in (last_name, first_name, middle_name) if part
+            ).strip() or "Без имени"
+        passport = " ".join(part for part in (passport_series, passport_number) if part)
 
         match_type: str | None = None
         match_value: str | None = None
 
-        if raw_query and raw_query.casefold() in name.casefold():
+        if folded_query and folded_query in name.casefold():
             match_type, match_value = "Фамилия / имя", name
 
         if phone:
@@ -187,7 +162,7 @@ def search_clients(
             email
             and match_type is None
             and ("@" in raw_query or len(raw_query) >= 5)
-            and raw_query.casefold() in email.casefold()
+            and folded_query in email.casefold()
         ):
             match_type, match_value = "E-mail", email
 
@@ -230,6 +205,7 @@ def search_clients(
 
     return list(grouped.values())[:limit]
 
+
 def find_phone_matches(
     session: Session,
     digits: str,
@@ -242,10 +218,6 @@ def find_phone_matches(
     if len(digits) < 4:
         return []
 
-    normalized_phone = func.regexp_replace(ClientContact.value, "[^0-9]", "", "g")
-    local_pattern = f"7{digits}%"
-    legacy_pattern = f"8{digits}%"
-
     statement = (
         select(Client.id, Client.last_name, Client.first_name, Client.middle_name, ClientContact.value)
         .join(ClientContact, ClientContact.client_id == Client.id)
@@ -254,18 +226,23 @@ def find_phone_matches(
             ClientContact.archived_at.is_(None),
             ClientContact.contact_type == "phone",
             ClientContact.purpose == "insurance",
-            or_(normalized_phone.like(local_pattern), normalized_phone.like(legacy_pattern)),
         )
         .order_by(Client.last_name, Client.first_name, Client.middle_name)
-        .limit(limit)
     )
     if exclude_client_id is not None:
         statement = statement.where(Client.id != exclude_client_id)
 
     matches = []
     for client_id, last_name, first_name, middle_name, phone in session.execute(statement):
+        phone_digits = "".join(character for character in phone if character.isdigit())
+        if digits not in phone_digits and not (
+            phone_digits.startswith(("7", "8")) and digits in phone_digits[1:]
+        ):
+            continue
         name = " ".join(part for part in (last_name, first_name, middle_name) if part).strip()
         matches.append(ClientPhoneMatch(id=client_id, name=name or "Без имени", phone=phone))
+        if len(matches) >= limit:
+            break
     return matches
 
 
