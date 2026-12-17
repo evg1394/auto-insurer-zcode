@@ -1915,6 +1915,7 @@
         commission_amount: String(data.get('commission_amount') || '').trim() || null,
         issued_at: data.get('issued_at'), start_date: data.get('start_date'), end_date: data.get('end_date'),
         payment_status: data.get('payment_status'), status: data.get('status'),
+        vehicle_id: currentRequest?.objects?.[0]?.vehicle_id || null,
         quote_id: data.get('quote_id') || null, notes: String(data.get('notes') || '').trim() || null,
       };
       const submit = form.querySelector('[type="submit"]'); submit.disabled = true;

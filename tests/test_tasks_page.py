@@ -569,9 +569,32 @@ def test_tasks_page_renders_the_gantt(monkeypatch):
     assert "/static/tasks-gantt.js" in body
 
 
+def test_tasks_page_renders_policy_bar_with_a_menu(monkeypatch):
+    row = TaskRow(
+        **(
+            _task_dict(
+                status="in_progress", task_type="policy", request_id=None,
+                title="ОСАГО — Иванов Иван",
+            )
+        ),
+        days_left=1,
+        is_policy=True,
+        status_label_override="Расчёт",
+        policy_insurance_label="ОСАГО",
+    )
+    monkeypatch.setattr(
+        web, "task_gantt", lambda session, filters, scale, anchor, gstatus: _gantt([row])
+    )
+    body = TestClient(api.app).get("/tasks?view=gantt&scale=week").text
+    assert 'class="gantt-bar gantt-bar-policy"' in body
+    assert 'data-policy="1"' in body and 'data-href="/requests/' in body
+    assert 'href="/requests/' in body
+
+
 def test_gantt_script_has_actions_and_dragging():
     script = (WEB / "static" / "tasks-gantt.js").read_text(encoding="utf-8")
     assert "openMenu" in script
+    assert "dataset.policy" in script and "open-policy" in script
     assert "/api/tasks/${id}/${action}" in script
     assert "/schedule" in script
     assert "pointerdown" in script and "pointermove" in script
@@ -633,7 +656,7 @@ def test_tasks_page_has_no_external_scripts_and_current_assets():
     assert "app.css') }}?v=20261217-1" in page
     assert "/theme.js" in page and "/shutdown.js" in page
     assert "tasks-board.js" in page
-    assert "tasks-gantt.js') }}?v=20261217-1" in page
+    assert "tasks-gantt.js') }}?v=20261217-2" in page
     assert "????" not in page
 
 

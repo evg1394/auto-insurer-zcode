@@ -76,6 +76,7 @@ def list_tasks(
         statement = statement.where(
             or_(
                 Task.title.ilike(text),
+                Task.description.ilike(text),
                 Client.last_name.ilike(text),
                 Client.first_name.ilike(text),
                 Client.middle_name.ilike(text),

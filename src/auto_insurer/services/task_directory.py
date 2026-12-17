@@ -11,10 +11,18 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import exists, or_, select
+from sqlalchemy.orm import Session, aliased
 
-from ..models import Client, InsuranceRequest
+from ..models import (
+    Client,
+    InsuranceRequest,
+    InsuredObject,
+    IssuedPolicy,
+    RequestObject,
+    RequestParticipant,
+    Vehicle,
+)
 from .request_statuses import STATUS_LABELS as REQUEST_STATUS_LABELS
 from .task_dependencies import dependency_links
 from .tasks import list_tasks, task_counts
@@ -342,6 +350,66 @@ def policy_rows(session: Session, filters: TaskFilter, reference: date) -> list[
     due_from, due_to = _period_window(filters, reference)
     rows: list[TaskRow] = []
     query = select(InsuranceRequest, Client).join(Client, InsuranceRequest.client_id == Client.id)
+    if filters.q:
+        pattern = f"%{filters.q}%"
+        participant = aliased(Client)
+        participant_match = exists(
+            select(1)
+            .select_from(RequestParticipant)
+            .join(participant, participant.id == RequestParticipant.client_id)
+            .where(
+                RequestParticipant.request_id == InsuranceRequest.id,
+                or_(
+                    participant.last_name.ilike(pattern),
+                    participant.first_name.ilike(pattern),
+                    participant.middle_name.ilike(pattern),
+                    participant.organization_name.ilike(pattern),
+                ),
+            )
+        )
+        vehicle_match = exists(
+            select(1)
+            .select_from(RequestObject)
+            .join(InsuredObject, InsuredObject.id == RequestObject.insured_object_id)
+            .join(Vehicle, Vehicle.id == InsuredObject.vehicle_id)
+            .where(
+                RequestObject.request_id == InsuranceRequest.id,
+                or_(
+                    Vehicle.make.ilike(pattern),
+                    Vehicle.model.ilike(pattern),
+                    Vehicle.registration_number.ilike(pattern),
+                    Vehicle.vin.ilike(pattern),
+                ),
+            )
+        )
+        policy_match = exists(
+            select(1)
+            .select_from(IssuedPolicy)
+            .where(
+                IssuedPolicy.request_id == InsuranceRequest.id,
+                IssuedPolicy.policy_number.ilike(pattern),
+            )
+        )
+        conditions = [
+            InsuranceRequest.title.ilike(pattern),
+            InsuranceRequest.comment.ilike(pattern),
+            Client.last_name.ilike(pattern),
+            Client.first_name.ilike(pattern),
+            Client.middle_name.ilike(pattern),
+            Client.organization_name.ilike(pattern),
+            participant_match,
+            vehicle_match,
+            policy_match,
+        ]
+        folded = filters.q.casefold()
+        matching_types = [
+            code
+            for code, label in INSURANCE_TYPE_LABELS.items()
+            if folded in label.casefold() or folded in code.casefold()
+        ]
+        if matching_types:
+            conditions.append(InsuranceRequest.insurance_type.in_(matching_types))
+        query = query.where(or_(*conditions))
     for request, client in session.execute(query).all():
         category = POLICY_STATUS.get(request.status, "open")
         if filters.status == "active":
@@ -352,10 +420,6 @@ def policy_rows(session: Session, filters: TaskFilter, reference: date) -> list[
         insurance = INSURANCE_TYPE_LABELS.get(request.insurance_type, request.insurance_type)
         name = _client_name(client)
         title = request.title or f"{insurance} — {name or 'Без имени'}"
-        if filters.q:
-            haystack = " ".join((title, name or "", insurance)).casefold()
-            if filters.q.casefold() not in haystack:
-                continue
         created = request.created_at.date() if request.created_at else reference
         start = created
         due = request.start_date or request.end_date or created

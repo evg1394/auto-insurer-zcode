@@ -211,30 +211,35 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
   async function openMenu(bar) {
     const id = bar.dataset.taskId;
     const status = bar.dataset.status;
+    const isPolicy = bar.dataset.policy === '1';
     const token = ++menuToken;
     const items = [];
-    if (status === 'open') items.push(['Начать', 'start', '']);
-    if (status === 'in_progress') items.push(['Завершить', 'complete', '']);
-    if (status === 'open' || status === 'in_progress') items.push(['Отменить', 'dismiss', 'gantt-menu-danger']);
-    let links = [];
-    try {
-      const data = await readDependencies(id);
-      if (token !== menuToken) return;
-      (data.depends_on || []).forEach((item) => links.push({ id: item.id, title: item.title, kind: 'depends_on' }));
-      (data.dependents || []).forEach((item) => links.push({ id: item.id, title: item.title, kind: 'dependent' }));
-    } catch (error) {
-      if (token !== menuToken) return;
-    }
-    if (links.length === 0) {
-      items.push(['Связать', 'link', '']);
-    } else if (links.length === 1) {
-      items.push(['Отменить связь', `unlink|${links[0].kind}|${links[0].id}`, 'gantt-menu-danger']);
+    if (isPolicy) {
+      items.push(['Открыть задачу', 'open-policy', '']);
     } else {
-      links.forEach((link) => {
-        items.push([`Отменить связь: ${link.title}`, `unlink|${link.kind}|${link.id}`, 'gantt-menu-danger']);
-      });
+      if (status === 'open') items.push(['Начать', 'start', '']);
+      if (status === 'in_progress') items.push(['Завершить', 'complete', '']);
+      if (status === 'open' || status === 'in_progress') items.push(['Отменить', 'dismiss', 'gantt-menu-danger']);
+      let links = [];
+      try {
+        const data = await readDependencies(id);
+        if (token !== menuToken) return;
+        (data.depends_on || []).forEach((item) => links.push({ id: item.id, title: item.title, kind: 'depends_on' }));
+        (data.dependents || []).forEach((item) => links.push({ id: item.id, title: item.title, kind: 'dependent' }));
+      } catch (error) {
+        if (token !== menuToken) return;
+      }
+      if (links.length === 0) {
+        items.push(['Связать', 'link', '']);
+      } else if (links.length === 1) {
+        items.push(['Отменить связь', `unlink|${links[0].kind}|${links[0].id}`, 'gantt-menu-danger']);
+      } else {
+        links.forEach((link) => {
+          items.push([`Отменить связь: ${link.title}`, `unlink|${link.kind}|${link.id}`, 'gantt-menu-danger']);
+        });
+      }
+      items.push(['Открыть задачу', 'open', '']);
     }
-    items.push(['Открыть задачу', 'open', '']);
     menu.replaceChildren(...items.map(([label, action, className]) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -244,6 +249,10 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
         closeMenu();
         if (action === 'open') {
           if (typeof window.openTaskDetails === 'function') window.openTaskDetails(id);
+          return;
+        }
+        if (action === 'open-policy') {
+          if (bar.dataset.href) window.location.href = bar.dataset.href;
           return;
         }
         if (action === 'link') {
@@ -386,7 +395,10 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
   });
 
   root.querySelectorAll('.gantt-bar').forEach((bar) => {
-    if (bar.dataset.policy === '1') return; // a policy task opens its card; its dates are not dragged here
+    if (bar.dataset.policy === '1') {
+      bar.addEventListener('click', () => { if (!linkMode) openMenu(bar); });
+      return;
+    }
     if (bar.dataset.locked === 'true') {
       bar.addEventListener('click', () => { if (!linkMode) openMenu(bar); });
       return;

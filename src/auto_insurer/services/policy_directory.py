@@ -198,9 +198,19 @@ def _conditions(filters: PolicyFilter, reference: date) -> list[Any]:
             " ", Vehicle.make, Vehicle.model, Vehicle.registration_number, Vehicle.vin
         )
         number_match = [IssuedPolicy.policy_number.ilike(f"%{text}%")]
+        vehicle_match = [
+            vehicle_text.ilike(f"%{text}%"),
+            Vehicle.make.ilike(f"%{text}%"),
+            Vehicle.model.ilike(f"%{text}%"),
+            Vehicle.registration_number.ilike(f"%{text}%"),
+            Vehicle.vin.ilike(f"%{text}%"),
+        ]
         if compact:
             number_match.append(
                 func.replace(IssuedPolicy.policy_number, " ", "").ilike(f"%{compact}%")
+            )
+            vehicle_match.append(
+                func.replace(Vehicle.registration_number, " ", "").ilike(f"%{compact}%")
             )
         conditions.append(
             or_(
@@ -209,7 +219,7 @@ def _conditions(filters: PolicyFilter, reference: date) -> list[Any]:
                 IssuedPolicy.product_name.ilike(f"%{text}%"),
                 client_name.ilike(f"%{text}%"),
                 InsuranceRequest.title.ilike(f"%{text}%"),
-                vehicle_text.ilike(f"%{text}%"),
+                *vehicle_match,
             )
         )
     if filters.insurer:

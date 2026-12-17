@@ -50,7 +50,7 @@ def test_clients_requests_and_policies_are_found(monkeypatch):
     session = FakeSession(
         requests=[(request_id, "ОСАГО — Иванов Иван", client_id, "Иванов", "Иван", None)],
         policies=[(policy_id, request_id, client_id, "Росгосстрах", "ОСАГО", "XXX 0123456789",
-                   "Иванов", "Иван", None)],
+                   "person", "Иванов", "Иван", None, None, None, None, None, None)],
     )
     results = search_everything(session, "иванов")
     kinds = [item.kind for item in results]
@@ -70,9 +70,9 @@ def test_policy_match_names_the_field(monkeypatch):
     session = FakeSession(
         policies=[
             (uuid4(), request_id, client_id, "Росгосстрах", "ОСАГО", "XXX 0123456789",
-             "Иванов", "Иван", None),
+             "person", "Иванов", "Иван", None, None, None, None, None, None),
             (uuid4(), None, client_id, "АльфаСтрахование", "ОСАГО", None,
-             "Петрова", "Мария", None),
+             "person", "Петрова", "Мария", None, None, None, None, None, None),
         ]
     )
     by_number = search_everything(session, "0123456789")
@@ -131,7 +131,11 @@ class _CapturingSession:
 
 
 def _client_row(email=None, passport=None):
-    return (uuid4(), "Иванов", "Иван", None, "+79123456789", None, None, email, passport)
+    series, _, number = (passport or "").partition(" ")
+    return (
+        uuid4(), "person", None, "Иванов", "Иван", None, "+79123456789",
+        None, None, email, series or None, number or None,
+    )
 
 
 def test_email_is_searchable_and_labelled():
