@@ -1032,6 +1032,11 @@ textarea { resize: vertical; }
 .gantt-bar[data-tone="cancelled"] { border-left-color: var(--muted); opacity: .55; }
 .gantt-bar[data-overrun="true"] { background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(180, 35, 24, .12) 6px 12px); }
 .gantt-bar:hover { border-color: var(--accent); }
+.gantt-now { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent); opacity: .55; pointer-events: none; z-index: 2; }
+a.gantt-bar, a.gantt-task { text-decoration: none; }
+a.gantt-bar { display: block; box-sizing: border-box; cursor: pointer; }
+.gantt-bar[data-policy="1"], .gantt-bar[data-locked="true"] { cursor: pointer; }
+.gantt-bar[data-locked="true"] .gantt-handle { display: none; }
 .gantt-bar.is-dragging { opacity: .75; cursor: grabbing; }
 .gantt-bar-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gantt-handle { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; opacity: 0; }

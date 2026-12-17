@@ -1,5 +1,5 @@
 """The «Задачи» page: the whole task notebook instead of the dashboard anchor."""
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
@@ -354,7 +354,8 @@ def test_task_list_includes_policy_issues_as_tasks(tmp_path):
         session.flush()
         request = InsuranceRequest(
             client_id=client.id, insurance_type="osago", status="calculating",
-            title="ОСАГО — Иванов Иван", start_date=date(2026, 11, 1), end_date=date(2027, 10, 31),
+            title="ОСАГО — Иванов Иван", start_date=date(2026, 11, 20),
+            end_date=date(2027, 11, 19), created_at=datetime(2026, 11, 10, 12, 0, tzinfo=UTC),
         )
         session.add(request)
         session.commit()
@@ -372,6 +373,12 @@ def test_task_list_includes_policy_issues_as_tasks(tmp_path):
         )
         assert only_policy.rows and all(item.is_policy for item in only_policy.rows)
         assert only_policy.counts["active"] == 1
+        gantt = task_gantt(session, TaskFilter(), scale="week", today=date(2026, 11, 18))
+        assert any(bar.row.is_policy for bar in gantt.bars)
+        from auto_insurer.services.task_calendar import calendar_overview
+
+        calendar = calendar_overview(session, month="2026-11", today=date(2026, 11, 18))
+        assert calendar.task_count == 1
 
 
 def test_tasks_page_links_the_stage_board_and_creates_policy_tasks():
@@ -461,6 +468,55 @@ def test_task_gantt_in_progress_overdue_bar_stretches_to_today(monkeypatch):
     bar = board.bars[0]
     assert bar.overrun is True
     assert (bar.start, bar.span) == (1, 17)  # 16.11 → 02.12 inclusive, in days
+
+
+def test_task_gantt_completed_task_ends_on_actual_completion(monkeypatch):
+    tasks = [
+        _task_dict(title="Готово", status="completed",
+                   start_date=date(2026, 11, 16), due_date=date(2026, 11, 20),
+                   completed_at=datetime(2026, 11, 25, 12, 0)),
+    ]
+    monkeypatch.setattr(task_directory_service, "list_tasks", lambda *args, **kwargs: tasks)
+    board = task_gantt(FakeSession(counts=[1] * 8), TaskFilter(), scale="week", today=date(2026, 12, 2))
+    bar = board.bars[0]
+    assert bar.end_date == date(2026, 11, 25)
+    assert bar.overrun is True
+    assert (bar.start, bar.span) == (1, 10)
+    assert bar.tone == "completed"
+    assert board.today_position is not None
+
+
+def test_task_gantt_open_overdue_bar_grows_to_today(monkeypatch):
+    tasks = [
+        _task_dict(title="Открытая", status="open",
+                   start_date=date(2026, 11, 16), due_date=date(2026, 11, 20)),
+    ]
+    monkeypatch.setattr(task_directory_service, "list_tasks", lambda *args, **kwargs: tasks)
+    board = task_gantt(FakeSession(counts=[1] * 8), TaskFilter(), scale="week", today=date(2026, 12, 2))
+    bar = board.bars[0]
+    assert bar.overrun is True
+    assert (bar.start, bar.span) == (1, 17)
+    assert bar.tone == "overdue"
+
+
+def test_task_gantt_includes_policy_tasks(monkeypatch):
+    row = TaskRow(
+        id=uuid4(), title="ОСАГО — Иванов", status="in_progress", task_type="policy",
+        start_date=date(2026, 11, 16), due_date=date(2026, 11, 25), recurrence="none",
+        client_id=uuid4(), client_name="Иванов", request_id=None, request_title=None,
+        description=None, days_left=1, is_policy=True, status_label_override="Расчёт",
+        policy_insurance_label="ОСАГО",
+    )
+    monkeypatch.setattr(task_directory_service, "list_tasks", lambda *args, **kwargs: [])
+    monkeypatch.setattr(
+        task_directory_service, "policy_rows", lambda session, filters, reference: [row]
+    )
+    board = task_gantt(FakeSession(counts=[0] * 8), TaskFilter(), today=date(2026, 11, 24))
+    assert [bar.row.title for bar in board.bars] == ["ОСАГО — Иванов"]
+    bar = board.bars[0]
+    assert bar.row.is_policy
+    assert (bar.start, bar.span) == (8, 10)
+    assert bar.end_date == date(2026, 11, 25)
 
 
 def test_task_gantt_status_filter_limits_the_list(monkeypatch):
@@ -574,10 +630,10 @@ def test_gantt_header_dates_have_a_left_border_and_left_alignment():
 def test_tasks_page_has_no_external_scripts_and_current_assets():
     page = (TEMPLATES / "tasks.html").read_text(encoding="utf-8")
     assert "http://" not in page and "https://" not in page
-    assert "app.css') }}?v=20261215-2" in page
+    assert "app.css') }}?v=20261217-1" in page
     assert "/theme.js" in page and "/shutdown.js" in page
     assert "tasks-board.js" in page
-    assert "tasks-gantt.js') }}?v=20261202-16" in page
+    assert "tasks-gantt.js') }}?v=20261217-1" in page
     assert "????" not in page
 
 
