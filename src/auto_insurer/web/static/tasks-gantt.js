@@ -386,6 +386,11 @@ The header and the bars are drawn from day counts, so a drag changes the dates b
   });
 
   root.querySelectorAll('.gantt-bar').forEach((bar) => {
+    if (bar.dataset.policy === '1') return; // a policy task opens its card; its dates are not dragged here
+    if (bar.dataset.locked === 'true') {
+      bar.addEventListener('click', () => { if (!linkMode) openMenu(bar); });
+      return;
+    }
     bar.addEventListener('pointerdown', (event) => {
       if (linkMode) {
         event.preventDefault();

@@ -8,6 +8,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from .task_directory import TaskFilter, policy_rows
 from .tasks import list_tasks
 
 MONTH_NAMES = (
@@ -70,6 +71,10 @@ def build_month_view(
     reference = today or date.today()
     by_day: dict[date, list[dict[str, Any]]] = {}
     for task in tasks:
+        task.setdefault(
+            "url",
+            f"/requests/{task['id']}" if task.get("is_policy") else f"/tasks?task={task['id']}",
+        )
         due = task.get("due_date")
         if isinstance(due, date):
             by_day.setdefault(due, []).append(task)
@@ -113,4 +118,19 @@ def calendar_overview(
         due_to=grid_end,
         limit=1000,
     )
+    if session is not None:
+        policy = policy_rows(session, TaskFilter(status="active"), reference)
+        tasks += [
+            {
+                "id": row.id,
+                "title": row.title,
+                "status": row.status,
+                "due_date": row.due_date,
+                "task_type": "policy",
+                "client_name": row.client_name,
+                "is_policy": True,
+            }
+            for row in policy
+            if grid_start <= row.due_date <= grid_end
+        ]
     return build_month_view(start, tasks, today=reference)

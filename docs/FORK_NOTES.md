@@ -50,12 +50,15 @@ cd D:\AutoInsurer\fork-auto-insurer
 Then open http://127.0.0.1:8898. It uses the same local SQLite database as the main copy (same `.env`), so data
 is shared, but the second instance does not disturb the first one on port 8765.
 
-## Current state — 2026-12-17 (version 0.3.0)
+## Current state — 2026-12-17 (version 0.3.1)
 
 - Branch `fork-main`, database revision `0002_remove_request_stage_tasks` (SQLite only; PostgreSQL removed in 0.2.0).
   `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
-- 0.3.0: **869 tests** pass; the interface now has one **Tasks** section: policy-issue tasks (the former
+- 0.3.1: **873 tests** pass; the calendar and the Gantt chart include policy-issue tasks; Gantt bars are
+  live: active bars grow to today, overdue bars keep growing, completed bars end on the actual completion
+  date, and a "today" line marks the current day.
+- 0.3.0: the interface now has one **Tasks** section: policy-issue tasks (the former
   requests) are shown together with simple tasks (types: policy issue, renewal, call, greeting, other);
   the stage board is a view inside Tasks; the old Requests/Funnel labels are gone. Storage keeps the existing
   `requests` and `tasks` tables, so no data is lost. 0.2.2 stopped request stages from creating tasks, made
@@ -165,7 +168,7 @@ is shared, but the second instance does not disturb the first one on port 8765.
   theme button. Step 144 forces the program-folder page on upgrades. Step 145 stops the CRM shortly after
   the last tab closes, without browser confirmation dialogs.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: **869 tests pass**, Ruff and `node --check` clean, GitHub Actions green. E2E
+- Checks: **873 tests pass**, Ruff and `node --check` clean, GitHub Actions green. E2E
   (Playwright/Chromium) is not in CI yet — a separate infrastructure task.
 
 Known limitations / debt:

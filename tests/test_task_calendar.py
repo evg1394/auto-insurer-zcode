@@ -91,7 +91,7 @@ def test_calendar_page_renders(monkeypatch):
     assert "Перезвонить Иванову" in body
     assert "/calendar?month=2026-10" in body and "/calendar?month=2026-12" in body
     assert 'class="nav-item active" href="/calendar"' in body
-    assert "app.css?v=20261215-2" in body
+    assert "app.css?v=20261217-1" in body
 
 
 def test_every_page_links_to_the_calendar():
@@ -113,6 +113,32 @@ def test_calendar_styles_exist():
 
 def test_calendar_task_links_open_the_task_card():
     page = (TEMPLATES / "calendar.html").read_text(encoding="utf-8")
-    assert 'href="/tasks?task={{ task.id }}"' in page
+    assert 'href="{{ task.url }}"' in page
+    simple = build_month_view(date(2026, 11, 1), [_task(date(2026, 11, 19))], today=TODAY)
+    simple_task = next(task for week in simple.weeks for cell in week for task in cell.tasks)
+    assert simple_task["url"] == "/tasks?task=t"
+    policy = dict(_task(date(2026, 11, 19), "ОСАГО — Иванов"), is_policy=True)
+    policy_view = build_month_view(date(2026, 11, 1), [policy], today=TODAY)
+    policy_task = next(task for week in policy_view.weeks for cell in week for task in cell.tasks)
+    assert policy_task["url"] == "/requests/t"
     script = (STATIC / "task-ui.js").read_text(encoding="utf-8")
     assert "get('task')" in script and "openTaskDetails(taskParam)" in script
+
+
+def test_calendar_overview_merges_policy_tasks(monkeypatch):
+    from auto_insurer.services.task_directory import TaskRow
+
+    row = TaskRow(
+        id="p1", title="ОСАГО — Иванов", status="in_progress", task_type="policy",
+        start_date=date(2026, 11, 10), due_date=date(2026, 11, 19), recurrence="none",
+        client_id="c1", client_name="Иванов", request_id=None, request_title=None,
+        description=None, days_left=0, is_policy=True, status_label_override="Расчёт",
+        policy_insurance_label="ОСАГО",
+    )
+    monkeypatch.setattr(task_calendar, "list_tasks", lambda *args, **kwargs: [])
+    monkeypatch.setattr(task_calendar, "policy_rows", lambda session, filters, reference: [row])
+    view = task_calendar.calendar_overview(object(), month="2026-11", today=TODAY)
+    assert view.task_count == 1
+    cell = next(c for week in view.weeks for c in week if c.day == date(2026, 11, 19))
+    assert cell.tasks[0]["title"] == "ОСАГО — Иванов"
+    assert cell.tasks[0]["url"] == "/requests/p1"

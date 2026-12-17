@@ -7,7 +7,7 @@ by type and by due-date window, with links to the client and the request.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -121,6 +121,7 @@ class TaskRow:
     is_policy: bool = False
     status_label_override: str | None = None
     policy_insurance_label: str | None = None
+    completed_on: date | None = None
 
     @property
     def status_label(self) -> str:
@@ -161,10 +162,10 @@ class TaskRow:
     def days_text(self) -> str:
         if self.is_policy:
             if self.days_left < 0:
-                return f"срок истёк {abs(self.days_left)} дн. назад"
+                return f"срок прошёл {abs(self.days_left)} дн. назад"
             if self.days_left == 0:
-                return "заканчивается сегодня"
-            return f"до окончания {self.days_left} дн."
+                return "срок сегодня"
+            return f"осталось {self.days_left} дн."
         if self.days_left < 0:
             return f"просрочено на {abs(self.days_left)} дн."
         if self.days_left == 0:
@@ -234,7 +235,28 @@ class GanttBar:
     row: TaskRow
     start: int  # 1-based day on the timeline
     span: int   # number of days the bar covers
-    overrun: bool = False  # in progress and already past the planned due date
+    overrun: bool = False  # the actual end is past the planned due date
+    end_date: date | None = None
+
+    @property
+    def display_end(self) -> date:
+        return self.end_date or self.row.due_date
+
+    @property
+    def tone(self) -> str:
+        if self.row.status in ("open", "in_progress") and self.overrun:
+            return "overdue"
+        if self.row.status == "completed":
+            return "completed"
+        if self.row.status == "cancelled":
+            return "cancelled"
+        if self.row.status == "in_progress":
+            return "in_progress"
+        return "open"
+
+    @property
+    def effective_due(self) -> date:
+        return self.display_end if self.row.status in ("open", "in_progress") and self.overrun else self.row.due_date
 
 
 @dataclass(frozen=True)
@@ -258,6 +280,7 @@ class GanttBoard:
     next_anchor: date | None = None
     limited: bool = False
     links: list[GanttLink] = field(default_factory=list)
+    today_position: float | None = None
 
 
 def _to_rows(tasks: list[dict], reference: date) -> list[TaskRow]:
@@ -276,9 +299,20 @@ def _to_rows(tasks: list[dict], reference: date) -> list[TaskRow]:
             request_title=task["request_title"],
             description=task["description"],
             days_left=(task["due_date"] - reference).days,
+            completed_on=_as_date(task.get("completed_at")),
         )
         for task in tasks
     ]
+
+
+def _as_date(value: date | datetime | None) -> date | None:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    return None
 
 
 def _period_window(filters: TaskFilter, reference: date) -> tuple[date | None, date | None]:
@@ -302,7 +336,7 @@ def _client_name(client: Client | None) -> str | None:
     return name or "Без имени"
 
 
-def _policy_rows(session: Session, filters: TaskFilter, reference: date) -> list[TaskRow]:
+def policy_rows(session: Session, filters: TaskFilter, reference: date) -> list[TaskRow]:
     if filters.task_type not in ("", "policy"):
         return []
     due_from, due_to = _period_window(filters, reference)
@@ -323,8 +357,11 @@ def _policy_rows(session: Session, filters: TaskFilter, reference: date) -> list
             if filters.q.casefold() not in haystack:
                 continue
         created = request.created_at.date() if request.created_at else reference
-        start = request.start_date or created
-        due = request.end_date or request.start_date or created
+        start = created
+        due = request.start_date or request.end_date or created
+        completed_on = _as_date(request.closed_at) if request.status in {
+            "issued", "won", "refused", "cancelled"
+        } else None
         if due_from and due < due_from:
             continue
         if due_to and due > due_to:
@@ -347,6 +384,7 @@ def _policy_rows(session: Session, filters: TaskFilter, reference: date) -> list
                 is_policy=True,
                 status_label_override=REQUEST_STATUS_LABELS.get(request.status, request.status),
                 policy_insurance_label=insurance,
+                completed_on=completed_on,
             )
         )
     return rows
@@ -367,7 +405,7 @@ def _policy_counts(session: Session, reference: date) -> dict[str, int]:
             counts[category] += 1
         if category in ("open", "in_progress"):
             created = request.created_at.date() if request.created_at else reference
-            due = request.end_date or request.start_date or created
+            due = request.start_date or request.end_date or created
             if due < reference:
                 counts["overdue"] += 1
             elif due == reference:
@@ -408,7 +446,7 @@ def task_directory(
         query=filters.q,
         limit=limit,
     )
-    rows = _to_rows(tasks, reference) + _policy_rows(session, filters, reference)
+    rows = _to_rows(tasks, reference) + policy_rows(session, filters, reference)
     rows.sort(key=lambda row: (row.due_date, row.start_date, row.title))
     limited = len(rows) >= limit
     rows = rows[:limit]
@@ -539,34 +577,57 @@ def task_gantt(
     scale = scale if scale in {code for code, _ in GANTT_SCALES} else "week"
     gstatus = gstatus if gstatus in {code for code, _ in GANTT_STATUS_OPTIONS} else "all"
     window_start, window_end, buckets = _gantt_window(scale, anchor, reference)
-    tasks = list_tasks(
+    tasks = [] if filters.task_type == "policy" else list_tasks(
         session,
         statuses=None if gstatus == "all" else [gstatus],
         task_type=filters.task_type or None,
         query=filters.q,
         limit=limit,
     )
-    rows = _to_rows(tasks, reference)
+    policy = policy_rows(
+        session,
+        TaskFilter(status="all", period="all", task_type=filters.task_type, q=filters.q),
+        reference,
+    )
+    if gstatus != "all":
+        policy = [row for row in policy if row.status == gstatus]
+    rows = _to_rows(tasks, reference) + policy
+    limited = len(rows) >= limit
+    rows = rows[:limit]
     bars: list[GanttBar] = []
     for row in rows:
-        overrun = row.status == "in_progress" and row.due_date < reference
-        effective_due = reference if overrun else row.due_date
-        if row.start_date > window_end or effective_due < window_start:
+        if row.status in ("completed", "cancelled"):
+            end_date = row.completed_on or row.due_date
+        elif reference >= row.start_date:
+            end_date = max(reference, row.due_date)
+        else:
+            end_date = row.due_date
+        end_date = max(end_date, row.start_date)
+        overrun = end_date > row.due_date
+        if row.start_date > window_end or end_date < window_start:
             continue
         first_date = max(row.start_date, window_start)
-        last_date = min(effective_due, window_end)
+        last_date = min(end_date, window_end)
         start = (first_date - window_start).days + 1
         span = (last_date - first_date).days + 1
-        bars.append(GanttBar(row=row, start=start, span=max(1, span), overrun=overrun))
+        bars.append(
+            GanttBar(row=row, start=start, span=max(1, span), overrun=overrun, end_date=end_date)
+        )
     bars.sort(key=lambda bar: (bar.row.start_date, bar.row.due_date))
     links = [
         GanttLink(from_id=from_id, to_id=to_id)
-        for from_id, to_id in dependency_links(session, [bar.row.id for bar in bars])
+        for from_id, to_id in dependency_links(
+            session, [bar.row.id for bar in bars if not bar.row.is_policy]
+        )
     ]
+    total_days = (window_end - window_start).days + 1
+    today_position = None
+    if window_start <= reference <= window_end:
+        today_position = ((reference - window_start).days + 0.5) / total_days * 100
     return GanttBoard(
         bars=bars,
         buckets=buckets,
-        total_days=(window_end - window_start).days + 1,
+        total_days=total_days,
         window_start=window_start,
         window_end=window_end,
         scale=scale,
@@ -575,6 +636,7 @@ def task_gantt(
         today=reference,
         prev_anchor=_shift_anchor(scale, window_start, -1),
         next_anchor=_shift_anchor(scale, window_start, 1),
-        limited=len(tasks) >= limit,
+        limited=limited,
         links=links,
+        today_position=today_position,
     )
