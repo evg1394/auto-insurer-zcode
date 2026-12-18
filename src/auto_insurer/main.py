@@ -10,6 +10,8 @@ import uvicorn
 from .api import app
 from .config import get_settings
 
+RESUME_GAP_SECONDS = 5.0
+
 
 def open_browser_when_ready(url: str, host: str, port: int, timeout: float = 60.0) -> None:
     """Open the browser only when the server accepts connections.
@@ -32,22 +34,32 @@ def open_browser_when_ready(url: str, host: str, port: int, timeout: float = 60.
 def watch_browser_close(
     server: uvicorn.Server,
     leaving_grace: float = 10.0,
-    idle_grace: float = 60.0,
 ) -> None:
     """Stop the server when the last tab has unloaded and no heartbeat follows.
 
     A normal internal navigation sends «leaving» from the old page and a heartbeat from the new
     one, so the pending shutdown is cancelled. Closing the tab/browser sends only «leaving».
-    The idle check is a fallback for a browser that never delivered the leaving request.
+
+    Do not stop on an old heartbeat: Chrome throttles timers in hidden tabs and stops them while
+    Windows sleeps. Those are not closed browsers. Only the explicit «leaving» signal counts, and
+    it is ignored if the watchdog thread itself was paused (the PC woke from sleep).
     """
+    last_check = time.monotonic()
     while not server.should_exit:
         now = time.monotonic()
+        if now - last_check > RESUME_GAP_SECONDS:
+            # The process was suspended (sleep, hibernation, debugger): signals from before the
+            # pause are stale. Clear them so waking up never shuts the CRM down.
+            last_check = now
+            if getattr(app.state, "leaving_at", None) is not None:
+                app.state.leaving_at = None
+            if getattr(app.state, "last_heartbeat", None) is not None:
+                app.state.last_heartbeat = now
+            time.sleep(0.5)
+            continue
+        last_check = now
         leaving_at = getattr(app.state, "leaving_at", None)
         if leaving_at is not None and now - leaving_at >= leaving_grace:
-            server.should_exit = True
-            return
-        last_heartbeat = getattr(app.state, "last_heartbeat", None)
-        if last_heartbeat is not None and now - last_heartbeat >= idle_grace:
             server.should_exit = True
             return
         time.sleep(0.5)

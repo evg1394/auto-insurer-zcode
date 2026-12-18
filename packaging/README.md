@@ -18,7 +18,7 @@ cd D:\AutoInsurer\auto-insurer-zcode
 Скрипт:
 
 1. собирает portable-папку `build\portable\AutoInsurer` (Python + зависимости + OCR + `launcher.py`);
-2. компилирует `dist\AutoInsurer-0.3.2-Setup.exe`;
+2. компилирует `dist\AutoInsurer-0.3.3-Setup.exe`;
 3. пишет `dist\SHA256SUMS.txt`.
 
 Отдельно portable-папку можно собрать так:
