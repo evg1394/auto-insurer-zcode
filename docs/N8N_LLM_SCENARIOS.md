@@ -35,7 +35,7 @@ CRM остаётся локальной и работоспособной без
    `Bearer <токен>`.
 3. Импортируйте `docs/n8n/daily-summary.workflow.json` (Workflows → Import from File), выберите credential и
    Telegram-credential, укажите свой chat ID.
-4. Адрес CRM: `http://127.0.0.1:8898` (или порт из `start-crm.cmd`). n8n должен работать на этом же ПК.
+4. Адрес CRM для локального n8n: `http://127.0.0.1:8898` (или порт из `start-crm.cmd`).
 
 Если n8n работает не на этом ПК (Docker, другой компьютер или сервер), передавайте API-токен во всех
 запросах к `/api/*` через `Authorization: Bearer <токен>` или `X-Automation-Token`. Веб-интерфейс,
