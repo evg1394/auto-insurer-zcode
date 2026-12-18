@@ -2,6 +2,8 @@
   'use strict';
   const list = document.getElementById('integrations-list');
   const message = document.getElementById('integrations-message');
+  const tokenMeta = document.querySelector('meta[name="crm-shutdown-token"]');
+  const crmToken = tokenMeta ? tokenMeta.content : '';
 
   function say(text, isError) {
     message.textContent = text;
@@ -12,7 +14,10 @@
   async function api(method, url, body) {
     const response = await fetch(url, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: {
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        'X-CRM-Token': crmToken,
+      },
       body: body ? JSON.stringify(body) : undefined,
     });
     if (!response.ok) throw new Error('Ошибка ' + response.status);

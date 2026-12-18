@@ -1507,7 +1507,7 @@
         .catch(() => []);
       const runnable = connectors.filter(item => item.available);
       const latestAttempt = attempts[0] || null;
-      const staleWarning = currentRequest?.needs_fresh_calculation ? '<div class="form-error" role="status">\u0421\u0440\u043e\u043a \u043d\u0430\u0447\u0430\u043b\u0430 \u0441\u0442\u0440\u0430\u0445\u043e\u0432\u0430\u043d\u0438\u044f \u043f\u0440\u043e\u0448\u0451\u043b. \u0421\u043e\u0437\u0434\u0430\u0439\u0442\u0435 \u0441\u0432\u0435\u0436\u0438\u0439 \u0440\u0430\u0441\u0447\u0451\u0442.</div>' : '';
+      const staleWarning = currentRequest?.needs_fresh_calculation ? '<div class="form-error" role="status">Срок начала страхования прошёл. Создайте свежий расчёт.</div>' : '';
       quoteEntry.hidden = !latestAttempt;
       const attemptsHtml = attempts.length
         ? attempts.map(attempt =>
@@ -1528,26 +1528,26 @@
           '<div class="request-item"><div class="request-main">' +
           '<div class="request-title">' + escapeHtml(quote.insurer_name) +
           '<span class="request-status">' + escapeHtml(quoteStatusLabels[quote.status] || quote.status) + '</span></div>' +
-          '<div class="request-meta">' + escapeHtml(quote.product_name || '\u0421\u0442\u0440\u0430\u0445\u043e\u0432\u043e\u0439 \u043f\u0440\u043e\u0434\u0443\u043a\u0442') +
-          ' \u00b7 ' + escapeHtml(Number(quote.premium_amount).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2})) + ' \u20bd' +
-          (quote.valid_until ? ' \u00b7 \u0434\u043e ' + escapeHtml(new Date(quote.valid_until).toLocaleDateString('ru-RU')) : '') +
-          (quote.sent_to_client_at ? ' \u00b7 \u041f\u0435\u0440\u0435\u0434\u0430\u043d\u043e \u043a\u043b\u0438\u0435\u043d\u0442\u0443: ' + escapeHtml(new Date(quote.sent_to_client_at).toLocaleDateString('ru-RU')) : '') +
-          (quote.refusal_reason ? ' \u00b7 \u041f\u0440\u0438\u0447\u0438\u043d\u0430: ' + escapeHtml(quote.refusal_reason) : '') + '</div></div>' +
+          '<div class="request-meta">' + escapeHtml(quote.product_name || 'Страховой продукт') +
+          ' · ' + escapeHtml(Number(quote.premium_amount).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2})) + ' ₽' +
+          (quote.valid_until ? ' · до ' + escapeHtml(new Date(quote.valid_until).toLocaleDateString('ru-RU')) : '') +
+          (quote.sent_to_client_at ? ' · Передано клиенту: ' + escapeHtml(new Date(quote.sent_to_client_at).toLocaleDateString('ru-RU')) : '') +
+          (quote.refusal_reason ? ' · Причина: ' + escapeHtml(quote.refusal_reason) : '') + '</div></div>' +
           '<div class="request-actions">' +
-          (quote.status === 'offered' ? '<button class="button button-secondary" type="button" data-quote-action="selected" data-quote-id="' + quote.id + '">\u0412\u044b\u0431\u0440\u0430\u0442\u044c</button>' +
-            '<button class="button button-secondary" type="button" data-quote-action="rejected" data-quote-id="' + quote.id + '">\u041e\u0442\u043a\u0430\u0437\u0430\u0442\u044c</button>' +
-            '<button class="button button-secondary" type="button" data-quote-action="expired" data-quote-id="' + quote.id + '">\u0418\u0441\u0442\u0435\u043a\u043b\u043e</button>' :
+          (quote.status === 'offered' ? '<button class="button button-secondary" type="button" data-quote-action="selected" data-quote-id="' + quote.id + '">Выбрать</button>' +
+            '<button class="button button-secondary" type="button" data-quote-action="rejected" data-quote-id="' + quote.id + '">Отказать</button>' +
+            '<button class="button button-secondary" type="button" data-quote-action="expired" data-quote-id="' + quote.id + '">Истекло</button>' :
             '<button class="button button-secondary" type="button" data-quote-action="offered" data-quote-id="' + quote.id + '">' +
-              (quote.status === 'selected' ? '\u0421\u043d\u044f\u0442\u044c \u0432\u044b\u0431\u043e\u0440' : '\u0412\u0435\u0440\u043d\u0443\u0442\u044c \u0432 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f') + '</button>') +
+              (quote.status === 'selected' ? 'Снять выбор' : 'Вернуть в предложения') + '</button>') +
           (['offered', 'selected'].includes(quote.status) ?
             '<button class="button button-secondary" type="button" data-quote-sent="' + (quote.sent_to_client_at ? 'false' : 'true') + '" data-quote-id="' + quote.id + '">' +
-              (quote.sent_to_client_at ? '\u041e\u0442\u043c\u0435\u043d\u0438\u0442\u044c \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0443' : '\u041f\u0435\u0440\u0435\u0434\u0430\u043d\u043e \u043a\u043b\u0438\u0435\u043d\u0442\u0443') + '</button>' : '') +
+              (quote.sent_to_client_at ? 'Отменить передачу' : 'Передано клиенту') + '</button>' : '') +
           '</div></div>';
-        return '<div class="section-title" style="margin-top:12px">\u041f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u043a \u0440\u0430\u0441\u0447\u0451\u0442\u0443 \u2116' + attempt.sequence + '</div>' +
-          (activeQuotes.length ? activeQuotes.map(renderQuote).join('') : '<div class="request-empty">\u041d\u0435\u0442 \u0430\u043a\u0442\u0438\u0432\u043d\u044b\u0445 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0439.</div>') +
-          (archivedQuotes.length ? '<details class="request-history"><summary>\u0418\u0441\u0442\u043e\u0440\u0438\u044f: \u043e\u0442\u043a\u043b\u043e\u043d\u0451\u043d\u043d\u044b\u0435 \u0438 \u0438\u0441\u0442\u0435\u043a\u0448\u0438\u0435 (' + archivedQuotes.length + ')</summary>' + archivedQuotes.map(renderQuote).join('') + '</details>' : '');
+        return '<div class="section-title" style="margin-top:12px">Предложения к расчёту №' + attempt.sequence + '</div>' +
+          (activeQuotes.length ? activeQuotes.map(renderQuote).join('') : '<div class="request-empty">Нет активных предложений.</div>') +
+          (archivedQuotes.length ? '<details class="request-history"><summary>История: отклонённые и истекшие (' + archivedQuotes.length + ')</summary>' + archivedQuotes.map(renderQuote).join('') + '</details>' : '');
       }).join('');
-      list.innerHTML = staleWarning + '<div class="section-hint">' + (latestAttempt ? '\u0422\u0435\u043a\u0443\u0449\u0438\u0439 \u0440\u0430\u0441\u0447\u0451\u0442: \u2116' + latestAttempt.sequence + '. \u041d\u043e\u0432\u0430\u044f \u043f\u043e\u043f\u044b\u0442\u043a\u0430 \u0441\u043e\u0437\u0434\u0430\u0451\u0442\u0441\u044f \u0442\u043e\u043b\u044c\u043a\u043e \u043f\u043e \u043a\u043d\u043e\u043f\u043a\u0435 \u043d\u0438\u0436\u0435.' : '\u041f\u043e\u043a\u0430 \u043d\u0435\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a \u0440\u0430\u0441\u0447\u0451\u0442\u0430.') + '</div>' + attemptsHtml + quotesHtml +
+      list.innerHTML = staleWarning + '<div class="section-hint">' + (latestAttempt ? 'Текущий расчёт: №' + latestAttempt.sequence + '. Новая попытка создаётся только по кнопке ниже.' : 'Пока нет попыток расчёта.') + '</div>' + attemptsHtml + quotesHtml +
         '<div class="request-actions" style="margin-top:10px"><button class="button button-secondary" type="button" data-create-calculation>+ Новая попытка расчёта</button>' +
         (Array.isArray(quotes) && quotes.some(q => q.status === 'offered' || q.status === 'selected') ? '<button class="button button-secondary" type="button" data-client-message style="margin-left:8px">Сообщение клиенту</button>' : '') +
         (Array.isArray(quotes) && quotes.length ? '<a class="button button-secondary" style="margin-left:8px" href="/api/requests/' + encodeURIComponent(requestId) + '/offers.csv" download>Скачать в Excel</a>' : '') +
@@ -1608,7 +1608,7 @@
       list.querySelector('[data-create-calculation]')?.addEventListener('click', async (event) => {
         const button = event.currentTarget;
         button.disabled = true;
-        button.textContent = '\u0421\u043e\u0437\u0434\u0430\u044e \u0440\u0430\u0441\u0447\u0451\u0442\u2026';
+        button.textContent = 'Создаю расчёт…';
         try {
           const response = await fetch('/api/requests/' + requestId + '/calculations', {
             method: 'POST',
@@ -1634,7 +1634,7 @@
               body: JSON.stringify({sent: button.dataset.quoteSent === 'true'}),
             });
             const result = await response.json().catch(() => null);
-            if (!response.ok) throw new Error(apiErrorMessage(result, '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043c\u0435\u0442\u0438\u0442\u044c \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0443 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f.'));
+            if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось отметить передачу предложения.'));
             // The request stage may have moved to "awaiting decision"; keep the open form in sync
             // so saving it does not write the old stage back.
             const fresh = await fetch('/api/requests/' + requestId).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -1642,7 +1642,7 @@
             await loadRequestCalculations(requestId);
             if (typeof loadRequests === 'function' && currentClientId) loadRequests(currentClientId);
           } catch (err) {
-            showRequestError(err.message || '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043c\u0435\u0442\u0438\u0442\u044c \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0443 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f.');
+            showRequestError(err.message || 'Не удалось отметить передачу предложения.');
           }
         });
       });
@@ -1724,13 +1724,13 @@
     ensureRequestSection();
     const list = document.getElementById('request-list');
     if (!list) return;
-    list.innerHTML = '<div class="request-empty">\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u044e \u0437\u0430\u0434\u0430\u0447\u0438\u2026</div>';
+    list.innerHTML = '<div class="request-empty">Загружаю задачи…</div>';
     try {
       const response = await fetch('/api/clients/' + clientId + '/requests');
       const result = await response.json().catch(() => []);
-      if (!response.ok) throw new Error(apiErrorMessage(result, '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u0437\u0430\u0434\u0430\u0447\u0438.'));
+      if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось загрузить задачи.'));
       if (!result.length) {
-        list.innerHTML = '<div class="request-empty">\u0417\u0430\u0434\u0430\u0447 \u043f\u043e\u043a\u0430 \u043d\u0435\u0442.</div>';
+        list.innerHTML = '<div class="request-empty">Задач пока нет.</div>';
         return;
       }
       const summaries = await Promise.all(result.map(async request => {
@@ -1747,37 +1747,37 @@
           const amount = Number(quote.premium_amount);
           return Number.isFinite(amount) ? Math.min(min, amount) : min;
         }, Number.POSITIVE_INFINITY);
-        const calculationLabels = {pending: '\u0432\u044b\u043f\u043e\u043b\u043d\u044f\u0435\u0442\u0441\u044f', completed: '\u0437\u0430\u0432\u0435\u0440\u0448\u0451\u043d', failed: '\u043e\u0448\u0438\u0431\u043a\u0430'};
+        const calculationLabels = {pending: 'выполняется', completed: 'завершён', failed: 'ошибка'};
         const summary = [];
-        if (latestAttempt) summary.push('\u0420\u0430\u0441\u0447\u0451\u0442: ' + (calculationLabels[latestAttempt.status] || latestAttempt.status));
+        if (latestAttempt) summary.push('Расчёт: ' + (calculationLabels[latestAttempt.status] || latestAttempt.status));
         if (selected) {
-          summary.push('\u0412\u044b\u0431\u0440\u0430\u043d\u043e \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435: ' + (selected.insurer_name || '\u0441\u0442\u0440\u0430\u0445\u043e\u0432\u0430\u044f \u043a\u043e\u043c\u043f\u0430\u043d\u0438\u044f') +
-            (Number.isFinite(Number(selected.premium_amount)) ? ' \u2014 ' + Number(selected.premium_amount).toLocaleString('ru-RU') + ' \u20bd' : ''));
+          summary.push('Выбрано предложение: ' + (selected.insurer_name || 'страховая компания') +
+            (Number.isFinite(Number(selected.premium_amount)) ? ' — ' + Number(selected.premium_amount).toLocaleString('ru-RU') + ' ₽' : ''));
         } else if (activeQuotes.length) {
-          summary.push('\u041f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0439: ' + activeQuotes.length +
-            (Number.isFinite(minPremium) ? ' \u2014 \u043e\u0442 ' + minPremium.toLocaleString('ru-RU') + ' \u20bd' : ''));
+          summary.push('Предложений: ' + activeQuotes.length +
+            (Number.isFinite(minPremium) ? ' — от ' + minPremium.toLocaleString('ru-RU') + ' ₽' : ''));
         }
-        if (latestAttempt?.status === 'failed') summary.push('\u0422\u0440\u0435\u0431\u0443\u0435\u0442 \u0432\u043d\u0438\u043c\u0430\u043d\u0438\u044f');
+        if (latestAttempt?.status === 'failed') summary.push('Требует внимания');
         return {request, summary};
       }));
       list.innerHTML = summaries.map(({request, summary}) =>
         '<div class="request-item">' +
         '<div class="request-main">' +
-        '<div class="request-title">' + escapeHtml(request.title || '\u0417\u0430\u0434\u0430\u0447\u0430') +
+        '<div class="request-title">' + escapeHtml(request.title || 'Задача') +
         '<span class="request-status">' + escapeHtml(statusLabels[request.status] || request.status) + '</span></div>' +
-        '<div class="request-meta">' + escapeHtml(request.insurance_type === 'osago' ? '\u041e\u0421\u0410\u0413\u041e' : request.insurance_type) +
-        ' \u00b7 ' + formatDate(request.start_date) + ' \u2013 ' + formatDate(request.end_date) + '</div>' +
+        '<div class="request-meta">' + escapeHtml(request.insurance_type === 'osago' ? 'ОСАГО' : request.insurance_type) +
+        ' · ' + formatDate(request.start_date) + ' – ' + formatDate(request.end_date) + '</div>' +
         (summary.length ? '<div class="request-summary">' + summary.map(item => '<span>' + escapeHtml(item) + '</span>').join('') + '</div>' :
-          '<div class="request-meta">\u0420\u0430\u0441\u0447\u0451\u0442 \u0435\u0449\u0451 \u043d\u0435 \u0432\u044b\u043f\u043e\u043b\u043d\u044f\u043b\u0441\u044f \u0438\u043b\u0438 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u043d\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u044b.</div>') +
+          '<div class="request-meta">Расчёт ещё не выполнялся или предложения не добавлены.</div>') +
         '</div>' +
         '<div class="request-actions">' +
-        '<button class="button button-secondary" type="button" data-open-request="' + request.id + '">\u041e\u0442\u043a\u0440\u044b\u0442\u044c</button>' +
-        '<button class="button button-secondary" type="button" data-delete-request="' + request.id + '">\u0423\u0434\u0430\u043b\u0438\u0442\u044c</button>' +
+        '<button class="button button-secondary" type="button" data-open-request="' + request.id + '">Открыть</button>' +
+        '<button class="button button-secondary" type="button" data-delete-request="' + request.id + '">Удалить</button>' +
         '</div>' +
         '</div>'
       ).join('');
     } catch (err) {
-      list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u0437\u0430\u0434\u0430\u0447\u0438.') + '</div>';
+      list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || 'Не удалось загрузить задачи.') + '</div>';
     }
   }
 
@@ -1790,26 +1790,26 @@
     section.className = 'form-section request-policies-section';
     section.hidden = true;
     section.innerHTML =
-      '<div class="section-title-row"><div><div class="section-title">\u0412\u044b\u0434\u0430\u043d\u043d\u044b\u0435 \u043f\u043e\u043b\u0438\u0441\u044b</div>' +
+      '<div class="section-title-row"><div><div class="section-title">Выданные полисы</div>' +
       '<div class="section-hint">Выберите предложение — данные подставятся сами. Номер полиса можно добавить позже, после оплаты: нажмите «Изменить» у полиса.</div></div>' +
-      '<button class="button button-secondary" type="button" data-new-policy>+ \u0417\u0430\u0444\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043f\u043e\u043b\u0438\u0441</button></div>' +
-      '<div class="request-list" data-policy-list><div class="request-empty">\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u044e \u043f\u043e\u043b\u0438\u0441\u044b\u2026</div></div>' +
+      '<button class="button button-secondary" type="button" data-new-policy>+ Зафиксировать полис</button></div>' +
+      '<div class="request-list" data-policy-list><div class="request-empty">Загружаю полисы…</div></div>' +
       '<form class="request-policy-form" data-policy-form hidden>' +
       '<div class="form-grid two-columns">' +
-      '<label>\u0421\u0442\u0440\u0430\u0445\u043e\u0432\u0430\u044f \u043a\u043e\u043c\u043f\u0430\u043d\u0438\u044f<input name="insurer_name" maxlength="255" required></label>' +
+      '<label>Страховая компания<input name="insurer_name" maxlength="255" required></label>' +
       '<label>Номер полиса (если уже известен)<input name="policy_number" maxlength="100" placeholder="можно указать позже, после оплаты"></label>' +
-      '<label>\u041f\u0440\u043e\u0434\u0443\u043a\u0442<input name="product_name" maxlength="255"></label>' +
-      '<label>\u0421\u0443\u043c\u043c\u0430, \u20bd<input name="premium_amount" type="number" min="0.01" step="0.01" required></label>' +
-      '<label>\u041a\u0412, \u20bd<input name="commission_amount" type="number" min="0" step="0.01" placeholder="\u041a\u043e\u043c\u0438\u0441\u0441\u0438\u044f \u0430\u0433\u0435\u043d\u0442\u0430"></label>' +
-      '<label>\u0414\u0430\u0442\u0430 \u0432\u044b\u0434\u0430\u0447\u0438<input name="issued_at" type="date" required></label>' +
-      '<label>\u041d\u0430\u0447\u0430\u043b\u043e \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f<input name="start_date" type="date" required></label>' +
-      '<label>\u041e\u043a\u043e\u043d\u0447\u0430\u043d\u0438\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f<input name="end_date" type="date" required></label>' +
-      '<label>\u041e\u043f\u043b\u0430\u0442\u0430<select name="payment_status"><option value="unpaid">\u041d\u0435 \u043e\u043f\u043b\u0430\u0447\u0435\u043d</option><option value="partial">\u0427\u0430\u0441\u0442\u0438\u0447\u043d\u043e</option><option value="paid">\u041e\u043f\u043b\u0430\u0447\u0435\u043d</option><option value="refunded">\u0412\u043e\u0437\u0432\u0440\u0430\u0442</option></select></label>' +
-      '<label>\u041f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435<select name="quote_id"><option value="">\u0411\u0435\u0437 \u0441\u0441\u044b\u043b\u043a\u0438</option></select></label>' +
-      '<label>\u0421\u0442\u0430\u0442\u0443\u0441<select name="status"><option value="issued">\u0412\u044b\u0434\u0430\u043d</option><option value="active">\u0414\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442</option><option value="expired">\u0418\u0441\u0442\u0451\u043a</option><option value="cancelled">\u0410\u043d\u043d\u0443\u043b\u0438\u0440\u043e\u0432\u0430\u043d</option></select></label>' +
-      '</div><label>\u0417\u0430\u043c\u0435\u0442\u043a\u0438<textarea name="notes" rows="2" maxlength="10000"></textarea></label>' +
+      '<label>Продукт<input name="product_name" maxlength="255"></label>' +
+      '<label>Сумма, ₽<input name="premium_amount" type="number" min="0.01" step="0.01" required></label>' +
+      '<label>КВ, ₽<input name="commission_amount" type="number" min="0" step="0.01" placeholder="Комиссия агента"></label>' +
+      '<label>Дата выдачи<input name="issued_at" type="date" required></label>' +
+      '<label>Начало действия<input name="start_date" type="date" required></label>' +
+      '<label>Окончание действия<input name="end_date" type="date" required></label>' +
+      '<label>Оплата<select name="payment_status"><option value="unpaid">Не оплачен</option><option value="partial">Частично</option><option value="paid">Оплачен</option><option value="refunded">Возврат</option></select></label>' +
+      '<label>Предложение<select name="quote_id"><option value="">Без ссылки</option></select></label>' +
+      '<label>Статус<select name="status"><option value="issued">Выдан</option><option value="active">Действует</option><option value="expired">Истёк</option><option value="cancelled">Аннулирован</option></select></label>' +
+      '</div><label>Заметки<textarea name="notes" rows="2" maxlength="10000"></textarea></label>' +
       '<div class="form-error" data-policy-error hidden></div><div class="request-actions">' +
-      '<button class="button button-secondary" type="button" data-cancel-policy>\u041e\u0442\u043c\u0435\u043d\u0430</button><button class="button button-primary" type="submit">\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u043e\u043b\u0438\u0441</button></div></form>';
+      '<button class="button button-secondary" type="button" data-cancel-policy>Отмена</button><button class="button button-primary" type="submit">Сохранить полис</button></div></form>';
     calculations.insertAdjacentElement('afterend', section);
     const form = section.querySelector('[data-policy-form]');
     let policyQuotes = [];
@@ -1864,13 +1864,13 @@
       form.elements.end_date.value = currentRequest?.end_date || '';
       const error = form.querySelector('[data-policy-error]'); error.hidden = true;
       const quoteSelect = form.elements.quote_id;
-      quoteSelect.innerHTML = '<option value="">\u0411\u0435\u0437 \u0441\u0441\u044b\u043b\u043a\u0438</option>';
+      quoteSelect.innerHTML = '<option value="">Без ссылки</option>';
       try {
         const response = await fetch('/api/requests/' + currentRequest.id + '/quotes');
         if (response.ok) {
           const quotes = await response.json();
           policyQuotes = quotes.filter(q => q.status === 'offered' || q.status === 'selected');
-          quoteSelect.innerHTML += policyQuotes.map(q => '<option value="' + q.id + '">' + escapeHtml(q.insurer_name + ' \u00b7 ' + q.premium_amount + ' \u20bd (' + (quoteStatusLabels[q.status] || q.status) + ')') + '</option>').join('');
+          quoteSelect.innerHTML += policyQuotes.map(q => '<option value="' + q.id + '">' + escapeHtml(q.insurer_name + ' · ' + q.premium_amount + ' ₽ (' + (quoteStatusLabels[q.status] || q.status) + ')') + '</option>').join('');
           const chosen = policyQuotes.find(q => q.status === 'selected');
           if (chosen) { quoteSelect.value = chosen.id; fillFromQuote(chosen.id); }
         }
@@ -1924,31 +1924,31 @@
           method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload),
         });
         const result = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(apiErrorMessage(result, '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u043e\u043b\u0438\u0441.'));
+        if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось сохранить полис.'));
         form.reset(); form.hidden = true;
         await loadRequestPolicies(currentRequest.id);
         await loadRequestCalculations(currentRequest.id);
         document.dispatchEvent(new CustomEvent('request-policies-changed'));
       } catch (err) {
-        error.textContent = err.message || '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u043e\u043b\u0438\u0441.'; error.hidden = false;
+        error.textContent = err.message || 'Не удалось сохранить полис.'; error.hidden = false;
       } finally { submit.disabled = false; }
     });
   }
 
   const statusSourceLabels = {
-    manual: '\u0432\u0440\u0443\u0447\u043d\u0443\u044e',
-    calculation: '\u0440\u0430\u0441\u0447\u0451\u0442',
-    policy: '\u043e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u043f\u043e\u043b\u0438\u0441\u0430',
-    quote_sent: '\u043f\u0435\u0440\u0435\u0434\u0430\u043d\u043e \u043a\u043b\u0438\u0435\u043d\u0442\u0443',
+    manual: 'вручную',
+    calculation: 'расчёт',
+    policy: 'оформление полиса',
+    quote_sent: 'передано клиенту',
   };
 
   function renderStatusHistory(rows) {
-    if (!rows.length) return '<div class="request-empty">\u0421\u043c\u0435\u043d\u044b \u0441\u0442\u0430\u0442\u0443\u0441\u0430 \u043f\u043e\u043a\u0430 \u043d\u0435 \u0437\u0430\u0444\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u043d\u044b.</div>';
+    if (!rows.length) return '<div class="request-empty">Смены статуса пока не зафиксированы.</div>';
     return rows.map(row => '<div class="request-item"><div class="request-main"><div class="request-meta">' +
       escapeHtml(new Date(row.changed_at).toLocaleString('ru-RU', {dateStyle: 'short', timeStyle: 'short'})) +
-      ' \u00b7 ' + escapeHtml(row.from_status ? (statusLabels[row.from_status] || row.from_status) : '\u2014') +
-      ' \u2192 <strong>' + escapeHtml(statusLabels[row.to_status] || row.to_status) + '</strong>' +
-      ' \u00b7 ' + escapeHtml(statusSourceLabels[row.source] || row.source) + '</div></div></div>').join('');
+      ' · ' + escapeHtml(row.from_status ? (statusLabels[row.from_status] || row.from_status) : '—') +
+      ' → <strong>' + escapeHtml(statusLabels[row.to_status] || row.to_status) + '</strong>' +
+      ' · ' + escapeHtml(statusSourceLabels[row.source] || row.source) + '</div></div></div>').join('');
   }
 
   async function loadRequestStatusHistory(requestId) {
@@ -1959,18 +1959,18 @@
       section = document.createElement('details');
       section.id = 'request-status-history';
       section.className = 'request-history';
-      section.innerHTML = '<summary>\u0418\u0441\u0442\u043e\u0440\u0438\u044f \u0441\u0442\u0430\u0442\u0443\u0441\u043e\u0432</summary><div data-status-history-list></div>';
+      section.innerHTML = '<summary>История статусов</summary><div data-status-history-list></div>';
       anchor.parentNode.insertBefore(section, anchor.nextSibling);
     }
     const list = section.querySelector('[data-status-history-list]');
     try {
       const response = await fetch('/api/requests/' + requestId + '/status-history');
       const rows = await response.json().catch(() => null);
-      if (!response.ok || !Array.isArray(rows)) throw new Error('\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u0438\u0441\u0442\u043e\u0440\u0438\u044e \u0441\u0442\u0430\u0442\u0443\u0441\u043e\u0432.');
-      section.querySelector('summary').textContent = '\u0418\u0441\u0442\u043e\u0440\u0438\u044f \u0441\u0442\u0430\u0442\u0443\u0441\u043e\u0432 (' + rows.length + ')';
+      if (!response.ok || !Array.isArray(rows)) throw new Error('Не удалось загрузить историю статусов.');
+      section.querySelector('summary').textContent = 'История статусов (' + rows.length + ')';
       list.innerHTML = renderStatusHistory(rows);
     } catch (err) {
-      list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u0438\u0441\u0442\u043e\u0440\u0438\u044e \u0441\u0442\u0430\u0442\u0443\u0441\u043e\u0432.') + '</div>';
+      list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || 'Не удалось загрузить историю статусов.') + '</div>';
     }
   }
 
@@ -1980,25 +1980,25 @@
     if (!section) return;
     section.hidden = false;
     const list = section.querySelector('[data-policy-list]');
-    list.innerHTML = '<div class="request-empty">\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u044e\u2026</div>';
+    list.innerHTML = '<div class="request-empty">Загружаю…</div>';
     try {
       const response = await fetch('/api/requests/' + requestId + '/policies');
       const result = await response.json().catch(() => []);
-      if (!response.ok) throw new Error(apiErrorMessage(result, '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u043f\u043e\u043b\u0438\u0441\u044b.'));
-      const statusLabels = {issued:'\u0412\u044b\u0434\u0430\u043d',active:'\u0414\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442',expired:'\u0418\u0441\u0442\u0451\u043a',cancelled:'\u0410\u043d\u043d\u0443\u043b\u0438\u0440\u043e\u0432\u0430\u043d'};
-      const paymentLabels = {unpaid:'\u043d\u0435 \u043e\u043f\u043b\u0430\u0447\u0435\u043d',partial:'\u0447\u0430\u0441\u0442\u0438\u0447\u043d\u043e \u043e\u043f\u043b\u0430\u0447\u0435\u043d',paid:'\u043e\u043f\u043b\u0430\u0447\u0435\u043d',refunded:'\u0432\u043e\u0437\u0432\u0440\u0430\u0442'};
+      if (!response.ok) throw new Error(apiErrorMessage(result, 'Не удалось загрузить полисы.'));
+      const statusLabels = {issued:'Выдан',active:'Действует',expired:'Истёк',cancelled:'Аннулирован'};
+      const paymentLabels = {unpaid:'не оплачен',partial:'частично оплачен',paid:'оплачен',refunded:'возврат'};
       window.__policiesById = Object.fromEntries(result.map(item => [item.id, item]));
-      if (!result.length) { list.innerHTML = '<div class="request-empty">\u041f\u043e\u043b\u0438\u0441\u044b \u043f\u043e\u043a\u0430 \u043d\u0435 \u0437\u0430\u0444\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u043d\u044b.</div>'; return; }
+      if (!result.length) { list.innerHTML = '<div class="request-empty">Полисы пока не зафиксированы.</div>'; return; }
       list.innerHTML = result.map(policy => '<div class="request-item"><div class="request-main">' +
-        '<div class="request-title">' + escapeHtml(policy.insurer_name) + ' \u00b7 ' + escapeHtml(policy.policy_number || 'номер не указан') +
+        '<div class="request-title">' + escapeHtml(policy.insurer_name) + ' · ' + escapeHtml(policy.policy_number || 'номер не указан') +
         '<span class="request-status">' + escapeHtml(statusLabels[policy.status] || policy.status) + '</span></div>' +
-        '<div class="request-meta">' + escapeHtml(policy.product_name || '\u0421\u0442\u0440\u0430\u0445\u043e\u0432\u043e\u0439 \u043f\u0440\u043e\u0434\u0443\u043a\u0442') +
-        ' \u00b7 ' + escapeHtml(Number(policy.premium_amount).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2})) + ' \u20bd \u00b7 ' +
-        escapeHtml(policy.start_date) + ' \u00b7 ' + escapeHtml(policy.end_date) + ' \u00b7 ' + escapeHtml(paymentLabels[policy.payment_status] || policy.payment_status) + '</div>' +
-        (policy.commission_amount ? '<div class="request-meta">\u041a\u0412: ' + escapeHtml(Number(policy.commission_amount).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2})) + ' \u20bd</div>' : '') + (policy.notes ? '<div class="request-meta">' + escapeHtml(policy.notes) + '</div>' : '') + '</div>' +
+        '<div class="request-meta">' + escapeHtml(policy.product_name || 'Страховой продукт') +
+        ' · ' + escapeHtml(Number(policy.premium_amount).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2})) + ' ₽ · ' +
+        escapeHtml(policy.start_date) + ' · ' + escapeHtml(policy.end_date) + ' · ' + escapeHtml(paymentLabels[policy.payment_status] || policy.payment_status) + '</div>' +
+        (policy.commission_amount ? '<div class="request-meta">КВ: ' + escapeHtml(Number(policy.commission_amount).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2})) + ' ₽</div>' : '') + (policy.notes ? '<div class="request-meta">' + escapeHtml(policy.notes) + '</div>' : '') + '</div>' +
         '<div class="request-actions"><button class="button button-secondary" type="button" data-edit-policy="' + escapeHtml(policy.id) + '">Изменить</button></div></div>').join('');
     } catch (err) {
-      list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u043f\u043e\u043b\u0438\u0441\u044b.') + '</div>';
+      list.innerHTML = '<div class="form-error">' + escapeHtml(err.message || 'Не удалось загрузить полисы.') + '</div>';
     }
   }
 
@@ -2341,7 +2341,7 @@
         try {
           await openRequestEditor(requestToOpen);
         } catch (err) {
-          showRequestError(err.message || '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u0437\u0430\u0434\u0430\u0447\u0443.');
+          showRequestError(err.message || 'Не удалось открыть задачу.');
         }
       })();
     }

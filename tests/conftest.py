@@ -38,3 +38,14 @@ def cyrillic_font_path() -> str:
         if Path(candidate).is_file():
             return candidate
     pytest.skip("no TrueType font with Cyrillic support found")
+
+
+@pytest.fixture(autouse=True)
+def _ui_token():
+    """Give every test a page token; protected API tests send it in the X-CRM-Token header."""
+    from auto_insurer import api
+
+    previous = getattr(api.app.state, "shutdown_token", None)
+    api.app.state.shutdown_token = "test-token"
+    yield
+    api.app.state.shutdown_token = previous

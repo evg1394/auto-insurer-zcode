@@ -18,6 +18,7 @@ from sqlalchemy.orm import sessionmaker
 
 from auto_insurer.db import Base
 from auto_insurer.models import Client, ClientDocument, ClientDocumentFile
+from auto_insurer.services import backup_archive
 from auto_insurer.services.backup import BackupError, build_backup
 from auto_insurer.services.backup import backup_file_name as json_file_name
 from auto_insurer.services.backup_archive import (
@@ -221,7 +222,65 @@ def test_restore_keeps_files_inside_the_documents_directory(database):
         archive.writestr(SCANS_DIR + "../../evil.pdf", b"x")
 
     _wipe(session, documents)
-    restore_archive(session, crafted.getvalue(), documents_dir=documents, safety_dir=safety)
-
+    with pytest.raises(BackupError):
+        restore_archive(session, crafted.getvalue(), documents_dir=documents, safety_dir=safety)
     assert not (documents.parent / "evil.pdf").exists()
+    assert session.query(ClientDocumentFile).count() == 0
+    session.close()
+
+
+def test_restore_reports_missing_scans_explicitly(database):
+    factory, documents, safety = database
+    session = factory()
+    client, _document = _create_client_with_scan(session, documents)
+    stored_name = session.query(ClientDocumentFile).one().stored_name
+    source = zipfile.ZipFile(io.BytesIO(build_archive(session, documents_dir=documents)))
+    crafted = io.BytesIO()
+    with zipfile.ZipFile(crafted, "w") as archive:
+        for name in source.namelist():
+            if not name.startswith(SCANS_DIR):
+                archive.writestr(name, source.read(name))
+
+    _wipe(session, documents)
+    result = restore_archive(session, crafted.getvalue(), documents_dir=documents, safety_dir=safety)
+
+    assert result["partial"] is True
+    assert result["scans_missing"] == [stored_name]
+    assert session.get(Client, client.id) is not None
+    assert not (documents / stored_name).exists()
+    session.close()
+
+
+def test_failed_database_restore_rolls_back_scan_files(database, monkeypatch):
+    factory, documents, safety = database
+    session = factory()
+    client, _document = _create_client_with_scan(session, documents)
+    stored_name = session.query(ClientDocumentFile).one().stored_name
+    data = build_archive(session, documents_dir=documents)
+    (documents / stored_name).write_bytes(b"old-content")
+
+    def broken_restore(*args, **kwargs):
+        raise BackupError("database restore failed")
+
+    monkeypatch.setattr(backup_archive, "restore_backup", broken_restore)
+    with pytest.raises(BackupError):
+        restore_archive(session, data, documents_dir=documents, safety_dir=safety)
+
+    assert (documents / stored_name).read_bytes() == b"old-content"
+    assert session.get(Client, client.id) is not None
+    session.close()
+
+
+def test_restore_rejects_archive_with_backslash_paths(database):
+    factory, documents, safety = database
+    session = factory()
+    data = build_archive(session, with_scans=False)
+    source = zipfile.ZipFile(io.BytesIO(data))
+    crafted = io.BytesIO()
+    with zipfile.ZipFile(crafted, "w") as archive:
+        for name in source.namelist():
+            archive.writestr(name, source.read(name))
+        archive.writestr(SCANS_DIR + "..\\evil.pdf", b"x")
+    with pytest.raises(BackupError):
+        restore_archive(session, crafted.getvalue(), documents_dir=documents, safety_dir=safety)
     session.close()

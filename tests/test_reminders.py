@@ -56,7 +56,7 @@ def test_every_page_loads_the_reminders_script():
     ]
     assert len(pages) >= 17
     for page in pages:
-        assert "reminders.js') }}?v=20261219-1" in page.read_text(encoding="utf-8"), page.name
+        assert "reminders.js') }}?v=20261219-2" in page.read_text(encoding="utf-8"), page.name
 
 
 def test_reminders_script_is_safe_and_polls_the_feed():

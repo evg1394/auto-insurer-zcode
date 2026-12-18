@@ -8,6 +8,8 @@
   const selectVisible = document.getElementById('danger-select-visible');
   const selectedCount = document.getElementById('danger-selected-count');
   const selectedButton = zone.querySelector('[data-danger="clients-selected"]');
+  const tokenMeta = document.querySelector('meta[name="crm-shutdown-token"]');
+  const crmToken = tokenMeta ? tokenMeta.content : '';
   let clients = [];
   const selected = new Set();
   let searchTimer = null;
@@ -79,7 +81,7 @@
   async function post(url, payload) {
     const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CRM-Token': crmToken },
       body: JSON.stringify(payload),
     });
     const result = await response.json().catch(() => ({}));

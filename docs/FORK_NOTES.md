@@ -50,11 +50,17 @@ cd D:\AutoInsurer\fork-auto-insurer
 Then open http://127.0.0.1:8898. It uses the same local SQLite database as the main copy (same `.env`), so data
 is shared, but the second instance does not disturb the first one on port 8765.
 
-## Current state — 2026-12-19 (version 0.3.3)
+## Current state — 2026-12-19 (version 0.3.4)
 
-- Branch `fork-main`, database revision `0003_backfill_policy_vehicles` (SQLite only; PostgreSQL removed in 0.2.0).
+- Branch `fork-main`, database revision `0004_quote_auto_rejected` (SQLite only; PostgreSQL removed in 0.2.0).
   `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
+- 0.3.4: archive restore validates paths, stages scans and rolls them back, and reports missing
+  scans explicitly; upload bodies are limited while streaming and scans are served from disk; idempotency
+  serializes same-key requests and caps buffered responses; quote undo uses the `auto_rejected` flag
+  (migration 0004); maintenance/backup/integration APIs need the page token, the web UI and foreign hosts stay
+  local, while remote n8n is allowed only with its automation API token; escaped Cyrillic strings were decoded;
+  the feedback control is a compact «!» that expands the form link; FastAPI version = 0.3.4.
 - 0.3.3: a floating «Обратная связь» link to the Yandex form on every page (plus Help and About); the
   server no longer stops itself after sleep or a throttled background tab because of a stale heartbeat.
 - 0.3.2: search after the SQLite move is fixed: Unicode case folding, search by phone/plate/VIN, by task
@@ -173,7 +179,7 @@ is shared, but the second instance does not disturb the first one on port 8765.
   theme button. Step 144 forces the program-folder page on upgrades. Step 145 stops the CRM shortly after
   the last tab closes, without browser confirmation dialogs.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: **884 tests pass**, Ruff and `node --check` clean, GitHub Actions green. E2E
+- Checks: **899 tests pass**, Ruff and `node --check` clean, GitHub Actions green. E2E
   (Playwright/Chromium) is not in CI yet — a separate infrastructure task.
 
 Known limitations / debt:

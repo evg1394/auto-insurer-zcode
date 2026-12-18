@@ -9,6 +9,7 @@ from auto_insurer.db import get_session
 from auto_insurer.services import dadata
 from auto_insurer.services.integrations import Credentials
 
+UI = {"X-CRM-Token": "test-token"}
 
 class FakeSession:
     def __init__(self):
@@ -31,7 +32,7 @@ def client(tmp_path, monkeypatch):
     config.get_settings.cache_clear()
     session = FakeSession()
     api.app.dependency_overrides[get_session] = lambda: session
-    yield TestClient(api.app)
+    yield TestClient(api.app, headers=UI)
     api.app.dependency_overrides.clear()
     config.get_settings.cache_clear()
 

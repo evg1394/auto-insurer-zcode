@@ -10,7 +10,7 @@ from urllib.parse import unquote
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import text
@@ -282,12 +282,28 @@ from .services.vehicles import (
     unlink_client_vehicle,
     update_vehicle,
 )
+from .version import __version__
 from .web import WEB_DIR
 from .web import router as web_router
 
 settings = get_settings()
 _stale_cleanup_task: asyncio.Task | None = None
 _ocr_warmup_task: asyncio.Task | None = None
+
+
+async def _read_limited_body(request: Request, max_bytes: int, message: str) -> bytes:
+    """Read the raw request body while enforcing the limit even without a trustworthy Content-Length."""
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > max_bytes:
+        raise HTTPException(status_code=413, detail=message)
+    chunks: list[bytes] = []
+    total = 0
+    async for chunk in request.stream():
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(status_code=413, detail=message)
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 @asynccontextmanager
@@ -312,11 +328,19 @@ async def lifespan(app: FastAPI):
             _stale_cleanup_task = None
 
 
-app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
+app = FastAPI(title=settings.app_name, version=__version__, lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(WEB_DIR / "static")), name="static")
 app.include_router(web_router)
 
 IDEMPOTENT_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+IDEMPOTENCY_MAX_RESPONSE_BYTES = 512 * 1024
+_idempotency_locks: dict[str, asyncio.Lock] = {}
+LOCAL_CLIENT_HOSTS = {"127.0.0.1", "::1", "::ffff:127.0.0.1", "testclient"}
+LOCAL_HOST_NAMES = {"127.0.0.1", "localhost", "::1", "testserver", "testclient"}
+UI_TOKEN_REQUIRED_PREFIXES = (
+    "/api/backup", "/api/maintenance", "/api/integrations",
+    "/api/automation/renewal-backfill",
+)
 
 
 @app.middleware("http")
@@ -329,24 +353,50 @@ async def idempotency_middleware(request: Request, call_next):
         or not request.url.path.startswith("/api/")
     ):
         return await call_next(request)
-    with SessionLocal() as session:
-        try:
-            stored = idempotency_service.find(
-                session, key, method=request.method, path=request.url.path
+    lock = _idempotency_locks.setdefault(key, asyncio.Lock())
+    async with lock:
+        with SessionLocal() as session:
+            try:
+                stored = idempotency_service.find(
+                    session, key, method=request.method, path=request.url.path
+                )
+            except idempotency_service.KeyReuse as error:
+                return JSONResponse({"detail": str(error)}, status_code=409)
+        if stored is not None:
+            return Response(
+                content=stored.body,
+                status_code=stored.status_code,
+                media_type=stored.content_type,
+                headers={"Idempotent-Replay": "true"},
             )
-        except idempotency_service.KeyReuse as error:
-            return JSONResponse({"detail": str(error)}, status_code=409)
-    if stored is not None:
-        return Response(
-            content=stored.body,
-            status_code=stored.status_code,
-            media_type=stored.content_type,
-            headers={"Idempotent-Replay": "true"},
-        )
-    response = await call_next(request)
-    if 200 <= response.status_code < 300:
-        body = b"".join([chunk async for chunk in response.body_iterator])
-        content_type = response.headers.get("content-type", "application/json")
+        response = await call_next(request)
+        if not 200 <= response.status_code < 300:
+            return response
+        content_type = response.headers.get("content-type", "")
+        if response.status_code == 204:
+            body = b""
+        else:
+            if "json" not in content_type.lower():
+                return response
+            declared = response.headers.get("content-length")
+            if (
+                not declared
+                or not declared.isdigit()
+                or int(declared) > IDEMPOTENCY_MAX_RESPONSE_BYTES
+            ):
+                return response
+            body = b"".join([chunk async for chunk in response.body_iterator])
+            if len(body) > IDEMPOTENCY_MAX_RESPONSE_BYTES:
+                headers = {
+                    name: value for name, value in response.headers.items()
+                    if name.lower() != "content-length"
+                }
+                return Response(
+                    content=body,
+                    status_code=response.status_code,
+                    headers=headers,
+                    media_type=content_type,
+                )
         with SessionLocal() as session:
             idempotency_service.remember(
                 session, key,
@@ -363,7 +413,6 @@ async def idempotency_middleware(request: Request, call_next):
             headers=headers,
             media_type=content_type,
         )
-    return response
 
 
 @app.middleware("http")
@@ -373,6 +422,69 @@ async def no_store_api(request: Request, call_next):
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     return response
+
+
+def _automation_token(request: Request) -> str | None:
+    token = request.headers.get("x-automation-token")
+    if not token:
+        authorization = request.headers.get("authorization")
+        if authorization and authorization.lower().startswith("bearer "):
+            token = authorization[7:].strip()
+    return token
+
+
+@app.middleware("http")
+async def api_perimeter(request: Request, call_next):
+    """Keep the UI local; allow remote automation only through its API token."""
+    client = request.client
+    is_local = client is None or client.host in LOCAL_CLIENT_HOSTS
+    path = request.url.path
+    if not is_local:
+        if not path.startswith("/api/"):
+            return JSONResponse(
+                {"detail": "Веб-интерфейс CRM доступен только на этом компьютере."},
+                status_code=403,
+            )
+        if path.startswith(("/api/system", "/api/maintenance", "/api/integrations")):
+            return JSONResponse(
+                {"detail": "Этот раздел CRM доступен только локально."}, status_code=403
+            )
+        if path.startswith("/api/backup") and path not in {"/api/backup.json", "/api/backup.zip"}:
+            return JSONResponse(
+                {"detail": "Этот раздел CRM доступен только локально."}, status_code=403
+            )
+        token = _automation_token(request)
+        with SessionLocal() as session:
+            valid = api_access_service.verify_api_token(session, token)
+        if not valid:
+            return JSONResponse(
+                {"detail": "Нужен API-токен автоматизации."}, status_code=401
+            )
+        return await call_next(request)
+    host_header = request.headers.get("host", "").strip().lower()
+    if host_header.startswith("["):
+        host_name = host_header[1:].split("]", 1)[0]
+    elif ":" in host_header:
+        host_name = host_header.rsplit(":", 1)[0]
+    else:
+        host_name = host_header
+    if host_name and host_name not in LOCAL_HOST_NAMES:
+        return JSONResponse(
+            {"detail": "CRM доступна только по локальному адресу."}, status_code=403
+        )
+    if path.startswith(UI_TOKEN_REQUIRED_PREFIXES):
+        expected = getattr(app.state, "shutdown_token", None)
+        if not expected:
+            return JSONResponse(
+                {"detail": "CRM запущена в режиме разработки: защита API недоступна."},
+                status_code=503,
+            )
+        token = request.headers.get("X-CRM-Token")
+        if not token or not secrets.compare_digest(token, expected):
+            return JSONResponse(
+                {"detail": "Нужен токен страницы CRM."}, status_code=403
+            )
+    return await call_next(request)
 
 
 logger = logging.getLogger(__name__)
@@ -892,10 +1004,9 @@ async def ocr_document_endpoint(request: Request) -> dict[str, Any]:
     """
     if not settings.ocr_enabled:
         raise HTTPException(status_code=503, detail="Распознавание документов выключено в настройках.")
-    declared = request.headers.get("content-length")
-    if declared and declared.isdigit() and int(declared) > ocr_engine.MAX_BYTES:
-        raise HTTPException(status_code=413, detail="Файл больше 20 МБ.")
-    data = await request.body()
+    data = await _read_limited_body(
+        request, ocr_engine.MAX_BYTES, "Файл больше 20 МБ."
+    )
     try:
         primary, extra = await asyncio.to_thread(ocr_engine.recognize_document, data)
         result = await asyncio.to_thread(ocr_documents.parse_result, primary, extra)
@@ -966,10 +1077,9 @@ async def upload_client_document_file(
     document = document_files.open_document(session, client_id, document_id)
     if document is None:
         raise HTTPException(status_code=404, detail="Document not found")
-    declared = request.headers.get("content-length")
-    if declared and declared.isdigit() and int(declared) > document_files.MAX_BYTES:
-        raise HTTPException(status_code=413, detail="Файл больше 20 МБ.")
-    data = await request.body()
+    data = await _read_limited_body(
+        request, document_files.MAX_BYTES, "Файл больше 20 МБ."
+    )
     try:
         record = document_files.save_file(
             session,
@@ -995,8 +1105,8 @@ def download_client_document_file(
     if found is None:
         raise HTTPException(status_code=404, detail="File not found")
     path, record = found
-    return Response(
-        content=path.read_bytes(),
+    return FileResponse(
+        path,
         media_type=record.content_type,
         headers=document_files.download_headers(record),
     )
@@ -1253,11 +1363,11 @@ async def import_preview(
     session: Session = Depends(get_session),
 ) -> dict[str, object]:
     kind = _import_kind(kind)
-    data = await request.body()
+    data = await _read_limited_body(
+        request, import_service.MAX_BYTES, "Файл больше 10 МБ."
+    )
     if not data:
         raise HTTPException(status_code=400, detail="Файл пуст.")
-    if len(data) > import_service.MAX_BYTES:
-        raise HTTPException(status_code=413, detail="Файл больше 10 МБ.")
     filename = unquote(request.headers.get("x-file-name") or "import.csv")
     try:
         table = import_service.parse_import_file(filename, data, delimiter, encoding)

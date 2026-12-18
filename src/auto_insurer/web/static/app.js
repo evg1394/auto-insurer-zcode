@@ -1,4 +1,6 @@
 const modal = document.getElementById('client-modal');
+const crmTokenMeta = document.querySelector('meta[name="crm-shutdown-token"]');
+const crmToken = crmTokenMeta ? crmTokenMeta.content : '';
 const form = document.getElementById('client-form');
 const formError = document.getElementById('form-error');
 const insuranceContacts = document.getElementById('insurance-contacts');
@@ -385,7 +387,9 @@ countryInput.addEventListener('input', () => {
   }
   countryTimer = window.setTimeout(async () => {
     try {
-      const response = await fetch('/api/integrations/dadata/country?q=' + encodeURIComponent(query));
+      const response = await fetch('/api/integrations/dadata/country?q=' + encodeURIComponent(query), {
+        headers: { 'X-CRM-Token': crmToken },
+      });
       if (!response.ok) { countrySuggestions.hidden = true; return; }
       const payload = await response.json();
       renderCountrySuggestions((payload.suggestions || []).filter(name => typeof name === 'string'));
@@ -836,7 +840,9 @@ addressFull.addEventListener('input', () => {
   addressLookupTimer = setTimeout(async () => {
     addressLookupQuery = query;
     try {
-      const response = await fetch('/api/integrations/dadata/address?q=' + encodeURIComponent(query));
+      const response = await fetch('/api/integrations/dadata/address?q=' + encodeURIComponent(query), {
+        headers: { 'X-CRM-Token': crmToken },
+      });
       if (!response.ok) throw new Error();
       const result = await response.json();
       if (addressFull.value.trim() !== addressLookupQuery || !result.suggestions?.length) {
@@ -893,7 +899,9 @@ passportCodeInput.addEventListener('input', () => {
   passportLookupTimer = setTimeout(async () => {
     passportLookupQuery = query;
     try {
-      const response = await fetch('/api/integrations/dadata/fms-unit?q=' + encodeURIComponent(query));
+      const response = await fetch('/api/integrations/dadata/fms-unit?q=' + encodeURIComponent(query), {
+        headers: { 'X-CRM-Token': crmToken },
+      });
       if (!response.ok) throw new Error();
       const result = await response.json();
       if (passportCodeInput.value.trim() !== passportLookupQuery || !result.suggestions?.length) {

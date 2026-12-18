@@ -8,8 +8,14 @@
   const scansToggle = document.getElementById('backup-scans');
   const downloadLink = document.getElementById('download-backup');
   const scansWarning = document.getElementById('backup-scans-warning');
+  const tokenMeta = document.querySelector('meta[name="crm-shutdown-token"]');
+  const crmToken = tokenMeta ? tokenMeta.content : '';
   let backup = null;
   let backupIsArchive = false;
+
+  function authHeaders(extra) {
+    return { ...(extra || {}), 'X-CRM-Token': crmToken };
+  }
 
   const updateDownload = () => {
     const withScans = scansToggle.checked;
@@ -84,7 +90,7 @@
   async function post(url, body) {
     const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(body),
     });
     const result = await response.json().catch(() => ({}));
@@ -159,8 +165,11 @@
       const scans = result.scans_included
         ? ' Сканы документов восстановлены: ' + result.scans_restored + '.'
         : result.scans_included === false ? ' Сканы документов в копии не было.' : '';
+      const missing = Array.isArray(result.scans_missing) && result.scans_missing.length
+        ? ' Не найдено файлов сканов: ' + result.scans_missing.join(', ') + '.'
+        : '';
       showMessage(
-        'Данные восстановлены.' + scans + ' Страховочная копия: ' + (result.safety_copy || '—'),
+        'Данные восстановлены.' + scans + missing + ' Страховочная копия: ' + (result.safety_copy || '—'),
         'ok',
       );
     } catch (error) {
@@ -387,7 +396,7 @@
   async function loadStorage() {
     if (!storageBox) return;
     try {
-      const response = await fetch('/api/maintenance/storage');
+      const response = await fetch('/api/maintenance/storage', { headers: authHeaders() });
       if (!response.ok) throw new Error();
       renderStorage(await response.json());
     } catch (error) {

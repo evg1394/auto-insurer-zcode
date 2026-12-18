@@ -54,4 +54,32 @@
     if (closed || event.persisted) return;
     request('/api/system/leaving').catch(() => {});
   });
+
+  // Backup downloads live behind the same page token as the other sensitive API endpoints.
+  document.querySelectorAll('a[href^="/api/backup"]').forEach((link) => {
+    link.addEventListener('click', async (event) => {
+      event.preventDefault();
+      try {
+        const response = await fetch(link.href, { headers: { 'X-CRM-Token': token } });
+        if (!response.ok) throw new Error('download');
+        const blob = await response.blob();
+        const disposition = response.headers.get('Content-Disposition') || '';
+        const match = /filename="([^"]+)"/.exec(disposition);
+        const url = URL.createObjectURL(blob);
+        const temporary = document.createElement('a');
+        temporary.href = url;
+        temporary.download = match ? match[1] : 'backup.zip';
+        document.body.appendChild(temporary);
+        temporary.click();
+        temporary.remove();
+        URL.revokeObjectURL(url);
+      } catch (error) {
+        const toast = document.createElement('div');
+        toast.className = 'task-toast';
+        toast.textContent = 'Не удалось скачать резервную копию.';
+        document.body.appendChild(toast);
+        window.setTimeout(() => toast.remove(), 2600);
+      }
+    });
+  });
 })();

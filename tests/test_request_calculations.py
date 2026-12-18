@@ -88,10 +88,10 @@ def test_client_request_list_shows_calculation_and_quote_summary():
     script = (ROOT / "src/auto_insurer/web/static/request-ui.js").read_text(encoding="utf-8")
     assert "fetch('/api/requests/' + request.id + '/calculations')" in script
     assert "fetch('/api/requests/' + request.id + '/quotes')" in script
-    assert r"\u0420\u0430\u0441\u0447\u0451\u0442: " in script
-    assert r"\u041f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0439: " in script
+    assert "Расчёт: " in script
+    assert "Предложений: " in script
     assert "????" not in script
-    assert r"\u0412\u044b\u0431\u0440\u0430\u043d\u043e \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435" in script
+    assert "Выбрано предложение" in script
 
 
 def test_calculation_service_has_monotonic_request_status_transitions():

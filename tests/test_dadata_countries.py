@@ -8,6 +8,7 @@ from auto_insurer.db import get_session
 from auto_insurer.services import dadata
 
 ROOT = Path(__file__).resolve().parents[1]
+UI = {"X-CRM-Token": "test-token"}
 
 
 def test_suggest_countries_calls_the_country_endpoint(monkeypatch):
@@ -39,7 +40,7 @@ def test_country_endpoint_returns_unique_names_only(monkeypatch):
             {"value": "  "},
         ],
     )
-    client = TestClient(api.app)
+    client = TestClient(api.app, headers=UI)
     client.app.dependency_overrides[get_session] = lambda: object()
     try:
         response = client.get("/api/integrations/dadata/country?q=тадж")
