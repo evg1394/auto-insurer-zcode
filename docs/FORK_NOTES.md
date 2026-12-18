@@ -50,11 +50,13 @@ cd D:\AutoInsurer\fork-auto-insurer
 Then open http://127.0.0.1:8898. It uses the same local SQLite database as the main copy (same `.env`), so data
 is shared, but the second instance does not disturb the first one on port 8765.
 
-## Current state — 2026-12-17 (version 0.3.2)
+## Current state — 2026-12-19 (version 0.3.3)
 
 - Branch `fork-main`, database revision `0003_backfill_policy_vehicles` (SQLite only; PostgreSQL removed in 0.2.0).
   `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
+- 0.3.3: a floating «Обратная связь» link to the Yandex form on every page (plus Help and About); the
+  server no longer stops itself after sleep or a throttled background tab because of a stale heartbeat.
 - 0.3.2: search after the SQLite move is fixed: Unicode case folding, search by phone/plate/VIN, by task
   participants/vehicle/policy number and by policy vehicle; request policies get their vehicle (migration
   0003); clicking a Gantt bar opens its menu again, including policy-issue bars.
@@ -171,7 +173,7 @@ is shared, but the second instance does not disturb the first one on port 8765.
   theme button. Step 144 forces the program-folder page on upgrades. Step 145 stops the CRM shortly after
   the last tab closes, without browser confirmation dialogs.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: **878 tests pass**, Ruff and `node --check` clean, GitHub Actions green. E2E
+- Checks: **884 tests pass**, Ruff and `node --check` clean, GitHub Actions green. E2E
   (Playwright/Chromium) is not in CI yet — a separate infrastructure task.
 
 Known limitations / debt:

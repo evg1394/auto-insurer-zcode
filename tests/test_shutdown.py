@@ -2,6 +2,7 @@
 import time
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from auto_insurer import api, main
@@ -95,6 +96,49 @@ def test_watchdog_stops_after_leaving():
     try:
         main.watch_browser_close(server, leaving_grace=10)
         assert server.should_exit is True
+    finally:
+        api.app.state.leaving_at = None
+        api.app.state.last_heartbeat = None
+
+
+class _StopWatch(Exception):
+    pass
+
+
+def test_watchdog_ignores_a_stale_heartbeat(monkeypatch):
+    server = FakeServer()
+    api.app.state.leaving_at = None
+    api.app.state.last_heartbeat = time.monotonic() - 10_000
+
+    def stop(_seconds):
+        raise _StopWatch
+
+    monkeypatch.setattr(main.time, "sleep", stop)
+    try:
+        with pytest.raises(_StopWatch):
+            main.watch_browser_close(server)
+        assert server.should_exit is False
+    finally:
+        api.app.state.leaving_at = None
+        api.app.state.last_heartbeat = None
+
+
+def test_watchdog_clears_stale_signals_after_sleep(monkeypatch):
+    server = FakeServer()
+    api.app.state.leaving_at = 50.0
+    api.app.state.last_heartbeat = 50.0
+    ticks = iter([100.0, 200.0])
+    monkeypatch.setattr(main.time, "monotonic", lambda: next(ticks))
+
+    def stop(_seconds):
+        raise _StopWatch
+
+    monkeypatch.setattr(main.time, "sleep", stop)
+    try:
+        with pytest.raises(_StopWatch):
+            main.watch_browser_close(server)
+        assert server.should_exit is False
+        assert api.app.state.leaving_at is None
     finally:
         api.app.state.leaving_at = None
         api.app.state.last_heartbeat = None
