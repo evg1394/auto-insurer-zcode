@@ -260,6 +260,11 @@ The API supports operations such as:
 n8n is **not bundled** with the CRM. It is installed separately at the user's choice; the CRM only provides
 the API token and documentation. n8n remains an automation/orchestration layer, not the CRM data store.
 
+A local n8n can call the API on localhost. A remote n8n must send the automation API token in every
+`/api/*` request; the web UI, maintenance, integration settings and backup restore remain local-only,
+while `/api/backup.json` and `/api/backup.zip` are available to a remote n8n with that token. Do not expose
+the UI port directly; use a VPN or HTTPS tunnel for remote access.
+
 The CRM API is the preferred boundary for business operations. Direct database access from n8n is not
 supported for core workflows.
 

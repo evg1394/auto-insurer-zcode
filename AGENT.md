@@ -12,7 +12,8 @@
   CSS3 с переменными. React/Vue/Webpack/Vite не используются.
 - **Automation / Dev:** Windows Batch (`start-crm.cmd`) для запуска из исходников и Windows-установщик
   (`packaging/`) для обычного пользователя; pytest, Ruff и `node --check`; GitHub Actions (`ci.yml`) на push.
-- **n8n:** в поставку не входит. CRM даёт локальный API и токен; установка n8n — отдельно по Wiki.
+- **n8n:** в поставку не входит. CRM даёт API и токен; локальный n8n работает через localhost, удалённый —
+  через API-токен во всех запросах к `/api/*`; веб-интерфейс и обслуживающие разделы остаются локальными.
 - **Тесты:** pytest, отдельные JS-проверки через Node. Полный прогон — с `PYTHONUTF8=1`.
 
 ## Architecture & Conventions

@@ -50,11 +50,13 @@ cd D:\AutoInsurer\fork-auto-insurer
 Then open http://127.0.0.1:8898. It uses the same local SQLite database as the main copy (same `.env`), so data
 is shared, but the second instance does not disturb the first one on port 8765.
 
-## Current state — 2026-12-19 (version 0.3.4)
+## Current state — 2026-12-19 (version 0.3.5)
 
 - Branch `fork-main`, database revision `0004_quote_auto_rejected` (SQLite only; PostgreSQL removed in 0.2.0).
   `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
+- 0.3.5: in-app Help and the Integrations page now describe remote n8n, the compact feedback control and
+  the new restore behaviour; README and Wiki are synchronised; FastAPI version = 0.3.5.
 - 0.3.4: archive restore validates paths, stages scans and rolls them back, and reports missing
   scans explicitly; upload bodies are limited while streaming and scans are served from disk; idempotency
   serializes same-key requests and caps buffered responses; quote undo uses the `auto_rejected` flag
