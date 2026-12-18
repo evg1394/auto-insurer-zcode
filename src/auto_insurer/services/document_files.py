@@ -42,6 +42,22 @@ def _extension(name: str) -> str:
     return Path(name).suffix.lower()
 
 
+def safe_stored_name(value: str | None) -> str | None:
+    """Only a plain file name is allowed; never a path, traversal or a Windows stream name."""
+    if not isinstance(value, str) or not value or value in {".", ".."}:
+        return None
+    if any(character in value for character in "/\\\x00:"):
+        return None
+    if Path(value).name != value:
+        return None
+    return value
+
+
+def stored_path(directory: Path, stored_name: str | None) -> Path | None:
+    name = safe_stored_name(stored_name)
+    return directory / name if name is not None else None
+
+
 def open_document(session: Session, client_id: uuid.UUID, document_id: uuid.UUID) -> ClientDocument | None:
     document = session.get(ClientDocument, document_id)
     if document is None or document.client_id != client_id:
@@ -81,11 +97,12 @@ def save_file(
 
     existing = file_of(session, document.id)
     if existing is not None:
-        old_path = directory / existing.stored_name
-        try:
-            old_path.unlink()
-        except FileNotFoundError:
-            pass
+        old_path = stored_path(directory, existing.stored_name)
+        if old_path is not None:
+            try:
+                old_path.unlink()
+            except FileNotFoundError:
+                pass
         existing.file_name = name
         existing.stored_name = stored_name
         existing.content_type = (content_type or ALLOWED[extension]).split(";")[0].strip()
@@ -111,8 +128,8 @@ def read_file(
     record = file_of(session, document_id)
     if record is None:
         return None
-    path = directory / record.stored_name
-    if not path.exists():
+    path = stored_path(directory, record.stored_name)
+    if path is None or not path.is_file():
         return None
     return path, record
 
@@ -121,10 +138,12 @@ def delete_file(session: Session, document_id: uuid.UUID, *, directory: Path = D
     record = file_of(session, document_id)
     if record is None:
         return False
-    try:
-        (directory / record.stored_name).unlink()
-    except FileNotFoundError:
-        pass
+    path = stored_path(directory, record.stored_name)
+    if path is not None:
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            pass
     session.delete(record)
     session.commit()
     return True

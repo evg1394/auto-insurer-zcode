@@ -7,6 +7,7 @@ from auto_insurer import api
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "src/auto_insurer/web"
+UI = {"X-CRM-Token": "test-token"}
 
 
 def test_page_renders_and_loads_script():
@@ -51,6 +52,6 @@ def test_pairing_code_is_created_on_click_and_never_logged():
 
 
 def test_token_route_only_serves_generated_providers():
-    client = TestClient(api.app)
+    client = TestClient(api.app, headers=UI)
     assert client.post("/api/integrations/dadata/token").status_code == 400
     assert client.post("/api/integrations/no_such_provider/token").status_code == 404

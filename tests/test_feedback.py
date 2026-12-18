@@ -19,6 +19,8 @@ def test_feedback_script_is_a_plain_yandex_form_link():
     assert FORM_URL in script
     assert "Обратная связь" in script
     assert "Сообщить об ошибке / Предложить идею" in script
+    assert "feedback-panel" in script and "aria-expanded" in script
+    assert "icon.textContent = '!'" in script
     assert "noopener noreferrer" in script
     assert "_blank" in script
     assert "innerHTML" not in script
@@ -39,5 +41,6 @@ def test_feedback_button_has_styles():
         ".feedback-fab:hover",
         ".feedback-fab-icon",
         ".feedback-fab-hint",
+        ".feedback-panel",
     ):
         assert selector in css, selector

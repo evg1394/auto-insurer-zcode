@@ -1156,7 +1156,7 @@ class CalculationAttemptCreate(BaseModel):
     def normalize_provider(self) -> CalculationAttemptCreate:
         self.provider_code = self.provider_code.strip().lower()
         if not self.provider_code:
-            raise ValueError("\u0423\u043a\u0430\u0436\u0438\u0442\u0435 \u043a\u043e\u0434 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a\u0430 \u0440\u0430\u0441\u0447\u0451\u0442\u0430.")
+            raise ValueError("Укажите код источника расчёта.")
         return self
 
 
@@ -1192,9 +1192,9 @@ class InsuranceQuoteCreate(BaseModel):
         self.insurer_name = self.insurer_name.strip()
         self.currency = self.currency.upper()
         if not self.insurer_name:
-            raise ValueError("\u0423\u043a\u0430\u0436\u0438\u0442\u0435 \u0441\u0442\u0440\u0430\u0445\u043e\u0432\u0443\u044e \u043a\u043e\u043c\u043f\u0430\u043d\u0438\u044e.")
+            raise ValueError("Укажите страховую компанию.")
         if self.currency != "RUB":
-            raise ValueError("\u041d\u0430 \u043f\u0435\u0440\u0432\u043e\u043c \u044d\u0442\u0430\u043f\u0435 \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u044e\u0442\u0441\u044f \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u0432 RUB.")
+            raise ValueError("На первом этапе поддерживаются предложения в RUB.")
         return self
 
 
@@ -1205,7 +1205,7 @@ class InsuranceQuoteStatusUpdate(BaseModel):
     @model_validator(mode="after")
     def validate_reason(self) -> InsuranceQuoteStatusUpdate:
         if self.status == "rejected" and not (self.refusal_reason or "").strip():
-            raise ValueError("\u0414\u043b\u044f \u043e\u0442\u043a\u043b\u043e\u043d\u0451\u043d\u043d\u043e\u0433\u043e \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u0443\u043a\u0430\u0436\u0438\u0442\u0435 \u043f\u0440\u0438\u0447\u0438\u043d\u0443 \u043e\u0442\u043a\u0430\u0437\u0430.")
+            raise ValueError("Для отклонённого предложения укажите причину отказа.")
         if self.refusal_reason:
             self.refusal_reason = self.refusal_reason.strip() or None
         return self

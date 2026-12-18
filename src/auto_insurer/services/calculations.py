@@ -58,7 +58,7 @@ def create_calculation_attempt(
         .limit(1)
     )
     if latest_snapshot is None:
-        raise ValueError("\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u0435 \u0437\u0430\u0434\u0430\u0447\u0443, \u0447\u0442\u043e\u0431\u044b \u0441\u043e\u0437\u0434\u0430\u0442\u044c \u0441\u043d\u0438\u043c\u043e\u043a \u0434\u0430\u043d\u043d\u044b\u0445 \u0434\u043b\u044f \u0440\u0430\u0441\u0447\u0451\u0442\u0430.")
+        raise ValueError("Сначала сохраните задачу, чтобы создать снимок данных для расчёта.")
     sequence = session.scalar(
         select(func.max(CalculationAttempt.sequence)).where(
             CalculationAttempt.request_id == request_id
@@ -152,7 +152,11 @@ def update_quote_status(
             InsuranceQuote.status == "selected",
             InsuranceQuote.id != quote_id,
         ).update(
-            {InsuranceQuote.status: "offered", InsuranceQuote.refusal_reason: None},
+            {
+                InsuranceQuote.status: "offered",
+                InsuranceQuote.refusal_reason: None,
+                InsuranceQuote.auto_rejected: False,
+            },
             synchronize_session=False,
         )
         # Keep competing quotes in history instead of leaving many live offers visible.
@@ -163,28 +167,36 @@ def update_quote_status(
         ).update(
             {
                 InsuranceQuote.status: "rejected",
-                InsuranceQuote.refusal_reason: "\u0414\u0440\u0443\u0433\u043e\u0435 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0432\u044b\u0431\u0440\u0430\u043d\u043e",
+                InsuranceQuote.refusal_reason: "Другое предложение выбрано",
+                InsuranceQuote.auto_rejected: True,
             },
             synchronize_session=False,
         )
         quote.refusal_reason = None
+        quote.auto_rejected = False
     elif data.status == "offered":
         # Undo a selection and restore only offers automatically archived by that selection.
         if quote.status == "selected":
             session.query(InsuranceQuote).filter(
                 InsuranceQuote.request_id == request_id,
                 InsuranceQuote.status == "rejected",
-                InsuranceQuote.refusal_reason
-                == "\u0414\u0440\u0443\u0433\u043e\u0435 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0432\u044b\u0431\u0440\u0430\u043d\u043e",
+                InsuranceQuote.auto_rejected.is_(True),
             ).update(
-                {InsuranceQuote.status: "offered", InsuranceQuote.refusal_reason: None},
+                {
+                    InsuranceQuote.status: "offered",
+                    InsuranceQuote.refusal_reason: None,
+                    InsuranceQuote.auto_rejected: False,
+                },
                 synchronize_session=False,
             )
         quote.refusal_reason = None
+        quote.auto_rejected = False
     elif data.status == "rejected":
         quote.refusal_reason = data.refusal_reason
+        quote.auto_rejected = False
     elif data.status == "expired":
         quote.refusal_reason = None
+        quote.auto_rejected = False
     quote.status = data.status
     session.commit()
     session.refresh(quote)

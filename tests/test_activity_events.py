@@ -77,7 +77,9 @@ def test_automation_provider_is_in_the_registry():
 
 def test_token_endpoint_creates_an_automation_token(monkeypatch):
     monkeypatch.setattr(api.api_access_service, "generate_api_token", lambda session: "new-token")
-    response = TestClient(api.app).post("/api/integrations/automation/token")
+    response = TestClient(api.app, headers={"X-CRM-Token": "test-token"}).post(
+        "/api/integrations/automation/token"
+    )
     assert response.status_code == 200
     assert response.json() == {"token": "new-token"}
 
@@ -117,4 +119,3 @@ def test_integrations_page_mentions_the_automation_token():
     assert "/api/automation/events" in script
     page = (TEMPLATES / "integrations.html").read_text(encoding="utf-8")
     assert "integrations.js') }}?v=20261119-4" in page
-

@@ -5,8 +5,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_request_list_has_no_mojibake_or_question_mark_labels():
     source = (ROOT / "src/auto_insurer/web/static/request-ui.js").read_text(encoding="utf-8")
-    assert r"\u0420\u0430\u0441\u0447\u0451\u0442: " in source
-    assert r"\u041f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0439: " in source
+    assert "Расчёт: " in source
+    assert "Предложений: " in source
     assert "?-???" not in source
     assert "????" not in source
 
@@ -20,7 +20,7 @@ def test_driver_license_editor_uses_neutral_current_label():
 
 def test_quote_action_labels_currency_and_loading_state_are_valid():
     source = (ROOT / "src/auto_insurer/web/static/request-ui.js").read_text(encoding="utf-8")
-    assert r"\u20bd" in source
-    assert r"\u2026" in source
+    assert "₽" in source
+    assert "…" in source
     assert 'data-quote-action="offered"' in source
     assert "request-history" in source

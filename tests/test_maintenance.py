@@ -12,6 +12,7 @@ from auto_insurer.services import maintenance
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "src/auto_insurer/web/templates"
 STATIC = ROOT / "src/auto_insurer/web/static"
+UI = {"X-CRM-Token": "test-token"}
 
 
 class FakeSession:
@@ -59,13 +60,15 @@ def test_api_refuses_deletions_without_confirmation():
         "/api/maintenance/documents/delete",
         "/api/maintenance/clients/delete",
     ):
-        response = TestClient(api.app).post(path, json={"confirm": False})
+        response = TestClient(api.app).post(path, json={"confirm": False}, headers=UI)
         assert response.status_code == 400, path
         assert "не подтверждено" in response.text.lower()
 
 
 def test_api_refuses_a_reset_with_the_wrong_word():
-    response = TestClient(api.app).post("/api/maintenance/reset", json={"confirm": "удалить всё"})
+    response = TestClient(api.app).post(
+        "/api/maintenance/reset", json={"confirm": "удалить всё"}, headers=UI
+    )
     assert response.status_code == 400
     assert "УДАЛИТЬ" in response.text
 
@@ -83,23 +86,24 @@ def test_confirmed_actions_call_the_service(monkeypatch):
     monkeypatch.setattr(api, "reset_all", lambda session: {"total": 10, "files": 2})
 
     assert TestClient(api.app).post(
-        "/api/maintenance/tasks/delete", json={"confirm": True}
+        "/api/maintenance/tasks/delete", json={"confirm": True}, headers=UI
     ).json() == {"deleted": 3}
     assert TestClient(api.app).post(
-        "/api/maintenance/requests/delete", json={"confirm": True}
+        "/api/maintenance/requests/delete", json={"confirm": True}, headers=UI
     ).json() == {"deleted": 2}
     assert TestClient(api.app).post(
-        "/api/maintenance/documents/delete", json={"confirm": True}
+        "/api/maintenance/documents/delete", json={"confirm": True}, headers=UI
     ).json()["files"] == 1
 
     one = uuid4()
     response = TestClient(api.app).post(
-        "/api/maintenance/clients/delete", json={"confirm": True, "client_ids": [str(one)]}
+        "/api/maintenance/clients/delete", json={"confirm": True, "client_ids": [str(one)]},
+        headers=UI,
     )
     assert response.status_code == 200 and calls["clients"] == [one]
 
     assert TestClient(api.app).post(
-        "/api/maintenance/reset", json={"confirm": "УДАЛИТЬ"}
+        "/api/maintenance/reset", json={"confirm": "УДАЛИТЬ"}, headers=UI
     ).json()["total"] == 10
 
 
@@ -108,7 +112,9 @@ def test_safety_copy_error_becomes_409(monkeypatch):
         raise maintenance.MaintenanceError("Не удалось сохранить страховочную копию, действие отменено.")
 
     monkeypatch.setattr(api, "delete_all_tasks", broken)
-    response = TestClient(api.app).post("/api/maintenance/tasks/delete", json={"confirm": True})
+    response = TestClient(api.app).post(
+        "/api/maintenance/tasks/delete", json={"confirm": True}, headers=UI
+    )
     assert response.status_code == 409
     assert "страховочную копию" in response.text
 
@@ -119,7 +125,7 @@ def test_data_page_has_the_danger_zone():
     for action in ("clients-selected", "clients-all", "requests", "tasks", "documents", "reset"):
         assert f'data-danger="{action}"' in page, action
     assert "danger-zone.js') }}?v=20261207-1" in page
-    assert "app.css') }}?v=20261219-1" in page
+    assert "app.css') }}?v=20261219-2" in page
 
 
 def test_danger_script_confirms_and_uses_the_endpoints():

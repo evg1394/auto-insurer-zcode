@@ -1,9 +1,12 @@
 """Idempotency keys: replay, key reuse, retention and the API middleware."""
+import asyncio
+import time
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
 
+import httpx
 from fastapi.testclient import TestClient
 
 from auto_insurer import api
@@ -78,6 +81,69 @@ def test_client_errors_are_not_stored(monkeypatch):
     assert response.status_code == 422
     assert remembered == []
 
+def test_concurrent_same_key_runs_the_write_once(monkeypatch):
+    store = {}
+    calls = []
+    reason = _reason()
+
+    def fake_find(session, key, *, method, path):
+        return store.get(key)
+
+    def fake_remember(session, key, *, method, path, status_code, body, content_type):
+        stored = idempotency_service.StoredResponse(status_code, body, content_type)
+        store[key] = stored
+        return stored
+
+    def slow_create(session, data):
+        time.sleep(0.15)
+        calls.append(data)
+        return reason
+
+    monkeypatch.setattr(idempotency_service, "find", fake_find)
+    monkeypatch.setattr(idempotency_service, "remember", fake_remember)
+    monkeypatch.setattr(api, "create_refusal_reason", slow_create)
+
+    async def exercise():
+        transport = httpx.ASGITransport(app=api.app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+            return await asyncio.gather(
+                client.post(
+                    "/api/refusal-reasons", json={"label": "Проверка"},
+                    headers={"Idempotency-Key": "n8n-concurrent-0001"},
+                ),
+                client.post(
+                    "/api/refusal-reasons", json={"label": "Проверка"},
+                    headers={"Idempotency-Key": "n8n-concurrent-0001"},
+                ),
+            )
+
+    responses = asyncio.run(exercise())
+    assert all(response.status_code == 201 for response in responses)
+    assert responses[0].json() == responses[1].json()
+    assert len(calls) == 1
+    assert sum(
+        response.headers.get("Idempotent-Replay") == "true" for response in responses
+    ) == 1
+
+
+def test_large_response_is_returned_but_not_buffered_into_the_key(monkeypatch):
+    remembered = []
+    monkeypatch.setattr(idempotency_service, "find", lambda session, key, *, method, path: None)
+    monkeypatch.setattr(
+        idempotency_service, "remember",
+        lambda session, key, **kwargs: remembered.append(key),
+    )
+    monkeypatch.setattr(api, "IDEMPOTENCY_MAX_RESPONSE_BYTES", 10)
+    monkeypatch.setattr(api, "create_refusal_reason", lambda session, data: _reason())
+    response = TestClient(api.app).post(
+        "/api/refusal-reasons",
+        json={"label": "Проверка"},
+        headers={"Idempotency-Key": "n8n-large-0001"},
+    )
+    assert response.status_code == 201
+    assert "Проверка" in response.text
+    assert remembered == []
+
 def test_cleanup_removes_old_keys():
     class FakeSession:
         def __init__(self):
@@ -124,4 +190,3 @@ def test_middleware_is_documented_for_n8n():
     scenarios = (ROOT / "docs/N8N_LLM_SCENARIOS.md").read_text(encoding="utf-8")
     assert "Idempotency-Key" in readme
     assert "Idempotency-Key" in scenarios
-

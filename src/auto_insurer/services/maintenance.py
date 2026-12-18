@@ -31,6 +31,7 @@ from ..models import (
 )
 from ..paths import data_path
 from .backup import DEFAULT_SAFETY_DIR, build_backup
+from .document_files import stored_path
 
 logger = logging.getLogger(__name__)
 
@@ -70,8 +71,12 @@ def _count(session: Session, model: type) -> int:
 def _unlink_files(stored_names: list[str], directory: Path = DOCUMENT_FILES_DIR) -> int:
     removed = 0
     for name in stored_names:
+        path = stored_path(directory, name)
+        if path is None:
+            logger.warning("Could not remove unsafe document file name %r", name)
+            continue
         try:
-            (directory / name).unlink()
+            path.unlink()
             removed += 1
         except FileNotFoundError:
             continue

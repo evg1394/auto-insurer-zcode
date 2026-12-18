@@ -13,6 +13,7 @@ from auto_insurer.db import get_session
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "src/auto_insurer/web"
+UI = {"X-CRM-Token": "test-token"}
 
 
 def test_page_renders_and_loads_script():
@@ -49,7 +50,8 @@ def test_restore_requires_an_explicit_confirmation():
 
 def test_api_refuses_a_restore_without_confirmation():
     response = TestClient(api.app).post(
-        "/api/backup/restore", json={"backup": {"format": "x"}, "confirm": False}
+        "/api/backup/restore", json={"backup": {"format": "x"}, "confirm": False},
+        headers=UI,
     )
     assert response.status_code == 400
     assert "не подтверждено" in response.text.lower()
@@ -122,29 +124,30 @@ def test_archive_endpoints():
     client = TestClient(api.app)
     client.app.dependency_overrides[get_session] = lambda: EmptySession()
     try:
-        full = client.get("/api/backup.zip")
+        full = client.get("/api/backup.zip", headers=UI)
         assert full.status_code == 200 and full.headers["content-type"].startswith("application/zip")
         assert 'filename="backup-' in full.headers["content-disposition"]
         assert "noscans" not in full.headers["content-disposition"]
         names = zipfile.ZipFile(io.BytesIO(full.content)).namelist()
         assert "backup.json" in names and "manifest.json" in names
 
-        lean = client.get("/api/backup.zip?scans=0")
+        lean = client.get("/api/backup.zip?scans=0", headers=UI)
         assert "noscans" in lean.headers["content-disposition"]
         archive = zipfile.ZipFile(io.BytesIO(lean.content))
         assert sorted(archive.namelist()) == ["backup.json", "manifest.json"]
         assert json.loads(archive.read("manifest.json"))["scans"] == "excluded"
 
         encoded = base64.b64encode(full.content).decode()
-        preview = client.post("/api/backup/archive/preview", json={"archive": encoded})
+        preview = client.post("/api/backup/archive/preview", json={"archive": encoded}, headers=UI)
         assert preview.status_code == 200 and preview.json()["ok"] is True
         assert preview.json().get("scans_count") == 0
 
-        assert client.post("/api/backup/archive/restore", json={"archive": encoded}).status_code == 400
-        bad = client.post("/api/backup/archive/preview", json={"archive": "not base64!"})
+        assert client.post("/api/backup/archive/restore", json={"archive": encoded}, headers=UI).status_code == 400
+        bad = client.post("/api/backup/archive/preview", json={"archive": "not base64!"}, headers=UI)
         assert bad.status_code == 400 and "не читается" in bad.json()["detail"]
         foreign = client.post(
-            "/api/backup/archive/preview", json={"archive": base64.b64encode(b"hello").decode()}
+            "/api/backup/archive/preview", json={"archive": base64.b64encode(b"hello").decode()},
+            headers=UI,
         )
         assert foreign.json() == {"ok": False, "errors": ["Это не ZIP-архив резервной копии Auto Insurer."]}
     finally:
