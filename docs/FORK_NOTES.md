@@ -50,11 +50,14 @@ cd D:\AutoInsurer\fork-auto-insurer
 Then open http://127.0.0.1:8898. It uses the same local SQLite database as the main copy (same `.env`), so data
 is shared, but the second instance does not disturb the first one on port 8765.
 
-## Current state — 2026-12-19 (version 0.3.5)
+## Current state — 2026-12-19 (version 0.3.6)
 
-- Branch `fork-main`, database revision `0004_quote_auto_rejected` (SQLite only; PostgreSQL removed in 0.2.0).
+- Branch `fork-main`, database revision `0005_renewal_fallback_due` (SQLite only; PostgreSQL removed in 0.2.0).
   `start-crm.cmd` runs
   `alembic upgrade head` on every start, so a checkout on this PC never meets an outdated schema.
+- 0.3.6: a renewal task for a policy added inside the 60-day window no longer starts due today; it is due 14
+  days before the policy end (or on the end date when less than 14 days remain). Migration 0005 fixes such
+  existing tasks without manual edits.
 - 0.3.5: in-app Help and the Integrations page now describe remote n8n, the compact feedback control and
   the new restore behaviour; README and Wiki are synchronised; FastAPI version = 0.3.5.
 - 0.3.4: archive restore validates paths, stages scans and rolls them back, and reports missing
@@ -181,7 +184,7 @@ is shared, but the second instance does not disturb the first one on port 8765.
   theme button. Step 144 forces the program-folder page on upgrades. Step 145 stops the CRM shortly after
   the last tab closes, without browser confirmation dialogs.
   The agreed redesign plan is in `docs/REDESIGN_PLAN.md`.
-- Checks: **899 tests pass**, Ruff and `node --check` clean, GitHub Actions green. E2E
+- Checks: **900 tests pass**, Ruff and `node --check` clean, GitHub Actions green. E2E
   (Playwright/Chromium) is not in CI yet — a separate infrastructure task.
 
 Known limitations / debt:

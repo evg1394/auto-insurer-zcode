@@ -15,7 +15,7 @@ UI = {"X-CRM-Token": "test-token"}
 
 
 def test_fastapi_reports_the_release_version():
-    assert api.app.version == __version__ == "0.3.5"
+    assert api.app.version == __version__ == "0.3.6"
 
 
 def test_remote_clients_are_not_served():

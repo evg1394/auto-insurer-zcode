@@ -22,9 +22,16 @@ def renewal_task_dates(end_date: date, today: date) -> tuple[date, date] | None:
     """(start, due) for a renewal task, or None when the policy has already ended."""
     if end_date < today:
         return None
-    due = max(end_date - timedelta(days=RENEWAL_LEAD_DAYS), today)
-    start = max(due - timedelta(days=RENEWAL_WINDOW_DAYS), today)
-    return start, due
+    lead_due = end_date - timedelta(days=RENEWAL_LEAD_DAYS)
+    if lead_due >= today:
+        start = max(lead_due - timedelta(days=RENEWAL_WINDOW_DAYS), today)
+        return start, lead_due
+    # The policy was added inside the 60-day window: do not create a task that is due
+    # (and overdue tomorrow) on the day it appears. Use the start of the 14-day red zone,
+    # or the policy end date when less than 14 days remain.
+    red_zone_start = end_date - timedelta(days=RENEWAL_WINDOW_DAYS)
+    due = red_zone_start if red_zone_start > today else end_date
+    return today, due
 
 
 def _renewal_title(policy: IssuedPolicy) -> str:
