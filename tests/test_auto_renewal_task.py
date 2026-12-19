@@ -49,8 +49,17 @@ def test_dates_30_days_before_end_with_two_week_window():
 
 
 def test_dates_never_in_the_past_and_none_for_ended_policy():
-    assert automation.renewal_task_dates(date(2026, 11, 20), TODAY) == (TODAY, TODAY)
+    assert automation.renewal_task_dates(date(2026, 11, 20), TODAY) == (
+        TODAY, date(2026, 11, 20)
+    )
     assert automation.renewal_task_dates(date(2026, 11, 11), TODAY) is None
+
+
+def test_late_policy_gets_the_red_zone_deadline_instead_of_today():
+    # 60 days before 01.12.2026 is already in the past; 14 days before end is still ahead.
+    assert automation.renewal_task_dates(date(2026, 12, 1), TODAY) == (
+        TODAY, date(2026, 11, 17)
+    )
 
 
 def test_creates_linked_untyped_free_renewal_task():
